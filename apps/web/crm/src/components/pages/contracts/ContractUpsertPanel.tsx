@@ -885,16 +885,6 @@ export function ContractUpsertPanel({
           <div className="my-6 border-t" />
           <div className="space-y-4">
             <SourceLineSummary
-              title="매출액"
-              actions={[
-                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'product' })]) },
-                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'service' })]) },
-              ]}
-              disabled={isReadOnly}
-            />
-            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} sourceCompatible />
-
-            <SourceLineSummary
               title="원가"
               actions={[
                 { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'product' })]) },
@@ -904,6 +894,16 @@ export function ContractUpsertPanel({
               disabled={isReadOnly}
             />
             <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} sourceCompatible />
+
+            <SourceLineSummary
+              title="매출액"
+              actions={[
+                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'product' })]) },
+                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'service' })]) },
+              ]}
+              disabled={isReadOnly}
+            />
+            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} sourceCompatible />
 
             <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} sourceCompatible />
           </div>

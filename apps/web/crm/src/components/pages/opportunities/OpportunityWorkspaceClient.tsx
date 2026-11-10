@@ -3610,16 +3610,6 @@ function OpportunityEditor({
             </SourceEditorField>
 
             <LineEditorGroups
-              title="예상매출액 *"
-              kind="revenueLines"
-              lines={draft.revenueLines}
-              groups={[{ category: 'product', label: '상품매출' }, { category: 'service', label: '용역매출' }]}
-              onAddLine={onAddLine}
-              onLineChange={onLineChange}
-              onRemoveLine={onRemoveLine}
-              sourceCompatible
-            />
-            <LineEditorGroups
               title="예상원가"
               kind="costLines"
               lines={draft.costLines}
@@ -3628,6 +3618,16 @@ function OpportunityEditor({
                 { category: 'internal-cost', label: '내부용역원가' },
                 { category: 'external-cost', label: '외부용역원가' },
               ]}
+              onAddLine={onAddLine}
+              onLineChange={onLineChange}
+              onRemoveLine={onRemoveLine}
+              sourceCompatible
+            />
+            <LineEditorGroups
+              title="예상매출액 *"
+              kind="revenueLines"
+              lines={draft.revenueLines}
+              groups={[{ category: 'product', label: '상품매출' }, { category: 'service', label: '용역매출' }]}
               onAddLine={onAddLine}
               onLineChange={onLineChange}
               onRemoveLine={onRemoveLine}
