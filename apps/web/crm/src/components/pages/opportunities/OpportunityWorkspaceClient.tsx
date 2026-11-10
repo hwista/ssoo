@@ -75,6 +75,8 @@ import {
   DialogTitle,
   Input,
   NativeSelect,
+  SegmentedControl,
+  SegmentedControlItem,
   Table,
   TableBody,
   TableCell,
@@ -1706,7 +1708,7 @@ export function OpportunityWorkspaceClient({
 
   const pageStyle = {
     maxWidth: (
-      query.sourceSurface === 'list' || query.sourceSurface === 'workspace'
+      query.sourceSurface === 'list' || query.sourceSurface === 'workspace' || query.sourceSurface === 'form'
         ? SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx
         : SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx
     ) + SSOO_PAGE_CHROME_METRICS.stackPaddingPx * 2,
@@ -3622,6 +3624,7 @@ function OpportunityEditor({
               onLineChange={onLineChange}
               onRemoveLine={onRemoveLine}
               sourceCompatible
+              tabbed
             />
             <LineEditorGroups
               title="예상매출액 *"
@@ -3632,6 +3635,7 @@ function OpportunityEditor({
               onLineChange={onLineChange}
               onRemoveLine={onRemoveLine}
               sourceCompatible
+              tabbed
             />
 
             <EditorSection title="Special DC 및 예상 손익">
@@ -3908,6 +3912,7 @@ function LineEditorGroups({
   onLineChange,
   onRemoveLine,
   sourceCompatible = false,
+  tabbed = false,
 }: {
   title: string;
   kind: OpportunityDraftLineKind;
@@ -3921,11 +3926,35 @@ function LineEditorGroups({
   ) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
   sourceCompatible?: boolean;
+  /** Show one group at a time behind segmented tabs (registration form). */
+  tabbed?: boolean;
 }) {
+  const [activeCategory, setActiveCategory] = useState(groups[0]?.category);
+  const visibleGroups = tabbed
+    ? groups.filter((group) => group.category === activeCategory).slice(0, 1)
+    : groups;
   return (
     <EditorSection title={title} semanticLabel={sourceCompatible}>
+      {tabbed ? (
+        <SegmentedControl aria-label={`${title} 구분`} className="mb-3">
+          {groups.map((group) => {
+            const groupLines = lines.filter((line) => line.category === group.category);
+            const groupAmount = groupLines.reduce((sum, line) => sum + getDraftLineAmount(line), 0);
+            return (
+              <SegmentedControlItem
+                key={group.category}
+                selected={group.category === activeCategory}
+                badge={String(groupLines.length)}
+                onClick={() => setActiveCategory(group.category)}
+              >
+                {group.label}{groupAmount > 0 ? ` · ${formatSourceAmount(groupAmount)}` : ''}
+              </SegmentedControlItem>
+            );
+          })}
+        </SegmentedControl>
+      ) : null}
       <div className="space-y-3">
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <LineEditorGroup
             key={group.category}
             kind={kind}
@@ -3936,6 +3965,7 @@ function LineEditorGroups({
             onLineChange={onLineChange}
             onRemoveLine={onRemoveLine}
             sourceCompatible={sourceCompatible}
+            tabbed={tabbed}
           />
         ))}
       </div>
@@ -3952,6 +3982,7 @@ function LineEditorGroup({
   onLineChange,
   onRemoveLine,
   sourceCompatible,
+  tabbed,
 }: {
   kind: OpportunityDraftLineKind;
   category: CrmOpportunityLineCategory;
@@ -3965,13 +3996,16 @@ function LineEditorGroup({
   ) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
   sourceCompatible: boolean;
+  tabbed: boolean;
 }) {
   const indexedLines = lines
     .map((line, index) => ({ line, index }))
     .filter(({ line }) => line.category === category);
   const isServiceLike = category !== 'product';
   const isCost = kind === 'costLines';
-  const emptyColSpan = isServiceLike ? isCost ? 12 : 11 : isCost ? 8 : 7;
+  // Cost tabs already separate internal/external service cost; serviceType keeps its category default.
+  const showServiceType = isServiceLike && !(isCost && tabbed);
+  const emptyColSpan = (isServiceLike ? isCost ? 12 : 11 : isCost ? 8 : 7) - (isServiceLike && !showServiceType ? 1 : 0);
   const groupAmount = indexedLines.reduce((sum, { line }) => sum + getDraftLineAmount(line), 0);
 
   return (
@@ -3994,7 +4028,7 @@ function LineEditorGroup({
               {isServiceLike ? <TableHead className="w-[100px] px-2 py-2">소속</TableHead> : null}
               {isServiceLike ? <TableHead className="w-[100px] px-2 py-2">성명/그룹</TableHead> : null}
               {isServiceLike ? <TableHead className="w-[82px] px-2 py-2">등급</TableHead> : null}
-              {isServiceLike ? <TableHead className="w-[74px] px-2 py-2">구분</TableHead> : null}
+              {showServiceType ? <TableHead className="w-[74px] px-2 py-2">구분</TableHead> : null}
               <TableHead className="w-[82px] px-2 py-2 text-right">수량</TableHead>
               <TableHead className="w-[110px] px-2 py-2 text-right">단가</TableHead>
               <TableHead className="w-[86px] px-2 py-2 text-right">절사</TableHead>
@@ -4026,7 +4060,7 @@ function LineEditorGroup({
                     <Input value={line.grade} placeholder="등급" onChange={(event) => onLineChange(kind, index, { grade: event.target.value })} />
                   </TableCell>
                 ) : null}
-                {isServiceLike ? (
+                {showServiceType ? (
                   <TableCell className="px-2 py-2">
                     <NativeSelect value={line.serviceType} onChange={(event) => onLineChange(kind, index, { serviceType: event.target.value as CrmOpportunityServiceType })}>
                       {Object.entries(serviceTypeLabels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
