@@ -98,6 +98,9 @@ export interface OpportunityWorkspaceQuery {
   create: boolean;
 }
 
+// Each MDI tab mounts its own client; mutations tell the other tabs to reload their ledger.
+const CRM_OPPORTUNITIES_CHANGED = 'crm-opportunities-changed';
+
 const statusLabels: Record<CrmOpportunityStatus, string> = {
   draft: '초안',
   qualified: '검증',
@@ -996,6 +999,21 @@ export function OpportunityWorkspaceClient({
     return () => abortController.abort();
   }, [accessToken, loadDashboard]);
 
+  const changeSourceId = useId();
+  const notifyOpportunitiesChanged = useCallback(() => {
+    window.dispatchEvent(new CustomEvent(CRM_OPPORTUNITIES_CHANGED, { detail: changeSourceId }));
+  }, [changeSourceId]);
+
+  useEffect(() => {
+    const reloadFromOtherTab = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === changeSourceId) return;
+      void loadOpportunities();
+      void loadDashboard();
+    };
+    window.addEventListener(CRM_OPPORTUNITIES_CHANGED, reloadFromOtherTab);
+    return () => window.removeEventListener(CRM_OPPORTUNITIES_CHANGED, reloadFromOtherTab);
+  }, [changeSourceId, loadDashboard, loadOpportunities]);
+
   const loadOwnerLookup = useCallback(async (searchText: string, signal?: AbortSignal) => {
     if (!accessToken) {
       return;
@@ -1461,6 +1479,7 @@ export function OpportunityWorkspaceClient({
 
       closeEditor();
       await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
       router.push(buildHref(query, {
         selected: query.sourceSurface === 'form' ? '' : payload.data.id,
@@ -1504,6 +1523,7 @@ export function OpportunityWorkspaceClient({
       closeEditor();
       setSelectedDetail(payload.data);
       const refreshed = await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
       const selectedId = refreshed?.items.some((candidate) => candidate.id === payload.data.id)
         ? payload.data.id
@@ -1531,6 +1551,8 @@ export function OpportunityWorkspaceClient({
       }
 
       await loadOpportunities();
+
+      notifyOpportunitiesChanged();
       void loadDashboard();
       closeEditor();
       setSelectedDetail(payload.data);
@@ -1560,6 +1582,8 @@ export function OpportunityWorkspaceClient({
       }
 
       await loadOpportunities();
+
+      notifyOpportunitiesChanged();
       void loadDashboard();
       setSelectedDetail(payload.data.opportunity);
       router.push(buildHref(query, { selected: payload.data.opportunity.id }));
@@ -1591,6 +1615,7 @@ export function OpportunityWorkspaceClient({
       deletedOpportunityIdRef.current = item.id;
       setSelectedDetail(null);
       const refreshed = await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
       const nextSelectedId = payload.data.nextOpportunityId
         && refreshed?.items.some((candidate) => candidate.id === payload.data.nextOpportunityId)
@@ -1623,6 +1648,7 @@ export function OpportunityWorkspaceClient({
 
       setQuotePreview(payload.data);
       await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
     } catch (error) {
       setQuotePreviewError(error instanceof Error ? error.message : 'CRM 견적 상태 저장 중 오류가 발생했습니다.');
@@ -1662,6 +1688,7 @@ export function OpportunityWorkspaceClient({
         };
       });
       await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
     } catch (error) {
       setQuotePreviewError(error instanceof Error ? error.message : 'CRM 견적 DMS 초안 저장 중 오류가 발생했습니다.');
@@ -1698,6 +1725,7 @@ export function OpportunityWorkspaceClient({
         };
       });
       await loadOpportunities();
+      notifyOpportunitiesChanged();
       void loadDashboard();
     } catch (error) {
       setQuotePreviewError(error instanceof Error ? error.message : 'CRM 견적 DMS 산출 실행 중 오류가 발생했습니다.');
