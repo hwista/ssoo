@@ -3511,8 +3511,7 @@ function OpportunityEditor({
           }}
         >
           <div className="border-b border-border bg-ssoo-content-bg px-4 py-3">
-            <Button variant="plain" size="plain" type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={onCancel}>← 영업기회 현황으로 돌아가기</Button>
-            <h2 className="mt-4 flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
               {mode === 'create' ? '영업기회 등록' : readOnly ? '영업기회 조회' : '영업기회 수정'}
               {opportunity ? <span className="rounded bg-muted px-2 py-1 text-xs font-medium">{opportunity.version}차수 · {opportunity.contractCreated ? '계약확정' : opportunity.confirmed ? '확정' : opportunity.isLatest ? '작성중' : '이전차수'}</span> : null}
             </h2>
