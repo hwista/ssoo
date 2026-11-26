@@ -850,7 +850,30 @@ export function ContractUpsertPanel({
           </p>
         </div>
 
-        <div className="mt-6 rounded-xl border bg-card p-6">
+        <div className="sticky top-0 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-sm" aria-label="계약 작업">
+          <span className="text-sm text-muted-foreground">최종 매출 {formatWon(totals.revenueTotal)} · 원가 {formatWon(totals.costTotal)} · 이익률 {totals.marginRate}%</span>
+          <Button variant="outline" size="sm" type="button" onClick={() => { setSplitOpen(true); void previewSplit(); }} disabled={isPreviewLoading || isReadOnly}>
+            자동스플릿
+          </Button>
+          {selected?.confirmed ? (
+            <Button variant="outline" size="sm" type="button" onClick={() => onWorkflow?.('reopen')} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>✕ 확정취소</Button>
+          ) : mode === 'edit' ? (
+            <Button variant="outline" size="sm" type="button" onClick={() => { if (selected && JSON.stringify(buildPayload()) !== savedPayload.current) { setFormError('변경한 계약 내용을 먼저 저장한 후 확정해 주세요.'); return; } onWorkflow?.('confirm'); }} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>확정</Button>
+          ) : null}
+          {mode === 'edit' && !isLocked ? (
+            <Button variant="outline" size="sm" type="button" onClick={() => void deleteContract()} disabled={isReadOnly}>{isDeleting ? '삭제 중' : '삭제'}</Button>
+          ) : null}
+          <div className="ml-auto flex gap-2">
+            <Button variant="outline" size="sm" type="button" onClick={onCancel ?? resetCreate}>취소</Button>
+            {!isLocked ? (
+              <Button size="sm" type="button" onClick={() => void saveContract()} disabled={isReadOnly}>
+                <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : mode === 'create' ? '등록' : '저장'}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border bg-card p-6">
           {isLocked ? (
             <div className="mb-5 flex items-center gap-2 rounded-md bg-ssoo-warning-bg px-4 py-3 text-sm text-ssoo-warning">
               <AlertCircle className="h-4 w-4" />
@@ -916,28 +939,6 @@ export function ContractUpsertPanel({
               <SplitPanel options={splitOptions} preview={splitPreview} isLoading={isPreviewLoading} isReadOnly={isReadOnly} onOptionsChange={setSplitOptions} onPreview={() => void previewSplit()} onApply={applySplitPreview} />
             </DialogContent>
           </Dialog>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
-            <div className="text-sm text-muted-foreground">최종 매출 {formatWon(totals.revenueTotal)} · 원가 {formatWon(totals.costTotal)} · 이익률 {totals.marginRate}%</div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" type="button" onClick={() => { setSplitOpen(true); void previewSplit(); }} disabled={isPreviewLoading || isReadOnly}>
-                자동스플릿
-              </Button>
-              <Button variant="outline" type="button" onClick={onCancel ?? resetCreate}>취소</Button>
-              {selected?.confirmed ? (
-                <Button variant="outline" type="button" onClick={() => onWorkflow?.('reopen')} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>✕ 확정취소</Button>
-              ) : mode === 'edit' ? (
-                <Button variant="outline" type="button" onClick={() => { if (selected && JSON.stringify(buildPayload()) !== savedPayload.current) { setFormError('변경한 계약 내용을 먼저 저장한 후 확정해 주세요.'); return; } onWorkflow?.('confirm'); }} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>확정</Button>
-              ) : null}
-              {!isLocked ? (
-                <Button type="button" onClick={() => void saveContract()} disabled={isReadOnly}>
-                  <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : mode === 'create' ? '등록' : '저장'}
-                </Button>
-              ) : null}
-              {mode === 'edit' && !isLocked ? (
-                <Button variant="outline" type="button" onClick={() => void deleteContract()} disabled={isReadOnly}>{isDeleting ? '삭제 중' : '삭제'}</Button>
-              ) : null}
-            </div>
-          </div>
         </div>
       </section>
     );

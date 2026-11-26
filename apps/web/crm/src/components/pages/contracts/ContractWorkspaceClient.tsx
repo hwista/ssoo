@@ -657,7 +657,7 @@ export function ContractWorkspaceClient({
   if (query.sourceSurface === 'form') {
     return (
       <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="contract-form">
-        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx }}>
+        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
           <Link className="text-sm text-muted-foreground hover:text-foreground" href="/contracts?sourceSurface=list">
             ← 계약현황으로 돌아가기
           </Link>
