@@ -1000,6 +1000,7 @@ export function OpportunityWorkspaceClient({
   }, [accessToken, loadDashboard]);
 
   const changeSourceId = useId();
+  const sourceFormId = useId();
   const notifyOpportunitiesChanged = useCallback(() => {
     window.dispatchEvent(new CustomEvent(CRM_OPPORTUNITIES_CHANGED, { detail: changeSourceId }));
   }, [changeSourceId]);
@@ -1812,7 +1813,7 @@ export function OpportunityWorkspaceClient({
     const versionIndex = versions.findIndex((item) => item.id === selected?.id);
     const navigateVersion = (id: string) => { closeEditor(); router.push(buildHref(query, { selected: id })); };
     return (
-      <div className="mx-auto flex min-h-full w-full min-w-0 flex-col gap-4 [&>*]:shrink-0" style={pageStyle} data-source-surface="form">
+      <div className="mx-auto flex min-h-full w-full min-w-0 shrink-0 flex-col gap-4 [&>*]:shrink-0" style={pageStyle} data-source-surface="form">
         <Breadcrumb items={['CRM', query.create ? '영업기회 등록' : sourceReadOnly ? '영업기회 조회' : '영업기회 수정']} />
         {loadError ? <SsooErrorNotice className="px-3 py-2" error={loadError} /> : null}
         {workflowError ? <SsooErrorNotice className="px-3 py-2" error={workflowError} /> : null}
@@ -1820,8 +1821,8 @@ export function OpportunityWorkspaceClient({
         {accessError ? <SsooErrorNotice className="px-3 py-2" error={accessError} /> : null}
         {versionError ? <SsooErrorNotice error={versionError} /> : null}
         {quotePreviewError ? <SsooErrorNotice error={quotePreviewError} /> : null}
-        {!query.create && selected ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3" aria-label="영업기회 차수 및 상태 작업">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-sm" aria-label="영업기회 작업">
+          {!query.create && selected ? <>
             <span className="text-sm font-medium">{selected.version}차수 · {selected.contractCreated ? '계약확정' : selected.confirmed ? '확정' : '작성중'}</span>
             <Button variant="outline" size="sm" disabled={isVersionLoading || versionIndex <= 0} onClick={() => navigateVersion(versions[versionIndex - 1].id)}>이전 차수</Button>
             <Button variant="outline" size="sm" disabled={isVersionLoading || versionIndex < 0 || versionIndex >= versions.length - 1} onClick={() => navigateVersion(versions[versionIndex + 1].id)}>다음 차수</Button>
@@ -1835,8 +1836,20 @@ export function OpportunityWorkspaceClient({
               <Button variant="outline" size="sm" disabled={isWorkflowSaving || !features?.canAddVersion} onClick={() => void addVersion(selected)}>차수 추가</Button>
               <Button size="sm" disabled={isWorkflowSaving || !features?.canConfirmOpportunity || selected.revenueTotal <= 0} onClick={() => void convertToContract(selected)}>계약생성</Button>
             </> : null}
+            {sourceReadOnly ? (
+              <Button variant="outline" size="sm" disabled={!(selected.confirmed && selected.isLatest && quotePreview && quotePreview.summary.quoteTotal > 0)} onClick={() => { if (quotePreview) setSourceQuotePreviewOpen(true); }}>견적서</Button>
+            ) : null}
+            {sourceReadOnly && selected.contractCreated ? (
+              <Button size="sm" disabled={!(features?.canConfirmOpportunity && selected.confirmed && selected.isLatest && !isWorkflowSaving)} onClick={() => void runWorkflowAction(selected, 'revoke-contract')}>계약취소</Button>
+            ) : null}
+          </> : null}
+          <div className="ml-auto flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => { closeEditor(); router.push('/opportunities?sourceSurface=list'); }}>목록</Button>
+            {sourceDraft && !sourceReadOnly ? (
+              <Button size="sm" type="submit" form={sourceFormId} disabled={isSaving}><Save className="h-4 w-4" /> {isSaving ? '저장 중' : '저장'}</Button>
+            ) : null}
           </div>
-        ) : null}
+        </div>
         {sourceDraft ? (
           <section className="overflow-hidden rounded-lg border border-border bg-card">
             <OpportunityEditor
@@ -1864,22 +1877,7 @@ export function OpportunityWorkspaceClient({
               onLineChange={updateDraftLine}
               onAddLine={addDraftLine}
               onRemoveLine={removeDraftLine}
-              onQuote={() => {
-                if (quotePreview) setSourceQuotePreviewOpen(true);
-              }}
-              onReopen={() => {
-                if (selected) void runWorkflowAction(selected, 'revoke-contract');
-              }}
-              canQuote={Boolean(selected?.confirmed && selected?.isLatest && quotePreview && quotePreview.summary.quoteTotal > 0)}
-              canReopen={Boolean(
-                selected
-                && opportunityAccess?.opportunityId === selected.id
-                && opportunityAccess.features.canConfirmOpportunity
-                && selected.confirmed
-                && selected.contractCreated
-                && !isWorkflowSaving
-                && selected.isLatest
-              )}
+              formId={sourceFormId}
             />
           </section>
         ) : (
@@ -3443,10 +3441,7 @@ function OpportunityEditor({
   onLineChange,
   onAddLine,
   onRemoveLine,
-  onQuote,
-  onReopen,
-  canQuote = false,
-  canReopen = false,
+  formId,
 }: {
   mode: OpportunityEditorMode;
   draft: OpportunityDraft;
@@ -3473,10 +3468,8 @@ function OpportunityEditor({
   ) => void;
   onAddLine: (kind: OpportunityDraftLineKind, category?: CrmOpportunityLineCategory) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
-  onQuote?: () => void;
-  onReopen?: () => void;
-  canQuote?: boolean;
-  canReopen?: boolean;
+  /** Source form id, so the page toolbar's 저장 can submit it (keeps native required checks). */
+  formId?: string;
 }) {
   const fieldId = useId();
   const commonCodes = useCrmCommonCodeOptions(['biz_type', 'group_type', 'payment_term']);
@@ -3510,6 +3503,7 @@ function OpportunityEditor({
     return (
       <aside className="min-h-0 bg-card">
         <form
+          id={formId}
           className="flex min-h-full flex-col"
           onSubmit={(event) => {
             event.preventDefault();
@@ -3691,16 +3685,6 @@ function OpportunityEditor({
               </dl>
             </EditorSection>
           </fieldset>
-
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-muted px-5 py-4">
-            <Button variant="outline" type="button" onClick={onCancel}>{readOnly ? '취소' : '목록'}</Button>
-            {readOnly ? (
-              <Fragment>
-                <Button variant="outline" type="button" disabled={!canQuote} onClick={onQuote}>견적서</Button>
-                {opportunity?.contractCreated ? <Button type="button" disabled={!canReopen} onClick={onReopen}>계약취소</Button> : null}
-              </Fragment>
-            ) : <Button type="submit" disabled={isSaving}><Save className="h-4 w-4" /> {isSaving ? '저장 중' : '저장'}</Button>}
-          </div>
         </form>
       </aside>
     );
