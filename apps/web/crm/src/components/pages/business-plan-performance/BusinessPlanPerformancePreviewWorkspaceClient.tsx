@@ -696,13 +696,21 @@ function PerformanceRows({
     <>
       {rowKinds.map((kind) => (
         <TableRow data-performance-key={row.key} data-row-kind={kind} data-total={total ? true : undefined} key={`${row.key}-${kind}`} className={kind === 'gap' ? 'bg-ssoo-warning-bg' : kind === 'actual' ? 'bg-ssoo-info-bg' : undefined}>
-          <TableCell style={sourceCompatible ? { left: 0 } : undefined} className={`px-2 py-2 font-medium text-foreground ${sourceCompatible ? 'lg:sticky lg:z-10 bg-card' : ''}`}>{kind === 'plan' ? row.businessType : ''}</TableCell>
-          <TableCell style={sourceCompatible ? { left: 72 } : undefined} className={`px-2 py-2 text-muted-foreground ${sourceCompatible ? 'lg:sticky lg:z-10 bg-card' : ''}`}>{kind === 'plan' ? row.industryLine : ''}</TableCell>
-          {sourceCompatible ? <>
-            <TableCell style={sourceCompatible ? { left: 152 } : undefined} className={`px-2 py-2 text-muted-foreground ${sourceCompatible ? 'lg:sticky lg:z-10 bg-card' : ''}`}>{kind === 'plan' && !total ? regionLabels[row.region] : ''}</TableCell>
-            <TableCell style={sourceCompatible ? { left: 212 } : undefined} className={`px-2 py-2 font-medium text-foreground ${sourceCompatible ? 'lg:sticky lg:z-10 bg-card' : ''}`}>{kind === 'plan' ? row.label : ''}</TableCell>
-            <TableCell style={sourceCompatible ? { left: 412 } : undefined} className={`px-2 py-2 text-muted-foreground ${sourceCompatible ? 'lg:sticky lg:z-10 bg-card' : ''}`}>{kind === 'plan' && !total ? row.wbsCode || '-' : ''}</TableCell>
-          </> : <>
+          {sourceCompatible ? (
+            kind === 'plan' ? (
+              total ? (
+                <TableCell rowSpan={3} colSpan={5} style={{ left: 0 }} className="px-2 py-2 text-center font-semibold text-foreground lg:sticky lg:z-10 bg-card">합계</TableCell>
+              ) : <>
+                <TableCell rowSpan={3} style={{ left: 0 }} className="px-2 py-2 font-medium text-foreground lg:sticky lg:z-10 bg-card">{row.businessType}</TableCell>
+                <TableCell rowSpan={3} style={{ left: 72 }} className="px-2 py-2 text-muted-foreground lg:sticky lg:z-10 bg-card">{row.industryLine}</TableCell>
+                <TableCell rowSpan={3} style={{ left: 152 }} className="px-2 py-2 text-muted-foreground lg:sticky lg:z-10 bg-card">{regionLabels[row.region]}</TableCell>
+                <TableCell rowSpan={3} style={{ left: 212 }} className="px-2 py-2 font-medium text-foreground lg:sticky lg:z-10 bg-card">{row.label}</TableCell>
+                <TableCell rowSpan={3} style={{ left: 412 }} className="px-2 py-2 text-muted-foreground lg:sticky lg:z-10 bg-card">{row.wbsCode || '-'}</TableCell>
+              </>
+            ) : null
+          ) : <>
+            <TableCell className="px-2 py-2 font-medium text-foreground">{kind === 'plan' ? row.businessType : ''}</TableCell>
+            <TableCell className="px-2 py-2 text-muted-foreground">{kind === 'plan' ? row.industryLine : ''}</TableCell>
             <TableCell className="px-2 py-2 text-muted-foreground">
               {kind === 'plan' && !total ? <div><div className="font-medium text-foreground">{row.label}</div><div className="mt-0.5 text-caption-2xs text-muted-foreground">{row.wbsCode || 'WBS 미지정'} · {row.ownerName} · {regionLabels[row.region]}</div></div> : null}
             </TableCell>
