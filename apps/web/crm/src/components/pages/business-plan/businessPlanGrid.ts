@@ -55,10 +55,12 @@ export function toBusinessPlanGridDraft(row: CrmBusinessPlanRow, baseYear: numbe
   };
 }
 
-export function parseBusinessPlanAmount(value: string, unit = 1): number | null {
+type BusinessPlanAmountReading = { amount: number } | { error: 'not-number' | 'too-large' };
+
+function readBusinessPlanAmount(value: string, unit: number): BusinessPlanAmountReading {
   const trimmed = value.trim();
   if (!trimmed || trimmed === '-') {
-    return 0;
+    return { amount: 0 };
   }
   const isParenthesized = /^\(.*\)$/.test(trimmed);
   const isTriangleNegative = /^[△▲]/.test(trimmed);
@@ -68,10 +70,22 @@ export function parseBusinessPlanAmount(value: string, unit = 1): number | null 
     .replace(/^\((.*)\)$/, '$1');
   const parsed = Number(normalized);
   if (!Number.isFinite(parsed)) {
-    return null;
+    return { error: 'not-number' };
   }
   const amount = Math.round(((isParenthesized || isTriangleNegative) ? -Math.abs(parsed) : parsed) * unit);
-  return Number.isSafeInteger(amount) ? amount : null;
+  return Number.isSafeInteger(amount) ? { amount } : { error: 'too-large' };
+}
+
+export function parseBusinessPlanAmount(value: string, unit = 1): number | null {
+  const reading = readBusinessPlanAmount(value, unit);
+  return 'amount' in reading ? reading.amount : null;
+}
+
+function describeBusinessPlanAmountCell(index: number, baseYear?: number): string {
+  const kind = index % 2 === 0 ? '매출' : '외부원가';
+  if (index < 24) return `${Math.floor(index / 2) + 1}월 ${kind}`;
+  const yearOffset = index < 26 ? 1 : 2;
+  return baseYear ? `${baseYear + yearOffset}년 ${kind}` : `${yearOffset}년 후 ${kind}`;
 }
 
 export function applyBusinessPlanGridPaste(
@@ -102,7 +116,7 @@ export function applyBusinessPlanGridPaste(
   return { drafts: next, invalidCells };
 }
 
-export function toBusinessPlanRowRequest(draft: BusinessPlanGridDraft, unit = 1): CrmBusinessPlanRowUpsertRequest {
+export function toBusinessPlanRowRequest(draft: BusinessPlanGridDraft, unit = 1, baseYear?: number): CrmBusinessPlanRowUpsertRequest {
   const required = [
     ['사업구분', draft.businessType],
     ['계열/산업', draft.industryLine],
@@ -114,11 +128,17 @@ export function toBusinessPlanRowRequest(draft: BusinessPlanGridDraft, unit = 1)
     throw new Error(`${missing[0]}을 입력해 주세요.`);
   }
   const amounts = draft.amounts.map((value, index) => {
-    const parsed = parseBusinessPlanAmount(value, unit);
-    if (parsed === null) {
-      throw new Error(`${index + 1}번째 금액 셀은 숫자로 입력해 주세요.`);
+    const reading = readBusinessPlanAmount(value, unit);
+    if ('amount' in reading) {
+      return reading.amount;
     }
-    return parsed;
+    const cell = describeBusinessPlanAmountCell(index, baseYear);
+    if (reading.error === 'not-number') {
+      throw new Error(`${cell}: 숫자로 입력해 주세요.`);
+    }
+    throw new Error(unit === 100000000
+      ? `${cell}: 값이 너무 큽니다. 금액 단위는 억원입니다(예: 1억 1천만 원 → 1.1).`
+      : `${cell}: 값이 너무 큽니다.`);
   });
   return {
     businessType: draft.businessType.trim(),
