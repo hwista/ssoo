@@ -655,13 +655,17 @@ export function ContractWorkspaceClient({
   }
 
   if (query.sourceSurface === 'form') {
+    // The form toolbar's 목록 button returns to the list; keep the link only while the form can't render.
+    const showFormPanel = !loadError && !(query.selected && !selected && !query.create);
     return (
       <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="contract-form">
         <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
-          <Link className="text-sm text-muted-foreground hover:text-foreground" href="/contracts?sourceSurface=list">
-            ← 계약현황으로 돌아가기
-          </Link>
-          <div className="mt-5">
+          {!showFormPanel ? (
+            <Link className="mb-5 inline-block text-sm text-muted-foreground hover:text-foreground" href="/contracts?sourceSurface=list">
+              ← 계약현황으로 돌아가기
+            </Link>
+          ) : null}
+          <div>
             {workflowError ? <SsooErrorNotice className="mb-4" error={workflowError} /> : null}
             {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '계약 다시 조회', onClick: () => void loadContracts() }]} /> :
               query.selected && !selected && !query.create ? (

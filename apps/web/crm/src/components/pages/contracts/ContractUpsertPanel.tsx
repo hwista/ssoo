@@ -864,7 +864,7 @@ export function ContractUpsertPanel({
             <Button variant="outline" size="sm" type="button" onClick={() => void deleteContract()} disabled={isReadOnly}>{isDeleting ? '삭제 중' : '삭제'}</Button>
           ) : null}
           <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" type="button" onClick={onCancel ?? resetCreate}>취소</Button>
+            <Button variant="outline" size="sm" type="button" onClick={onCancel ?? resetCreate}>목록</Button>
             {!isLocked ? (
               <Button size="sm" type="button" onClick={() => void saveContract()} disabled={isReadOnly}>
                 <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : mode === 'create' ? '등록' : '저장'}
