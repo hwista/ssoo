@@ -32,6 +32,8 @@ type AccessSubjectRow = Awaited<ReturnType<AccessOperationsService['findSubjectO
 const CRM_LAUNCH_ACTIVE_PERMISSION_CODES = new Set([
   'crm.business-year.read',
   'crm.business-year.manage',
+  'crm.labor-unit-price.read',
+  'crm.labor-unit-price.manage',
   'crm.opportunity.read',
   'crm.opportunity.write',
   'crm.opportunity.confirm',

@@ -359,6 +359,7 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-11-30: `20261130090000_crm_labor_unit_prices`로 CRM 내부인력 단가 `crm.crm_labor_unit_price_m`/`crm_labor_unit_price_h`, 이력 트리거(`90_crm_labor_unit_price_h_trigger.sql`), `crm.labor-unit-price.read/manage` 권한을 추가. 사업연도·인력등급 유일 인덱스. [기능 계약](../../docs/crm/reference/labor-unit-price.md).
 - 2026-09-30: `20260930100000_move_common_codes`로 공통코드 마스터/이력을 `common`으로 이전하고 `/api/codes` 모듈을 CommonModule로 이관. 도메인 의미·특화 화면은 각 서비스 소유로 유지. [소유권 계약](../../docs/common/explanation/architecture/common-code-ownership.md).
 - 2026-09-30: `20260930090000_move_crm_business_years`로 사업연도와 이력을 `crm.crm_business_year_m`/`crm_business_year_h`로 이전. 공용 코드의 `biz_year` 재생성을 CHECK로 차단. `scripts/verify-crm-business-year-migration.mjs`로 populated 이전·rollback·이력 보존을 검증.
 

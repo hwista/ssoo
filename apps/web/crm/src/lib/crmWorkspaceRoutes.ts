@@ -17,6 +17,7 @@ const CRM_WORKSPACE_ROUTE_DEFINITIONS: readonly CrmWorkspaceRouteDefinition[] = 
   { pathname: '/business-plan', title: '사업계획 Preview' },
   { pathname: '/business-plan-performance', title: '사업계획대비실적 Preview' },
   { pathname: '/cost-plan', title: '원가/AMS Preview' },
+  { pathname: '/labor-unit-prices', title: '내부인력 단가' },
   { pathname: '/operations', title: '운영 기준·제어' },
   { pathname: '/operations/settings', title: 'CRM 시스템 설정' },
   { pathname: '/settings', title: 'CRM 시스템 설정' },

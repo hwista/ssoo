@@ -84,6 +84,7 @@ const menuItems = [
   { label: '사업계획 Preview', path: '/business-plan', icon: ClipboardList, hasChildren: false, disabled: false },
   { label: '사업계획대비실적(월별)', path: '/business-plan-performance?mode=source-compatible', icon: LineChart, hasChildren: false, disabled: false },
   { label: '사업계획대비실적 Preview', path: '/business-plan-performance', icon: LineChart, hasChildren: false, disabled: false },
+  { label: '내부인력 단가', path: '/labor-unit-prices', icon: CircleDollarSign, hasChildren: false, disabled: false },
   { label: '내부원가 등록', path: '/cost-plan?sourceSurface=internal-cost', icon: Calculator, hasChildren: false, disabled: false },
   { label: '공급업체 관리', path: '/cost-plan?sourceSurface=ams-vendor', icon: UsersRound, hasChildren: false, disabled: false },
   { label: '연간 외부원가', path: '/cost-plan?sourceSurface=ams-cost', icon: Calculator, hasChildren: false, disabled: false },

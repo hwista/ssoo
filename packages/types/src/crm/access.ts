@@ -31,6 +31,8 @@ export interface CrmOperationsAccessFeatures {
 export interface CrmDomainAccessFeatures {
   canReadBusinessYear: boolean;
   canManageBusinessYear: boolean;
+  canReadLaborUnitPrice: boolean;
+  canManageLaborUnitPrice: boolean;
   canReadContract: boolean;
   canWriteContract: boolean;
   canConfirmContract: boolean;

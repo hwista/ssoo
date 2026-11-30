@@ -387,6 +387,8 @@ describe('CrmAccessService', () => {
       canManageQuoteSettings: false,
       canReadBusinessYear: false,
       canManageBusinessYear: false,
+      canReadLaborUnitPrice: false,
+      canManageLaborUnitPrice: false,
     });
     expect((await manager.getDomainAccess(testUser)).features).toEqual({
       canReadContract: true,
@@ -405,6 +407,8 @@ describe('CrmAccessService', () => {
       canManageQuoteSettings: false,
       canReadBusinessYear: false,
       canManageBusinessYear: false,
+      canReadLaborUnitPrice: false,
+      canManageLaborUnitPrice: false,
     });
     await expect(viewer.assertDomainCapability(testUser, 'canWriteContract'))
       .rejects.toBeInstanceOf(ForbiddenException);

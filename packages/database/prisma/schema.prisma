@@ -8133,6 +8133,53 @@ model CrmBusinessYearHistory {
   @@schema("crm")
 }
 
+// CRM 내부인력 단가: 사업연도 × 인력등급(common labor_grade 코드값)별 월 단가(원/M·M).
+model CrmLaborUnitPrice {
+  id                 BigInt   @id @default(autoincrement()) @map("labor_unit_price_id")
+  year               Int
+  laborGradeCode     String   @map("labor_grade_code")
+  standardCostAmount BigInt   @map("standard_cost_amount")
+  siPriceAmount      BigInt   @map("si_price_amount")
+  isActive           Boolean  @default(true) @map("is_active")
+  memo               String?
+  createdBy          BigInt?  @map("created_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedBy          BigInt?  @map("updated_by")
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at")
+  lastSource         String?  @map("last_source")
+  lastActivity       String?  @map("last_activity")
+  transactionId      String?  @map("transaction_id") @db.Uuid
+
+  @@unique([year, laborGradeCode], map: "ux_crm_labor_unit_price_m_year_grade")
+  @@map("crm_labor_unit_price_m")
+  @@schema("crm")
+}
+
+model CrmLaborUnitPriceHistory {
+  laborUnitPriceId   BigInt   @map("labor_unit_price_id")
+  historySeq         BigInt   @map("history_seq")
+  eventType          String   @map("event_type") @db.Char(1)
+  eventAt            DateTime @map("event_at")
+  year               Int
+  laborGradeCode     String   @map("labor_grade_code")
+  standardCostAmount BigInt   @map("standard_cost_amount")
+  siPriceAmount      BigInt   @map("si_price_amount")
+  isActive           Boolean  @map("is_active")
+  memo               String?
+  createdBy          BigInt?  @map("created_by")
+  createdAt          DateTime @map("created_at")
+  updatedBy          BigInt?  @map("updated_by")
+  updatedAt          DateTime @map("updated_at")
+  lastSource         String?  @map("last_source")
+  lastActivity       String?  @map("last_activity")
+  transactionId      String?  @map("transaction_id") @db.Uuid
+
+  @@id([laborUnitPriceId, historySeq], map: "pk_crm_labor_unit_price_h")
+  @@index([eventAt], name: "ix_crm_labor_unit_price_h_event_at")
+  @@map("crm_labor_unit_price_h")
+  @@schema("crm")
+}
+
 model PlatformEnrollment {
   id            BigInt   @id @default(autoincrement())
   userId        BigInt   @unique @map("user_id")

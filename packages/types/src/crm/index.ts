@@ -344,3 +344,4 @@ export type {
 export type { CrmContractApprovalStatus, CrmContractApproval, CrmContractApprovalSource, CrmContractApprovalWorkspace, CrmContractApprovalCandidates, CrmContractApprovalInbox, CrmContractApprovalRequest, CrmContractApprovalDecision } from './contract-approval.js';
 
 export type { CrmBusinessYear, CrmBusinessYearCreateInput, CrmBusinessYearUpdateInput } from './business-year';
+export type { CrmLaborUnitPrice, CrmLaborUnitPriceCreateInput, CrmLaborUnitPriceUpdateInput } from './labor-unit-price';

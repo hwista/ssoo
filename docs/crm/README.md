@@ -1,5 +1,7 @@
 # CRM 문서
 
+> 2026-11-30: 내부인력 단가는 CRM `/labor-unit-prices`, `/api/crm/labor-unit-prices`, `crm.crm_labor_unit_price_m`·`crm_labor_unit_price_h`가 소유합니다. 사업연도·인력등급별 표준원가/SI판가(원/M·M). [기능 계약](reference/labor-unit-price.md).
+
 > 2026-09-30: 사업연도 관리는 CRM `/business-years`, `/api/crm/business-years`, `crm.crm_business_year_m`·`crm_business_year_h`가 소유합니다. Admin의 전용 메뉴 및 `biz_year` 공통코드 소비를 제거합니다. [이전 계약](reference/business-year-ownership.md).
 
 > 작성: 2026-06-08

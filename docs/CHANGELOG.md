@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 CRM 내부인력 단가 메뉴
+
+- CRM 사이드바에 '내부인력 단가'(`/labor-unit-prices`)를 '내부원가 등록' 위에 추가했다. 사업연도를 고르면 그 연도의 인력등급별 표준원가·SI판가(원/M·M, 월 단가)를 목록으로 보고, 대화상자로 추가·수정하며, 행 단위로 삭제한다.
+- 같은 사업연도에 같은 인력등급은 하나만 등록된다. DB 유일 인덱스와 서버 409 안내로 막고, 추가 대화상자는 이미 등록된 등급을 선택 목록에서 뺀다. 인력등급은 CRM 업무 코드 `labor_grade`의 활성 값만 등록할 수 있다.
+- 서버 `modules/crm/labor-unit-price`(`/api/crm/labor-unit-prices`), 공용 타입, launch migration `20261130090000_crm_labor_unit_prices`(테이블·이력 트리거·`crm.labor-unit-price.read/manage` 권한)를 추가했다. 기본 권한은 admin 관리, manager/user/viewer 조회다. [기능 계약](crm/reference/labor-unit-price.md)
+
 ## 2026-11-30 CRM 용역 라인 등급 선택과 인력등급 업무 코드
 
 - CRM 업무 코드에 '인력등급'(`labor_grade`) 유형을 추가하고 초기값 초급·중급·고급·특1급·특2급을 reference seed(`57_crm_launch_operations.sql`)에 넣었다. 코드값이 그대로 라인 등급으로 저장된다.

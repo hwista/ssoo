@@ -131,13 +131,15 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261001120000_crm_planning_organization',
       '20261002090000_sns_post_access_requests',
       '20261105090000_runtime_integrations',
+      '20261130090000_crm_labor_unit_prices',
     ],
   );
-  assert.equal(triggers.length, 91);
+  assert.equal(triggers.length, 92);
   assert.deepEqual(triggers.find((trigger) => trigger.name === 'trg_cm_code_h'), {
     name: 'trg_cm_code_h', schema: 'common', table: 'cm_code_m',
   });
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_business_year_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_labor_unit_price_m_h_record'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_contract_m_h_record'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_contract_approval_m_h_record'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_config_m_h_record'));

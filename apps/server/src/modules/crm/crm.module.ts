@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BusinessYearModule } from './business-year/business-year.module.js';
+import { LaborUnitPriceModule } from './labor-unit-price/labor-unit-price.module.js';
 import { BusinessPlanModule } from './business-plan/business-plan.module.js';
 import { ContractModule } from './contract/contract.module.js';
 import { CostPlanModule } from './cost-plan/cost-plan.module.js';
@@ -12,7 +13,7 @@ import { ReportsModule } from './reports/reports.module.js';
 import { CrmSearchModule } from './search/search.module.js';
 
 @Module({
-  imports: [BusinessYearModule, OpportunityModule, ContractModule, CustomerModule, QuoteSettingsModule, CrmSearchModule, DashboardModule, BusinessPlanModule, CostPlanModule, OperationsModule, ReportsModule],
-  exports: [BusinessYearModule, OpportunityModule, ContractModule, CustomerModule, QuoteSettingsModule, CrmSearchModule, DashboardModule, BusinessPlanModule, CostPlanModule, OperationsModule, ReportsModule],
+  imports: [BusinessYearModule, LaborUnitPriceModule, OpportunityModule, ContractModule, CustomerModule, QuoteSettingsModule, CrmSearchModule, DashboardModule, BusinessPlanModule, CostPlanModule, OperationsModule, ReportsModule],
+  exports: [BusinessYearModule, LaborUnitPriceModule, OpportunityModule, ContractModule, CustomerModule, QuoteSettingsModule, CrmSearchModule, DashboardModule, BusinessPlanModule, CostPlanModule, OperationsModule, ReportsModule],
 })
 export class CrmModule {}

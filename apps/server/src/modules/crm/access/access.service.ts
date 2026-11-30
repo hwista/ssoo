@@ -42,6 +42,8 @@ const CRM_OPERATIONS_PERMISSION_CODES = {
 const CRM_DOMAIN_PERMISSION_CODES = {
   businessYearRead: 'crm.business-year.read',
   businessYearManage: 'crm.business-year.manage',
+  laborUnitPriceRead: 'crm.labor-unit-price.read',
+  laborUnitPriceManage: 'crm.labor-unit-price.manage',
   contractRead: 'crm.contract.read',
   contractWrite: 'crm.contract.write',
   contractConfirm: 'crm.contract.confirm',
@@ -83,6 +85,8 @@ const OPERATIONS_CAPABILITY_ERROR_MESSAGES: Record<CrmOperationsCapabilityKey, s
 const DOMAIN_CAPABILITY_ERROR_MESSAGES: Record<CrmDomainAccessCapabilityKey, string> = {
   canReadBusinessYear: 'CRM 사업연도를 조회할 권한이 없습니다.',
   canManageBusinessYear: 'CRM 사업연도를 관리할 권한이 없습니다.',
+  canReadLaborUnitPrice: 'CRM 내부인력 단가를 조회할 권한이 없습니다.',
+  canManageLaborUnitPrice: 'CRM 내부인력 단가를 관리할 권한이 없습니다.',
   canReadContract: 'CRM 계약을 조회할 권한이 없습니다.',
   canWriteContract: 'CRM 계약을 등록하거나 수정할 권한이 없습니다.',
   canConfirmContract: 'CRM 계약을 확정하거나 확정 해제할 권한이 없습니다.',
@@ -124,6 +128,8 @@ const buildOperationsFeatures = (enabled: boolean): CrmOperationsAccessFeatures 
 const buildDomainFeatures = (enabled: boolean): CrmDomainAccessFeatures => ({
   canReadBusinessYear: enabled,
   canManageBusinessYear: enabled,
+  canReadLaborUnitPrice: enabled,
+  canManageLaborUnitPrice: enabled,
   canReadContract: enabled,
   canWriteContract: enabled,
   canConfirmContract: enabled,
@@ -549,6 +555,9 @@ export class CrmAccessService {
       canReadBusinessYear: permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.businessYearRead)
         || permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.businessYearManage),
       canManageBusinessYear: permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.businessYearManage),
+      canReadLaborUnitPrice: permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.laborUnitPriceRead)
+        || permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.laborUnitPriceManage),
+      canManageLaborUnitPrice: permissionCodes.has(CRM_DOMAIN_PERMISSION_CODES.laborUnitPriceManage),
     };
   }
 

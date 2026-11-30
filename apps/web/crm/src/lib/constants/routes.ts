@@ -13,6 +13,7 @@ export const CRM_WORKSPACE_ENTRY_PATHS = [
   '/business-plan',
   '/business-plan-performance',
   '/cost-plan',
+  '/labor-unit-prices',
   '/operations',
   '/operations/settings',
   '/settings',
