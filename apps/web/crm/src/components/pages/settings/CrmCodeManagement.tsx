@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useTabStore } from '@/stores/tab.store';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 
-const groups = { payment_term: '수금조건', biz_type: '사업구분', group_type: '계열구분' };
+const groups = { payment_term: '수금조건', biz_type: '사업구분', group_type: '계열구분', labor_grade: '인력등급' };
 type Group = keyof typeof groups;
 type Editor = { kind: 'edit' | 'toggle' | 'remove'; item?: CodeItem };
 async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
@@ -50,7 +50,7 @@ export function CrmCodeManagement({ path = '' }: { path?: string }) {
     { id: 'actions', header: '작업', size: 350, cell: ({row:{original:item}}) => <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!canManage || loading} onClick={() => setEditor({ kind: 'edit', item })}>정보 수정</Button><Button size="sm" variant="outline" disabled={!canManage || loading} onClick={() => setEditor({ kind: 'toggle', item })}>{item.isActive ? '비활성화' : '재활성화'}</Button><Button size="sm" variant="outline" disabled={!canManage} onClick={() => setUsage(item)}>참조·이력</Button>{!item.isActive && <Button size="sm" variant="outline" disabled={!canManage || loading} onClick={() => setEditor({ kind: 'remove', item })}>영구 삭제</Button>}</div> },
   ];
   return <>
-    <SsooDataWorkspacePage compact title="CRM 업무 코드" description="수금조건·사업구분·계열구분을 관리합니다. 변경 사항은 CRM 입력 항목에 적용됩니다."
+    <SsooDataWorkspacePage compact title="CRM 업무 코드" description="수금조건·사업구분·계열구분·인력등급을 관리합니다. 변경 사항은 CRM 입력 항목에 적용됩니다."
       breadcrumbItems={[{ label: 'CRM 설정' }, { label: '업무 코드' }]}
       toolbar={{ filterSummary: `${groups[group]} · ${status === 'all' ? '전체 상태' : status === 'active' ? '활성' : '비활성'}`, actions: [{ label: '코드 추가', onClick: () => setEditor({ kind: 'edit' }), disabled: !canManage || loading || !!error }, { label: '새로고침', variant: 'outline', onClick: () => void load(), disabled: loading }, { label: 'CRM 시스템 설정 ↗', variant: 'outline', onClick: () => openTab({ title: 'CRM 시스템 설정', path: '/operations/settings' }) }],
         filterSlot: <div className="flex flex-wrap gap-3"><label className="space-y-1 text-sm"><span>코드 유형</span><NativeSelect value={group} onChange={e => setGroup(e.target.value as Group)}>{Object.entries(groups).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></label><label className="space-y-1 text-sm"><span>상태</span><NativeSelect value={status} onChange={e => setStatus(e.target.value)}><option value="active">활성</option><option value="inactive">비활성</option><option value="all">전체</option></NativeSelect></label></div> }}

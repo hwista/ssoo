@@ -36,7 +36,8 @@ import {
   TableRow,
   Textarea,
 } from '@ssoo/web-ui';
-import { useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { type CrmCommonCodeOption, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 
 interface BackendSuccessResponse<T> {
   success: true;
@@ -391,6 +392,8 @@ export function ContractUpsertPanel({
   const [header, setHeader] = useState<ContractHeaderDraft>(() => createBlankHeader(variant === 'source'));
   const [revenueLines, setRevenueLines] = useState<RevenueLineDraft[]>(() => [createBlankRevenueLine()]);
   const [costLines, setCostLines] = useState<CostLineDraft[]>(() => [createBlankCostLine()]);
+  const laborGradeCodes = useCrmCommonCodeOptions(['labor_grade']);
+  const gradeOptions = laborGradeCodes.options.labor_grade ?? [];
   const [billingLines, setBillingLines] = useState<BillingLineDraft[]>([]);
   const [splitOptions, setSplitOptions] = useState<SplitOptions>({
     target: 'both',
@@ -916,7 +919,7 @@ export function ContractUpsertPanel({
               ]}
               disabled={isReadOnly}
             />
-            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} sourceCompatible />
+            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <SourceLineSummary
               title="매출액"
@@ -926,7 +929,7 @@ export function ContractUpsertPanel({
               ]}
               disabled={isReadOnly}
             />
-            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} sourceCompatible />
+            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} sourceCompatible />
           </div>
@@ -1003,8 +1006,8 @@ export function ContractUpsertPanel({
             onChange={setHeaderField}
             onOwnerUserIdChange={setOwnerUserId}
           />
-          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} />
-          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} />
+          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} gradeOptions={gradeOptions} />
+          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} gradeOptions={gradeOptions} />
           <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} />
         </div>
 
@@ -1288,7 +1291,9 @@ function RevenueLineEditor({
   onRemove,
   onUpdate,
   sourceCompatible = false,
+  gradeOptions,
 }: {
+  gradeOptions: CrmCommonCodeOption[];
   lines: RevenueLineDraft[];
   isReadOnly: boolean;
   onAdd: () => void;
@@ -1333,7 +1338,7 @@ function RevenueLineEditor({
               <TableCell className="px-2 py-2"><Input aria-label="절사 단위" value={line.truncUnit} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { truncUnit: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
               <TableCell className="px-2 py-2"><Input value={line.department} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell>
               <TableCell className="px-2 py-2"><Input value={line.memberName} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell>
-              <TableCell className="px-2 py-2"><Input aria-label="등급" value={line.grade} disabled={isReadOnly || line.category === 'product'} onChange={(event) => onUpdate(line.id, { grade: event.currentTarget.value })} /></TableCell>
+              <TableCell className="px-2 py-2"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly || line.category === 'product'} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell>
               <TableCell className="px-2 py-2"><NativeSelect aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly || line.category !== 'service'} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as CrmOpportunityServiceType })}><option value="internal">내부</option><option value="external">외부</option></NativeSelect></TableCell>
               <TableCell className="px-2 py-2 text-right font-medium text-foreground">{formatWon(calculateLineAmount(line))}</TableCell>
               <TableCell className="px-2 py-2">
@@ -1356,7 +1361,9 @@ function CostLineEditor({
   onRemove,
   onUpdate,
   sourceCompatible = false,
+  gradeOptions,
 }: {
+  gradeOptions: CrmCommonCodeOption[];
   lines: CostLineDraft[];
   isReadOnly: boolean;
   onAdd: () => void;
@@ -1412,7 +1419,7 @@ function CostLineEditor({
               <TableCell className="px-2 py-2"><Input aria-label="직접금액" value={line.amount} placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { amount: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
               <TableCell className="px-2 py-2"><Input value={line.department} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell>
               <TableCell className="px-2 py-2"><Input value={line.memberName} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell>
-              <TableCell className="px-2 py-2"><Input aria-label="등급" value={line.grade} disabled={isReadOnly || line.category === 'product'} onChange={(event) => onUpdate(line.id, { grade: event.currentTarget.value })} /></TableCell>
+              <TableCell className="px-2 py-2"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly || line.category === 'product'} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell>
               <TableCell className="px-2 py-2"><NativeSelect aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly || true} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as CrmOpportunityServiceType })}><option value="internal">내부</option><option value="external">외부</option></NativeSelect></TableCell>
               <TableCell className="px-2 py-2 text-right font-medium text-foreground">{formatWon(calculateLineAmount(line))}</TableCell>
               <TableCell className="px-2 py-2">

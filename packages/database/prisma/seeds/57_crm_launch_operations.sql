@@ -85,6 +85,18 @@ set is_active = true,
     last_activity = excluded.last_activity,
     updated_at = current_timestamp;
 
+insert into common.cm_code_m (
+  code_group, code_value, display_name_ko, description, sort_order,
+  is_active, memo, last_source, last_activity, updated_at
+)
+values
+  ('labor_grade', '초급', '초급', 'CRM 영업기회·계약 용역 라인 인력등급', 10, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
+  ('labor_grade', '중급', '중급', 'CRM 영업기회·계약 용역 라인 인력등급', 20, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
+  ('labor_grade', '고급', '고급', 'CRM 영업기회·계약 용역 라인 인력등급', 30, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
+  ('labor_grade', '특1급', '특1급', 'CRM 영업기회·계약 용역 라인 인력등급', 40, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
+  ('labor_grade', '특2급', '특2급', 'CRM 영업기회·계약 용역 라인 인력등급', 50, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp)
+on conflict (code_group, code_value) do nothing;
+
 with years(value) as (
   select extract(year from expected_start_date)::integer
     from crm.crm_opportunity_m

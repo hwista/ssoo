@@ -66,7 +66,8 @@ import type {
   CrmOpportunityVersionSummary,
 } from '@ssoo/types/crm';
 import { useAuthStore } from '@/stores/auth.store';
-import { useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { type CrmCommonCodeOption, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 import {
   Button,
   Checkbox,
@@ -3472,7 +3473,8 @@ function OpportunityEditor({
   formId?: string;
 }) {
   const fieldId = useId();
-  const commonCodes = useCrmCommonCodeOptions(['biz_type', 'group_type', 'payment_term']);
+  const commonCodes = useCrmCommonCodeOptions(['biz_type', 'group_type', 'payment_term', 'labor_grade']);
+  const gradeOptions = commonCodes.options.labor_grade ?? [];
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine);
   const paymentOptions = withCurrentCodeOption(
@@ -3644,6 +3646,7 @@ function OpportunityEditor({
               onAddLine={onAddLine}
               onLineChange={onLineChange}
               onRemoveLine={onRemoveLine}
+              gradeOptions={gradeOptions}
               sourceCompatible
               tabbed
             />
@@ -3655,6 +3658,7 @@ function OpportunityEditor({
               onAddLine={onAddLine}
               onLineChange={onLineChange}
               onRemoveLine={onRemoveLine}
+              gradeOptions={gradeOptions}
               sourceCompatible
               tabbed
             />
@@ -3846,6 +3850,7 @@ function OpportunityEditor({
             onAddLine={onAddLine}
             onLineChange={onLineChange}
             onRemoveLine={onRemoveLine}
+            gradeOptions={gradeOptions}
           />
 
           <LineEditorGroups
@@ -3860,6 +3865,7 @@ function OpportunityEditor({
             onAddLine={onAddLine}
             onLineChange={onLineChange}
             onRemoveLine={onRemoveLine}
+            gradeOptions={gradeOptions}
           />
 
           <div className="grid grid-cols-2 gap-2 text-sm">
@@ -3922,6 +3928,7 @@ function LineEditorGroups({
   onAddLine,
   onLineChange,
   onRemoveLine,
+  gradeOptions,
   sourceCompatible = false,
   tabbed = false,
 }: {
@@ -3936,6 +3943,7 @@ function LineEditorGroups({
     patch: Partial<Pick<OpportunityDraftLine, OpportunityDraftLineField>>,
   ) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
+  gradeOptions: CrmCommonCodeOption[];
   sourceCompatible?: boolean;
   /** Show one group at a time behind segmented tabs (registration form). */
   tabbed?: boolean;
@@ -3975,6 +3983,7 @@ function LineEditorGroups({
             onAddLine={onAddLine}
             onLineChange={onLineChange}
             onRemoveLine={onRemoveLine}
+            gradeOptions={gradeOptions}
             sourceCompatible={sourceCompatible}
             tabbed={tabbed}
           />
@@ -3992,6 +4001,7 @@ function LineEditorGroup({
   onAddLine,
   onLineChange,
   onRemoveLine,
+  gradeOptions,
   sourceCompatible,
   tabbed,
 }: {
@@ -4006,6 +4016,7 @@ function LineEditorGroup({
     patch: Partial<Pick<OpportunityDraftLine, OpportunityDraftLineField>>,
   ) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
+  gradeOptions: CrmCommonCodeOption[];
   sourceCompatible: boolean;
   tabbed: boolean;
 }) {
@@ -4068,7 +4079,7 @@ function LineEditorGroup({
                 ) : null}
                 {isServiceLike ? (
                   <TableCell className="px-2 py-2">
-                    <Input value={line.grade} placeholder="등급" onChange={(event) => onLineChange(kind, index, { grade: event.target.value })} />
+                    <LaborGradeSelect value={line.grade} options={gradeOptions} onChange={(grade) => onLineChange(kind, index, { grade })} />
                   </TableCell>
                 ) : null}
                 {showServiceType ? (

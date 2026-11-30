@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSharedAccessToken } from '@ssoo/web-auth';
 
-export type CrmSourceCodeGroup = 'payment_term' | 'biz_type' | 'group_type';
+export type CrmSourceCodeGroup = 'payment_term' | 'biz_type' | 'group_type' | 'labor_grade';
 
 export interface CrmCommonCodeOption {
   value: string;

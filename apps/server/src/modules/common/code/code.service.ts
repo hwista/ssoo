@@ -56,7 +56,7 @@ export class CodeService {
   private ownership(group: string) {
     const owner = group.startsWith('USER_') || group === 'UNIT' ? 'platform'
       : /^(PROJECT|TASK|ISSUE|MILESTONE)_/.test(group) ? 'pms'
-        : ['biz_type', 'group_type', 'payment_term', 'biz_year'].includes(group) ? 'crm' : 'unclassified';
+        : ['biz_type', 'group_type', 'payment_term', 'labor_grade', 'biz_year'].includes(group) ? 'crm' : 'unclassified';
     return { owner };
   }
 
