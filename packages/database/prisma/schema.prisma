@@ -5147,6 +5147,7 @@ model CrmOpportunity {
   contractCreatedAt    DateTime? @map("contract_created_at")
   contractCode         String?   @map("contract_code") @db.VarChar(80)
 
+  expectedContractDate    DateTime? @map("expected_contract_date") @db.Date
   expectedStartDate       DateTime? @map("expected_start_date") @db.Date
   expectedEndDate         DateTime? @map("expected_end_date") @db.Date
   paymentTermCode         String?   @map("payment_term_code") @db.VarChar(80)
@@ -5302,6 +5303,7 @@ model CrmOpportunityHistory {
   contractCreatedAt    DateTime? @map("contract_created_at")
   contractCode         String?   @map("contract_code") @db.VarChar(80)
 
+  expectedContractDate    DateTime? @map("expected_contract_date") @db.Date
   expectedStartDate       DateTime? @map("expected_start_date") @db.Date
   expectedEndDate         DateTime? @map("expected_end_date") @db.Date
   paymentTermCode         String?   @map("payment_term_code") @db.VarChar(80)
@@ -5700,6 +5702,7 @@ model CrmContract {
   regionCode              String   @default("domestic") @map("region_code") @db.VarChar(30)
   statusCode              String   @default("review") @map("status_code") @db.VarChar(40)
   confirmed               Boolean  @default(false)
+  contractDate            DateTime? @map("contract_date") @db.Date
   contractStartDate       DateTime? @map("contract_start_date") @db.Date
   contractEndDate         DateTime? @map("contract_end_date") @db.Date
   wbsCode                 String?  @map("wbs_code") @db.VarChar(80)
@@ -5807,6 +5810,7 @@ model CrmContractHistory {
   regionCode              String   @map("region_code") @db.VarChar(30)
   statusCode              String   @map("status_code") @db.VarChar(40)
   confirmed               Boolean
+  contractDate            DateTime? @map("contract_date") @db.Date
   contractStartDate       DateTime? @map("contract_start_date") @db.Date
   contractEndDate         DateTime? @map("contract_end_date") @db.Date
   wbsCode                 String?  @map("wbs_code") @db.VarChar(80)

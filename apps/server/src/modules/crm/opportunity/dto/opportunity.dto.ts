@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsNumber, IsOptional, Matches, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import type {
   CrmOpportunityLineCategory,
   CrmOpportunityDiscountType,
@@ -194,6 +194,10 @@ export class CrmOpportunityUpsertDto implements CrmOpportunityUpsertRequest {
   @Min(0)
   @IsOptional()
   specialDiscountValue?: number;
+
+  @ApiProperty({ description: '예상 계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '예상 계약일자를 입력해 주세요(YYYY-MM-DD).' })
+  expectedContractDate!: string;
 
   @ApiPropertyOptional({ description: '예상 시작일(YYYY-MM-DD)' })
   @IsString()

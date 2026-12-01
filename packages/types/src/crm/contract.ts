@@ -112,6 +112,8 @@ export interface CrmContractUpsertRequest {
   industryLine: string;
   region: 'domestic' | 'overseas' | 'unspecified';
   status?: CrmContractStatus;
+  /** 계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준이며 등록·수정 API에서 필수. 영업기회 계약 전환 시에는 비어 있다. */
+  contractDate?: string;
   contractStartDate: string;
   contractEndDate: string;
   wbsCode?: string;
@@ -145,6 +147,7 @@ export interface CrmContract {
   region: 'domestic' | 'overseas' | 'unspecified';
   status: CrmContractStatus;
   confirmed: boolean;
+  contractDate: string;
   contractStartDate: string;
   contractEndDate: string;
   wbsCode?: string;

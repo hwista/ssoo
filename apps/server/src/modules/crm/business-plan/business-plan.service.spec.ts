@@ -30,6 +30,7 @@ function createValueAsyncMock<T>(value: T) {
 
 function createOpportunity(seed: Partial<CrmOpportunity>): CrmOpportunity {
   return {
+    expectedContractDate: '',
     id: 'crm-opp-001',
     groupId: 'crm-opp-001',
     customerName: 'LS Electric',

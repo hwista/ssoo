@@ -408,6 +408,7 @@ type OpportunityDraftTextField =
   | 'businessType'
   | 'industryLine'
   | 'specialDiscountValue'
+  | 'expectedContractDate'
   | 'expectedStartDate'
   | 'expectedEndDate'
   | 'nextAction';
@@ -447,6 +448,7 @@ interface OpportunityDraft {
   paymentTermCode: string;
   specialDiscountType: CrmOpportunityDiscountType;
   specialDiscountValue: string;
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   nextAction: string;
@@ -538,6 +540,7 @@ function createEmptyDraft(): OpportunityDraft {
     paymentTermCode: '',
     specialDiscountType: 'amount',
     specialDiscountValue: '',
+    expectedContractDate: '',
     expectedStartDate: '',
     expectedEndDate: '',
     nextAction: '',
@@ -563,6 +566,7 @@ function createDraftFromOpportunity(item: CrmOpportunity): OpportunityDraft {
     paymentTermCode: item.paymentTermCode ?? '',
     specialDiscountType: item.specialDiscountType,
     specialDiscountValue: item.specialDiscountValue > 0 ? String(item.specialDiscountValue) : '',
+    expectedContractDate: item.expectedContractDate,
     expectedStartDate: item.expectedStartDate,
     expectedEndDate: item.expectedEndDate,
     nextAction: item.nextAction,
@@ -791,6 +795,7 @@ function toUpsertPayload(draft: OpportunityDraft): CrmOpportunityUpsertRequest {
     paymentTermCode: draft.paymentTermCode || undefined,
     specialDiscountType: draft.specialDiscountType,
     specialDiscountValue: parseDraftNumber(draft.specialDiscountValue) || undefined,
+    expectedContractDate: draft.expectedContractDate || undefined,
     expectedStartDate: draft.expectedStartDate || undefined,
     expectedEndDate: draft.expectedEndDate || undefined,
     nextAction: draft.nextAction.trim(),
@@ -3619,6 +3624,10 @@ function OpportunityEditor({
               </SourceEditorField>
             </section>
 
+            <SourceEditorField label="예상 계약일자 *" htmlFor={`${fieldId}-expected-contract-date`}>
+              <Input id={`${fieldId}-expected-contract-date`} type="date" required className="sm:max-w-[240px]" value={draft.expectedContractDate} onChange={(event) => onTextFieldChange('expectedContractDate', event.target.value)} />
+            </SourceEditorField>
+
             <EditorSection title="예상계약기간" semanticLabel>
               <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
                 <Input id={`${fieldId}-expected-start`} type="date" value={draft.expectedStartDate} onChange={(event) => onTextFieldChange('expectedStartDate', event.target.value)} />
@@ -3826,6 +3835,9 @@ function OpportunityEditor({
                   placeholder="0"
                   onChange={(event) => onTextFieldChange('specialDiscountValue', event.target.value)}
                 />
+              </EditorField>
+              <EditorField label="예상 계약일자 *">
+                <Input type="date" required value={draft.expectedContractDate} onChange={(event) => onTextFieldChange('expectedContractDate', event.target.value)} />
               </EditorField>
               <EditorField label="예상 시작">
                 <Input type="date" value={draft.expectedStartDate} onChange={(event) => onTextFieldChange('expectedStartDate', event.target.value)} />

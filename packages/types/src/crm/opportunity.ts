@@ -92,6 +92,8 @@ export interface CrmOpportunityUpsertRequest {
   paymentTermCode?: string;
   specialDiscountType?: CrmOpportunityDiscountType;
   specialDiscountValue?: number;
+  /** 예상 계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준이며 등록·수정 API에서 필수 */
+  expectedContractDate?: string;
   expectedStartDate?: string;
   expectedEndDate?: string;
   nextAction: string;
@@ -120,6 +122,7 @@ export interface CrmOpportunity {
   contractCreated: boolean;
   contractCreatedAt?: string;
   contractCode?: string;
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   clientContactName?: string;
@@ -162,6 +165,7 @@ export interface CrmOpportunityVersionSummary {
   status: CrmOpportunityStatus;
   quoteStatus: CrmQuoteWorkflowStatus;
   paymentTermCode?: string;
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   revenueSubtotal: number;

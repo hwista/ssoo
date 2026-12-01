@@ -12,6 +12,7 @@ import { OperationsService } from './operations.service.js';
 
 function createOpportunity(seed: Partial<CrmOpportunity>): CrmOpportunity {
   return {
+    expectedContractDate: '',
     id: 'crm-opp-001',
     groupId: 'crm-opp-001',
     customerName: 'LS Electric',
@@ -52,6 +53,7 @@ function createOpportunity(seed: Partial<CrmOpportunity>): CrmOpportunity {
 
 function createContract(seed: Partial<CrmContract>): CrmContract {
   return {
+    contractDate: '',
     id: 'crm-ct-001',
     code: 'CT-2026-001',
     customerName: 'LS ITC',
