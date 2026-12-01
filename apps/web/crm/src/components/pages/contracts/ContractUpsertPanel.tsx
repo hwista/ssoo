@@ -38,6 +38,7 @@ import {
 } from '@ssoo/web-ui';
 import { type CrmCommonCodeOption, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
+import { useLaborUnitPriceLookup } from '@/lib/useLaborUnitPriceLookup';
 
 interface BackendSuccessResponse<T> {
   success: true;
@@ -397,6 +398,8 @@ export function ContractUpsertPanel({
   const [costLines, setCostLines] = useState<CostLineDraft[]>(() => [createBlankCostLine()]);
   const laborGradeCodes = useCrmCommonCodeOptions(['labor_grade']);
   const gradeOptions = laborGradeCodes.options.labor_grade ?? [];
+  const laborPrices = useLaborUnitPriceLookup(header.contractDate, '계약일자', canWrite);
+  const [laborPriceNotice, setLaborPriceNotice] = useState<string | null>(null);
   const [billingLines, setBillingLines] = useState<BillingLineDraft[]>([]);
   const [splitOptions, setSplitOptions] = useState<SplitOptions>({
     target: 'both',
@@ -594,6 +597,33 @@ export function ContractUpsertPanel({
     setFormError(null);
     setFormMessage(null);
   }, [costLines]);
+
+  // 등급을 바꾸면 계약일자 연도의 내부인력 단가로 단가를 다시 채운다(직접 고친 단가도 덮어씀).
+  const withGradePrice = <T extends { grade: string; category: string; serviceType: string }>(kind: 'revenue' | 'cost', line: T | undefined, patch: Partial<T>): Partial<T> => {
+    if (!line || patch.grade === undefined || patch.grade === line.grade) return patch;
+    const gradeLabel = gradeOptions.find((option) => option.value === patch.grade)?.label ?? patch.grade;
+    const resolved = laborPrices.resolveGradePrice(kind, line, patch.grade, gradeLabel);
+    setLaborPriceNotice(resolved.notice);
+    return { ...patch, ...resolved.patch };
+  };
+  const changeRevenueLine = (id: string, patch: Partial<RevenueLineDraft>) => {
+    updateRevenueLine(id, withGradePrice('revenue', revenueLines.find((line) => line.id === id), patch));
+  };
+  const changeCostLine = (id: string, patch: Partial<CostLineDraft>) => {
+    updateCostLine(id, withGradePrice('cost', costLines.find((line) => line.id === id), patch));
+  };
+  const hasContractDate = () => {
+    if (laborPrices.hasBaseDate) return true;
+    window.alert('계약일자를 먼저 작성해야 합니다.');
+    return false;
+  };
+  const addRevenueLine = (patch?: Partial<RevenueLineDraft>) => {
+    if (hasContractDate()) setRevenueLines((current) => [...current, createBlankRevenueLine(patch)]);
+  };
+  const addCostLine = (patch?: Partial<CostLineDraft>) => {
+    if (hasContractDate()) setCostLines((current) => [...current, createBlankCostLine(patch)]);
+  };
+  const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
 
   const removeCostLine = useCallback((id: string) => {
     setCostLines((current) => current.filter((line) => line.id !== id));
@@ -915,26 +945,27 @@ export function ContractUpsertPanel({
 
           <div className="my-6 border-t" />
           <div className="space-y-4">
+            {laborPriceNoticeView}
             <SourceLineSummary
               title="원가"
               actions={[
-                { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'product' })]) },
-                { label: `내부용역원가 ${internalCostLines.length} · ${formatSourceCompactWon(sumLines(internalCostLines))}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'internal-cost', serviceType: 'internal' })]) },
-                { label: `외부용역원가 ${externalCostLines.length}${externalCostLines.length ? ` · ${formatSourceCompactWon(sumLines(externalCostLines))}` : ''}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'external-cost', serviceType: 'external' })]) },
+                { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => addCostLine({ category: 'product' }) },
+                { label: `내부용역원가 ${internalCostLines.length} · ${formatSourceCompactWon(sumLines(internalCostLines))}`, onClick: () => addCostLine({ category: 'internal-cost', serviceType: 'internal' }) },
+                { label: `외부용역원가 ${externalCostLines.length}${externalCostLines.length ? ` · ${formatSourceCompactWon(sumLines(externalCostLines))}` : ''}`, onClick: () => addCostLine({ category: 'external-cost', serviceType: 'external' }) },
               ]}
               disabled={isReadOnly}
             />
-            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} gradeOptions={gradeOptions} sourceCompatible />
+            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <SourceLineSummary
               title="매출액"
               actions={[
-                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'product' })]) },
-                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'service' })]) },
+                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => addRevenueLine({ category: 'product' }) },
+                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => addRevenueLine({ category: 'service' }) },
               ]}
               disabled={isReadOnly}
             />
-            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} gradeOptions={gradeOptions} sourceCompatible />
+            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} sourceCompatible />
           </div>
@@ -1011,8 +1042,9 @@ export function ContractUpsertPanel({
             onChange={setHeaderField}
             onOwnerUserIdChange={setOwnerUserId}
           />
-          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} gradeOptions={gradeOptions} />
-          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} gradeOptions={gradeOptions} />
+          {laborPriceNoticeView}
+          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} />
+          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />
           <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} />
         </div>
 

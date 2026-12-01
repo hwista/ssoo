@@ -67,6 +67,7 @@ import type {
 } from '@ssoo/types/crm';
 import { useAuthStore } from '@/stores/auth.store';
 import { type CrmCommonCodeOption, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { useLaborUnitPriceLookup } from '@/lib/useLaborUnitPriceLookup';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 import {
   Button,
@@ -3480,6 +3481,32 @@ function OpportunityEditor({
   const fieldId = useId();
   const commonCodes = useCrmCommonCodeOptions(['biz_type', 'group_type', 'payment_term', 'labor_grade']);
   const gradeOptions = commonCodes.options.labor_grade ?? [];
+  const laborPrices = useLaborUnitPriceLookup(draft.expectedContractDate, '예상 계약일자', !readOnly);
+  const [laborPriceNotice, setLaborPriceNotice] = useState<string | null>(null);
+  const addLine = (kind: OpportunityDraftLineKind, category?: CrmOpportunityLineCategory) => {
+    if (!laborPrices.hasBaseDate) {
+      window.alert('예상 계약일자를 먼저 작성해야 합니다.');
+      return;
+    }
+    onAddLine(kind, category);
+  };
+  // 등급을 바꾸면 기준 연도의 내부인력 단가로 단가를 다시 채운다(직접 고친 단가도 덮어씀).
+  const changeLine = (
+    kind: OpportunityDraftLineKind,
+    index: number,
+    patch: Partial<Pick<OpportunityDraftLine, OpportunityDraftLineField>>,
+  ) => {
+    const line = draft[kind][index];
+    if (!line || patch.grade === undefined || patch.grade === line.grade) {
+      onLineChange(kind, index, patch);
+      return;
+    }
+    const gradeLabel = gradeOptions.find((option) => option.value === patch.grade)?.label ?? patch.grade;
+    const resolved = laborPrices.resolveGradePrice(kind === 'costLines' ? 'cost' : 'revenue', line, patch.grade, gradeLabel);
+    setLaborPriceNotice(resolved.notice);
+    onLineChange(kind, index, { ...patch, ...resolved.patch });
+  };
+  const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine);
   const paymentOptions = withCurrentCodeOption(
@@ -3643,6 +3670,7 @@ function OpportunityEditor({
               <Textarea id={`${fieldId}-next-action`} value={draft.nextAction} onChange={(event) => onTextFieldChange('nextAction', event.target.value)} />
             </SourceEditorField>
 
+            {laborPriceNoticeView}
             <LineEditorGroups
               title="예상원가"
               kind="costLines"
@@ -3652,8 +3680,8 @@ function OpportunityEditor({
                 { category: 'internal-cost', label: '내부용역원가' },
                 { category: 'external-cost', label: '외부용역원가' },
               ]}
-              onAddLine={onAddLine}
-              onLineChange={onLineChange}
+              onAddLine={addLine}
+              onLineChange={changeLine}
               onRemoveLine={onRemoveLine}
               gradeOptions={gradeOptions}
               sourceCompatible
@@ -3664,8 +3692,8 @@ function OpportunityEditor({
               kind="revenueLines"
               lines={draft.revenueLines}
               groups={[{ category: 'product', label: '상품매출' }, { category: 'service', label: '용역매출' }]}
-              onAddLine={onAddLine}
-              onLineChange={onLineChange}
+              onAddLine={addLine}
+              onLineChange={changeLine}
               onRemoveLine={onRemoveLine}
               gradeOptions={gradeOptions}
               sourceCompatible
@@ -3851,6 +3879,7 @@ function OpportunityEditor({
             </div>
           </EditorSection>
 
+          {laborPriceNoticeView}
           <LineEditorGroups
             title="매출 라인"
             kind="revenueLines"
@@ -3859,8 +3888,8 @@ function OpportunityEditor({
               { category: 'product', label: '상품 매출' },
               { category: 'service', label: '용역 매출' },
             ]}
-            onAddLine={onAddLine}
-            onLineChange={onLineChange}
+            onAddLine={addLine}
+            onLineChange={changeLine}
             onRemoveLine={onRemoveLine}
             gradeOptions={gradeOptions}
           />
@@ -3874,8 +3903,8 @@ function OpportunityEditor({
               { category: 'internal-cost', label: '내부용역 원가' },
               { category: 'external-cost', label: '외부용역 원가' },
             ]}
-            onAddLine={onAddLine}
-            onLineChange={onLineChange}
+            onAddLine={addLine}
+            onLineChange={changeLine}
             onRemoveLine={onRemoveLine}
             gradeOptions={gradeOptions}
           />
