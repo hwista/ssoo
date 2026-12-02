@@ -4,10 +4,10 @@ import { BusinessOrganizationField } from '@/components/common/BusinessOrganizat
 
 import { getSourceOpportunityRevenue, getSourceOpportunityCost, formatSourceListAmount } from '@/lib/sourceOpportunityTotals';
 
-import { CRM_HOME_ENTRY, CRM_OPPORTUNITY_WORKSPACE_PATH, CRM_OPPORTUNITY_WORKSPACE_TITLE } from '@/lib/crmNavigation';
+import { CRM_HOME_ENTRY, CRM_OPPORTUNITY_WORKSPACE_PATH, CRM_OPPORTUNITY_WORKSPACE_TITLE, getCrmBreadcrumb } from '@/lib/crmNavigation';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
-import { SsooErrorNotice, showSsooErrorAlert } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspacePage, showSsooErrorAlert, type SsooPageHeaderAction } from '@ssoo/web-shell';
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -1771,23 +1771,26 @@ export function OpportunityWorkspaceClient({
   if (query.sourceSurface === 'list') {
     const sourceListQuery: OpportunityWorkspaceQuery = { ...query, sourceSurface: 'form', create: false };
     return (
-      <div className="mx-auto flex min-h-full w-full min-w-0 flex-col gap-4 [&>*]:shrink-0" style={pageStyle} data-source-surface="list">
-        <Breadcrumb items={['CRM', '영업기회 현황']} />
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title="영업기회 현황"
+        description="등록된 영업기회를 조회하고 관리합니다."
+        breadcrumbItems={getCrmBreadcrumb('영업기회 현황')}
+        contentDataAttributes={{ 'data-source-surface': 'list' }}
+        headerActions={{
+          extraActions: [{
+            label: '+ 영업기회 등록',
+            variant: 'default',
+            disabled: globalAccess?.features.canCreateOpportunity !== true || isGlobalAccessLoading,
+            onClick: () => router.push('/opportunities?sourceSurface=form&create=opportunity'),
+          }],
+        }}
+      >
         {loadError ? <SsooErrorNotice className="px-3 py-2" error={loadError} /> : null}
         {workflowError ? <SsooErrorNotice className="px-3 py-2" error={workflowError} /> : null}
         {accessError ? <SsooErrorNotice className="px-3 py-2" error={accessError} /> : null}
-        <SourceOpportunityListSummary
-          items={sourceItems}
-          action={(
-            <Button
-              type="button"
-              disabled={globalAccess?.features.canCreateOpportunity !== true || isGlobalAccessLoading}
-              onClick={() => router.push('/opportunities?sourceSurface=form&create=opportunity')}
-            >
-              + 영업기회 등록
-            </Button>
-          )}
-        />
+        <SourceOpportunityListSummary items={sourceItems} />
         <SourceOpportunityListFilters query={query} />
         <section className="flex-none overflow-hidden rounded-lg border border-border bg-card">
           <div className="min-w-0 overflow-x-auto">
@@ -1802,7 +1805,7 @@ export function OpportunityWorkspaceClient({
           </div>
         </section>
         <p className="text-sm text-muted-foreground">{sourceItems.length}건 표시 중</p>
-      </div>
+      </SsooWorkspacePage>
     );
   }
 
@@ -1819,44 +1822,60 @@ export function OpportunityWorkspaceClient({
     const versions = [...(versionData?.versions ?? [])].sort((a, b) => a.version - b.version);
     const versionIndex = versions.findIndex((item) => item.id === selected?.id);
     const navigateVersion = (id: string) => { closeEditor(); router.push(buildHref(query, { selected: id })); };
+    const sourceTitle = query.create ? '영업기회 등록' : sourceReadOnly ? '영업기회 조회' : '영업기회 수정';
+    const versionBadge = !query.create && selected
+      ? `${selected.version}차수 · ${selected.contractCreated ? '계약확정' : selected.confirmed ? '확정' : selected.isLatest ? '작성중' : '이전차수'}`
+      : null;
+    const formActions: SsooPageHeaderAction[] = [];
+    if (!query.create && selected) {
+      formActions.push(
+        { label: '이전 차수', variant: 'outline', disabled: isVersionLoading || versionIndex <= 0, onClick: () => navigateVersion(versions[versionIndex - 1].id) },
+        { label: '다음 차수', variant: 'outline', disabled: isVersionLoading || versionIndex < 0 || versionIndex >= versions.length - 1, onClick: () => navigateVersion(versions[versionIndex + 1].id) },
+      );
+      if (!selected.isLatest) {
+        formActions.push({ label: '최신 차수', variant: 'outline', disabled: !versions.length, onClick: () => navigateVersion(versions[versions.length - 1].id) });
+      }
+      if (selected.isLatest && !selected.confirmed) {
+        formActions.push(
+          { label: '확정', variant: 'default', disabled: isWorkflowSaving || !features?.canConfirmOpportunity || selected.revenueTotal <= 0 || selected.status === 'lost' || selected.status === 'hold', onClick: () => void runWorkflowAction(selected, 'confirm') },
+          { label: '삭제', variant: 'outline', disabled: isWorkflowSaving || !features?.canEditOpportunity, onClick: () => void deleteOpportunity(selected) },
+        );
+      }
+      if (selected.isLatest && selected.confirmed && !selected.contractCreated) {
+        formActions.push(
+          { label: '확정취소', variant: 'outline', disabled: isWorkflowSaving || !features?.canConfirmOpportunity, onClick: () => void runWorkflowAction(selected, 'reopen') },
+          { label: '차수 추가', variant: 'outline', disabled: isWorkflowSaving || !features?.canAddVersion, onClick: () => void addVersion(selected) },
+          { label: '계약생성', variant: 'default', disabled: isWorkflowSaving || !features?.canConfirmOpportunity || selected.revenueTotal <= 0, onClick: () => void convertToContract(selected) },
+        );
+      }
+      if (sourceReadOnly) {
+        formActions.push({ label: '견적서', variant: 'outline', disabled: !(selected.confirmed && selected.isLatest && quotePreview && quotePreview.summary.quoteTotal > 0), onClick: () => { if (quotePreview) setSourceQuotePreviewOpen(true); } });
+      }
+      if (sourceReadOnly && selected.contractCreated) {
+        formActions.push({ label: '계약취소', variant: 'default', disabled: !(features?.canConfirmOpportunity && selected.confirmed && selected.isLatest && !isWorkflowSaving), onClick: () => void runWorkflowAction(selected, 'revoke-contract') });
+      }
+    }
+    formActions.push({ label: '목록', variant: 'outline', onClick: () => { closeEditor(); router.push('/opportunities?sourceSurface=list'); } });
+    if (sourceDraft && !sourceReadOnly) {
+      // 저장은 양식 제출로 처리해 필수 입력 검사를 그대로 거친다.
+      formActions.push({ label: isSaving ? '저장 중' : '저장', icon: <Save className="h-4 w-4" />, variant: 'default', disabled: isSaving, onClick: () => (document.getElementById(sourceFormId) as HTMLFormElement | null)?.requestSubmit() });
+    }
     return (
-      <div className="mx-auto flex min-h-full w-full min-w-0 shrink-0 flex-col gap-4 [&>*]:shrink-0" style={pageStyle} data-source-surface="form">
-        <Breadcrumb items={['CRM', query.create ? '영업기회 등록' : sourceReadOnly ? '영업기회 조회' : '영업기회 수정']} />
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title={<>{sourceTitle}{versionBadge ? <span className="ml-2 rounded bg-muted px-2 py-1 align-middle text-xs font-medium text-foreground">{versionBadge}</span> : null}</>}
+        description="영업기회의 기본 정보와 매출·원가를 입력합니다. 확정 후에는 차수 추가·계약생성을 진행할 수 있습니다."
+        breadcrumbItems={getCrmBreadcrumb(sourceTitle)}
+        contentDataAttributes={{ 'data-source-surface': 'form' }}
+        headerActions={{ extraActions: formActions }}
+      >
         {loadError ? <SsooErrorNotice className="px-3 py-2" error={loadError} /> : null}
         {workflowError ? <SsooErrorNotice className="px-3 py-2" error={workflowError} /> : null}
         {selectedDetailError ? <SsooErrorNotice className="px-3 py-2" error={selectedDetailError} /> : null}
         {accessError ? <SsooErrorNotice className="px-3 py-2" error={accessError} /> : null}
         {versionError ? <SsooErrorNotice error={versionError} /> : null}
         {quotePreviewError ? <SsooErrorNotice error={quotePreviewError} /> : null}
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-sm" aria-label="영업기회 작업">
-          {!query.create && selected ? <>
-            <span className="text-sm font-medium">{selected.version}차수 · {selected.contractCreated ? '계약확정' : selected.confirmed ? '확정' : '작성중'}</span>
-            <Button variant="outline" size="sm" disabled={isVersionLoading || versionIndex <= 0} onClick={() => navigateVersion(versions[versionIndex - 1].id)}>이전 차수</Button>
-            <Button variant="outline" size="sm" disabled={isVersionLoading || versionIndex < 0 || versionIndex >= versions.length - 1} onClick={() => navigateVersion(versions[versionIndex + 1].id)}>다음 차수</Button>
-            {!selected.isLatest ? <Button variant="outline" size="sm" disabled={!versions.length} onClick={() => navigateVersion(versions[versions.length - 1].id)}>최신 차수</Button> : null}
-            {selected.isLatest && !selected.confirmed ? <>
-              <Button size="sm" disabled={isWorkflowSaving || !features?.canConfirmOpportunity || selected.revenueTotal <= 0 || selected.status === 'lost' || selected.status === 'hold'} onClick={() => void runWorkflowAction(selected, 'confirm')}>확정</Button>
-              <Button variant="outline" size="sm" disabled={isWorkflowSaving || !features?.canEditOpportunity} onClick={() => void deleteOpportunity(selected)}>삭제</Button>
-            </> : null}
-            {selected.isLatest && selected.confirmed && !selected.contractCreated ? <>
-              <Button variant="outline" size="sm" disabled={isWorkflowSaving || !features?.canConfirmOpportunity} onClick={() => void runWorkflowAction(selected, 'reopen')}>확정취소</Button>
-              <Button variant="outline" size="sm" disabled={isWorkflowSaving || !features?.canAddVersion} onClick={() => void addVersion(selected)}>차수 추가</Button>
-              <Button size="sm" disabled={isWorkflowSaving || !features?.canConfirmOpportunity || selected.revenueTotal <= 0} onClick={() => void convertToContract(selected)}>계약생성</Button>
-            </> : null}
-            {sourceReadOnly ? (
-              <Button variant="outline" size="sm" disabled={!(selected.confirmed && selected.isLatest && quotePreview && quotePreview.summary.quoteTotal > 0)} onClick={() => { if (quotePreview) setSourceQuotePreviewOpen(true); }}>견적서</Button>
-            ) : null}
-            {sourceReadOnly && selected.contractCreated ? (
-              <Button size="sm" disabled={!(features?.canConfirmOpportunity && selected.confirmed && selected.isLatest && !isWorkflowSaving)} onClick={() => void runWorkflowAction(selected, 'revoke-contract')}>계약취소</Button>
-            ) : null}
-          </> : null}
-          <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => { closeEditor(); router.push('/opportunities?sourceSurface=list'); }}>목록</Button>
-            {sourceDraft && !sourceReadOnly ? (
-              <Button size="sm" type="submit" form={sourceFormId} disabled={isSaving}><Save className="h-4 w-4" /> {isSaving ? '저장 중' : '저장'}</Button>
-            ) : null}
-          </div>
-        </div>
         {sourceDraft ? (
           <section className="overflow-hidden rounded-lg border border-border bg-card">
             <OpportunityEditor
@@ -1897,7 +1916,7 @@ export function OpportunityWorkspaceClient({
           preview={quotePreview}
           onOpenChange={setSourceQuotePreviewOpen}
         />
-      </div>
+      </SsooWorkspacePage>
     );
   }
 
@@ -2241,7 +2260,7 @@ function DashboardMetric({ label, value, sub, semanticLabel = false }: { label: 
   );
 }
 
-function SourceOpportunityListSummary({ items, action }: { items: CrmOpportunity[]; action?: ReactNode }) {
+function SourceOpportunityListSummary({ items }: { items: CrmOpportunity[] }) {
   const revenueTotal = items.reduce((sum, item) => sum + getSourceOpportunityRevenue(item), 0);
   const costTotal = items.reduce((sum, item) => sum + getSourceOpportunityCost(item), 0);
   const marginTotal = revenueTotal - costTotal;
@@ -2249,13 +2268,6 @@ function SourceOpportunityListSummary({ items, action }: { items: CrmOpportunity
 
   return (
     <section className="space-y-3" data-source-compatibility="opportunity-list-summary">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">영업기회 현황</h2>
-          <p className="mt-1 text-xs text-muted-foreground">등록된 영업기회를 조회하고 관리합니다.</p>
-        </div>
-        {action}
-      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardMetric label="전체 건수" value={`${items.length}건`} sub="영업기회 그룹 기준" semanticLabel />
         <DashboardMetric label="예상매출액" value={formatSourceEok(revenueTotal)} sub={`${revenueTotal.toLocaleString('ko-KR')}원`} semanticLabel />
@@ -3545,11 +3557,7 @@ function OpportunityEditor({
           }}
         >
           <div className="border-b border-border bg-ssoo-content-bg px-4 py-3">
-            <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
-              {mode === 'create' ? '영업기회 등록' : readOnly ? '영업기회 조회' : '영업기회 수정'}
-              {opportunity ? <span className="rounded bg-muted px-2 py-1 text-xs font-medium">{opportunity.version}차수 · {opportunity.contractCreated ? '계약확정' : opportunity.confirmed ? '확정' : opportunity.isLatest ? '작성중' : '이전차수'}</span> : null}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {opportunity && !opportunity.isLatest ? '이전 차수는 조회만 가능합니다.' : opportunity?.contractCreated ? '계약확정 상태입니다. 계약취소 후에도 영업기회 확정은 유지됩니다.' : opportunity?.confirmed ? '확정된 영업기회입니다. 확정취소 후 수정할 수 있습니다.' : readOnly ? '조회 권한으로 열람 중입니다.' : '영업기회의 기본 정보와 매출·원가를 입력하세요.'}
             </p>
           </div>

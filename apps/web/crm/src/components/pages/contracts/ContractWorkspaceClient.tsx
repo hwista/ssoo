@@ -1,7 +1,7 @@
 'use client';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspacePage } from '@ssoo/web-shell';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,6 +39,7 @@ import { Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, Ta
 import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
+import { getCrmBreadcrumb } from '@/lib/crmNavigation';
 import { ContractApprovalInbox, ContractApprovalPanel } from './ContractApprovalPanel';
 import { ContractUpsertPanel } from './ContractUpsertPanel';
 
@@ -655,22 +656,31 @@ export function ContractWorkspaceClient({
   }
 
   if (query.sourceSurface === 'form') {
-    // The form toolbar's 목록 button returns to the list; keep the link only while the form can't render.
+    // The panel renders its own page frame; this frame covers only load failures and missing contracts.
     const showFormPanel = !loadError && !(query.selected && !selected && !query.create);
+    const pageNotices = <>
+      {workflowError ? <SsooErrorNotice error={workflowError} /> : null}
+      {domainAccessError ? <SsooErrorNotice error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
+    </>;
+    if (!showFormPanel) {
+      const fallbackTitle = query.create ? '계약 등록' : '계약 조회';
+      return (
+        <SsooWorkspacePage
+          compact
+          scrollBody
+          title={fallbackTitle}
+          breadcrumbItems={getCrmBreadcrumb(fallbackTitle)}
+          contentDataAttributes={{ 'data-source-surface': 'contract-form' }}
+          headerActions={{ extraActions: [{ label: '목록', variant: 'outline', onClick: () => router.push('/contracts?sourceSurface=list') }] }}
+        >
+          {pageNotices}
+          {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '계약 다시 조회', onClick: () => void loadContracts() }]} /> : (
+            <div>{isReloading ? '계약을 불러오는 중입니다.' : '선택한 계약을 찾을 수 없습니다.'}</div>
+          )}
+        </SsooWorkspacePage>
+      );
+    }
     return (
-      <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="contract-form">
-        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
-          {!showFormPanel ? (
-            <Link className="mb-5 inline-block text-sm text-muted-foreground hover:text-foreground" href="/contracts?sourceSurface=list">
-              ← 계약현황으로 돌아가기
-            </Link>
-          ) : null}
-          <div>
-            {workflowError ? <SsooErrorNotice className="mb-4" error={workflowError} /> : null}
-            {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '계약 다시 조회', onClick: () => void loadContracts() }]} /> :
-              query.selected && !selected && !query.create ? (
-                <div>{isReloading ? '계약을 불러오는 중입니다.' : '선택한 계약을 찾을 수 없습니다.'}</div>
-              ) : (
             <ContractUpsertPanel
               key={query.create ? 'create' : selected?.id ?? 'empty'}
               selected={selected}
@@ -683,12 +693,8 @@ export function ContractWorkspaceClient({
               onWorkflow={runWorkflow}
               workflowPending={pendingWorkflow !== null}
               onCancel={() => router.push('/contracts?sourceSurface=list')}
+              pageNotices={pageNotices}
             />
-              )}
-          </div>
-        </div>
-        {domainAccessError ? <SsooErrorNotice error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
-      </main>
     );
   }
 
@@ -880,7 +886,7 @@ function SourceContractListFilters({ query }: { query: ContractWorkspaceQuery })
     router.replace(buildHref({ ...query, search: searchValue }, { ...patch, selected: '', create: false }), { scroll: false });
   };
   return (
-    <form action="/contracts" className="mt-6 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); update({}); }}>
+    <form action="/contracts" className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); update({}); }}>
       <Input type="hidden" name="sourceSurface" value="list" />
       <SsooSearchInput id="ct-list-search" name="search" ariaLabel="계약 검색" intent="data-filter" value={searchValue}
         placeholder="고객사, 계약명, 담당자 검색" className="min-w-0 flex-1"
@@ -926,20 +932,18 @@ function SourceContractListSurface({
   const averageMarginRate = totalRevenue > 0 ? Math.round(totalMargin / totalRevenue * 100) : 0;
 
   return (
-    <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="contract-list">
-      <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
+    <SsooWorkspacePage
+      compact
+      scrollBody
+      title="계약현황"
+      description="등록된 계약을 조회합니다."
+      breadcrumbItems={getCrmBreadcrumb('계약현황')}
+      contentDataAttributes={{ 'data-source-surface': 'contract-list' }}
+      headerActions={{ extraActions: [{ label: '+ 계약등록', variant: 'default', disabled: !canCreate, onClick: () => router.push('/contracts?sourceSurface=form&create=contract') }] }}
+    >
         <ContractApprovalInbox />
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">계약현황</h1>
-            <p className="mt-1 text-sm text-muted-foreground">등록된 계약을 조회합니다.</p>
-          </div>
-          <Button asChild={canCreate} size="sm" disabled={!canCreate}>
-            {canCreate ? <Link href="/contracts?sourceSurface=form&create=contract">+ 계약등록</Link> : <span>+ 계약등록</span>}
-          </Button>
-        </div>
 
-        <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SourceContractMetric label="전체 건수" value={`${sourceItems.length}건`} sub="조회 기준" />
           <SourceContractMetric label="매출액" value={`${(totalRevenue / 100000000).toFixed(1)}억`} sub={`${totalRevenue.toLocaleString('ko-KR')}원`} />
           <SourceContractMetric label="이익" value={`${(totalMargin / 100000000).toFixed(1)}억`} sub={`${totalMargin.toLocaleString('ko-KR')}원`} accent />
@@ -956,7 +960,7 @@ function SourceContractListSurface({
           </SsooErrorNotice>
         ) : null}
 
-        <div className="mt-4 overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <Table className="w-full min-w-[1060px] text-sm">
             <TableHeader className="bg-muted/50 text-muted-foreground">
               <TableRow>
@@ -1010,9 +1014,8 @@ function SourceContractListSurface({
             </TableBody>
           </Table>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">{sourceItems.length}건 표시 중</p>
-      </div>
-    </main>
+        <p className="text-sm text-muted-foreground">{sourceItems.length}건 표시 중</p>
+    </SsooWorkspacePage>
   );
 }
 

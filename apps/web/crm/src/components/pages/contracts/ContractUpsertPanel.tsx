@@ -3,7 +3,8 @@
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
-import { SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooSearchInput, SsooWorkspacePage, type SsooPageHeaderAction } from '@ssoo/web-shell';
+import { getCrmBreadcrumb } from '@/lib/crmNavigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, FilePlus2, PencilLine, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import type {
@@ -28,6 +29,8 @@ import {
   DialogTitle,
   Input,
   NativeSelect,
+  SegmentedControl,
+  SegmentedControlItem,
   Table,
   TableBody,
   TableCell,
@@ -134,6 +137,8 @@ export interface ContractUpsertPanelProps {
   onWorkflow?: (action: 'confirm' | 'reopen') => void;
   workflowPending?: boolean;
   onCancel?: () => void;
+  /** source 화면 상단(헤더 아래)에 보일 페이지 단위 안내. */
+  pageNotices?: ReactNode;
 }
 
 let draftSequence = 0;
@@ -390,6 +395,7 @@ export function ContractUpsertPanel({
   onWorkflow,
   workflowPending = false,
   onCancel,
+  pageNotices,
 }: ContractUpsertPanelProps) {
   const [mode, setMode] = useState<'create' | 'edit'>('create');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -872,46 +878,39 @@ export function ContractUpsertPanel({
   const isReadOnly = isLocked || isSaving || isDeleting || workflowPending;
 
   if (variant === 'source') {
-    const productRevenueLines = revenueLines.filter((line) => line.category === 'product');
-    const serviceRevenueLines = revenueLines.filter((line) => line.category === 'service');
-    const productCostLines = costLines.filter((line) => line.category === 'product');
-    const internalCostLines = costLines.filter((line) => line.category === 'internal-cost');
-    const externalCostLines = costLines.filter((line) => line.category === 'external-cost');
-    const sumLines = (lines: Array<RevenueLineDraft | CostLineDraft>) => lines.reduce((sum, line) => sum + calculateLineAmount(line), 0);
+
+    const pageTitle = mode === 'edit' ? selected?.confirmed ? '계약 조회' : '계약 수정' : '계약 등록';
+    const formActions: SsooPageHeaderAction[] = [
+      { label: '자동스플릿', variant: 'outline', disabled: isPreviewLoading || isReadOnly, onClick: () => { setSplitOpen(true); void previewSplit(); } },
+    ];
+    if (selected?.confirmed) {
+      formActions.push({ label: '✕ 확정취소', variant: 'outline', disabled: !canConfirm || workflowPending || isSaving || isDeleting, onClick: () => onWorkflow?.('reopen') });
+    } else if (mode === 'edit') {
+      formActions.push({ label: '확정', variant: 'outline', disabled: !canConfirm || workflowPending || isSaving || isDeleting, onClick: () => { if (selected && JSON.stringify(buildPayload()) !== savedPayload.current) { setFormError('변경한 계약 내용을 먼저 저장한 후 확정해 주세요.'); return; } onWorkflow?.('confirm'); } });
+    }
+    if (mode === 'edit' && !isLocked) {
+      formActions.push({ label: isDeleting ? '삭제 중' : '삭제', variant: 'outline', disabled: isReadOnly, onClick: () => void deleteContract() });
+    }
+    formActions.push({ label: '목록', variant: 'outline', onClick: onCancel ?? resetCreate });
+    if (!isLocked) {
+      formActions.push({ label: isSaving ? '저장 중' : mode === 'create' ? '등록' : '저장', icon: <Save className="h-4 w-4" />, variant: 'default', disabled: isReadOnly, onClick: () => void saveContract() });
+    }
 
     return (
-      <section>
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">{mode === 'edit' ? selected?.confirmed ? '계약 조회' : '계약 수정' : '계약 등록'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {selected?.confirmed ? '확정된 계약입니다. 확정취소 후 수정할 수 있습니다.' : '계약 기본정보와 금액·청구계획을 입력합니다.'}
-          </p>
-        </div>
-
-        <div className="sticky top-0 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-sm" aria-label="계약 작업">
-          <span className="text-sm text-muted-foreground">최종 매출 {formatWon(totals.revenueTotal)} · 원가 {formatWon(totals.costTotal)} · 이익률 {totals.marginRate}%</span>
-          <Button variant="outline" size="sm" type="button" onClick={() => { setSplitOpen(true); void previewSplit(); }} disabled={isPreviewLoading || isReadOnly}>
-            자동스플릿
-          </Button>
-          {selected?.confirmed ? (
-            <Button variant="outline" size="sm" type="button" onClick={() => onWorkflow?.('reopen')} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>✕ 확정취소</Button>
-          ) : mode === 'edit' ? (
-            <Button variant="outline" size="sm" type="button" onClick={() => { if (selected && JSON.stringify(buildPayload()) !== savedPayload.current) { setFormError('변경한 계약 내용을 먼저 저장한 후 확정해 주세요.'); return; } onWorkflow?.('confirm'); }} disabled={!canConfirm || workflowPending || isSaving || isDeleting}>확정</Button>
-          ) : null}
-          {mode === 'edit' && !isLocked ? (
-            <Button variant="outline" size="sm" type="button" onClick={() => void deleteContract()} disabled={isReadOnly}>{isDeleting ? '삭제 중' : '삭제'}</Button>
-          ) : null}
-          <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" type="button" onClick={onCancel ?? resetCreate}>목록</Button>
-            {!isLocked ? (
-              <Button size="sm" type="button" onClick={() => void saveContract()} disabled={isReadOnly}>
-                <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : mode === 'create' ? '등록' : '저장'}
-              </Button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-4 rounded-xl border bg-card p-6">
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title={pageTitle}
+        description={selected?.confirmed ? '확정된 계약입니다. 확정취소 후 수정할 수 있습니다.' : '계약 기본정보와 금액·청구계획을 입력합니다.'}
+        breadcrumbItems={getCrmBreadcrumb(pageTitle)}
+        contentDataAttributes={{ 'data-source-surface': 'contract-form' }}
+        headerActions={{
+          viewerRightSlot: <span className="text-sm text-muted-foreground">최종 매출 {formatWon(totals.revenueTotal)} · 원가 {formatWon(totals.costTotal)} · 이익률 {totals.marginRate}%</span>,
+          extraActions: formActions,
+        }}
+      >
+        {pageNotices}
+        <div className="rounded-xl border bg-card p-6">
           {isLocked ? (
             <div className="mb-5 flex items-center gap-2 rounded-md bg-ssoo-warning-bg px-4 py-3 text-sm text-ssoo-warning">
               <AlertCircle className="h-4 w-4" />
@@ -946,26 +945,29 @@ export function ContractUpsertPanel({
           <div className="my-6 border-t" />
           <div className="space-y-4">
             {laborPriceNoticeView}
-            <SourceLineSummary
+            <SourceLineGroups
               title="원가"
-              actions={[
-                { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => addCostLine({ category: 'product' }) },
-                { label: `내부용역원가 ${internalCostLines.length} · ${formatSourceCompactWon(sumLines(internalCostLines))}`, onClick: () => addCostLine({ category: 'internal-cost', serviceType: 'internal' }) },
-                { label: `외부용역원가 ${externalCostLines.length}${externalCostLines.length ? ` · ${formatSourceCompactWon(sumLines(externalCostLines))}` : ''}`, onClick: () => addCostLine({ category: 'external-cost', serviceType: 'external' }) },
+              groups={[
+                { category: 'product', label: '상품원가' },
+                { category: 'internal-cost', label: '내부용역원가' },
+                { category: 'external-cost', label: '외부용역원가' },
               ]}
-              disabled={isReadOnly}
+              lines={costLines}
+              isReadOnly={isReadOnly}
+              onAdd={(category: CostCategory) => addCostLine({ category, serviceType: category === 'external-cost' ? 'external' : 'internal' })}
+              renderTable={(category, lines) => <SourceCostLineTable category={category} lines={lines} isReadOnly={isReadOnly} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />}
             />
-            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} sourceCompatible />
-
-            <SourceLineSummary
+            <SourceLineGroups
               title="매출액"
-              actions={[
-                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => addRevenueLine({ category: 'product' }) },
-                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => addRevenueLine({ category: 'service' }) },
+              groups={[
+                { category: 'product', label: '상품매출' },
+                { category: 'service', label: '용역매출' },
               ]}
-              disabled={isReadOnly}
+              lines={revenueLines}
+              isReadOnly={isReadOnly}
+              onAdd={(category: RevenueCategory) => addRevenueLine({ category })}
+              renderTable={(category, lines) => <SourceRevenueLineTable category={category} lines={lines} isReadOnly={isReadOnly} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} />}
             />
-            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} sourceCompatible />
           </div>
@@ -979,7 +981,7 @@ export function ContractUpsertPanel({
             </DialogContent>
           </Dialog>
         </div>
-      </section>
+      </SsooWorkspacePage>
     );
   }
 
@@ -1299,22 +1301,206 @@ function SourceField({ label, htmlFor, children }: { label: string; htmlFor: str
   );
 }
 
-function SourceLineSummary({
+// 영업기회 등록의 원가·매출 영역과 같은 UI: 제목 막대 → 구분 세그먼트 → 선택한 구분의 '행 추가'와 그리드.
+function SourceLineGroups<C extends string, L extends { category: string; quantity: string; unitPrice: string; amount: string; truncUnit?: string }>({
   title,
-  actions,
-  disabled,
+  groups,
+  lines,
+  isReadOnly,
+  onAdd,
+  renderTable,
 }: {
   title: string;
-  actions: Array<{ label: string; onClick: () => void }>;
-  disabled: boolean;
+  groups: Array<{ category: C; label: string }>;
+  lines: L[];
+  isReadOnly: boolean;
+  onAdd: (category: C) => void;
+  renderTable: (category: C, lines: L[]) => ReactNode;
 }) {
+  const [activeCategory, setActiveCategory] = useState<C>(groups[0].category);
+  const active = groups.find((group) => group.category === activeCategory) ?? groups[0];
+  const linesOf = (category: C) => lines.filter((line) => line.category === category);
+  const amountOf = (items: L[]) => items.reduce((sum, line) => sum + calculateLineAmount(line), 0);
+  const activeLines = linesOf(active.category);
+  const activeAmount = amountOf(activeLines);
+
   return (
-    <div>
-      <h2 className="text-sm font-medium text-muted-foreground"><label>{title}</label></h2>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {actions.map((action) => <Button key={action.label} variant="outline" size="sm" type="button" disabled={disabled} onClick={action.onClick}>{action.label}</Button>)}
+    <section className="rounded-md border border-border bg-card">
+      <div className="flex min-h-10 items-center border-b border-border bg-muted px-3 py-2">
+        <h2 className="text-xs font-semibold text-muted-foreground"><label>{title}</label></h2>
       </div>
-    </div>
+      <div className="p-3">
+        <SegmentedControl aria-label={`${title} 구분`} className="mb-3">
+          {groups.map((group) => {
+            const groupLines = linesOf(group.category);
+            const groupAmount = amountOf(groupLines);
+            return (
+              <SegmentedControlItem
+                key={group.category}
+                selected={group.category === active.category}
+                badge={String(groupLines.length)}
+                onClick={() => setActiveCategory(group.category)}
+              >
+                {group.label}{groupAmount > 0 ? ` · ${formatSourceCompactWon(groupAmount)}` : ''}
+              </SegmentedControlItem>
+            );
+          })}
+        </SegmentedControl>
+        <div className="overflow-hidden rounded-md border border-border">
+          <div className="flex min-h-9 items-center justify-between border-b border-border bg-ssoo-content-bg px-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {active.label} {activeLines.length}{activeAmount > 0 ? ` · ${formatSourceCompactWon(activeAmount)}` : ''}
+            </span>
+            <Button variant="outline" size="sm" type="button" disabled={isReadOnly} onClick={() => onAdd(active.category)}>
+              <Plus className="h-3.5 w-3.5" /> 행 추가
+            </Button>
+          </div>
+          <div className="overflow-x-auto">{renderTable(active.category, activeLines)}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SOURCE_LINE_CATEGORY_LABELS: Record<RevenueCategory | CostCategory, string> = {
+  product: '상품',
+  service: '용역',
+  'internal-cost': '내부용역',
+  'external-cost': '외부용역',
+};
+
+function SourceRevenueLineTable({
+  category,
+  lines,
+  isReadOnly,
+  onRemove,
+  onUpdate,
+  gradeOptions,
+}: {
+  category: RevenueCategory;
+  lines: RevenueLineDraft[];
+  isReadOnly: boolean;
+  onRemove: (id: string) => void;
+  onUpdate: (id: string, patch: Partial<RevenueLineDraft>) => void;
+  gradeOptions: CrmCommonCodeOption[];
+}) {
+  const isService = category === 'service';
+  return (
+    <Table className="w-full min-w-[860px] text-xs">
+      <TableHeader className="bg-card text-left text-muted-foreground">
+        <TableRow>
+          <TableHead className="w-[160px] px-2 py-2">항목</TableHead>
+          {isService ? <TableHead className="w-[100px] px-2 py-2">소속</TableHead> : null}
+          {isService ? <TableHead className="w-[100px] px-2 py-2">성명/그룹</TableHead> : null}
+          {isService ? <TableHead className="w-[82px] px-2 py-2">등급</TableHead> : null}
+          {isService ? <TableHead className="w-[74px] px-2 py-2">구분</TableHead> : null}
+          <TableHead className="w-[82px] px-2 py-2 text-right">수량</TableHead>
+          <TableHead className="w-[110px] px-2 py-2 text-right">단가</TableHead>
+          <TableHead className="w-[110px] px-2 py-2 text-right">직접금액</TableHead>
+          <TableHead className="w-[86px] px-2 py-2 text-right">절사</TableHead>
+          <TableHead className="w-[72px] px-2 py-2 text-right">이익률</TableHead>
+          <TableHead className="w-[120px] px-2 py-2 text-right">금액</TableHead>
+          <TableHead className="w-[44px] px-2 py-2"><span className="sr-only">삭제</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="divide-y divide-border">
+        {lines.map((line) => (
+          <TableRow key={line.id} data-line-id={line.id}>
+            <TableCell className="px-2 py-2"><Input aria-label="항목명" value={line.label} placeholder={isService ? '업무/역할' : '상품명'} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { label: event.currentTarget.value })} /></TableCell>
+            {isService ? <TableCell className="px-2 py-2"><Input aria-label="소속" value={line.department} placeholder="소속" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell> : null}
+            {isService ? <TableCell className="px-2 py-2"><Input aria-label="성명/그룹" value={line.memberName} placeholder="성명/그룹" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell> : null}
+            {isService ? <TableCell className="px-2 py-2"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell> : null}
+            {isService ? (
+              <TableCell className="px-2 py-2">
+                <NativeSelect aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as CrmOpportunityServiceType })}>
+                  <option value="internal">내부</option>
+                  <option value="external">외부</option>
+                </NativeSelect>
+              </TableCell>
+            ) : null}
+            <TableCell className="px-2 py-2"><Input aria-label="수량" value={line.quantity} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { quantity: normalizeNumericText(event.currentTarget.value, true) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="단가" value={line.unitPrice} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { unitPrice: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="직접금액" value={line.amount} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { amount: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="절사 단위" value={line.truncUnit} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { truncUnit: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="마진율" value={line.marginRate} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { marginRate: (event.currentTarget.value.startsWith('-') ? '-' : '') + normalizeNumericText(event.currentTarget.value, true) })} /></TableCell>
+            <TableCell className="px-2 py-2 text-right font-medium text-foreground">{formatWon(calculateLineAmount(line))}</TableCell>
+            <TableCell className="px-2 py-2">
+              <Button variant="ghost" size="icon" type="button" onClick={() => onRemove(line.id)} aria-label="매출 행 삭제" title={line.linkedCostLineId ? '원가 연동 행' : '라인 삭제'} disabled={isReadOnly || Boolean(line.linkedCostLineId)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+        {lines.length === 0 ? (
+          <TableRow>
+            <TableCell className="px-3 py-4 text-center text-muted-foreground" colSpan={isService ? 12 : 8}>{SOURCE_LINE_CATEGORY_LABELS[category]} 내역 없음</TableCell>
+          </TableRow>
+        ) : null}
+      </TableBody>
+    </Table>
+  );
+}
+
+function SourceCostLineTable({
+  category,
+  lines,
+  isReadOnly,
+  onRemove,
+  onUpdate,
+  gradeOptions,
+}: {
+  category: CostCategory;
+  lines: CostLineDraft[];
+  isReadOnly: boolean;
+  onRemove: (id: string) => void;
+  onUpdate: (id: string, patch: Partial<CostLineDraft>) => void;
+  gradeOptions: CrmCommonCodeOption[];
+}) {
+  const isService = category !== 'product';
+  return (
+    <Table className="w-full min-w-[860px] text-xs">
+      <TableHeader className="bg-card text-left text-muted-foreground">
+        <TableRow>
+          <TableHead className="w-[160px] px-2 py-2">항목</TableHead>
+          {isService ? <TableHead className="w-[100px] px-2 py-2">소속</TableHead> : null}
+          {isService ? <TableHead className="w-[100px] px-2 py-2">성명/그룹</TableHead> : null}
+          {isService ? <TableHead className="w-[82px] px-2 py-2">등급</TableHead> : null}
+          <TableHead className="w-[82px] px-2 py-2 text-right">수량</TableHead>
+          <TableHead className="w-[110px] px-2 py-2 text-right">단가</TableHead>
+          <TableHead className="w-[110px] px-2 py-2 text-right">직접금액</TableHead>
+          <TableHead className="w-[72px] px-2 py-2 text-center">매출</TableHead>
+          <TableHead className="w-[112px] px-2 py-2 text-right">매출단가</TableHead>
+          <TableHead className="w-[120px] px-2 py-2 text-right">금액</TableHead>
+          <TableHead className="w-[44px] px-2 py-2"><span className="sr-only">삭제</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="divide-y divide-border">
+        {lines.map((line) => (
+          <TableRow key={line.id} data-line-id={line.id}>
+            <TableCell className="px-2 py-2"><Input aria-label="항목명" value={line.label} placeholder={isService ? '업무/역할' : '상품명'} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { label: event.currentTarget.value })} /></TableCell>
+            {isService ? <TableCell className="px-2 py-2"><Input aria-label="소속" value={line.department} placeholder="소속" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell> : null}
+            {isService ? <TableCell className="px-2 py-2"><Input aria-label="성명/그룹" value={line.memberName} placeholder="성명/그룹" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell> : null}
+            {isService ? <TableCell className="px-2 py-2"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell> : null}
+            <TableCell className="px-2 py-2"><Input aria-label="수량" value={line.quantity} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { quantity: normalizeNumericText(event.currentTarget.value, true) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="단가" value={line.unitPrice} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { unitPrice: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="직접금액" value={line.amount} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { amount: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2 text-center"><Checkbox aria-label="매출연동" checked={line.revenueLinked} disabled={isReadOnly} onCheckedChange={(checked) => onUpdate(line.id, { revenueLinked: checked === true })} /></TableCell>
+            <TableCell className="px-2 py-2"><Input aria-label="매출단가" value={line.revenueUnitPrice} className="text-right" placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { revenueUnitPrice: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
+            <TableCell className="px-2 py-2 text-right font-medium text-foreground">{formatWon(calculateLineAmount(line))}</TableCell>
+            <TableCell className="px-2 py-2">
+              <Button variant="ghost" size="icon" type="button" onClick={() => onRemove(line.id)} aria-label="원가 행 삭제" title="라인 삭제" disabled={isReadOnly}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+        {lines.length === 0 ? (
+          <TableRow>
+            <TableCell className="px-3 py-4 text-center text-muted-foreground" colSpan={isService ? 11 : 8}>{SOURCE_LINE_CATEGORY_LABELS[category]} 내역 없음</TableCell>
+          </TableRow>
+        ) : null}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -1333,7 +1519,6 @@ function RevenueLineEditor({
   onAdd,
   onRemove,
   onUpdate,
-  sourceCompatible = false,
   gradeOptions,
 }: {
   gradeOptions: CrmCommonCodeOption[];
@@ -1342,10 +1527,9 @@ function RevenueLineEditor({
   onAdd: () => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<RevenueLineDraft>) => void;
-  sourceCompatible?: boolean;
 }) {
   return (
-    <LineSection title="매출 라인" onAdd={onAdd} isReadOnly={isReadOnly} hideHeader={sourceCompatible}>
+    <LineSection title="매출 라인" onAdd={onAdd} isReadOnly={isReadOnly}>
       <Table className="min-w-[1180px] text-sm">
         <TableHeader className="bg-ssoo-content-bg text-left text-muted-foreground">
           <TableRow>
@@ -1403,7 +1587,6 @@ function CostLineEditor({
   onAdd,
   onRemove,
   onUpdate,
-  sourceCompatible = false,
   gradeOptions,
 }: {
   gradeOptions: CrmCommonCodeOption[];
@@ -1412,10 +1595,9 @@ function CostLineEditor({
   onAdd: () => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<CostLineDraft>) => void;
-  sourceCompatible?: boolean;
 }) {
   return (
-    <LineSection title="원가 라인" onAdd={onAdd} isReadOnly={isReadOnly} hideHeader={sourceCompatible}>
+    <LineSection title="원가 라인" onAdd={onAdd} isReadOnly={isReadOnly}>
       <Table className="min-w-[1060px] text-sm">
         <TableHeader className="bg-ssoo-content-bg text-left text-muted-foreground">
           <TableRow>
@@ -1533,25 +1715,21 @@ function LineSection({
   children,
   onAdd,
   isReadOnly,
-  hideHeader = false,
 }: {
   title: string;
   children: ReactNode;
   onAdd: () => void;
   isReadOnly: boolean;
-  hideHeader?: boolean;
 }) {
   return (
     <div className="rounded-md border">
-      {!hideHeader ? (
-        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <h3 className="text-sm font-semibold text-foreground"><label>{title}</label></h3>
-          <Button variant="outline" size="sm" type="button" onClick={onAdd} disabled={isReadOnly}>
-            <Plus className="mr-2 h-4 w-4" />
-            행 추가
-          </Button>
-        </div>
-      ) : null}
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <h3 className="text-sm font-semibold text-foreground"><label>{title}</label></h3>
+        <Button variant="outline" size="sm" type="button" onClick={onAdd} disabled={isReadOnly}>
+          <Plus className="mr-2 h-4 w-4" />
+          행 추가
+        </Button>
+      </div>
       <div className="overflow-auto">{children}</div>
     </div>
   );
