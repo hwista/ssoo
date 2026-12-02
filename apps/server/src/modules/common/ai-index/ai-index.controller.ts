@@ -25,7 +25,7 @@ import { AiIndexWorkerService } from './ai-index-worker.service.js';
 import { AiModelGatewayService } from './ai-model-gateway.service.js';
 import { AiRetrievalService } from './ai-retrieval.service.js';
 
-const AI_INDEX_SOURCE_APPS = new Set<AiIndexSourceApp>(['admin', 'crm', 'pms', 'dms', 'sns']);
+const AI_INDEX_SOURCE_APPS = new Set<AiIndexSourceApp>(['admin', 'bms', 'pms', 'dms', 'sns']);
 
 function normalizeSourceApp(sourceApp?: string): AiIndexSourceApp | undefined {
   if (!sourceApp) return undefined;
@@ -51,7 +51,7 @@ export class AiIndexController {
 
   @Get('status')
   @ApiOperation({ summary: '공용 AI/RAG 인덱스 source 상태 조회' })
-  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|crm|pms|dms|sns' })
+  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|bms|pms|dms|sns' })
   @ApiOkResponse({ description: 'AI/RAG source별 indexing readiness 반환' })
   async status(@Query('sourceApp') sourceApp?: string) {
     const data = await this.aiIndexingService.getSourceStatuses(normalizeSourceApp(sourceApp));
@@ -76,7 +76,7 @@ export class AiIndexController {
   @UseGuards(RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '공용 AI/RAG 인덱스 job queue 관측성 조회' })
-  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|crm|pms|dms|sns' })
+  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|bms|pms|dms|sns' })
   @ApiOkResponse({ description: 'AI index job queue 상태와 retry backlog 반환' })
   async getJobMetrics(@Query('sourceApp') sourceApp?: string) {
     const data = await this.aiIndexingService.getJobQueueMetrics(normalizeSourceApp(sourceApp));
@@ -161,7 +161,7 @@ export class AiIndexController {
 
   @Get('conversations')
   @ApiOperation({ summary: '공용 AI conversation 목록 조회' })
-  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|crm|pms|dms|sns' })
+  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|bms|pms|dms|sns' })
   @ApiQuery({ name: 'status', required: false, type: String, description: 'active|archived|deleted' })
   @ApiQuery({ name: 'limit', required: false, type: Number, description: '최대 조회 수' })
   @ApiOkResponse({ description: '현재 사용자 AI conversation 목록 반환' })

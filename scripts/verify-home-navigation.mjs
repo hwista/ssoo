@@ -12,12 +12,15 @@ function load(path, imports = {}) {
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(new URL(path, root), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   vm.runInNewContext(`(function(require,module,exports){${code}\n})`, { console, Date, URLSearchParams, sessionStorage })(
-    name => Object.hasOwn(imports, name) ? imports[name] : require(name), module, module.exports,
+    name => name === '@/lib/legacy-identity-storage'
+      ? load('apps/web/bms/src/lib/legacy-identity-storage.ts')
+      : Object.hasOwn(imports, name) ? imports[name] : require(name), module, module.exports,
   );
   return module.exports;
 }
 const home = load('packages/web-shell/src/home-navigation.ts');
-const crm = load('apps/web/crm/src/lib/crmNavigation.ts', { '@ssoo/web-shell': home });
+Object.assign(home, load('packages/web-shell/src/mdi-lifecycle.ts', { './home-navigation': home }));
+const bms = load('apps/web/bms/src/lib/bmsNavigation.ts', { '@ssoo/web-shell': home });
 let checks = 0;
 const equal = (actual, expected, message) => { assert.equal(JSON.stringify(actual), JSON.stringify(expected), message); checks++; };
 for (const [input, expected] of [
@@ -26,15 +29,16 @@ for (const [input, expected] of [
   ['/?sourceSurface=list&search=test', '/opportunities?sourceSurface=list&search=test'],
   ['/?sourceSurface=form&selected=sample', '/opportunities?sourceSurface=form&selected=sample'],
   ['/contracts?selected=sample', '/contracts?selected=sample'],
-]) equal(crm.normalizeCrmNavigationPath(input), expected, input);
+]) equal(bms.normalizeBmsNavigationPath(input), expected, input);
 
-for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
   memory.clear();
   const imports = {
     '@ssoo/web-shell': home,
+    '@/lib/project-navigation': load('apps/web/pms/src/lib/project-navigation.ts'),
     '@ssoo/web-auth': { shouldResetPersistedUserState: (next, previous) => next !== previous },
     '@/lib/constants/routes': { APP_HOME_PATH: '/' },
-    '@/lib/crmNavigation': crm,
+    '@/lib/bmsNavigation': bms,
     '@/lib/user-scope': { registerUserScopedReset() {}, shouldResetPersistedUserState: (next, previous) => next !== previous },
   };
   const module = load(`apps/web/${app}/src/stores/tab.store.ts`, imports);
@@ -55,7 +59,8 @@ for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
   store.getState().reorderTabs(0, 1);
   store.getState().reorderTabs(1, 0);
   equal(store.getState().tabs[0].id, homeId, `${app}: fixed first home`);
-  store.setState({ maxTabs: 2 });
+  for (let i = 0; i < 14; i++) store.getState().openTab({ ...domain, id: `capacity-${i}`, menuCode: `capacity-${i}`, path: `/capacity/${i}` });
+  equal(store.getState().tabs.length, 16, `${app}: actual shared capacity`);
   equal(store.getState().openTab({ ...domain, path: entry.path }), homeId, `${app}: home remains accessible at capacity`);
   equal(home.isSsooSidebarDestination(entry.path, entry), false, `${app}: no sidebar duplicate`);
   equal(home.isSsooSidebarDestination('/work', entry), true, `${app}: domain stays visible`);
@@ -66,25 +71,25 @@ for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
   equal(normalized.activeTabId, homeId, `${app}: alias selection restored`);
 }
 
-// Real CRM persisted-state migration retains the former root workspace and all
+// Real BMS persisted-state migration retains the former root workspace and all
 // unrelated tabs; only the old dashboard entry is merged into the new home.
 memory.clear();
 const date = new Date().toISOString();
-memory.set('crm-mdi-tabs', JSON.stringify({ version: 0, state: { activeTabId: 'crm-source-dashboard', tabs: [
+memory.set('bms-mdi-tabs', JSON.stringify({ version: 0, state: { activeTabId: 'bms-source-dashboard', tabs: [
   { id: 'home', path: '/?selected=erp', title: '홈', closable: false, openedAt: date, lastActiveAt: date },
-  { id: 'crm-source-dashboard', path: '/?sourceSurface=dashboard', title: '대시보드', closable: true, openedAt: date, lastActiveAt: date },
+  { id: 'bms-source-dashboard', path: '/?sourceSurface=dashboard', title: '대시보드', closable: true, openedAt: date, lastActiveAt: date },
   { id: '/contracts', path: '/contracts?selected=kept', title: '계약', closable: true, openedAt: date, lastActiveAt: date },
 ] } }));
-const { useTabStore } = load('apps/web/crm/src/stores/tab.store.ts', { '@ssoo/web-shell': home, '@/lib/crmNavigation': crm });
+const { useTabStore } = load('apps/web/bms/src/stores/tab.store.ts', { '@ssoo/web-shell': home, '@/lib/bmsNavigation': bms, '@/lib/user-scope': { registerUserScopedReset() {} } });
 await useTabStore.persist.rehydrate();
-equal(useTabStore.getState().tabs.map(tab => [tab.id, tab.path]), [['home', '/'], ['crm-opportunity-workspace', '/opportunities?selected=erp'], ['/contracts', '/contracts?selected=kept']], 'CRM persisted work is retained');
-equal(useTabStore.getState().activeTabId, 'home', 'CRM old dashboard maps to home');
-const routes = load('apps/web/crm/src/lib/crmWorkspaceRoutes.ts', {
-  '@ssoo/web-shell': home, '@/stores/tab.store': { CRM_HOME_TAB: crm.CRM_HOME_ENTRY }, './crmNavigation': crm,
+equal(useTabStore.getState().tabs.map(tab => [tab.id, tab.path]), [['home', '/'], ['bms-opportunity-workspace', '/opportunities?selected=erp'], ['/contracts', '/contracts?selected=kept']], 'BMS persisted work is retained');
+equal(useTabStore.getState().activeTabId, 'home', 'BMS old dashboard maps to home');
+const routes = load('apps/web/bms/src/lib/bmsWorkspaceRoutes.ts', {
+  '@ssoo/web-shell': home, '@/stores/tab.store': { BMS_HOME_TAB: bms.BMS_HOME_ENTRY }, './bmsNavigation': bms,
 });
-equal(routes.getCrmWorkspaceTabOptions('/?sourceSurface=dashboard').id, 'home', 'legacy dashboard tab identity');
-equal(routes.getCrmWorkspaceTabOptions('/?selected=erp').id, 'crm-opportunity-workspace', 'legacy selection stays in workspace');
-equal(routes.getCrmWorkspaceTabOptions('/opportunities').title, crm.CRM_OPPORTUNITY_WORKSPACE_TITLE, 'workspace title source');
+equal(routes.getBmsWorkspaceTabOptions('/?sourceSurface=dashboard').id, 'home', 'legacy dashboard tab identity');
+equal(routes.getBmsWorkspaceTabOptions('/?selected=erp').id, 'bms-opportunity-workspace', 'legacy selection stays in workspace');
+equal(routes.getBmsWorkspaceTabOptions('/opportunities').title, bms.BMS_OPPORTUNITY_WORKSPACE_TITLE, 'workspace title source');
 console.log(`[home-navigation] ${checks} route, sidebar, fixed-home, capacity, tab preservation and persisted-state checks passed.`);
 
 // Display projection must not alter access lookups or original DB menu data.

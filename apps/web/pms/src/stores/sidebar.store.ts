@@ -8,7 +8,7 @@ import type {
 interface SidebarStore extends SidebarState, SidebarActions {}
 
 // 기본 펼쳐진 섹션
-const DEFAULT_EXPANDED_SECTIONS: SidebarSection[] = ['favorites', 'menuTree'];
+const DEFAULT_EXPANDED_SECTIONS: SidebarSection[] = ['menuTree', 'admin'];
 
 export const useSidebarStore = create<SidebarStore>()((set) => ({
   // Initial State

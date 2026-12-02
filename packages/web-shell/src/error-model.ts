@@ -81,7 +81,7 @@ export function getSsooErrorMessage(error: unknown, fallback?: string): string {
     return fallback ?? resolved.description;
   }
   if (/^(?:HTTP\s+5\d\d\b|Internal server error|Request failed with status code 5\d\d)/i.test(value)) return fallback ?? ERROR_COPY.unavailable.description;
-  if (/^(?:Failed to fetch|Network Error|fetch failed|Load failed)$/i.test(value.trim())) return fallback ?? ERROR_COPY.network.description;
+  if (/^(?:Failed to fetch|Network Error|fetch failed|Load failed|timeout of \d+ms exceeded|Request timed out)$/i.test(value.trim())) return fallback ?? ERROR_COPY.network.description;
   return value.trim();
 }
 

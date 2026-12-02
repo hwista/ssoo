@@ -1,7 +1,7 @@
 'use client';
 
-import { SsooErrorNotice, SsooErrorPanel } from '@ssoo/web-shell';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSsooWorkspaceConfirm, SsooViewTabs, useSsooWorkspaceView, SsooField, SsooErrorNotice, SsooErrorPanel, SsooWorkspaceSection, useSsooUnsavedChanges, ssooToast } from '@ssoo/web-shell';
+import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Bookmark,
@@ -13,7 +13,6 @@ import {
   Loader2,
   Mail,
   Pencil,
-  RefreshCw,
   Save,
   UserMinus,
   UserPlus,
@@ -28,6 +27,10 @@ import {
 } from './storage';
 import { restoreSharedAuthSession } from './session-bootstrap';
 import { SharedApiError } from './axios-api-client';
+import { ProfileExpertise } from './profile-expertise';
+import { resolveCommonSearchResultHref } from './search-routing';
+import { usePlatformAccess } from './platform-access';
+import { getPlatformAccessHref, PLATFORM_ACCESS_PATHS } from './platform-access-routing';
 import { useCommonNotificationEventStream } from './notifications';
 import {
   dispatchSsooUserSurfaceChanged,
@@ -75,7 +78,7 @@ interface SsooUserSurfaceApi {
   ) => void;
   getProfile: (userId?: string | null) => Promise<UserProfileSurface>;
   updateProfile: (data: UpdateProfileDto) => Promise<UserProfileSurface>;
-  getProfileFeed: (userId: string) => Promise<FeedResult>;
+  getProfileFeed: (userId: string, cursor?: string) => Promise<FeedResult>;
   follow: (userId: string) => Promise<void>;
   unfollow: (userId: string) => Promise<void>;
   addReaction: (postId: string) => Promise<void>;
@@ -252,7 +255,7 @@ function createSsooUserSurfaceApi(apiBaseUrl?: string): SsooUserSurfaceApi {
       for (const id of profileIds) {
         const encodedId = encodeURIComponent(id);
         getRequestCache.delete(`${baseUrl}/sns/profiles/${encodedId}`);
-        getRequestCache.delete(`${baseUrl}/sns/feed?authorUserId=${encodedId}&limit=${PROFILE_FEED_LIMIT}`);
+        for (const key of getRequestCache.keys()) if (key.startsWith(`${baseUrl}/sns/feed?authorUserId=${encodedId}&`)) getRequestCache.delete(key);
       }
       if (includeAccount) {
         getRequestCache.delete(`${baseUrl}/users/profile`);
@@ -276,10 +279,10 @@ function createSsooUserSurfaceApi(apiBaseUrl?: string): SsooUserSurfaceApi {
         '프로필을 저장하지 못했습니다.',
       );
     },
-    async getProfileFeed(userId) {
+    async getProfileFeed(userId, cursor) {
       return unwrapApiResponse(
         await requestJson<ApiResponse<FeedResult>>(
-          `${baseUrl}/sns/feed?authorUserId=${encodeURIComponent(userId)}&limit=${PROFILE_FEED_LIMIT}`,
+          `${baseUrl}/sns/feed?authorUserId=${encodeURIComponent(userId)}&limit=${PROFILE_FEED_LIMIT}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
         ),
         '프로필 피드를 불러오지 못했습니다.',
       );
@@ -394,6 +397,10 @@ function getInitials(value: string): string {
   return value.trim().slice(0, 2) || '?';
 }
 
+function getSurfaceErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '다시 시도해 주세요.';
+}
+
 function getTimeAgo(dateStr: string): string {
   const now = Date.now();
   const past = new Date(dateStr).getTime();
@@ -419,6 +426,16 @@ function isRelevantLocalEvent(detail: SsooUserSurfaceChangedDetail | undefined, 
   return detail.userId === profile.user.id || detail.actorUserId === profile.user.id;
 }
 
+function reconcileProfileFeedEvent(
+  items: FeedItem[],
+  type: string,
+  payload?: { postId?: unknown; deleted?: unknown },
+): FeedItem[] {
+  if (type !== 'sns.feed.changed' || payload?.deleted !== true || typeof payload.postId !== 'string') return items;
+  const next = items.filter(item => item.post.id !== payload.postId);
+  return next.length === items.length ? items : next;
+}
+
 export function SsooUserSurfacePage({
   surface,
   userId,
@@ -426,29 +443,58 @@ export function SsooUserSurfacePage({
   eventsPath = DEFAULT_EVENTS_PATH,
   onOpenProfile,
 }: SsooUserSurfacePageProps) {
+  const platformAccess = usePlatformAccess();
+  const profileServiceAvailable = platformAccess?.snapshot.availableServices.includes('sns') ?? true;
   const api = useMemo(() => createSsooUserSurfaceApi(apiBaseUrl), [apiBaseUrl]);
   const targetUserId = surface === 'user-profile' ? userId : null;
   const [profile, setProfile] = useState<UserProfileSurface | null>(null);
   const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
+  const [feedCursor, setFeedCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const feedPageCount = useRef(1);
   const [form, setForm] = useState<ProfileFormState | null>(null);
   const [accountProfile, setAccountProfile] = useState<AccountProfile | null>(null);
   const [accountForm, setAccountForm] = useState<AccountFormState | null>(null);
   const [passwordForm, setPasswordForm] = useState<PasswordFormState>(EMPTY_PASSWORD_FORM);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(surface === 'personal-settings');
-  const [activePanel, setActivePanel] = useState<'posts' | 'about'>('posts');
+  const [activePanel, setActivePanel] = useSsooWorkspaceView<'posts' | 'about'>('profileView', 'posts', ['posts', 'about'], { preservesDraft: true });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
+  const { confirm: confirmDiscard, dialog: discardDialog } = useSsooWorkspaceConfirm();
   const [error, setError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<unknown>(null);
   const profileRef = useRef<UserProfileSurface | null>(null);
   const refreshRef = useRef<() => Promise<void>>(async () => undefined);
   const refreshInFlightRef = useRef(false);
   const refreshQueuedRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshRevisionRef = useRef(0);
+  const profileServiceRef = useRef(profileServiceAvailable);
 
+  useSsooUnsavedChanges(Boolean((isEditing && profile && form && JSON.stringify(form) !== JSON.stringify(toProfileForm(profile))) || (accountProfile && accountForm && JSON.stringify(accountForm) !== JSON.stringify(toAccountForm(accountProfile))) || passwordForm.currentPassword || passwordForm.newPassword || passwordForm.confirmPassword), isSaving || isMutating || isChangingPassword);
+  const loadMoreFeed = async () => {
+    if (!profile || !feedCursor || loadingMore) return;
+    const revision = refreshRevisionRef.current;
+    setLoadingMore(true);
+    try {
+      const feed = await api.getProfileFeed(profile.user.id, feedCursor);
+      if (revision !== refreshRevisionRef.current) return;
+      setFeedItems(previous => [...previous, ...feed.items.filter(item => !previous.some(existing => existing.post.id === item.post.id))]);
+      setFeedCursor(feed.nextCursor ?? null);
+      feedPageCount.current += 1;
+    } catch (cause) { setError(cause instanceof Error ? cause.message : '게시물을 더 불러오지 못했습니다.'); }
+    finally { setLoadingMore(false); }
+  };
+  const postHref = (postId: string) => {
+    const from = `/__user/profile/${targetUserId ?? 'me'}`;
+    const path = `/post/${encodeURIComponent(postId)}?from=${encodeURIComponent(from)}`;
+    return platformAccess?.app === 'sns' ? path : resolveCommonSearchResultHref({ sourceApp: 'sns', target: { sourceApp: 'sns', path } }) ?? path;
+  };
   const invalidate = useCallback(() => {
     refreshRevisionRef.current += 1;
     api.invalidate(targetUserId, profileRef.current?.user.id, surface === 'personal-settings');
@@ -470,32 +516,44 @@ export function SsooUserSurfacePage({
     setIsLoading((current) => current || !profileRef.current);
 
     try {
-      const [nextProfile, nextAccountProfile] = await Promise.all([
-        api.getProfile(targetUserId).catch((nextError: unknown) => {
-          if (revision === refreshRevisionRef.current && nextError instanceof SharedApiError && nextError.status === 404) {
-            setProfile(null);
-            setForm(null);
-            setFeedItems([]);
-            setIsEditing(surface === 'personal-settings');
-          }
-          throw nextError;
-        }),
+      const [profileResult, accountResult] = await Promise.allSettled([
+        profileServiceAvailable ? api.getProfile(targetUserId) : Promise.resolve(null),
         surface === 'personal-settings' ? api.getAccountProfile() : Promise.resolve(null),
       ]);
       if (revision !== refreshRevisionRef.current) {
         refreshQueuedRef.current = true;
         return;
       }
-      setProfile(nextProfile);
-      setForm((current) => current ?? toProfileForm(nextProfile));
+      const nextProfile = profileResult.status === 'fulfilled' ? profileResult.value : null;
+      const nextAccountProfile = accountResult.status === 'fulfilled' ? accountResult.value : null;
+      setProfileError(profileResult.status === 'rejected' ? profileResult.reason : null);
+      if (nextProfile) {
+        setProfile(nextProfile);
+        setForm((current) => current ?? toProfileForm(nextProfile));
+      } else if (!profileServiceAvailable || (profileResult.status === 'rejected'
+        && profileResult.reason instanceof SharedApiError
+        && (profileResult.reason.status === 403 || ([400, 404].includes(profileResult.reason.status ?? 0) && !profileRef.current?.isOwnProfile)))) {
+        setProfile(null);
+        setForm(null);
+        setFeedItems([]);
+    setFeedCursor(null);
+    feedPageCount.current = 1;
+      }
       if (nextAccountProfile) {
         setAccountProfile(nextAccountProfile);
         setAccountForm((current) => current ?? toAccountForm(nextAccountProfile));
       }
-      if (surface !== 'personal-settings') {
-        const feed = await api.getProfileFeed(nextProfile.user.id);
+      if (accountResult.status === 'rejected') throw accountResult.reason;
+      if (surface !== 'personal-settings' && nextProfile) {
+        let feed = await api.getProfileFeed(nextProfile.user.id);
+        const items = [...feed.items];
+        for (let page = 1; page < feedPageCount.current && feed.nextCursor; page++) {
+          feed = await api.getProfileFeed(nextProfile.user.id, feed.nextCursor);
+          items.push(...feed.items);
+        }
         if (revision === refreshRevisionRef.current) {
-          setFeedItems(feed.items);
+          setFeedItems(items);
+          setFeedCursor(feed.nextCursor ?? null);
         } else {
           refreshQueuedRef.current = true;
         }
@@ -520,7 +578,7 @@ export function SsooUserSurfacePage({
         }, REFRESH_DEBOUNCE_MS);
       }
     }
-  }, [api, surface, targetUserId]);
+  }, [api, surface, targetUserId, profileServiceAvailable]);
   refreshRef.current = refresh;
 
   const scheduleRefresh = useCallback(() => {
@@ -537,19 +595,31 @@ export function SsooUserSurfacePage({
     refreshRevisionRef.current += 1;
     setProfile(null);
     setFeedItems([]);
+    setFeedCursor(null);
+    feedPageCount.current = 1;
     setForm(null);
     setAccountProfile(null);
     setAccountForm(null);
     setPasswordForm(EMPTY_PASSWORD_FORM);
     setPasswordNotice(null);
+    setPasswordError(null);
+    setSaveError(null);
+    setProfileError(null);
     setIsEditing(surface === 'personal-settings');
     setIsLoading(true);
     if (refreshTimerRef.current !== null) {
       clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = null;
     }
-    void refresh();
-  }, [refresh, surface, targetUserId]);
+    void refreshRef.current();
+  }, [api, surface, targetUserId]);
+
+  useEffect(() => {
+    if (profileServiceRef.current === profileServiceAvailable) return;
+    profileServiceRef.current = profileServiceAvailable;
+    invalidate();
+    void refreshRef.current();
+  }, [invalidate, profileServiceAvailable]);
 
   useEffect(() => {
     const handleFocus = () => {
@@ -565,6 +635,7 @@ export function SsooUserSurfacePage({
         ? event.detail as SsooUserSurfaceChangedDetail | undefined
         : undefined;
       if (isRelevantLocalEvent(detail, profileRef.current)) {
+        if (detail) setFeedItems(items => reconcileProfileFeedEvent(items, detail.type, detail));
         invalidate();
         scheduleRefresh();
       }
@@ -590,6 +661,8 @@ export function SsooUserSurfacePage({
     eventsPath,
     onDomainEvent: (event) => {
       if (event.domainEvent && SNS_USER_SURFACE_DOMAIN_EVENTS.has(event.domainEvent.type)) {
+        const { type, payload } = event.domainEvent;
+        setFeedItems(items => reconcileProfileFeedEvent(items, type, payload));
         invalidate();
         scheduleRefresh();
       }
@@ -598,30 +671,34 @@ export function SsooUserSurfacePage({
 
   const saveProfile = useCallback(async () => {
     if (isSaving) return;
-    if (!form || (surface === 'personal-settings' && !accountForm)) {
+    if (surface === 'personal-settings' ? !accountForm : !form || Boolean(profileError) || !profileServiceAvailable) {
       return;
     }
 
     if (surface === 'personal-settings' && !accountForm?.userName.trim()) {
-      setError('이름은 필수입니다.');
+      setSaveError('이름은 필수입니다.');
       return;
     }
     if (surface === 'personal-settings' && !/^\S+@\S+\.\S+$/.test(accountForm?.email.trim() ?? '')) {
-      setError('올바른 이메일 형식을 입력하세요.');
+      setSaveError('올바른 이메일 형식을 입력하세요.');
       return;
     }
 
     setIsSaving(true);
-    setError(null);
+    setSaveError(null);
     try {
-      const [nextProfile, nextAccountProfile] = await Promise.all([
-        api.updateProfile(toProfilePayload(form)),
+      const [profileResult, accountResult] = await Promise.allSettled([
+        form && !profileError && profileServiceAvailable ? api.updateProfile(toProfilePayload(form)) : Promise.resolve(null),
         surface === 'personal-settings' && accountForm
           ? api.updateAccountProfile(toAccountPayload(accountForm))
           : Promise.resolve(null),
       ]);
-      setProfile(nextProfile);
-      setForm(toProfileForm(nextProfile));
+      const nextProfile = profileResult.status === 'fulfilled' ? profileResult.value : null;
+      const nextAccountProfile = accountResult.status === 'fulfilled' ? accountResult.value : null;
+      if (nextProfile) {
+        setProfile(nextProfile);
+        setForm(toProfileForm(nextProfile));
+      }
       if (nextAccountProfile) {
         setAccountProfile(nextAccountProfile);
         setAccountForm(toAccountForm(nextAccountProfile));
@@ -633,39 +710,50 @@ export function SsooUserSurfacePage({
           });
         }
       }
-      setIsEditing(surface === 'personal-settings');
-      dispatchSsooUserSurfaceChanged({
-        type: surface === 'personal-settings' ? 'user.settings.updated' : 'user.profile.updated',
-        userId: nextProfile.user.id,
-      });
+      if (nextProfile) setIsEditing(surface === 'personal-settings');
+      if (nextProfile || nextAccountProfile) {
+        dispatchSsooUserSurfaceChanged({
+          type: surface === 'personal-settings' ? 'user.settings.updated' : 'user.profile.updated',
+          userId: nextProfile?.user.id ?? nextAccountProfile?.id,
+        });
+      }
+      const failures = [
+        profileResult.status === 'rejected' ? `프로필 저장 실패: ${getSurfaceErrorMessage(profileResult.reason)}` : '',
+        accountResult.status === 'rejected' ? `계정 정보 저장 실패: ${getSurfaceErrorMessage(accountResult.reason)}` : '',
+      ].filter(Boolean);
+      if (failures.length) {
+        setSaveError([nextProfile ? '프로필 저장 완료.' : '', nextAccountProfile ? '계정 정보 저장 완료.' : '', ...failures].filter(Boolean).join(' '));
+      } else {
+        ssooToast.success(nextProfile && nextAccountProfile ? '계정 정보와 프로필을 저장했습니다.' : nextAccountProfile ? '계정 정보를 저장했습니다.' : '프로필을 저장했습니다.');
+      }
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : '프로필을 저장하지 못했습니다.');
+      setSaveError(nextError instanceof Error ? nextError.message : '프로필을 저장하지 못했습니다.');
     } finally {
       setIsSaving(false);
     }
-  }, [accountForm, api, form, surface, isSaving]);
+  }, [accountForm, api, form, surface, isSaving, profileError, profileServiceAvailable]);
 
   const changePassword = useCallback(async () => {
     if (isChangingPassword) return;
     if (!passwordForm.currentPassword) {
-      setError('현재 비밀번호를 입력하세요.');
+      setPasswordError('현재 비밀번호를 입력하세요.');
       return;
     }
     if (passwordForm.newPassword.length < 8
       || !/[A-Za-z]/.test(passwordForm.newPassword)
       || !/\d/.test(passwordForm.newPassword)
       || !/[!@#$%^&*]/.test(passwordForm.newPassword)) {
-      setError('새 비밀번호는 8자 이상이며 영문, 숫자, 특수문자를 각각 포함해야 합니다.');
+      setPasswordError('새 비밀번호는 8자 이상이며 영문, 숫자, 특수문자를 각각 포함해야 합니다.');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setError('새 비밀번호가 일치하지 않습니다.');
+      setPasswordError('새 비밀번호가 일치하지 않습니다.');
       return;
     }
 
     setIsChangingPassword(true);
     setPasswordNotice(null);
-    setError(null);
+    setPasswordError(null);
     try {
       await api.changePassword({
         currentPassword: passwordForm.currentPassword,
@@ -674,14 +762,14 @@ export function SsooUserSurfacePage({
       setPasswordForm(EMPTY_PASSWORD_FORM);
       setPasswordNotice('비밀번호가 변경되었습니다. 다른 기기의 세션은 회수되었습니다.');
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : '비밀번호를 변경하지 못했습니다.');
+      setPasswordError(nextError instanceof Error ? nextError.message : '비밀번호를 변경하지 못했습니다.');
     } finally {
       setIsChangingPassword(false);
     }
   }, [api, passwordForm, isChangingPassword]);
 
   const toggleFollow = useCallback(async () => {
-    if (!profile) {
+    if (!profile || profileError) {
       return;
     }
 
@@ -703,7 +791,7 @@ export function SsooUserSurfacePage({
     } finally {
       setIsMutating(false);
     }
-  }, [api, profile, refresh]);
+  }, [api, profile, profileError, refresh]);
 
   const toggleReaction = useCallback(async (item: FeedItem) => {
     setIsMutating(true);
@@ -750,22 +838,20 @@ export function SsooUserSurfacePage({
   }, [api, refresh]);
 
   const startProfileEditing = useCallback(() => {
-    if (!profile) {
+    if (!profile || profileError) {
       return;
     }
 
     setForm(toProfileForm(profile));
     setIsEditing(true);
-  }, [profile]);
+  }, [profile, profileError]);
 
-  const cancelProfileEditing = useCallback(() => {
-    if (!profile) {
-      return;
-    }
-
+  const cancelProfileEditing = useCallback(async () => {
+    if (!profile || isSaving) return;
+    if (form && JSON.stringify(form) !== JSON.stringify(toProfileForm(profile)) && !await confirmDiscard({ title: '프로필 편집 취소', description: '저장하지 않은 프로필 기본 정보를 버릴까요?', confirmLabel: '변경 버리기', cancelLabel: '계속 편집', destructive: true })) return;
     setForm(toProfileForm(profile));
     setIsEditing(false);
-  }, [profile]);
+  }, [profile, form, isSaving, confirmDiscard]);
 
   const headerIconSlots = useMemo(() => ({
     edit: <Pencil className="h-4 w-4" />,
@@ -778,9 +864,10 @@ export function SsooUserSurfacePage({
     if (surface === 'personal-settings') {
       return {
         mode: 'editor',
-        onSave: form && accountForm ? saveProfile : undefined,
+        saveLabel: '계정·프로필 저장',
+        onSave: accountForm ? saveProfile : undefined,
         saving: isSaving,
-        saveDisabled: !form || !accountForm,
+        saveDisabled: !accountForm,
         iconSlots: headerIconSlots,
       };
     }
@@ -792,17 +879,20 @@ export function SsooUserSurfacePage({
     if (isEditing) {
       return {
         mode: 'editor',
+        saveLabel: '프로필 기본 정보 저장',
+        cancelLabel: '편집 취소',
         onSave: form ? saveProfile : undefined,
         onCancel: cancelProfileEditing,
         saving: isMutating || isSaving,
-        saveDisabled: !form,
+        saveDisabled: !form || Boolean(profileError),
         iconSlots: headerIconSlots,
       };
     }
 
     return {
       mode: 'viewer',
-      onEdit: startProfileEditing,
+      editLabel: '프로필 기본 정보 편집',
+      onEdit: profileError ? undefined : startProfileEditing,
       iconSlots: headerIconSlots,
     };
   }, [
@@ -814,14 +904,24 @@ export function SsooUserSurfacePage({
     isMutating,
     isSaving,
     profile?.isOwnProfile,
+    profileError,
     saveProfile,
     startProfileEditing,
     surface,
   ]);
   useSsooSharedSurfacePageHeaderActions(sharedHeaderActions);
-  useSsooSettingsPageHeaderActions(sharedHeaderActions);
+  const settingsHeaderActions = useMemo(() => {
+    const feedback = saveError ?? error;
+    return {
+      ...sharedHeaderActions,
+      feedbackSlot: surface === 'personal-settings' && accountProfile && accountForm && feedback
+        ? <SurfaceError message={feedback} />
+        : null,
+    };
+  }, [sharedHeaderActions, surface, accountProfile, accountForm, saveError, error]);
+  const hasSettingsHeader = useSsooSettingsPageHeaderActions(settingsHeaderActions);
 
-  if (isLoading && !profile) {
+  if (isLoading && (surface === 'personal-settings' ? !accountProfile : !profile)) {
     return (
       <div className="flex min-h-[360px] items-center justify-center rounded-lg border border-ssoo-content-border bg-card text-body-sm text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -830,9 +930,22 @@ export function SsooUserSurfacePage({
     );
   }
 
-  if (!profile || !form || (surface === 'personal-settings' && (!accountProfile || !accountForm))) {
+  const profileStatus = profileError instanceof SharedApiError ? profileError.status : undefined;
+  const invalidProfileTarget = profileServiceAvailable && surface === 'user-profile' && profileStatus === 400;
+  const missingProfileTarget = profileServiceAvailable && profileStatus === 404;
+  const profileAccessDenied = !profileServiceAvailable || profileStatus === 403;
+  const profileUnavailable = <SsooErrorPanel
+    error={profileError}
+    kind={!profileServiceAvailable ? 'forbidden' : profileError ? undefined : 'not-found'}
+    title={invalidProfileTarget ? '프로필 주소를 확인해 주세요' : missingProfileTarget ? '프로필을 찾을 수 없습니다' : profileAccessDenied ? '프로필 이용 권한이 필요합니다' : '프로필을 불러오지 못했습니다'}
+    description={invalidProfileTarget ? '사용자 주소가 올바르지 않습니다. 주소를 확인하거나 홈에서 사용자를 다시 선택해 주세요.' : missingProfileTarget ? '요청한 프로필을 찾을 수 없습니다. 주소를 확인하거나 홈에서 사용자를 다시 선택해 주세요.' : !profileServiceAvailable ? '프로필 소개와 게시물은 협업 서비스(SNS) 이용 권한을 확인한 후 사용할 수 있습니다.' : undefined}
+    onRetry={async () => { await platformAccess?.refresh(); invalidate(); await refresh(); }}
+    actions={profileAccessDenied ? [{ label: '서비스 이용 확인 (Admin)', href: getPlatformAccessHref(PLATFORM_ACCESS_PATHS.services) }] : undefined}
+  />;
+
+  if (surface === 'personal-settings' && (!accountProfile || !accountForm)) {
     return (
-      <SsooErrorPanel error={error} kind={error ? undefined : 'not-found'} title="프로필을 불러오지 못했습니다" onRetry={refresh} />
+      <SsooErrorPanel error={error} title="계정 정보를 불러오지 못했습니다" onRetry={refresh} />
     );
   }
 
@@ -840,13 +953,15 @@ export function SsooUserSurfacePage({
     return (
       <UserSettingsSurface
         form={form}
+        profileUnavailable={!profileServiceAvailable || profileError || !profile || !form ? profileUnavailable : null}
         accountProfile={accountProfile!}
         accountForm={accountForm!}
         passwordForm={passwordForm}
         passwordNotice={passwordNotice}
+        passwordError={passwordError}
         isSaving={isSaving}
         isChangingPassword={isChangingPassword}
-        error={error}
+        error={hasSettingsHeader ? null : saveError ?? error}
         onChange={setForm}
         onAccountChange={setAccountForm}
         onPasswordChange={setPasswordForm}
@@ -855,31 +970,39 @@ export function SsooUserSurfacePage({
     );
   }
 
+  if (!profile || !form || !profileServiceAvailable) return profileUnavailable;
+
   return (
-    <UserProfileSurfaceView
+    <>{discardDialog}{profileError ? profileUnavailable : null}<UserProfileSurfaceView
       profile={profile}
       form={form}
+      aboutSlot={profile.isOwnProfile ? <ProfileExpertise key={profile.user.id} profile={profile} apiBaseUrl={apiBaseUrl} loadError={profileError} onChanged={async () => { invalidate(); await refresh(); }} /> : undefined}
       feedItems={feedItems}
+      postHref={postHref}
+      feedFooter={feedCursor ? <Button variant="outline" disabled={loadingMore || Boolean(profileError)} onClick={() => void loadMoreFeed()}>{loadingMore ? '불러오는 중…' : '게시물 더 보기'}</Button> : null}
       isEditing={isEditing}
-      isMutating={isMutating || isSaving}
-      error={error}
+      isMutating={isMutating || isSaving || Boolean(profileError)}
+      error={saveError ?? error}
       activePanel={activePanel}
+      onRefresh={!saveError && !profileError ? async () => { invalidate(); await refresh(); } : undefined}
       onPanelChange={setActivePanel}
       onChange={setForm}
       onToggleFollow={toggleFollow}
       onToggleReaction={toggleReaction}
       onToggleBookmark={toggleBookmark}
       onOpenProfile={onOpenProfile}
-    />
+    /></>
   );
 }
 
 function UserSettingsSurface({
   form,
+  profileUnavailable,
   accountProfile,
   accountForm,
   passwordForm,
   passwordNotice,
+  passwordError,
   isSaving,
   isChangingPassword,
   error,
@@ -888,11 +1011,13 @@ function UserSettingsSurface({
   onPasswordChange,
   onChangePassword,
 }: {
-  form: ProfileFormState;
+  form: ProfileFormState | null;
+  profileUnavailable: ReactNode;
   accountProfile: AccountProfile;
   accountForm: AccountFormState;
   passwordForm: PasswordFormState;
   passwordNotice: string | null;
+  passwordError: string | null;
   isSaving: boolean;
   isChangingPassword: boolean;
   error: string | null;
@@ -901,15 +1026,21 @@ function UserSettingsSurface({
   onPasswordChange: (next: PasswordFormState) => void;
   onChangePassword: () => void;
 }) {
+  const passwordFeedbackRef = useRef<HTMLDivElement>(null);
+  const profileIntroLabelId = useId();
+  useEffect(() => {
+    if (passwordError || passwordNotice) {
+      passwordFeedbackRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [passwordError, passwordNotice]);
+
   return (
-    <fieldset disabled={isSaving} className="space-y-4">
-      <div className="flex items-center">
-        <h2 className="text-heading-sm font-semibold text-ssoo-content-strong">프로필 기본 정보</h2>
-      </div>
+    <SsooWorkspaceSection layout="scroll" aria-label="개인 설정 내용">
+    <fieldset disabled={isSaving} className="min-w-0 space-y-4">
 
       {error ? <SurfaceError message={error} /> : null}
 
-      <div className="rounded-lg border border-ssoo-content-border bg-card p-4" data-testid="account-profile-settings">
+      <div id="ssoo-user-settings-account" className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card p-4" data-testid="account-profile-settings">
         <h2 className="text-body-md font-semibold text-ssoo-content-strong">계정 프로필</h2>
         <p className="mt-1 text-caption text-muted-foreground">로그인 ID {accountProfile.loginId} · 시스템 역할 {accountProfile.roleCode}</p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -923,6 +1054,9 @@ function UserSettingsSurface({
         </div>
       </div>
 
+      {!form ? <div id="ssoo-user-settings-basic"><div id="ssoo-user-settings-profile-intro" />{profileUnavailable}</div> : <>
+      {profileUnavailable}
+      <fieldset disabled={Boolean(profileUnavailable)} className="min-w-0 space-y-4">
       <div className="rounded-lg border border-ssoo-content-border bg-card p-4">
         <div id="ssoo-user-settings-basic" className="scroll-mt-4" />
         <h2 className="text-body-md font-semibold text-ssoo-content-strong">기본 정보</h2>
@@ -937,15 +1071,17 @@ function UserSettingsSurface({
 
       <div className="rounded-lg border border-ssoo-content-border bg-card p-4">
         <div id="ssoo-user-settings-profile-intro" className="scroll-mt-4" />
-        <h2 className="text-body-md font-semibold text-ssoo-content-strong">프로필 소개</h2>
+        <h2 id={profileIntroLabelId} className="text-body-md font-semibold text-ssoo-content-strong">프로필 소개</h2>
         <Textarea
+          aria-labelledby={profileIntroLabelId}
           value={form.bio}
           onChange={(event) => onChange({ ...form, bio: event.target.value })}
           className="mt-3 min-h-28 w-full rounded-md border border-ssoo-content-border px-3 py-2 text-body-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-ssoo-primary"
         />
       </div>
+      </fieldset></>}
 
-      <section aria-label="비밀번호 변경" data-ssoo-credential-region="password-change" className="rounded-lg border border-ssoo-content-border bg-card p-4" data-testid="change-password-settings">
+      <section id="ssoo-user-settings-password" aria-label="비밀번호 변경" data-ssoo-credential-region="password-change" className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card p-4" data-testid="change-password-settings">
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 text-ssoo-primary" />
           <h2 className="text-body-md font-semibold text-ssoo-content-strong">비밀번호 변경</h2>
@@ -956,6 +1092,8 @@ function UserSettingsSurface({
           <label className="block" htmlFor="account-new-password"><span className="text-caption font-medium text-muted-foreground">새 비밀번호</span><Input disabled={isChangingPassword} id="account-new-password" name="new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-new-password" value={passwordForm.newPassword} onChange={(event) => onPasswordChange({ ...passwordForm, newPassword: event.target.value })} data-testid="new-password" className="mt-1" /></label>
           <label className="block" htmlFor="account-confirm-password"><span className="text-caption font-medium text-muted-foreground">새 비밀번호 확인</span><Input disabled={isChangingPassword} id="account-confirm-password" name="confirm-new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-confirm-password" value={passwordForm.confirmPassword} onChange={(event) => onPasswordChange({ ...passwordForm, confirmPassword: event.target.value })} data-testid="confirm-password" className="mt-1" /></label>
         </div>
+        <div ref={passwordFeedbackRef}>
+        {passwordError ? <SsooErrorNotice message={passwordError} className="mt-3" /> : null}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           {passwordNotice ? <p className="text-body-sm text-ssoo-success">{passwordNotice}</p> : <span />}
           <Button type="button" onClick={onChangePassword} disabled={isChangingPassword} data-testid="change-password-submit">
@@ -963,8 +1101,10 @@ function UserSettingsSurface({
             비밀번호 변경
           </Button>
         </div>
+        </div>
       </section>
     </fieldset>
+    </SsooWorkspaceSection>
   );
 }
 
@@ -972,9 +1112,13 @@ function UserProfileSurfaceView({
   profile,
   form,
   feedItems,
+  postHref,
+  feedFooter,
+  aboutSlot,
   isEditing,
   isMutating,
   error,
+  onRefresh,
   activePanel,
   onPanelChange,
   onChange,
@@ -986,9 +1130,13 @@ function UserProfileSurfaceView({
   profile: UserProfileSurface;
   form: ProfileFormState;
   feedItems: FeedItem[];
+  postHref: (id: string) => string;
+  feedFooter: ReactNode;
+  aboutSlot?: ReactNode;
   isEditing: boolean;
   isMutating: boolean;
   error: string | null;
+  onRefresh?: () => Promise<void>;
   activePanel: 'posts' | 'about';
   onPanelChange: (panel: 'posts' | 'about') => void;
   onChange: (next: ProfileFormState) => void;
@@ -999,9 +1147,10 @@ function UserProfileSurfaceView({
 }) {
   const displayName = profile.user.displayName || profile.user.userName;
 
+  const viewPanelId = useId();
   return (
     <div className="space-y-4">
-      {error ? <SurfaceError message={error} /> : null}
+      {error ? <SurfaceError message={error} onRefresh={onRefresh} /> : null}
 
       <div className="overflow-hidden rounded-lg border border-ssoo-content-border bg-card">
         <div
@@ -1020,10 +1169,10 @@ function UserProfileSurfaceView({
               </div>
               <div className="min-w-0 pb-1">
                 {isEditing ? (
-                  <div className="space-y-2">
-                    <TextInput value={form.displayName} placeholder={profile.user.userName} onChange={(value) => onChange({ ...form, displayName: value })} />
-                    <TextInput value={form.avatarUrl} placeholder="아바타 이미지 URL" onChange={(value) => onChange({ ...form, avatarUrl: value })} />
-                  </div>
+                  <fieldset disabled={isMutating} className="min-w-0 space-y-2">
+                    <SsooField label="표시 이름"><TextInput value={form.displayName} placeholder={profile.user.userName} onChange={(value) => onChange({ ...form, displayName: value })} /></SsooField>
+                    <SsooField label="프로필 이미지 URL"><TextInput value={form.avatarUrl} placeholder="아바타 이미지 URL" onChange={(value) => onChange({ ...form, avatarUrl: value })} /></SsooField>
+                  </fieldset>
                 ) : (
                   <>
                     <h2 className="truncate text-heading-sm font-semibold text-ssoo-content-strong">{displayName}</h2>
@@ -1054,19 +1203,19 @@ function UserProfileSurfaceView({
           </div>
 
           {isEditing ? (
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="md:col-span-2">
+            <fieldset disabled={isMutating} className="grid gap-3 md:grid-cols-2">
+              <div className="md:col-span-2"><SsooField label="프로필 소개">
                 <Textarea
                   value={form.bio}
                   onChange={(event) => onChange({ ...form, bio: event.target.value })}
                   placeholder="프로필 소개"
                   className="min-h-24 w-full rounded-md border border-ssoo-content-border px-3 py-2 text-body-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-ssoo-primary"
-                />
+                /></SsooField>
               </div>
-              <TextInput value={form.coverImageUrl} placeholder="커버 이미지 URL" onChange={(value) => onChange({ ...form, coverImageUrl: value })} />
-              <TextInput value={form.linkedinUrl} placeholder="LinkedIn URL" onChange={(value) => onChange({ ...form, linkedinUrl: value })} />
-              <TextInput value={form.websiteUrl} placeholder="웹사이트 URL" onChange={(value) => onChange({ ...form, websiteUrl: value })} />
-            </div>
+              <SsooField label="커버 이미지 URL"><TextInput value={form.coverImageUrl} placeholder="커버 이미지 URL" onChange={(value) => onChange({ ...form, coverImageUrl: value })} /></SsooField>
+              <SsooField label="LinkedIn URL"><TextInput value={form.linkedinUrl} placeholder="LinkedIn URL" onChange={(value) => onChange({ ...form, linkedinUrl: value })} /></SsooField>
+              <SsooField label="웹사이트 URL"><TextInput value={form.websiteUrl} placeholder="웹사이트 URL" onChange={(value) => onChange({ ...form, websiteUrl: value })} /></SsooField>
+            </fieldset>
           ) : profile.bio ? (
             <p className="whitespace-pre-wrap text-body-sm text-ssoo-content">{profile.bio}</p>
           ) : null}
@@ -1081,13 +1230,10 @@ function UserProfileSurfaceView({
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-ssoo-content-border">
-        <TabButton active={activePanel === 'posts'} onClick={() => onPanelChange('posts')}>게시물</TabButton>
-        <TabButton active={activePanel === 'about'} onClick={() => onPanelChange('about')}>소개</TabButton>
-      </div>
+      <SsooViewTabs ariaLabel="프로필 보기" panelId={viewPanelId} items={[{ id: 'posts', label: '게시물' }, { id: 'about', label: '소개' }]} activeItemId={activePanel} onItemSelect={item => onPanelChange(item.id as 'posts' | 'about')} />
+      <div id={viewPanelId} role="tabpanel" aria-label={activePanel === 'posts' ? '게시물' : '소개'}>
 
-      {activePanel === 'posts' ? (
-        <div className="space-y-3">
+      <div hidden={activePanel !== 'posts'} className="space-y-3">
           {feedItems.length === 0 ? (
             <div className="rounded-lg border border-dashed border-ssoo-content-border bg-card p-8 text-center text-body-sm text-muted-foreground">
               표시할 게시물이 없습니다.
@@ -1096,16 +1242,17 @@ function UserProfileSurfaceView({
             <FeedCard
               key={item.post.id}
               item={item}
+              href={postHref(item.post.id)}
               isMutating={isMutating}
               onOpenProfile={onOpenProfile}
               onToggleReaction={onToggleReaction}
               onToggleBookmark={onToggleBookmark}
             />
           ))}
-        </div>
-      ) : (
-        <AboutPanel profile={profile} />
-      )}
+          {feedFooter}
+      </div>
+      <div hidden={activePanel !== 'about'}>{aboutSlot ?? <AboutPanel profile={profile} />}</div>
+      </div>
     </div>
   );
 }
@@ -1146,12 +1293,14 @@ function AboutPanel({ profile }: { profile: UserProfileSurface }) {
 
 function FeedCard({
   item,
+  href,
   isMutating,
   onOpenProfile,
   onToggleReaction,
   onToggleBookmark,
 }: {
   item: FeedItem;
+  href: string;
   isMutating: boolean;
   onOpenProfile?: (userId: string) => void;
   onToggleReaction: (item: FeedItem) => void;
@@ -1160,7 +1309,7 @@ function FeedCard({
   const authorName = item.author.displayName || item.author.userName;
 
   return (
-    <article className="rounded-lg border border-ssoo-content-border bg-card p-4">
+    <SsooWorkspaceSection as="article" surface="panel">
       <div className="flex items-start gap-3">
         <Button variant="plain" size="plain"
           type="button"
@@ -1192,7 +1341,9 @@ function FeedCard({
         </div>
       ) : null}
 
-      <div className="mt-3 flex items-center gap-2 border-t border-ssoo-content-border pt-2">
+      <Button asChild variant="outline" size="sm"><a href={href}>SNS에서 게시물 보기</a></Button>
+      {item.post.attachments?.length ? <p className="text-sm text-muted-foreground">첨부 이미지 {item.post.attachments.length}개 · 게시물 상세에서 열람</p> : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ssoo-content-border pt-2">
         <Button variant="plain" size="plain"
           type="button"
           disabled={isMutating}
@@ -1211,9 +1362,9 @@ function FeedCard({
           <Bookmark className={`mr-1 h-3.5 w-3.5 ${item.isBookmarked ? 'fill-current' : ''}`} />
           저장
         </Button>
-        {item.commentCount > 0 ? <span className="text-caption text-muted-foreground">댓글 {item.commentCount}</span> : null}
+        <Button asChild variant="outline" size="sm"><a href={href}>댓글 {item.commentCount} · 공유</a></Button>
       </div>
-    </article>
+    </SsooWorkspaceSection>
   );
 }
 
@@ -1280,26 +1431,6 @@ function SurfaceButton({
   );
 }
 
-function TabButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <Button variant="plain" size="plain"
-      type="button"
-      className={`h-control-h px-3 text-body-sm font-medium transition-colors ${active ? 'border-b-2 border-ssoo-primary text-ssoo-primary' : 'text-muted-foreground hover:text-ssoo-content'}`}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
-  );
-}
-
 function ExternalLink({
   href,
   icon,
@@ -1317,8 +1448,8 @@ function ExternalLink({
   );
 }
 
-function SurfaceError({ message }: { message: string }) {
+function SurfaceError({ message, onRefresh }: { message: string; onRefresh?: () => Promise<void> }) {
   return (
-    <SsooErrorNotice message={message} />
+    <SsooErrorNotice message={message} actions={onRefresh ? [{ label: '프로필 다시 조회', onClick: onRefresh }] : undefined} />
   );
 }

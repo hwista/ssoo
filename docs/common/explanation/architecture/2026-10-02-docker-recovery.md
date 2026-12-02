@@ -9,7 +9,7 @@ WSL 재시작 후 Ubuntu는 실행됐지만 Docker Desktop backend는 `0xc000037
 
 후속 기동에서 Docker 데이터 디스크의 ext4 복구와 엔진 초기화를 확인했다. Windows 임시 설치 파일 정리 후 기존 18개 컨테이너를 동일 ID로 복구했다. 충돌 감시 도구 분리 후에도 엔진 응답을 확인했으나, 충돌의 단일 근본 원인을 용량 부족 또는 특정 모듈로 단정하지 않는다. 보안 소프트웨어·보안 설정은 변경하지 않았다.
 
-이번 작업은 기존 컨테이너의 환경 복구다. 병행 CRM/온보딩 소스의 신규 빌드·DB migration·배포·원격 push를 수행하지 않는다. 기존 Docker DB는 새 온보딩 기준선 적용 전 상태다.
+이번 작업은 기존 컨테이너의 환경 복구다. 병행 BMS/온보딩 소스의 신규 빌드·DB migration·배포·원격 push를 수행하지 않는다. 기존 Docker DB는 새 온보딩 기준선 적용 전 상태다.
 
 ## 공간 정리와 데이터 보존
 
@@ -29,7 +29,7 @@ Windows 동적 VHD는 내부 파일 삭제만으로 물리 크기가 자동 감�
 증거 디렉터리: `output/checkpoints/docker-recovery-20261002/`.
 
 - 압축 전: 기존 18개 ID 모두 running, healthcheck가 있는 17개는 healthy.
-- SSOO API health/readiness, Admin/CRM/PMS/DMS/SNS와 BUDD/Lineup 웹 HTTP 200.
+- SSOO API health/readiness, Admin/BMS/PMS/DMS/SNS와 BUDD/Lineup 웹 HTTP 200.
 - PostgreSQL 4개에서 조회·임시 테이블 쓰기·ROLLBACK 통과, Redis PONG. SSOO 기존 DB는 `ssoo_dev`, 애플리케이션 테이블 조회 수 222개였다. 최신 소스 migration 완료와 구분한다.
 - `preflight.log`, `verify-sync.log`: 사전 검사와 규칙 동기화 통과.
 - `db-checks.log`, `http-checks.json`, `containers-restored.jsonl`: 압축 전 실제 런타임 증거.
@@ -57,7 +57,7 @@ Windows 동적 VHD는 내부 파일 삭제만으로 물리 크기가 자동 감�
 ## 다른 작업의 재개 지점
 
 - 온보딩·공유 권한: [재개 문서](2026-10-02-onboarding-wsl-resume.md). 기존 Docker 서비스 전체 재시작 없이 격리 DB 검증부터 재개한다.
-- CRM: `output/playwright/crm-business-plan-performance-20261002/restart.md`. fixture 결과와 실제 DB/MDI 통합 인수를 구분한다.
+- BMS: `output/playwright/bms-business-plan-performance-20261002/restart.md`. fixture 결과와 실제 DB/MDI 통합 인수를 구분한다.
 - 배포: [배포 설계](2026-10-01-deployment-design.md) §19. 실패한 리허설을 통과로 바꾸지 않는다. 신규 전체 빌드·배포는 기존 사용자 실행 경계를 따른다.
 - 재시작 전 `/tmp` 실행물은 사라졌으므로 세션 소유 스크립트·fixture는 체크포인트/현재 소스로 새로 준비한다. 공유 작업트리에 보관본을 통째로 덮어쓰지 않는다.
 

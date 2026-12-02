@@ -1,7 +1,12 @@
 'use client';
+import { projectRecordResource } from '@/lib/record-edit-resource';
+import { projectOrgKeys } from '@/hooks/queries/useProjects';
 
 import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useState } from 'react';
+import { ProjectRecordEditDialog } from '../RecordEditDialog';
+import { useUpdateProjectOrgNote } from '@/hooks/queries/useProjects';
+import { useEffect, useRef, useState } from 'react';
+import { SsooField, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { Building2, Link2, Plus, X } from 'lucide-react';
 import {
   useCreateProjectOrg,
@@ -56,7 +61,7 @@ const formatOrganizationCaption = (projectOrg: ProjectOrgItem) => {
   const parts = [
     organization?.orgCode ?? '공용 조직 기준정보 조회 필요',
     organization?.levelType,
-    projectOrg.memo,
+    projectOrg.lastSource !== PROJECT_ORG_COMPAT_SOURCE ? projectOrg.memo : undefined,
   ].filter(Boolean);
 
   return parts.join(' · ');
@@ -69,21 +74,31 @@ interface OrganizationsSectionProps {
 export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
   const [organizationSearch, setOrganizationSearch] = useState('');
   const [selectedOrganizationId, setSelectedOrganizationId] = useState('');
+  const [selectedLabel, setSelectedLabel] = useState('');
   const [roleCode, setRoleCode] = useState<Extract<ProjectOrgRoleCode, 'supplier' | 'partner'>>(
     'supplier',
   );
-  const { data, isLoading, error } = useProjectOrgs(projectId);
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
-  const { data: organizationLookupResponse, isLoading: isOrganizationLookupLoading } =
+  const { data, isLoading, error, refetch } = useProjectOrgs(projectId);
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
+  const canEditProject = !accessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
+  const { data: organizationLookupResponse, isLoading: isOrganizationLookupLoading, isFetching: isOrganizationLookupFetching, isError: isOrganizationLookupError, refetch: refetchOrganizationLookup } =
     useProjectOrgLookup(
       projectId,
       { search: organizationSearch, scope: 'external', limit: 20 },
       { enabled: canEditProject },
     );
   const createProjectOrg = useCreateProjectOrg();
+  const updateProjectOrgNote = useUpdateProjectOrgNote();
   const removeProjectOrg = useRemoveProjectOrg();
   const { confirm } = useConfirmStore();
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const busy = saving || createProjectOrg.isPending || removeProjectOrg.isPending;
+  useSsooUnsavedChanges(Boolean(selectedOrganizationId), busy);
+
   const projectOrgs = data?.data ?? [];
   const organizationOptions = organizationLookupResponse?.data ?? [];
   const selectedOrganization = organizationOptions.find(
@@ -91,6 +106,8 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
   );
 
   const handleAdd = async () => {
+    if (inFlight.current || busy || isOrganizationLookupFetching || !canEditProject || isOrganizationLookupError || !selectedOrganization) return;
+
     if (!selectedOrganizationId) {
       toast.error('연결할 공용 조직을 선택해주세요.', {
         description: '공급사/협력사는 활성 공용 조직 조회 결과에서 선택합니다.',
@@ -98,7 +115,14 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
       return;
     }
 
+    inFlight.current = true;
+    setSaving(true);
     try {
+      const [permission, lookup] = await Promise.all([accessQuery.refetch(), refetchOrganizationLookup()]);
+      if (!mounted.current) return;
+      if (permission.isError || !permission.data?.data?.features.canEditProject || lookup.isError || !(lookup.data?.data ?? []).some(item => String(item.organizationId) === selectedOrganizationId)) {
+        throw new Error('선택한 대상이나 편집 권한을 확인하지 못했습니다. 입력은 유지되며 다시 조회한 뒤 연결할 수 있습니다.');
+      }
       await createProjectOrg.mutateAsync({
         projectId,
         data: {
@@ -116,10 +140,11 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
       toast.error(`${ROLE_LABELS[roleCode]} 연결을 추가하지 못했습니다.`, {
         description: getErrorMessage(createError, '잠시 후 다시 시도해주세요.'),
       });
-    }
+    } finally { inFlight.current = false; if (mounted.current) setSaving(false); }
   };
 
   const handleRemove = async (projectOrg: ProjectOrgItem) => {
+    if (inFlight.current || busy || !canEditProject) return;
     const organizationName = formatOrganizationName(projectOrg);
     const confirmed = await confirm({
       title: `${ROLE_LABELS[projectOrg.roleCode]} 연결을 제거할까요?`,
@@ -127,11 +152,14 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
       confirmText: '제거',
     });
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed || !mounted.current || inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
 
     try {
+      const permission = await accessQuery.refetch();
+      if (!mounted.current) return;
+      if (permission.isError || !permission.data?.data?.features.canEditProject) throw new Error('편집 권한을 확인하지 못했습니다. 다시 확인해 주세요.');
       await removeProjectOrg.mutateAsync({
         projectId,
         organizationId: String(projectOrg.organizationId),
@@ -142,7 +170,7 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
       toast.error(`${ROLE_LABELS[projectOrg.roleCode]} 연결을 제거하지 못했습니다.`, {
         description: getErrorMessage(removeError, '잠시 후 다시 시도해주세요.'),
       });
-    }
+    } finally { inFlight.current = false; if (mounted.current) setSaving(false); }
   };
 
   return (
@@ -153,23 +181,22 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
           <h3 className="text-sm font-medium">연결 조직</h3>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          <code>owner/customer</code> 는 현재 프로젝트 기준 정보에서 자동 반영됩니다.{' '}
-          <code>supplier/partner</code> 는 활성 공용 조직 조회 결과에서 선택해 연결합니다.
+          소유 조직·고객사는 기본 정보에서 반영됩니다. 공급사·협력사는 여기서 연결합니다.
         </p>
       </div>
 
+      {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. <Button size="sm" variant="outline" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
       {canEditProject ? (
-        <div className="mb-4 rounded-md border border-dashed bg-card p-3">
+        <fieldset disabled={busy} className="mb-4 rounded-md border border-dashed bg-card p-3">
+          {isOrganizationLookupError && <SsooErrorNotice>선택할 조직을 불러오지 못했습니다. <Button variant="outline" size="sm" onClick={() => refetchOrganizationLookup()}>조직 다시 조회</Button></SsooErrorNotice>}
           <div className="grid gap-3 sm:grid-cols-[140px,minmax(180px,1fr),minmax(220px,1.25fr),auto]">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">역할</label>
-              <Select
+            <SsooField label="역할" required>{controlProps => (<Select
                 value={roleCode}
                 onValueChange={(value: Extract<ProjectOrgRoleCode, 'supplier' | 'partner'>) =>
                   setRoleCode(value)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -179,8 +206,7 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
-            </div>
+              </Select>)}</SsooField>
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">조직 검색</label>
               <SsooSearchInput
@@ -193,14 +219,12 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                 onChange={(event) => setOrganizationSearch(event.target.value)}
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">연결 조직</label>
-              <Select
+            <SsooField label="연결 조직" required>{controlProps => (<Select
                 value={selectedOrganizationId}
-                onValueChange={setSelectedOrganizationId}
-                disabled={isOrganizationLookupLoading || organizationOptions.length === 0}
+                onValueChange={value => { const item = organizationOptions.find(item => String(item.organizationId) === value); if (item) { setSelectedOrganizationId(value); setSelectedLabel(`${item.organizationName} · ${item.organizationCode}`); } }}
+                disabled={busy || isOrganizationLookupFetching || isOrganizationLookupLoading || (organizationOptions.length === 0 && !selectedOrganizationId)}
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue
                     placeholder={
                       isOrganizationLookupLoading ? '조회 중...' : '공용 조직 선택'
@@ -208,6 +232,7 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                   />
                 </SelectTrigger>
                 <SelectContent>
+                  {selectedOrganizationId && !selectedOrganization && <SelectItem value={selectedOrganizationId} disabled>{selectedLabel} · 다시 확인 필요</SelectItem>}
                   {organizationOptions.length === 0 ? (
                     <SelectItem value="__empty" disabled>
                       조회 결과 없음
@@ -223,31 +248,29 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                     ))
                   )}
                 </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-end">
+              </Select>)}</SsooField>
+            <div className="flex flex-wrap items-end gap-2">
               <Button
                 size="sm"
                 className="w-full sm:w-auto"
                 onClick={handleAdd}
-                disabled={createProjectOrg.isPending || !selectedOrganizationId}
+                disabled={busy || isOrganizationLookupFetching || isOrganizationLookupError || !selectedOrganization}
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
-                추가
+                조직 연결
               </Button>
+              <Button variant="ghost" size="sm" disabled={busy || !selectedOrganizationId} onClick={() => setSelectedOrganizationId('')}>선택 취소</Button>
+
             </div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            이 영역에서는 supplier/partner 만 직접 관리합니다. owner/customer 는 기준
-            정보에서 자동 반영됩니다.
-          </p>
-        </div>
+
+        </fieldset>
       ) : null}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">조직 정보를 불러오는 중...</p>
       ) : error ? (
-        <SsooErrorNotice as="p" compact>조직 정보를 불러오지 못했습니다.</SsooErrorNotice>
+        <SsooErrorNotice as="p" compact>조직 정보를 불러오지 못했습니다. <Button size="sm" variant="outline" onClick={() => refetch()}>다시 조회</Button></SsooErrorNotice>
       ) : projectOrgs.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           현재 연결된 프로젝트 조직이 없습니다.
@@ -295,15 +318,19 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                     {provenanceLabel}
                   </span>
                   {canEditProject && isExplicitRole ? (
+                    <>
+                    <ProjectRecordEditDialog projectId={projectId} recordKey={`organization:${projectOrg.organizationId}:${projectOrg.roleCode}`} resource={projectRecordResource(projectOrgKeys.all(projectId), (row: ProjectOrgItem) => String(row.organizationId) === String(projectOrg.organizationId) && row.roleCode === projectOrg.roleCode)} capability="canEditProject" title="연결 메모 편집" target={formatOrganizationName(projectOrg)} fields={[
+                      { key: 'memo', label: '연결 메모', value: projectOrg.memo, type: 'textarea' },
+                    ]} onSave={values => updateProjectOrgNote.mutateAsync({ projectId, organizationId: String(projectOrg.organizationId), roleCode: projectOrg.roleCode, memo: values.memo })} />
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      disabled={removeProjectOrg.isPending}
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
                       onClick={() => handleRemove(projectOrg)}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-4 w-4" /> 연결 해제
                     </Button>
+                    </>
                   ) : null}
                 </div>
               </div>

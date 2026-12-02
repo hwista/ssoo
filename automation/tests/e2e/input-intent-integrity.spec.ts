@@ -34,7 +34,7 @@ type DomainInputSurface = {
 
 const enabled = process.env.SSOO_INPUT_INTENT_E2E === '1';
 const adminUrl = process.env.SSOO_INPUT_INTENT_ADMIN_URL ?? 'http://localhost:3000';
-const crmUrl = process.env.SSOO_INPUT_INTENT_CRM_URL ?? 'http://localhost:3001';
+const bmsUrl = process.env.SSOO_INPUT_INTENT_BMS_URL ?? 'http://localhost:3001';
 const pmsUrl = process.env.SSOO_INPUT_INTENT_PMS_URL ?? 'http://localhost:3002';
 const dmsUrl = process.env.SSOO_INPUT_INTENT_DMS_URL ?? 'http://localhost:3003';
 const snsUrl = process.env.SSOO_INPUT_INTENT_SNS_URL ?? 'http://localhost:3004';
@@ -56,7 +56,7 @@ function getCredentialProbe(index: number): string {
 
 const appSurfaces: InputSurface[] = [
   { label: 'Admin', url: adminUrl, sidebarInputId: 'ssoo-admin-navigation-search-input' },
-  { label: 'CRM', url: crmUrl, sidebarInputId: 'ssoo-crm-navigation-search-input' },
+  { label: 'BMS', url: bmsUrl, sidebarInputId: 'ssoo-bms-navigation-search-input' },
   { label: 'PMS', url: pmsUrl, sidebarInputId: 'ssoo-pms-desktop-navigation-search-input' },
   { label: 'DMS', url: dmsUrl, sidebarInputId: 'ssoo-dms-workspace-navigation-search-input' },
   { label: 'SNS', url: snsUrl, sidebarInputId: 'ssoo-sns-navigation-search-input' },
@@ -64,7 +64,7 @@ const appSurfaces: InputSurface[] = [
 
 const domainInputSurfaces: DomainInputSurface[] = [
   { label: 'Admin user filter', url: adminUrl, path: '/users', inputId: 'admin-user-filter-search-input', intent: 'data-filter' },
-  { label: 'CRM contract filter', url: crmUrl, path: '/contracts', inputId: 'crm-contract-search-input', intent: 'data-filter' },
+  { label: 'BMS contract filter', url: bmsUrl, path: '/contracts', inputId: 'bms-contract-search-input', intent: 'data-filter' },
   { label: 'PMS master data search', url: pmsUrl, path: '/', inputId: 'pms-master-data-search-input', intent: 'data-filter', navigation: 'pms-admin-menu' },
   { label: 'DMS in-view search', url: dmsUrl, path: '/', inputId: 'ssoo-in-view-search-input', intent: 'in-view-search', navigation: 'dms-home-search' },
   { label: 'SNS expert lookup', url: snsUrl, path: '/search', inputId: 'sns-expert-search-input', intent: 'entity-lookup' },
@@ -185,6 +185,39 @@ async function verifyNativeAutofillRejection(
   await input.press('Backspace');
   await expect(input).toHaveValue('');
   await input.evaluate((element) => (element as HTMLInputElement).blur());
+}
+
+async function verifyLateAutofillRejection(page: Page, cdp: CDPSession, inputId: string): Promise<void> {
+  const input = page.locator(`#${inputId}`);
+  for (const trigger of ['native-animation', 'outside-hover', 'outside-click'] as const) {
+    await input.fill('');
+    // Keep an intentional nonempty query too: reconciliation restores the owner value.
+    const expected = trigger === 'outside-click' ? '직접 입력한 검색어' : '';
+    if (expected) await input.pressSequentially(expected);
+    await input.blur();
+    await page.waitForTimeout(1_700);
+    const before = await getRejectCount(page, inputId);
+    if (trigger === 'native-animation') await setNativeInputValue(input, 'late.account@example.com', false);
+    const forcedState = await forceNativeAutofill(cdp, inputId);
+    try {
+      if (trigger !== 'native-animation') {
+        // Native autofill can already be active when a later silent write occurs.
+        await page.waitForTimeout(1_200);
+        await setNativeInputValue(input, 'A0122024330', false);
+        const header = await page.locator('[data-ssoo-header-mode]').first().boundingBox();
+        if (!header) throw new Error('Header is unavailable for outside-input interaction');
+        await page.mouse.move(header.x + 2, header.y + 2);
+        if (trigger === 'outside-click') await page.mouse.click(header.x + 2, header.y + 2);
+      }
+      await expect(input).toHaveValue(expected);
+      await expect.poll(() => getRejectCount(page, inputId)).toBe(before + 1);
+      expect(await input.evaluate(element => element === document.activeElement)).toBe(false);
+    } finally {
+      await forcedState.clear();
+      await input.fill('');
+      await input.blur();
+    }
+  }
 }
 
 async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
@@ -311,13 +344,46 @@ test.describe('SSOO input intent integrity', () => {
     }
   });
 
-  test('TC-INPUT-08/12: paste, composition, and CRM route-owned query remain intentional', async ({ browserName, page }) => {
+  test('TC-INPUT-13: fixed five-app header/sidebar reject late silent autofill outside input focus', async ({ browserName, page }) => {
+    test.skip(browserName !== 'chromium', 'CDP native pseudo-state proof requires Chromium.');
+    await installRejectCapture(page);
+    const monitor = monitorBrowserFailures(page, {
+      label: 'SSOO late native autofill',
+      relevantOrigins: [...appSurfaces.map(surface => surface.url), apiUrl],
+    });
+    await interactiveLogin(page, {
+      appUrl: adminUrl, loginId, password,
+      waitUntilReady: async loginPage => {
+        await expect(loginPage.locator('#ssoo-global-search-input')).toBeVisible();
+      },
+      retryAfterRateLimit: true,
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    try {
+      for (const surface of appSurfaces) {
+        await runLaunchPhase(`${surface.label} late silent autofill`, async () => {
+          await page.goto(new URL('/', surface.url).toString());
+          await expectSearchSignature(page.locator('#ssoo-global-search-input'), 'global-search');
+          await expectSearchSignature(page.locator(`#${surface.sidebarInputId}`), 'navigation-search');
+          await verifyLateAutofillRejection(page, cdp, 'ssoo-global-search-input');
+          await verifyLateAutofillRejection(page, cdp, surface.sidebarInputId);
+        });
+      }
+      monitor.assertClean();
+    } finally {
+      if (!page.isClosed()) await cdp.detach();
+    }
+  });
+
+  test('TC-INPUT-08/12: paste, composition, and BMS route-owned query remain intentional', async ({ browserName, page }) => {
     test.skip(browserName !== 'chromium', 'CDP native pseudo-state proof requires Chromium.');
 
     await installRejectCapture(page);
     const monitor = monitorBrowserFailures(page, {
       label: 'SSOO intentional input browser',
-      relevantOrigins: [adminUrl, crmUrl, apiUrl],
+      relevantOrigins: [adminUrl, bmsUrl, apiUrl],
     });
     await interactiveLogin(page, {
       appUrl: adminUrl,
@@ -363,31 +429,31 @@ test.describe('SSOO input intent integrity', () => {
         await globalInput.dispatchEvent('compositionend', { data: '문서' });
       }
 
-      const initialCrmUrl = new URL('/contracts', crmUrl);
-      initialCrmUrl.searchParams.set('search', intentionalSearchValue);
-      await page.goto(initialCrmUrl.toString());
-      const crmInputId = 'crm-contract-search-input';
-      const crmInput = page.locator(`#${crmInputId}`);
-      await expectSearchSignature(crmInput, 'data-filter');
-      await expect(crmInput).toHaveValue(intentionalSearchValue);
+      const initialBmsUrl = new URL('/contracts', bmsUrl);
+      initialBmsUrl.searchParams.set('search', intentionalSearchValue);
+      await page.goto(initialBmsUrl.toString());
+      const bmsInputId = 'bms-contract-search-input';
+      const bmsInput = page.locator(`#${bmsInputId}`);
+      await expectSearchSignature(bmsInput, 'data-filter');
+      await expect(bmsInput).toHaveValue(intentionalSearchValue);
 
-      const crmRejectCount = await getRejectCount(page, crmInputId);
-      forcedState = await forceNativeAutofill(cdp, crmInputId);
+      const bmsRejectCount = await getRejectCount(page, bmsInputId);
+      forcedState = await forceNativeAutofill(cdp, bmsInputId);
       try {
-        await crmInput.focus();
+        await bmsInput.focus();
         await page.waitForTimeout(1_100);
-        await expect(crmInput).toHaveValue(intentionalSearchValue);
-        expect(await getRejectCount(page, crmInputId)).toBe(crmRejectCount);
+        await expect(bmsInput).toHaveValue(intentionalSearchValue);
+        expect(await getRejectCount(page, bmsInputId)).toBe(bmsRejectCount);
       } finally {
         await forcedState.clear();
       }
 
-      await crmInput.fill('ralph-e2e-query');
+      await bmsInput.fill('ralph-e2e-query');
       await page.getByRole('button', { name: '조회' }).click();
       await expect(page).toHaveURL(/\/contracts\?(?=[^#]*search=ralph-e2e-query)/u);
-      await expect(crmInput).toHaveValue('ralph-e2e-query');
+      await expect(bmsInput).toHaveValue('ralph-e2e-query');
       await page.reload();
-      await expect(page.locator(`#${crmInputId}`)).toHaveValue('ralph-e2e-query');
+      await expect(page.locator(`#${bmsInputId}`)).toHaveValue('ralph-e2e-query');
       monitor.assertClean();
     } finally {
       await cdp.detach();

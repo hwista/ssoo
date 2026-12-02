@@ -12,6 +12,12 @@ const badgeVariants = cva(
         secondary: 'border-transparent bg-ssoo-secondary text-primary-foreground hover:bg-ssoo-primary',
         destructive: 'border-transparent bg-ls-red text-primary-foreground shadow hover:bg-ls-red-hover',
         outline: 'border-ssoo-content-border text-ssoo-primary',
+        success: 'border-ssoo-success-border bg-ssoo-success-bg text-ssoo-success',
+        info: 'border-ssoo-info-border bg-ssoo-info-bg text-ssoo-info',
+        danger: 'border-ssoo-danger-border bg-ssoo-danger-bg text-ssoo-danger',
+        muted: 'border-transparent bg-muted text-muted-foreground',
+        warning: 'border-ssoo-warning-border bg-ssoo-warning-bg text-ssoo-warning',
+        accent: 'border-ssoo-accent-border bg-ssoo-accent-bg text-ssoo-accent',
       },
     },
     defaultVariants: {

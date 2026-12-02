@@ -1,3 +1,4 @@
+import { readReportApproval } from '../control/report-approval.js';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ssoo/database';
 import type {
@@ -30,18 +31,17 @@ import { ProjectService } from '../project/project.service.js';
 
 type ProjectListItem = Awaited<ReturnType<ProjectService['findAll']>>['data'][number];
 
-const HOME_PROJECT_LIMIT = 100;
 const PORTFOLIO_DASHBOARD_PROJECT_LIMIT = 8;
 const PORTFOLIO_PAYMENT_DUE_SOON_DAYS = 30;
 const STATUS_ORDER: ProjectStatusCode[] = ['request', 'proposal', 'execution', 'transition'];
 const TERMINAL_TASK_STATUSES = ['completed', 'cancelled'];
 const OPEN_PROJECT_ISSUE_STATUSES = ['open', 'in_progress'];
-const OPEN_RISK_STATUSES = ['identified', 'assessing', 'mitigating', 'open', 'in_progress'];
+const OPEN_RISK_STATUSES = ['identified', 'monitoring', 'assessing', 'mitigating', 'open', 'in_progress'];
 const ACTIVE_CHANGE_STATUSES = ['requested', 'reviewing', 'approved', 'in_progress'];
 const PAID_PAYMENT_STATUSES = new Set(['paid', 'completed']);
 const PROJECT_DETAIL_PATH = '/project/detail';
 const PMS_CONTRACT_SNAPSHOT_BOUNDARY_NOTE =
-  '계약·대금 원장은 CRM 정본이며 PMS 홈은 수락된 실행 스냅샷 합계와 예정 상태만 표시합니다.';
+  '계약·대금 원장은 BMS 정본이며 PMS 홈은 수락된 실행 스냅샷 합계와 예정 상태만 표시합니다.';
 
 const VIEW_ONLY_FEATURES: PmsProjectAccessFeatures = {
   canViewProject: true,
@@ -63,11 +63,34 @@ export class HomeService {
     private readonly projectAccessService: ProjectAccessService,
   ) {}
 
-  async getSummary(currentUser: TokenPayload): Promise<PmsHomeSummary> {
-    const { data: projects } = await this.projectService.findAll(
-      { page: 1, limit: HOME_PROJECT_LIMIT },
-      currentUser,
-    );
+  async getSummary(currentUser: TokenPayload, options: { detailed?: boolean; recordStatus?: 'active' | 'completed' | 'all' } = {}): Promise<PmsHomeSummary> {
+    const recordStatus = options.recordStatus ?? 'active';
+    let projects = await this.projectService.findForOverview(currentUser, recordStatus === 'active' ? 'all' : recordStatus);
+    if (recordStatus === 'active') {
+      // A completed stage does not complete a separately owned approval workflow.
+      // Start with the same access-scoped project list, then retain completed
+      // projects only when this user still has an actual approval to handle.
+      const completedIds = projects.filter(project => project.stageCode === 'done').map(project => project.id);
+      if (completedIds.length > 0) {
+        const [reports, steps] = await Promise.all([
+          this.db.client.projectEvent.findMany({
+            where: { projectId: { in: completedIds }, isActive: true, eventTypeCode: 'report', memo: 'pmr-prr-workflow', statusCode: { in: ['approval_requested', 'approved'] } },
+            select: { projectId: true, ownerUserId: true, approvalWorkflow: true, statusCode: true },
+          }),
+          this.db.client.projectCloseoutApprovalStep.findMany({
+            where: { projectId: { in: completedIds }, approverUserId: BigInt(currentUser.userId), approvalStatusCode: 'pending', isActive: true },
+            select: { projectId: true },
+          }),
+        ]);
+        const pendingProjectIds = new Set([
+          ...steps.map(step => this.key(step.projectId)),
+          ...reports.filter(report => (report.statusCode === 'approved' ? report.ownerUserId?.toString()
+            : readReportApproval(report.approvalWorkflow)?.steps.find(step => step.status === 'pending')?.userId
+              ?? report.ownerUserId?.toString()) === currentUser.userId.toString()).map(report => this.key(report.projectId)),
+        ]);
+        projects = projects.filter(project => project.stageCode !== 'done' || pendingProjectIds.has(this.key(project.id)));
+      }
+    }
     const generatedAt = new Date().toISOString();
 
     if (projects.length === 0) {
@@ -118,6 +141,7 @@ export class HomeService {
       changeRequests,
       projectEvents,
       projectContracts,
+      approvalSteps,
     ] = await Promise.all([
       this.db.client.task.findMany({
         where: {
@@ -150,7 +174,7 @@ export class HomeService {
       }),
       this.db.client.projectDeliverable.findMany({
         where: { projectId: { in: projectIds }, isActive: true },
-        select: { projectId: true, eventId: true, submissionStatusCode: true, updatedAt: true },
+        select: { projectId: true, statusCode: true, deliverableCode: true, eventId: true, submissionStatusCode: true, updatedAt: true },
       }),
       this.db.client.projectCloseCondition.findMany({
         where: { projectId: { in: projectIds }, isActive: true, isChecked: false },
@@ -190,6 +214,10 @@ export class HomeService {
           projectId: true,
           eventId: true,
           eventTypeCode: true,
+          eventName: true,
+          ownerUserId: true,
+          approvalWorkflow: true,
+          memo: true,
           statusCode: true,
           scheduledAt: true,
         },
@@ -213,6 +241,10 @@ export class HomeService {
           },
         },
       }),
+      this.db.client.projectCloseoutApprovalStep.findMany({
+        where: { projectId: { in: projectIds }, approverUserId: BigInt(currentUser.userId), approvalStatusCode: 'pending', isActive: true },
+        orderBy: [{ requestedAt: 'asc' }, { approvalStepId: 'asc' }],
+      }),
     ]);
 
     const taskMap = this.groupByProject(tasks);
@@ -231,12 +263,39 @@ export class HomeService {
       const access = accessByProject.get(projectKey);
       const tasksForProject = taskMap.get(projectKey) ?? [];
       const milestonesForProject = milestoneMap.get(projectKey) ?? [];
-      const deliverablesForProject = deliverableMap.get(projectKey) ?? [];
+      const deliverablesForProject = (deliverableMap.get(projectKey) ?? []).filter(item => item.statusCode === project.statusCode);
       const closeConditionsForProject = closeConditionMap.get(projectKey) ?? [];
       const issuesForProject = projectIssueMap.get(projectKey) ?? [];
       const risksForProject = riskMap.get(projectKey) ?? [];
       const changesForProject = changeRequestMap.get(projectKey) ?? [];
 
+      for (const step of approvalSteps.filter(item => item.projectId === project.id)) {
+        const targetTab = step.targetTypeCode === 'deliverable' ? 'deliverables' : 'closeConditions';
+        const signal = this.buildSignal(project, {
+          relation, kind: 'my-review-request', severity: 'warning', label: '내 승인 대기',
+          reason: `${step.statusCode} · ${step.targetCode}`, nextActionLabel: '승인 대상 열기', targetTab,
+          sortWeight: 140,
+        }, access);
+        rawSignals.push({ ...signal, primaryAction: this.buildAction('review-closeout', '승인 대상 열기', targetTab), id: `${signal.id}-${step.approvalStepId}`, targetItemCode: step.targetCode, targetStatusCode: step.statusCode as ProjectStatusCode });
+      }
+      for (const report of projectEvents.filter(item => item.projectId === project.id && item.memo === 'pmr-prr-workflow' && item.statusCode === 'approval_requested' && (readReportApproval(item.approvalWorkflow)?.steps.find(step => step.status === 'pending')?.userId ?? item.ownerUserId?.toString()) === currentUserId.toString())) {
+        const signal = this.buildSignal(project, {
+          relation, kind: 'my-review-request', severity: 'warning', label: '내 보고 승인 대기',
+          reason: report.eventName, nextActionLabel: '보고 승인 열기', targetTab: 'review',
+          requiredCapability: 'canManageIssues', sortWeight: 140,
+        }, access);
+        rawSignals.push({ ...signal, id: `${signal.id}-report-${report.eventId}`, targetItemCode: String(report.eventId),
+          primaryAction: access?.features.canManageIssues ? this.buildAction('review-feedback', '보고 승인 열기', 'review', 'canManageIssues') : this.buildAction('view-project', '보고 확인', 'review') });
+      }
+      for (const report of projectEvents.filter(item => item.projectId === project.id && item.memo === 'pmr-prr-workflow' && item.statusCode === 'approved' && item.ownerUserId === currentUserId)) {
+        const signal = this.buildSignal(project, {
+          relation, kind: 'my-report-publication', severity: 'warning', label: '내 보고 발행 대기',
+          reason: report.eventName, nextActionLabel: '보고 발행 열기', targetTab: 'review',
+          requiredCapability: 'canManageIssues', sortWeight: 140,
+        }, access);
+        rawSignals.push({ ...signal, id: `${signal.id}-report-${report.eventId}`, targetItemCode: String(report.eventId),
+          primaryAction: access?.features.canManageIssues ? this.buildAction('review-feedback', '보고 발행 열기', 'review', 'canManageIssues') : this.buildAction('view-project', '보고 확인', 'review') });
+      }
       this.addProjectStateSignals(rawSignals, project, relation, access);
       this.addMyTaskSignals(rawSignals, project, relation, access, tasksForProject, currentUserId);
       this.addManagementSignals(rawSignals, project, relation, access, {
@@ -250,7 +309,7 @@ export class HomeService {
     }
 
     const accessProjects = this.buildAccessProjects(projects, relationByProject, accessByProject);
-    const signals = this.collapseSignals(rawSignals);
+    const signals = options.detailed ? [...rawSignals].sort(this.sortSignals) : this.collapseSignals(rawSignals);
     const feedbackSignals = this.buildFeedbackSignals(rawSignals);
     const metrics = this.buildMetrics(projects, rawSignals, accessProjects);
     const riskReportSummary = this.buildRiskReportSummary(projects, {
@@ -292,18 +351,19 @@ export class HomeService {
     projects: ProjectListItem[],
     currentUser: TokenPayload,
   ): Promise<Map<string, PmsProjectAccessSnapshot>> {
-    const entries = await Promise.all(
-      projects.map(async (project) => {
+    const entries: Array<readonly [string, PmsProjectAccessSnapshot]> = [];
+    for (let offset = 0; offset < projects.length; offset += 20) {
+      entries.push(...await Promise.all(projects.slice(offset, offset + 20).map(async project => {
         const access = await this.projectAccessService.getProjectAccess(project.id, currentUser);
         return [this.key(project.id), access] as const;
-      }),
-    );
+      })));
+    }
     return new Map(entries);
   }
 
   private resolveRelation(access?: PmsProjectAccessSnapshot): PmsHomeRelation {
     if (!access) return 'viewer';
-    if (access.roles.isProjectOwner || access.features.canAdvanceStage) return 'pm';
+    if (access.roles.isProjectOwner) return 'pm';
     if (access.roles.isProjectMember) return 'member';
     if (access.roles.isOwnerOrganizationMember || access.policy.hasSystemOverride) return 'pmo';
     return 'viewer';
@@ -489,7 +549,6 @@ export class HomeService {
 
     if (
       closeoutConditions.length > 0
-      && (project.statusCode === 'transition' || project.statusCode === 'execution')
     ) {
       signals.push(this.buildSignal(project, {
         relation,
@@ -573,7 +632,7 @@ export class HomeService {
       ...input,
       nextActionLabel: primaryAction?.label ?? input.nextActionLabel,
       allowedActions,
-      primaryAction,
+      primaryAction: primaryAction ? { ...primaryAction, targetTab: input.targetTab } : undefined,
     };
   }
 
@@ -585,15 +644,13 @@ export class HomeService {
       byProject.set(signal.projectId, group);
     }
 
-    return Array.from(byProject.values())
-      .map((group) => {
-        const sorted = [...group].sort(this.sortSignals);
-        return {
-          ...sorted[0],
-          relatedSignalCount: Math.max(0, group.length - 1),
-        };
-      })
-      .sort(this.sortSignals);
+    const approvals = signals.filter(signal => signal.kind === 'my-review-request' || signal.kind === 'my-report-publication').sort(this.sortSignals);
+    const summaries = Array.from(byProject.values()).flatMap(group => {
+      const operational = group.filter(signal => signal.kind !== 'my-review-request' && signal.kind !== 'my-report-publication').sort(this.sortSignals);
+      return operational.length ? [{ ...operational[0], relatedSignalCount: operational.length - 1 }] : [];
+    }).sort(this.sortSignals);
+    // A project summary must not hide a personally assigned decision or its exact destination.
+    return [...approvals, ...summaries];
   }
 
   private buildFeedbackSignals(signals: PmsHomeSignal[]): PmsHomeSignal[] {
@@ -624,12 +681,12 @@ export class HomeService {
     projects: ProjectListItem[],
     source: {
       milestones: Array<{ projectId: bigint; dueAt: Date | null }>;
-      deliverables: Array<{ eventId: bigint | null; submissionStatusCode: string }>;
+      deliverables: Array<{ projectId: bigint; statusCode: string; eventId: bigint | null; submissionStatusCode: string }>;
       closeConditions: Array<{ projectId: bigint; eventId: bigint | null; statusCode: string }>;
       issues: Array<{ priorityCode: string; memo: string | null }>;
       risks: Array<{ impactCode: string; likelihoodCode: string; ownerUserId: bigint | null }>;
       changes: Array<{ priorityCode: string; ownerUserId: bigint | null }>;
-      events: Array<{ eventId: bigint; statusCode: string; scheduledAt: Date | null }>;
+      events: Array<{ eventId: bigint; eventTypeCode: string; statusCode: string; scheduledAt: Date | null }>;
     },
   ): PmsHomeRiskReportSummary {
     const deliverablesByEvent = this.groupNullableEventItems(source.deliverables);
@@ -642,7 +699,8 @@ export class HomeService {
         .filter((condition) => projectStatusById.get(this.key(condition.projectId)) === condition.statusCode)
         .map((condition) => this.key(condition.projectId)),
     );
-    const plannedReports = source.events.filter((event) => event.statusCode === 'planned');
+    const reports = source.events.filter(event => event.eventTypeCode === 'report');
+    const plannedReports = reports.filter(event => event.statusCode === 'planned');
 
     return {
       openRisks: source.risks.length,
@@ -656,11 +714,11 @@ export class HomeService {
       ).length,
       activeChanges: source.changes.length,
       plannedReports: plannedReports.length,
-      readyReports: source.events.filter((event) =>
-        event.statusCode !== 'cancelled'
+      readyReports: reports.filter((event) =>
+        !['completed', 'cancelled'].includes(event.statusCode)
         && this.isReportEventReady(event.eventId, deliverablesByEvent, closeConditionsByEvent),
       ).length,
-      completedReports: source.events.filter((event) => event.statusCode === 'completed').length,
+      completedReports: reports.filter((event) => event.statusCode === 'completed').length,
       overdueReports: plannedReports.filter((event) =>
         event.scheduledAt && event.scheduledAt.getTime() < this.startOfToday().getTime(),
       ).length,
@@ -668,7 +726,7 @@ export class HomeService {
         milestone.dueAt && milestone.dueAt.getTime() < this.startOfToday().getTime(),
       ).length,
       pendingDeliverables: source.deliverables.filter((deliverable) =>
-        !isDeliverableSubmissionCompleted(deliverable.submissionStatusCode),
+        projectStatusById.get(this.key(deliverable.projectId)) === deliverable.statusCode && !isDeliverableSubmissionCompleted(deliverable.submissionStatusCode),
       ).length,
       closeoutBlockedProjects: closeoutBlockedProjectIds.size,
     };
@@ -704,7 +762,7 @@ export class HomeService {
         actualHours: Prisma.Decimal | null;
       }>;
       milestones: Array<{ projectId: bigint; dueAt: Date | null; statusCode: string }>;
-      deliverables: Array<{ projectId: bigint; submissionStatusCode: string }>;
+      deliverables: Array<{ projectId: bigint; statusCode: string; submissionStatusCode: string }>;
       closeConditions: Array<{ projectId: bigint; statusCode: string }>;
       issues: Array<{ projectId: bigint; priorityCode: string; memo: string | null }>;
       risks: Array<{ projectId: bigint; impactCode: string; likelihoodCode: string }>;
@@ -750,7 +808,7 @@ export class HomeService {
         const projectKey = this.key(project.id);
         const tasksForProject = taskMap.get(projectKey) ?? [];
         const milestonesForProject = milestoneMap.get(projectKey) ?? [];
-        const deliverablesForProject = deliverableMap.get(projectKey) ?? [];
+        const deliverablesForProject = (deliverableMap.get(projectKey) ?? []).filter(item => item.statusCode === project.statusCode);
         const closeConditionsForProject = closeConditionMap.get(projectKey) ?? [];
         const issuesForProject = issueMap.get(projectKey) ?? [];
         const risksForProject = riskMap.get(projectKey) ?? [];
@@ -844,9 +902,9 @@ export class HomeService {
       activeProjectCount: projects.filter((project) => project.stageCode === 'in_progress').length,
       pmOwnedProjectCount: projects.filter((project) => relationByProject.get(this.key(project.id)) === 'pm').length,
       pmoVisibleProjectCount: projects.filter((project) => relationByProject.get(this.key(project.id)) === 'pmo').length,
-      crmContractSnapshotCount: source.contracts.length,
-      crmContractSnapshotAmount: this.sumBigInts(source.contracts.map((contract) => contract.totalAmount)).toString(),
-      crmContractSnapshotCurrencyCode: currencyCode,
+      bmsContractSnapshotCount: source.contracts.length,
+      bmsContractSnapshotAmount: this.sumBigInts(source.contracts.map((contract) => contract.totalAmount)).toString(),
+      bmsContractSnapshotCurrencyCode: currencyCode,
       scheduledPaymentSnapshotAmount: this.sumBigInts(payments.map((payment) => payment.amount)).toString(),
       overduePaymentCount,
       dueSoonPaymentCount,
@@ -876,9 +934,9 @@ export class HomeService {
       activeProjectCount: 0,
       pmOwnedProjectCount: 0,
       pmoVisibleProjectCount: 0,
-      crmContractSnapshotCount: 0,
-      crmContractSnapshotAmount: '0',
-      crmContractSnapshotCurrencyCode: 'KRW',
+      bmsContractSnapshotCount: 0,
+      bmsContractSnapshotAmount: '0',
+      bmsContractSnapshotCurrencyCode: 'KRW',
       scheduledPaymentSnapshotAmount: '0',
       overduePaymentCount: 0,
       dueSoonPaymentCount: 0,
@@ -1001,29 +1059,29 @@ export class HomeService {
       actions.push(this.buildAction('view-project', '상세 보기', 'overview'));
     }
     if (features.canEditProject) {
-      actions.push(this.buildAction('edit-project', '기본정보 수정', 'overview', 'canEditProject'));
+      actions.push(this.buildAction('edit-project', '기본정보 열기', 'overview', 'canEditProject'));
     }
     if (features.canManageMembers) {
-      actions.push(this.buildAction('manage-members', '멤버 관리', 'members', 'canManageMembers'));
+      actions.push(this.buildAction('manage-members', '멤버 관리 열기', 'members', 'canManageMembers'));
     }
     if (features.canManageTasks) {
-      actions.push(this.buildAction('manage-tasks', '작업 조치', 'tasks', 'canManageTasks'));
+      actions.push(this.buildAction('manage-tasks', '작업 관리 열기', 'tasks', 'canManageTasks'));
     }
     if (features.canManageMilestones) {
-      actions.push(this.buildAction('manage-milestones', '일정 조치', 'milestones', 'canManageMilestones'));
+      actions.push(this.buildAction('manage-milestones', '일정 관리 열기', 'milestones', 'canManageMilestones'));
     }
     if (features.canManageIssues) {
-      actions.push(this.buildAction('manage-issues', '컨트롤 조치', 'controls', 'canManageIssues'));
-      actions.push(this.buildAction('review-feedback', '리뷰/피드백', 'review', 'canManageIssues'));
+      actions.push(this.buildAction('manage-issues', '통제 관리 열기', 'controls', 'canManageIssues'));
+      actions.push(this.buildAction('review-feedback', '리뷰·피드백 열기', 'review', 'canManageIssues'));
     }
     if (features.canManageDeliverables) {
-      actions.push(this.buildAction('manage-deliverables', '산출물 조치', 'deliverables', 'canManageDeliverables'));
+      actions.push(this.buildAction('manage-deliverables', '산출물 열기', 'deliverables', 'canManageDeliverables'));
     }
     if (features.canManageCloseConditions) {
-      actions.push(this.buildAction('manage-close-conditions', '종료조건 조치', 'closeConditions', 'canManageCloseConditions'));
+      actions.push(this.buildAction('manage-close-conditions', '종료조건 열기', 'closeConditions', 'canManageCloseConditions'));
     }
     if (features.canAdvanceStage && project.stageCode !== 'done') {
-      actions.push(this.buildAction('advance-stage', project.stageCode === 'waiting' ? '단계 시작' : '단계 완료', 'stage', 'canAdvanceStage'));
+      actions.push(this.buildAction('advance-stage', '단계 진행 열기', 'stage', 'canAdvanceStage'));
     }
 
     return actions;

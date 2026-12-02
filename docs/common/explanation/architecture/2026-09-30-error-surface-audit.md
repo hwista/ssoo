@@ -11,7 +11,7 @@
 
 ## 조사 범위와 증거
 
-- `apps/web/{admin,crm,pms,dms,sns}` 및 `packages/{web-auth,web-shell,web-ui}/src`의 TS/TSX/JS/MJS/CJS **1,016개 파일**을 검색했다. 경계 컴포넌트, route/middleware, 오류 상태, 권한/부재 안내, 재시도, toast를 함께 검색했다.
+- `apps/web/{admin,bms,pms,dms,sns}` 및 `packages/{web-auth,web-shell,web-ui}/src`의 TS/TSX/JS/MJS/CJS **1,016개 파일**을 검색했다. 경계 컴포넌트, route/middleware, 오류 상태, 권한/부재 안내, 재시도, toast를 함께 검색했다.
 - 키워드 후보는 **280개 파일·1,410개 행**이다. 로딩·빈 상태·정상 복귀·오류 문자열 정의도 포함하며, 이를 독립 오류 1,410건이나 수동 검증 1,410건으로 세지 않는다.
 - 앱 페이지 엔트리 52개, layout 15개, API route handler 171개를 파일 목록으로 집계했다. MDI의 가상 페이지는 이 엔트리 수와 다르며 각 앱 `ContentArea`와 페이지 컴포넌트를 추가 추적했다.
 - 서버의 공용 HTTP 예외 필터, 인증 제한, 프록시, Compose 경계도 별도로 읽었다. 모든 서버 throw 문을 개별 업무 시나리오로 열거한 API 감사는 아니다.
@@ -22,7 +22,7 @@
 | 범위 | 검색 파일 | 키워드 후보 파일 |
 |---|---:|---:|
 | Admin | 74 | 18 |
-| CRM | 190 | 23 |
+| BMS | 190 | 23 |
 | PMS | 190 | 53 |
 | DMS | 373 | 139 |
 | SNS | 89 | 21 |
@@ -54,14 +54,14 @@
 | 앱 | `not-found.tsx` | `error.tsx` | `global-error.tsx` | 기타 복구 |
 |---|---|---|---|---|
 | Admin | 없음 | 없음 | 없음 | 로컬 접근 제한 `AccessRecovery` |
-| CRM | 없음 | 없음 | 없음 | 개별 업무 배너 |
+| BMS | 없음 | 없음 | 없음 | 개별 업무 배너 |
 | PMS | 있음, `/` 자동 이동 | `(main)`에 있음 | 있음 | chunk 실패 자동 reload, 수동 reload/reset |
 | DMS | 있음, `/` 자동 이동 | 없음 | 없음 | `ContentArea.lazyWithChunkRetry`에서 reload 후 재실패 throw |
 | SNS | 있음, `/` 자동 이동 | 없음 | 없음 | 개별 EmptyState/action |
 
 직접 근거: [PMS main error](../../../../apps/web/pms/src/app/(main)/error.tsx), [PMS global error](../../../../apps/web/pms/src/app/global-error.tsx), [PMS 404](../../../../apps/web/pms/src/app/not-found.tsx), [DMS 404](../../../../apps/web/dms/src/app/not-found.tsx), [SNS 404](../../../../apps/web/sns/src/app/not-found.tsx), [DMS chunk 처리](../../../../apps/web/dms/src/components/layout/ContentArea.tsx).
 
-다섯 middleware는 [공용 route policy](../../../../packages/web-shell/src/route-policy.ts)를 사용한다. Admin/CRM/PMS/DMS는 허용되지 않은 일반 경로를 `/`로 redirect하고, SNS는 `/not-found`로 rewrite한 뒤 404 컴포넌트가 `/`로 보낸다. matcher는 `api`, `_next`, 점이 포함된 경로 등을 제외한다. 따라서 일반 미등록 주소가 홈으로 이동한다고 실제 404 복구까지 보장되는 것은 아니다.
+다섯 middleware는 [공용 route policy](../../../../packages/web-shell/src/route-policy.ts)를 사용한다. Admin/BMS/PMS/DMS는 허용되지 않은 일반 경로를 `/`로 redirect하고, SNS는 `/not-found`로 rewrite한 뒤 404 컴포넌트가 `/`로 보낸다. matcher는 `api`, `_next`, 점이 포함된 경로 등을 제외한다. 따라서 일반 미등록 주소가 홈으로 이동한다고 실제 404 복구까지 보장되는 것은 아니다.
 
 ### 실제 브라우저 결과
 
@@ -70,12 +70,12 @@
 | 앱 | 일반 미등록 주소 | `.html` 미등록 주소 | 판정 |
 |---|---|---|---|
 | Admin | 홈 경유 로그인, document 200 | 404 영어 기본 화면, 버튼 0개 | 직접적인 복귀 동선 누락 확인 |
-| CRM | 홈 경유 로그인, document 200 | 404 영어 기본 화면, 버튼 0개 | 직접적인 복귀 동선 누락 확인 |
+| BMS | 홈 경유 로그인, document 200 | 404 영어 기본 화면, 버튼 0개 | 직접적인 복귀 동선 누락 확인 |
 | PMS | 홈 경유 로그인, document 200 | 404 응답 뒤 홈 경유 로그인 | 복귀하지만 오류/원래 주소 안내가 남지 않음 |
 | DMS | 홈 경유 로그인, document 200 | 404 응답 뒤 홈 경유 로그인 | 복귀하지만 오류/원래 주소 안내가 남지 않음 |
 | SNS | 404 응답 뒤 홈 경유 로그인 | 404 응답 뒤 홈 경유 로그인 | 복귀하지만 오류/원래 주소 안내가 남지 않음 |
 
-복귀 없이 남는 화면은 `admin-404.png`, `crm-404.png`로 확인했다. 자동 이동은 기존 shell/MDI 정책의 일부이므로 이를 무조건 제거하는 수정은 하지 않는다. 유효한 가상 경로 복구와 실제 오타/삭제된 공개 링크를 구분하는 정책이 필요하다.
+복귀 없이 남는 화면은 `admin-404.png`, `bms-404.png`로 확인했다. 자동 이동은 기존 shell/MDI 정책의 일부이므로 이를 무조건 제거하는 수정은 하지 않는다. 유효한 가상 경로 복구와 실제 오타/삭제된 공개 링크를 구분하는 정책이 필요하다.
 
 ## 오류 안내가 발생하는 시나리오 대장
 
@@ -100,8 +100,8 @@
 | E15 | PMS 관리·기준정보·템플릿 조회 실패·본문 | ErrorState + refetch가 다수 존재 | 통일하되 기존 재시도와 탭 상태 보존 |
 | E16 | PMS 프로젝트 하위 탭·전이·관계·멤버·산출물 실패·국소 | inline/toast/선택기 재조회 | 업무 선행조건과 서버 장애 분리, 입력 유지 |
 | E17 | Admin 통계·사용자·권한·인증·조직·코드·AI 운영 조회/저장 실패 | 개별 배너/toast, 일부 refetch | 기존 조회/저장 복구를 공용 본문/국소 템플릿에 연결 |
-| E18 | CRM 영업기회·계약·고객·사업계획·원가·보고·운영·설정 조회 실패 | 각 Workspace의 error/banner, refresh/load 함수 | 응답을 `Error(message)`로 평탄화하는 곳의 status/code 보존 |
-| E19 | CRM 입력·승인·전환·견적/계약 문서 생성 실패·국소 | 작업 패널·dialog 오류, 취소/재입력 | 저장 상태/초안 보존, 실패한 단계만 재시도 |
+| E18 | BMS 영업기회·계약·고객·사업계획·원가·보고·운영·설정 조회 실패 | 각 Workspace의 error/banner, refresh/load 함수 | 응답을 `Error(message)`로 평탄화하는 곳의 status/code 보존 |
+| E19 | BMS 입력·승인·전환·견적/계약 문서 생성 실패·국소 | 작업 패널·dialog 오류, 취소/재입력 | 저장 상태/초안 보존, 실패한 단계만 재시도 |
 | E20 | DMS 접근/AI/작성/설정 권한 제한·본문 | ErrorState 또는 제한 문구, shell 유지 | 권한 재조회/가능한 메뉴 이동, “없음”과 장애 분리 |
 | E21 | DMS 설정 최초 조회 실패·본문 | settingsAccess 없음 + ErrorState, onRetry 없음 | 현재 설정 화면에서 재조회 가능한 action 필요 |
 | E22 | DMS 파일 트리/문서 본문 조회 실패·본문/사이드바 | 파일 트리 강제 동기화, 본문 handleRetry 존재 | 기존 수동 복구 보존; 전체 로그인 차단 화면으로 확대 금지 |
@@ -110,7 +110,7 @@
 | E25 | DMS 파일/이미지/템플릿 업로드 크기·형식/처리 실패 | API 413/오류 매핑, dialog/배너/toast | 입력/선택 보존, 파일별 재시도, 상위 화면 복귀 |
 | E26 | DMS Git/storage/ingest/AI 생성·stream 실패 | 운영 패널 오류, 작업 상태/개별 retry | 전체 500으로 합치지 않고 작업 상태·복구 action 보존 |
 | E27 | 공용 프로필·설정·검색·알림 실패 | 공용 표면의 개별 오류/재시도/notice | 전 앱 동일한 상태 모델 연결; 부분 데이터 유지 |
-| E28 | 알 수 없는 MDI 경로·없는 활성 탭 | Admin/CRM “페이지 준비 중”, PMS/DMS 경로 안내; SNS 탭 제한은 재시도 | 미구현과 잘못된 경로 구분, 탭 닫기/기존 탭/홈 복귀 |
+| E28 | 알 수 없는 MDI 경로·없는 활성 탭 | Admin/BMS “페이지 준비 중”, PMS/DMS 경로 안내; SNS 탭 제한은 재시도 | 미구현과 잘못된 경로 구분, 탭 닫기/기존 탭/홈 복귀 |
 | E29 | 네트워크·timeout·API 500/502/503/504 | 각 API client/화면에서 메시지 처리 | retryable 분류, 서버 HTML/기술 오류 노출 방지 |
 | E30 | 중복/상태 충돌 409·검증 400/422·과다 요청 429 | 도메인별 구현; 전 앱 공용 status→action 매핑 없음 | 입력 오류는 필드, 충돌은 도메인, 429는 대기 후 재시도 |
 | E31 | 서버 로그아웃 실패 | Admin 복구는 성공 확인, 공용 store/hook은 finally로 상태 정리/이동 | 계정 전환 반복 위험을 별도 검증하고 공용 계약 정리 |
@@ -124,7 +124,7 @@ E30의 422/504 등은 공용 계약에서 다룰 입력이며 모든 상태 코�
 - E08: [PMS access store](../../../../apps/web/pms/src/stores/access.store.ts), [SNS access store](../../../../apps/web/sns/src/stores/access.store.ts), [DMS access store](../../../../apps/web/dms/src/stores/access.store.ts). 실패 때 `snapshot:null,hasLoaded:true,error`로 종료하지만 layout은 error를 복구 UI로 연결하지 않는다. PMS 사이드바에는 기존 새로고침 action이 있으므로 복귀가 전혀 없다고 판단하지 않는다.
 - E09–E12: [SNS BoardDetail](../../../../apps/web/sns/src/components/pages/board/BoardDetailPage.tsx), [FeedPage](../../../../apps/web/sns/src/components/pages/feed/FeedPage.tsx), [PostDetail](../../../../apps/web/sns/src/components/pages/feed/PostDetailPage.tsx), [PostComments](../../../../apps/web/sns/src/components/pages/feed/PostComments.tsx).
 - E13–E16: [PMS Dashboard ErrorHome](../../../../apps/web/pms/src/components/pages/home/DashboardPage.tsx), [WorkQueuePages ErrorState](../../../../apps/web/pms/src/components/pages/work-queues/WorkQueuePages.tsx), [Project Detail](../../../../apps/web/pms/src/components/pages/project/DetailPage.tsx), [PMS 관리 화면](../../../../apps/web/pms/src/components/pages/admin).
-- E17–E19: [Admin 페이지](../../../../apps/web/admin/src/components/pages), [CRM 페이지](../../../../apps/web/crm/src/components/pages), [영업기회 Workspace](../../../../apps/web/crm/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx).
+- E17–E19: [Admin 페이지](../../../../apps/web/admin/src/components/pages), [BMS 페이지](../../../../apps/web/bms/src/components/pages), [영업기회 Workspace](../../../../apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx).
 - E20–E26: [DMS Settings](../../../../apps/web/dms/src/components/pages/settings/SettingsPage.tsx), [DocumentAccessSurface](../../../../apps/web/dms/src/components/pages/settings/_components/DocumentAccessSurface.tsx), [FileTree](../../../../apps/web/dms/src/components/layout/sidebar/FileTree.tsx), [DocumentPageContent](../../../../apps/web/dms/src/components/pages/markdown/_components/DocumentPagePanels.tsx), [DocumentPage](../../../../apps/web/dms/src/components/pages/markdown/DocumentPage.tsx).
 - `MyRequestsPage`에도 retry 없는 오류가 있으나 현재 ContentArea의 `myAccessRequests`는 `LegacyAccessRequestsRedirect`로 설정 화면에 넘긴다. 이 파일을 현재 도달 가능한 독립 오류 페이지로 중복 집계하지 않는다.
 - E27–E28: [공용 user surface](../../../../packages/web-auth/src/user-surface.tsx), [각 앱 ContentArea](../../../../apps/web), [frame 계약](ssoo-frame-system.md).
@@ -133,7 +133,7 @@ E30의 422/504 등은 공용 계약에서 다룰 입력이며 모든 상태 코�
 
 | 우선순위 / ID | 확인한 문제 | 증거 수준 | 필요한 조치 |
 |---|---|---|---|
-| 높음 F01 | Admin/CRM 실제 404가 영어 기본 화면, 이동 버튼 없음 | 브라우저 재현 | 공용 404 및 정해진 복귀 action |
+| 높음 F01 | Admin/BMS 실제 404가 영어 기본 화면, 이동 버튼 없음 | 브라우저 재현 | 공용 404 및 정해진 복귀 action |
 | 높음 F02 | PMS 외 4앱에 사용자 정의 render/root error 경계 없음 | 소스 확인, 실제 crash 미주입 | 5앱 boundary 배치·독립 최후 fallback |
 | 높음 F03 | 권한 조회 장애가 권한 부족/빈 메뉴로 바뀜 | SNS/PMS/DMS 503 주입 재현 | unavailable와 forbidden 분리, snapshot 재조회 |
 | 높음 F04 | SNS 게시판 503이 “게시판을 찾을 수 없습니다” | 503 주입 재현 | 5xx 분리, 목록 링크와 재조회 함께 제공 |

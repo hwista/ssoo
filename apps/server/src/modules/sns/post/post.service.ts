@@ -105,6 +105,9 @@ export class PostService {
     authorUserId: bigint,
     visibility: { visibilityScopeCode: string; targetOrgId: bigint | null },
   ) {
+    if (dto.boardId && !await tx.snsBoard.findFirst({ where: { id: BigInt(dto.boardId), isActive: true }, select: { id: true } })) {
+      throw new NotFoundException('게시판을 볼 수 없습니다.');
+    }
     const post = await tx.snsPost.create({
       data: {
         authorUserId,
@@ -224,16 +227,18 @@ export class PostService {
       data: { isActive: false },
     });
     const actorUserId = BigInt(user.userId);
-    this.publishFeedChanged(actorUserId, id, existing.authorUserId);
+    this.publishFeedChanged(actorUserId, id, existing.authorUserId, true);
     await this.queuePostAiIndexJob(id, 'delete', 'post_deleted', actorUserId);
     return deletedPost;
   }
 
-  private publishFeedChanged(actorUserId: bigint, postId: bigint, authorUserId: bigint): void {
+  private publishFeedChanged(actorUserId: bigint, postId: bigint, authorUserId: bigint, deleted = false): void {
     this.notificationService.publishDomainEvent('sns', 'sns.feed.changed', {
-      actorUserId: actorUserId.toString(),
-      userId: authorUserId.toString(),
       postId: postId.toString(),
+      ...(deleted ? { deleted: true } : {
+        actorUserId: actorUserId.toString(),
+        userId: authorUserId.toString(),
+      }),
     });
   }
 

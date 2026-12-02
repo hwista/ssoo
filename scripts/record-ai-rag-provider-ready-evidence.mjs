@@ -340,8 +340,8 @@ function createSelfTestReadyReport() {
 }
 
 function createSelfTestSourceCoverage() {
-  const sourceApps = ['admin', 'crm', 'dms', 'pms', 'sns'];
-  const registered = ['crm', 'dms', 'pms', 'sns'];
+  const sourceApps = ['admin', 'bms', 'dms', 'pms', 'sns'];
+  const registered = ['bms', 'dms', 'pms', 'sns'];
   const missingAdapters = ['admin'];
 
   return {

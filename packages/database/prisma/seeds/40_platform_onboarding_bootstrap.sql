@@ -8,5 +8,5 @@ ON CONFLICT (user_id) DO NOTHING;
 INSERT INTO common.cm_service_grant_m (user_id,service_code,role_code,scope_key,source_code,last_source,last_activity)
 SELECT u.user_id,s.code,u.role_code,'platform','bootstrap','SEED','onboarding.bootstrap'
 FROM common.cm_user_m u JOIN common.cm_platform_enrollment_m e ON e.user_id = u.user_id AND e.source_code = 'bootstrap'
-CROSS JOIN (VALUES ('crm'),('pms'),('dms'),('sns')) s(code)
+CROSS JOIN (VALUES ('bms'),('pms'),('dms'),('sns')) s(code)
 ON CONFLICT (user_id,service_code,scope_key) DO NOTHING;

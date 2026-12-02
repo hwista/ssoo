@@ -13,7 +13,7 @@ import {
 import { SSOO_SHELL_METRICS } from './shell-metrics';
 
 export interface SsooHeaderNotificationCenterProps<TItem extends SsooNotificationPanelItem = SsooNotificationPanelItem>
-  extends Omit<SsooNotificationPanelProps<TItem>, 'id' | 'panelRef' | 'style' | 'className' | 'onPrimaryAction'> {
+  extends Omit<SsooNotificationPanelProps<TItem>, 'id' | 'panelRef' | 'style' | 'className' | 'onPrimaryAction' | 'onClose'> {
   id?: string;
   buttonTitle?: string;
   buttonAriaLabel?: string;
@@ -128,6 +128,10 @@ export function SsooHeaderNotificationCenter<TItem extends SsooNotificationPanel
             panelRef={panelRef}
             id={id}
             style={{ ...DEFAULT_PANEL_STYLE, top: panelTop }}
+            onClose={() => {
+              setOpen(false);
+              triggerRef.current?.focus();
+            }}
             getSecondaryActions={resolvedGetSecondaryActions}
             onPrimaryAction={(item) => {
               onPrimaryAction(item);

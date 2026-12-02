@@ -1,6 +1,6 @@
 const appEndpoints = [
   ['admin', process.env.AUTH_LIFECYCLE_ADMIN_URL || 'http://localhost:3000'],
-  ['crm', process.env.AUTH_LIFECYCLE_CRM_URL || 'http://localhost:3001'],
+  ['bms', process.env.AUTH_LIFECYCLE_BMS_URL || 'http://localhost:3001'],
   ['pms', process.env.AUTH_LIFECYCLE_PMS_URL || 'http://localhost:3002'],
   ['dms', process.env.AUTH_LIFECYCLE_DMS_URL || 'http://localhost:3003'],
   ['sns', process.env.AUTH_LIFECYCLE_SNS_URL || 'http://localhost:3004'],

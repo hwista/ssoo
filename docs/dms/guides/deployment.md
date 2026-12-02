@@ -3,7 +3,7 @@
 > 최종 업데이트: 2026-08-27
 
 DMS를 **모노레포 통합 런타임 기준**으로 Docker 컨테이너에 배포하는 가이드입니다.  
-지원 경로는 repo root `compose.yaml`을 역할 없는 공용 base로 두고, 로컬은 `compose.local.yaml`, 격리 브라우저 테스트는 `compose.local.yaml + compose.local-test.yaml`, 공개 배포는 `compose.production.yaml`을 반드시 함께 사용하는 방식입니다. 기본 배포 단위는 `postgres + server + admin + crm + pms + dms + sns` 전체 스택입니다.
+지원 경로는 repo root `compose.yaml`을 역할 없는 공용 base로 두고, 로컬은 `compose.local.yaml`, 격리 브라우저 테스트는 `compose.local.yaml + compose.local-test.yaml`, 공개 배포는 `compose.production.yaml`을 반드시 함께 사용하는 방식입니다. 기본 배포 단위는 `postgres + server + admin + bms + pms + dms + sns` 전체 스택입니다.
 
 > `compose.yaml` 의 Compose project name 기본값은 `ssoo`입니다. 체크아웃 폴더명이 달라도 로컬 Docker 리소스 이름이 일관되며, CI는 `COMPOSE_PROJECT_NAME`과 `POSTGRES_DATA_VOLUME`을 함께 지정해 기존 운영 volume을 보존합니다.
 
@@ -11,7 +11,7 @@ DMS를 **모노레포 통합 런타임 기준**으로 Docker 컨테이너에 배
 
 ## 2026-10-01 플랫폼 배포 전환
 
-GitLab 준운영 배포는 [플랫폼 설계·구현·활성화 절차](../../common/explanation/architecture/2026-10-01-deployment-design.md)를 정본으로 따른다. 서버와 Admin/CRM/PMS/DMS/SNS를 함께 검사하며 DMS 전용 readiness를 유지한다. `pnpm run codex:platform-guard`는 기존 DMS 검사를 포함한다. 로컬 clone의 실제 백업 복원·초기화 2회·7개 image 기동·5웹 인증 중계는 확인했지만, 전체 리허설은 CRM 업무 준비 검사에서 차단됐다. 준운영 DB 전환·준운영 백업 복원·검증 계정·원격 활성화는 별도 선행 조건이다. 아래 직접 Compose 명령은 기존 로컬/초기 구성 참고이며 새 release 파이프라인의 rollback에 구 db-init을 사용하면 안 된다.
+GitLab 준운영 배포는 [플랫폼 설계·구현·활성화 절차](../../common/explanation/architecture/2026-10-01-deployment-design.md)를 정본으로 따른다. 서버와 Admin/BMS/PMS/DMS/SNS를 함께 검사하며 DMS 전용 readiness를 유지한다. `pnpm run codex:platform-guard`는 기존 DMS 검사를 포함한다. 로컬 clone의 실제 백업 복원·초기화 2회·7개 image 기동·5웹 인증 중계는 확인했지만, 전체 리허설은 BMS 업무 준비 검사에서 차단됐다. 준운영 DB 전환·준운영 백업 복원·검증 계정·원격 활성화는 별도 선행 조건이다. 아래 직접 Compose 명령은 기존 로컬/초기 구성 참고이며 새 release 파이프라인의 rollback에 구 db-init을 사용하면 안 된다.
 
 ## 전제 조건
 
@@ -25,7 +25,7 @@ GitLab 준운영 배포는 [플랫폼 설계·구현·활성화 절차](../../co
 
 ```
 ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-│  ssoo-admin     │ │  ssoo-crm       │ │  ssoo-pms       │
+│  ssoo-admin     │ │  ssoo-bms       │ │  ssoo-pms       │
 │  Port: 3000     │ │  Port: 3001     │ │  Port: 3002     │
 └────────┬────────┘ └────────┬────────┘ └────────┬────────┘
          │                   │                   │
@@ -51,7 +51,7 @@ GitLab 준운영 배포는 [플랫폼 설계·구현·활성화 절차](../../co
 | `postgres` | `pgvector/pgvector:pg17` | 5432 | PostgreSQL + pgvector 확장 |
 | `server` | `apps/server/Dockerfile` | 4000 | NestJS API + 공통 auth + DMS server module |
 | `admin` | `apps/web/admin/Dockerfile` | 3000 | Admin Next.js 앱 |
-| `crm` | `apps/web/crm/Dockerfile` | 3001 | CRM Next.js 앱 |
+| `bms` | `apps/web/bms/Dockerfile` | 3001 | BMS Next.js 앱 |
 | `pms` | `apps/web/pms/Dockerfile` | 3002 | PMS Next.js 앱 |
 | `dms` | `apps/web/dms/Dockerfile` | 3003 | DMS Next.js 앱 |
 | `sns` | `apps/web/sns/Dockerfile` | 3004 | SNS Next.js 앱 |
@@ -149,7 +149,7 @@ readiness는 설정에서 활성화된 storage provider의 실제 runtime path�
 ### 3. 확인
 
 ```bash
-# Admin / CRM / PMS / DMS / SNS 접속
+# Admin / BMS / PMS / DMS / SNS 접속
 curl http://localhost:3000
 curl http://localhost:3001
 curl http://localhost:3002
@@ -365,7 +365,7 @@ server:
 - 모든 서비스 backup이 성공한 뒤에만 completed manifest와 last-backup marker를 기록합니다. 일부 tag만 만들어진 실패 시도는 유효한 rollback set으로 취급하지 않으며, commit image나 rollback source가 하나라도 준비되지 않으면 image 선택과 Compose 변경 전에 실패합니다.
 - build/deploy trace에는 commit image ID와 배포된 `ssoo-<service>` container image ID가 남고, 하나라도 다르면 deploy job이 실패합니다.
 - 기본 60초 후 PostgreSQL과 전체 web/server container가 모두 `healthy`가 아니면 deploy job이 실패합니다. commit image 선택 이후 Compose recreation, health, image parity 중 하나라도 실패하면 completed manifest의 backup image를 `latest`로 복원하고 이전 application image set을 같은 Compose topology에서 `--no-build`로 다시 올린 뒤 rollback health와 container/backup-image parity를 검증합니다. Compose topology 또는 DB migration을 바꾸는 배포는 이 image rollback만으로 안전하다고 간주하지 않으며 별도 migration/config rollback 계획이 필요합니다.
-- verify/build 직전에는 실행 중 container, volume을 삭제하지 않고 unused BuildKit cache와 dangling image만 정리합니다. 실패한 이전 build가 `latest`를 바꿨지만 해당 image가 운영 container에 배포되지 않은 경우에는 그 7개 application `latest` tag만 정확히 식별해 제거하며, 실행 container image는 보존합니다. 이어서 누적 image 보관 정책을 적용합니다. 서비스별 `app-<service>:<SHA>` commit tag는 생성 시각 기준 최근 distinct build 3개(`CI_IMAGE_RETENTION_COMMIT_KEEP`), `app-<service>:ci-backup-*` tag는 최근 2개(`CI_IMAGE_RETENTION_BACKUP_KEEP`)만 남기고, 중단된 verify가 남긴 `app-ci-verify:<SHA>`를 제거합니다. 모든 container(정지 포함)가 참조하는 image, 현재 `latest`, 현재 pipeline SHA tag, last-backup marker가 가리키는 manifest의 backup image는 보관 개수와 무관하게 보존하고, 이 세 패턴 밖의 tag와 `app-*` 외 image는 건드리지 않으며 삭제는 강제(`-f`) 없이 수행합니다. 보관 범위 밖 SHA tag의 과거 pipeline은 manual deploy 시 backup/Compose 변경 전에 실패하므로 다시 build해야 합니다. `CI_IMAGE_RETENTION_DRY_RUN=1`이면 삭제 없이 전체 image 목록과 keep/remove 판정만 trace에 남깁니다. 현재 GitLab 10.4는 pipeline 생성 API의 `variables`를 job에 전달하지 않으므로 dry-run은 project CI/CD variable로 설정해야 하며, trace의 `image retention start ... dry_run=1`로 적용 여부를 확인한 뒤 판단합니다. 먼저 지정된 cache 보존량을 유지하며 정리하고 Docker root의 여유 공간이 기본 8 GiB(verify 이미지 빌드 전에는 10 GiB) 미만이면 unused BuildKit cache를 전량 정리한 뒤 재측정하며, 그래도 부족하면 실제 build 전에 실패합니다. 측정값은 매번 `[release] disk free_kb=... required_kb=...`로 trace에 남습니다. Compose의 다중 타깃 build는 병렬도 1에서도 BuildKit 내부 타깃을 동시에 처리하며 단일 서비스 요청도 `depends_on` image를 함께 예약할 수 있으므로 직접 실행하지 않습니다. Compose가 계산한 context, Dockerfile, build args, tag를 Bake 정의로 출력한 뒤, `docker compose config`로 확정된 최상위 `secrets.*.file` 경로(`SSOO_TLS_CA_CERT_FILE`, `DMS_GIT_HTTP_CREDENTIALS_FILE`, 미설정 시 `/dev/null`)만 `--allow=fs.read=<path>`로 Buildx filesystem entitlement에 허용합니다. entitlement 검사 전체를 끄는 `BUILDX_BAKE_ENTITLEMENTS_FS=0`은 사용하지 않습니다. 이후 큰 `server`, `db-init`을 먼저 만들고 `pms`, `dms`, `sns`, `admin`, `crm` target을 Buildx로 하나씩 완전히 순차 빌드합니다. target 사이에는 unused BuildKit cache를 전량 정리하고 기본 3 GiB 여유 공간을 재검사합니다. verify/초기/target 임계값과 1차 cache 보존량은 각각 `CI_VERIFY_MIN_FREE_KB`, `CI_BUILD_MIN_FREE_KB`, `CI_BUILD_TARGET_MIN_FREE_KB`, `CI_BUILD_CACHE_KEEP_STORAGE`로 조정할 수 있습니다.
+- verify/build 직전에는 실행 중 container, volume을 삭제하지 않고 unused BuildKit cache와 dangling image만 정리합니다. 실패한 이전 build가 `latest`를 바꿨지만 해당 image가 운영 container에 배포되지 않은 경우에는 그 7개 application `latest` tag만 정확히 식별해 제거하며, 실행 container image는 보존합니다. 이어서 누적 image 보관 정책을 적용합니다. 서비스별 `app-<service>:<SHA>` commit tag는 생성 시각 기준 최근 distinct build 3개(`CI_IMAGE_RETENTION_COMMIT_KEEP`), `app-<service>:ci-backup-*` tag는 최근 2개(`CI_IMAGE_RETENTION_BACKUP_KEEP`)만 남기고, 중단된 verify가 남긴 `app-ci-verify:<SHA>`를 제거합니다. 모든 container(정지 포함)가 참조하는 image, 현재 `latest`, 현재 pipeline SHA tag, last-backup marker가 가리키는 manifest의 backup image는 보관 개수와 무관하게 보존하고, 이 세 패턴 밖의 tag와 `app-*` 외 image는 건드리지 않으며 삭제는 강제(`-f`) 없이 수행합니다. 보관 범위 밖 SHA tag의 과거 pipeline은 manual deploy 시 backup/Compose 변경 전에 실패하므로 다시 build해야 합니다. `CI_IMAGE_RETENTION_DRY_RUN=1`이면 삭제 없이 전체 image 목록과 keep/remove 판정만 trace에 남깁니다. 현재 GitLab 10.4는 pipeline 생성 API의 `variables`를 job에 전달하지 않으므로 dry-run은 project CI/CD variable로 설정해야 하며, trace의 `image retention start ... dry_run=1`로 적용 여부를 확인한 뒤 판단합니다. 먼저 지정된 cache 보존량을 유지하며 정리하고 Docker root의 여유 공간이 기본 8 GiB(verify 이미지 빌드 전에는 10 GiB) 미만이면 unused BuildKit cache를 전량 정리한 뒤 재측정하며, 그래도 부족하면 실제 build 전에 실패합니다. 측정값은 매번 `[release] disk free_kb=... required_kb=...`로 trace에 남습니다. Compose의 다중 타깃 build는 병렬도 1에서도 BuildKit 내부 타깃을 동시에 처리하며 단일 서비스 요청도 `depends_on` image를 함께 예약할 수 있으므로 직접 실행하지 않습니다. Compose가 계산한 context, Dockerfile, build args, tag를 Bake 정의로 출력한 뒤, `docker compose config`로 확정된 최상위 `secrets.*.file` 경로(`SSOO_TLS_CA_CERT_FILE`, `DMS_GIT_HTTP_CREDENTIALS_FILE`, 미설정 시 `/dev/null`)만 `--allow=fs.read=<path>`로 Buildx filesystem entitlement에 허용합니다. entitlement 검사 전체를 끄는 `BUILDX_BAKE_ENTITLEMENTS_FS=0`은 사용하지 않습니다. 이후 큰 `server`, `db-init`을 먼저 만들고 `pms`, `dms`, `sns`, `admin`, `bms` target을 Buildx로 하나씩 완전히 순차 빌드합니다. target 사이에는 unused BuildKit cache를 전량 정리하고 기본 3 GiB 여유 공간을 재검사합니다. verify/초기/target 임계값과 1차 cache 보존량은 각각 `CI_VERIFY_MIN_FREE_KB`, `CI_BUILD_MIN_FREE_KB`, `CI_BUILD_TARGET_MIN_FREE_KB`, `CI_BUILD_CACHE_KEEP_STORAGE`로 조정할 수 있습니다.
 - 자동 rollback이 성공해도 원래 deploy job은 failed로 유지해 배포 실패 사실을 보존합니다. rollback도 실패하면 trace에 manifest 경로와 manual recovery 필요 상태를 남기고 failed로 종료하며, 운영자가 확인하기 전 추가 배포를 실행하지 않습니다.
 - deploy가 실패하면 rollback이 container를 재생성하기 전에 `scripts/ci/diagnose-runtime.sh`로 container 상태·health 기록·로그(기본 tail 300, `CI_DIAGNOSE_LOG_TAIL`), `APP_DIR`의 env/compose 파일 목록과 `.env` 키, `ssoo-server`의 실제 환경변수와 compose label(비밀 성격 값은 길이·placeholder 여부만), DB schema별 table 수·`_prisma_migrations` 이력을 trace에 남기고, rollback 실패 시 한 번 더 남깁니다. 같은 진단은 `diagnose_runtime` manual job(verify stage, `allow_failure: true`)으로 언제든 실행할 수 있으며 runtime lock을 잡지 않고 container/image/volume을 변경하지 않습니다. trace에서는 DB URL 비밀번호와 `*PASSWORD*`/`*SECRET*`/`*TOKEN*` 값이 마스킹됩니다.
 - persistent worktree와 shared Docker tag를 사용하는 job은 shell runner host의 `/tmp/ssoo-app-runtime.lock` `flock`으로 직렬화됩니다. 더 최신 pipeline이 `latest`를 갱신한 뒤 과거 pipeline의 manual deploy를 실행해도 선택한 commit tag가 배포 기준입니다.
@@ -388,7 +388,7 @@ docker compose -f compose.yaml -f compose.local.yaml ps postgres
 - 과거에 다른 project 이름으로 띄운 컨테이너와 `ssoo-*` 고정 `container_name` 이 충돌하면, 아래 한 번의 정리 후 전체 스택을 다시 올리세요.
 
 ```bash
-docker rm -f ssoo-postgres ssoo-db-init ssoo-server ssoo-pms ssoo-sns ssoo-dms ssoo-admin ssoo-crm 2>/dev/null || true
+docker rm -f ssoo-postgres ssoo-db-init ssoo-server ssoo-pms ssoo-sns ssoo-dms ssoo-admin ssoo-bms 2>/dev/null || true
 pnpm docker:up
 ```
 

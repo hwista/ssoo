@@ -43,6 +43,8 @@ export type { SsooFaviconSyncProps } from './favicon-sync';
 
 export { SSOO_SHELL_METRICS } from './shell-metrics';
 export type { SsooShellMetrics } from './shell-metrics';
+export { SSOO_MDI_MAX_TABS, createSsooMdiState, createSsooMdiActions, restoreSsooMdiDates, restoreSsooMdiState, persistSsooMdiState, prepareSsooRouteTab } from './mdi-lifecycle';
+export type { SsooMdiTab, SsooMdiPrompt, SsooMdiCloseKind, SsooMdiCloseRequest, SsooMdiState, SsooMdiOpenRequest, SsooMdiLifecycle, SsooMdiActions, SsooRouteTab, SsooRouteTabOptions } from './mdi-lifecycle';
 
 export {
   getSsooAppDefaultThemeKey,
@@ -477,6 +479,7 @@ export type {
   SsooNotificationPanelTone,
 } from './notification-center';
 export { SsooHeaderNotificationCenter } from './header-notification-center';
+export { SsooNotificationToastTitle, SsooNotificationToastDescription } from './notification-toast';
 export type { SsooHeaderNotificationCenterProps } from './header-notification-center';
 
 export {
@@ -529,3 +532,33 @@ export { useSsooRetryDelay } from './retry-delay';
 export { defineSsooHomeEntry, isSsooHomeEntry, isSsooSidebarDestination, normalizeSsooHomeTabs } from './home-navigation';
 export { SsooErrorToast, SsooToaster, ssooToast, showSsooErrorAlert } from './error-toast';
 export type { SsooHomeEntry } from './home-navigation';
+
+export type { SsooGridCellContext, SsooGridHeaderContext, SsooGridColumnDef, SsooGridColumnMeta } from './data-grid/types';
+
+export { SsooGridActions, SsooGridText, SsooGridLink } from "./data-grid/presentation";
+export { SsooWorkspaceSection, SsooWorkspaceSummary, SsooWorkspaceDisclosure, SsooWorkspaceResults } from './workspace-section';
+export type { SsooWorkspaceSummaryItem } from './workspace-section';
+export { SsooWorkspaceCollection } from './workspace-collection';
+export type { SsooWorkspaceCollectionProps } from './workspace-collection';
+export { SsooWorkspaceFilters, SsooWorkspaceFilterField } from './workspace-filters';
+export { SsooWorkspaceDialogContent } from './workspace-dialog';
+export { SsooWorkspacePicker } from './workspace-picker';
+export { SsooSettingsFields, SsooField, SsooToggleField } from './settings-fields';
+export type { SsooFieldControlProps } from './settings-fields';
+export type { SsooWorkspacePickerProps } from './workspace-picker';
+
+export { useSsooWorkspaceConfirm } from './workspace-confirm';
+export { SsooActivityLayout } from './activity-layout';
+export { SsooDraftScope, useSsooUnsavedChanges } from './unsaved-changes';
+export { useSsooEditorDraft } from './editor-draft';
+export { useSsooEditorExit } from './editor-exit';
+export type { SsooEditorExitOptions } from './editor-exit';
+export { SsooContextHelp } from './context-help';
+export { SsooViewTabs } from './view-tabs';
+export type { SsooViewTabsProps } from './view-tabs';
+export { useSsooWorkspaceView, useSsooWorkspaceQueryValue, useSsooWorkspaceQueryUpdate } from './workspace-view-state';
+export { SsooProgramLink } from './program-link';
+
+export { refreshSsooMdiCache } from './mdi-tools';
+
+export { SsooSearchableSelect } from './searchable-select';

@@ -1,7 +1,18 @@
 'use client';
+import { SsooField, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, useSsooWorkspaceView, SsooWorkspaceResults, SsooViewTabs } from '@ssoo/web-shell';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SsooWorkspacePage } from '@ssoo/web-shell';
+
+import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { useCustomerOptions } from '@/hooks/queries/useCustomers';
+import { usePlantSiteOptions, useSystemCatalogOptions, useSystemInstanceOptions } from '@/hooks/queries/usePmsMaster';
+
+import { Badge, type BadgeProps } from '@ssoo/web-ui';
+
+import { DataGrid, type DataGridProps } from '@/components/common/datagrid';
+
+import { SsooErrorNotice, SsooGridActions } from '@ssoo/web-shell';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Database,
   Download,
@@ -22,7 +33,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -65,7 +75,6 @@ import {
   useUpdateSystemInstance,
   useUpdateSystemIntegration,
 } from '@/hooks/queries/usePmsMaster';
-import { useCustomerList } from '@/hooks/queries/useCustomers';
 import type {
   CreatePlantSiteRequest,
   CreateSystemCatalogRequest,
@@ -80,8 +89,8 @@ import type {
 import { formatPmsShortDateTime } from '@/lib/pms-format';
 import { formatCustomerLookupCaption } from '@/lib/project-display';
 import { toast } from '@/lib/toast';
-import { cn } from '@/lib/utils';
 import { useConfirmStore } from '@/stores/confirm.store';
+import { getCurrentUserScopeId, registerUserScopedReset } from '@/lib/user-scope';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import type {
   PlantSite,
@@ -152,6 +161,7 @@ interface MasterFormData {
 }
 
 interface SelectOption {
+  disabled?: boolean;
   value: string;
   label: string;
   caption?: string | null;
@@ -328,16 +338,21 @@ const IMPORT_TEMPLATE_SAMPLE_ROWS: Record<ImportEntityKey, Record<string, string
 
 export function MasterDataPage() {
   const { confirm } = useConfirmStore();
-  const [activeTab, setActiveTab] = useState<MasterTab>('sites');
+  const { confirm: confirmProfileDelete, dialog: profileDeleteDialog } = useSsooWorkspaceConfirm();
+  const [activeTab, setActiveTab] = useSsooWorkspaceView<MasterTab>('view', 'sites', MASTER_TABS.map(tab => tab.key), { preservesDraft: true });
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>('create');
   const [formTab, setFormTab] = useState<MasterTab>('sites');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<MasterFormData>(INITIAL_FORM);
+  const baseline = useRef<MasterFormData>(INITIAL_FORM);
+  const saving = useRef(false);
+  const prepareForm = useCallback((value: MasterFormData) => { baseline.current = value; setFormData(value); }, []);
   const [formError, setFormError] = useState<string | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importSource, setImportSource] = useState<ImportSourceMode>('json');
@@ -352,6 +367,7 @@ export function MasterDataPage() {
   const [selectedImportProfileHistorySeq, setSelectedImportProfileHistorySeq] = useState<string>(NONE_VALUE);
   const [importUpdateExisting, setImportUpdateExisting] = useState(false);
   const [importReactivateExisting, setImportReactivateExisting] = useState(false);
+  const [importParsing, setImportParsing] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<PmsMasterImportResponse | null>(null);
 
@@ -359,8 +375,9 @@ export function MasterDataPage() {
     page,
     pageSize,
     search: search || undefined,
-  }), [page, pageSize, search]);
-  const optionFilters = useMemo(() => ({ page: 1, pageSize: 100 }), []);
+    includeInactive,
+  }), [page, pageSize, search, includeInactive]);
+  const optionFilters = useMemo(() => ({ page: 1, pageSize: 100, includeInactive: true }), []);
 
   const summaryQuery = usePmsMasterSummary();
   const siteQuery = usePlantSites(filters, activeTab === 'sites');
@@ -368,10 +385,10 @@ export function MasterDataPage() {
   const instanceQuery = useSystemInstances(filters, activeTab === 'instances');
   const integrationQuery = useSystemIntegrations(filters, activeTab === 'integrations');
 
-  const customerOptionQuery = useCustomerList(optionFilters);
-  const siteOptionQuery = usePlantSites(optionFilters);
-  const catalogOptionQuery = useSystemCatalogs(optionFilters);
-  const instanceOptionQuery = useSystemInstances(optionFilters);
+  const customerOptionQuery = useCustomerOptions();
+  const siteOptionQuery = usePlantSiteOptions(optionFilters);
+  const catalogOptionQuery = useSystemCatalogOptions(optionFilters);
+  const instanceOptionQuery = useSystemInstanceOptions(optionFilters);
   const importProfileQuery = usePmsMasterImportProfiles(
     { entityType: importEntity },
     importDialogOpen && importSource === 'file',
@@ -422,7 +439,6 @@ export function MasterDataPage() {
         : integrationQuery.isLoading;
 
   const itemsTotal = activeResponse?.data?.total ?? 0;
-  const totalPages = activeResponse?.data?.totalPages ?? 0;
   const summary = summaryQuery.data?.data;
   const formLabel = MASTER_TABS.find((tab) => tab.key === formTab)?.label ?? '기준정보';
   const isMutating = createSiteMutation.isPending ||
@@ -458,6 +474,39 @@ export function MasterDataPage() {
     updateImportProfileMutation.isPending ||
     restoreImportProfileMutation.isPending ||
     deactivateImportProfileMutation.isPending;
+  const dirty = dialogOpen && JSON.stringify(formData) !== JSON.stringify(baseline.current);
+  useSsooUnsavedChanges(dirty, isMutating);
+  const editorExit = useSsooEditorExit({ scopeKey: dialogOpen ? `master:${formTab}:${editingId ?? 'new'}` : null, dirty, busy: isMutating });
+  const closeEditor = () => { void editorExit.requestExit(() => setDialogOpen(false)); };
+  const importState = JSON.stringify({ importSource, importText, importEntity, importFile, importColumnMapping, importProfileName, importProfileIsDefault, importUpdateExisting, importReactivateExisting });
+  const importBaseline = useRef(importState);
+  const importing = useRef(false);
+  const profileSaving = useRef(false);
+  const importBusy = importParsing || importMasterMutation.isPending || isImportProfileMutating;
+  const importProfileReady = importProfileQuery.isSuccess && !importProfileQuery.isFetching && importProfileQuery.data.success;
+  const importProfileMissing = importProfileReady && selectedImportProfileId !== NONE_VALUE && !selectedServerImportProfile;
+  const profileScope = `${importDialogOpen}:${importSource}:${importEntity}:${selectedImportProfileId}`;
+  const profileContext = useRef({ scope: profileScope, generation: 0, ready: importProfileReady, busy: importBusy, profile: selectedServerImportProfile });
+  profileContext.current = { scope: profileScope, generation: profileContext.current.generation + (profileContext.current.scope === profileScope ? 0 : 1),
+    ready: importProfileReady, busy: importBusy, profile: selectedServerImportProfile };
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    const unregister = registerUserScopedReset((next, previous) => {
+      if (next !== previous) profileContext.current.generation += 1;
+    });
+    return () => { mounted.current = false; unregister(); };
+  }, []);
+  useSsooUnsavedChanges(importState !== importBaseline.current, importBusy);
+  // Hiding this dialog retains its input; only busy blocks the local close.
+  const importExit = useSsooEditorExit({ scopeKey: importDialogOpen ? 'master-import' : null, dirty: false, busy: importBusy });
+  const closeImport = () => { void importExit.requestExit(() => setImportDialogOpen(false)); };
+  const importReplace = useSsooEditorExit({
+    scopeKey: importDialogOpen ? `master-import:${importEntity}` : null,
+    dirty: importState !== importBaseline.current && Boolean(importFile || importText.trim() || importProfileName.trim() || importProfileIsDefault),
+    busy: importBusy,
+    confirmation: { title: '반입 입력 바꾸기', description: '현재 파일 또는 매핑 설정을 선택한 내용으로 바꿀까요?', confirmLabel: '바꾸기', cancelLabel: '취소', destructive: true },
+  });
 
   const customerOptions = useMemo<SelectOption[]>(() => (
     customerOptionQuery.data?.data?.items ?? []
@@ -471,7 +520,8 @@ export function MasterDataPage() {
     siteOptionQuery.data?.data?.items ?? []
   ).map((item) => ({
     value: item.siteId,
-    label: item.siteName,
+    label: item.siteName + (item.isActive ? '' : ' (비활성)'),
+    disabled: !item.isActive,
     caption: item.siteCode,
   })), [siteOptionQuery.data]);
 
@@ -479,7 +529,8 @@ export function MasterDataPage() {
     catalogOptionQuery.data?.data?.items ?? []
   ).map((item) => ({
     value: item.systemCatalogId,
-    label: item.catalogName,
+    label: item.catalogName + (item.isActive ? '' : ' (비활성)'),
+    disabled: !item.isActive,
     caption: item.catalogCode,
   })), [catalogOptionQuery.data]);
 
@@ -487,7 +538,8 @@ export function MasterDataPage() {
     instanceOptionQuery.data?.data?.items ?? []
   ).map((item) => ({
     value: item.systemInstanceId,
-    label: item.instanceName,
+    label: item.instanceName + (item.isActive ? '' : ' (비활성)'),
+    disabled: !item.isActive,
     caption: item.instanceCode,
   })), [instanceOptionQuery.data]);
 
@@ -505,7 +557,7 @@ export function MasterDataPage() {
   const handleSelectTab = useCallback((tab: MasterTab) => {
     setActiveTab(tab);
     setPage(1);
-  }, []);
+  }, [setActiveTab]);
 
   const handleRefresh = useCallback(() => {
     void summaryQuery.refetch();
@@ -534,10 +586,10 @@ export function MasterDataPage() {
     setFormMode('create');
     setFormTab(activeTab);
     setEditingId(null);
-    setFormData(INITIAL_FORM);
+    prepareForm(INITIAL_FORM);
     setFormError(null);
     setDialogOpen(true);
-  }, [activeTab]);
+  }, [activeTab, prepareForm]);
 
   const handleOpenImport = useCallback(() => {
     setImportDialogOpen(true);
@@ -571,50 +623,31 @@ export function MasterDataPage() {
     setImportResult(null);
   }, []);
 
-  const handleImportFileChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    if (!file) return;
-
-    setImportError(null);
-    setImportResult(null);
-    try {
-      const parsed = parseDelimitedImportFile(file.name, await file.text());
-      setImportFile(parsed);
-      setImportColumnMapping(resolveImportColumnMapping(
-        importEntity,
-        parsed.headers,
-        importSavedMappings,
-        selectedServerImportProfile?.columnMapping ?? defaultServerImportProfile?.columnMapping,
-      ));
-    } catch (error) {
-      setImportFile(null);
-      setImportColumnMapping({});
-      setImportError(getErrorMessage(error));
-    } finally {
-      input.value = '';
-    }
-  }, [defaultServerImportProfile, importEntity, importSavedMappings, selectedServerImportProfile]);
-
-  useEffect(() => {
-    if (importSource !== 'file' || !importFile || !defaultServerImportProfile) return;
-    if (selectedImportProfileId !== NONE_VALUE) return;
-    setSelectedImportProfileId(defaultServerImportProfile.profileId);
-    setImportProfileName(defaultServerImportProfile.profileName);
-    setImportProfileIsDefault(defaultServerImportProfile.isDefault);
-    setSelectedImportProfileHistorySeq(NONE_VALUE);
-    setImportColumnMapping(reconcileImportColumnMapping(
-      importEntity,
-      defaultServerImportProfile.columnMapping,
-      importFile.headers,
-    ));
-  }, [
-    defaultServerImportProfile,
-    importEntity,
-    importFile,
-    importSource,
-    selectedImportProfileId,
-  ]);
+    input.value = '';
+    if (!file || importBusy) return;
+    await importReplace.requestExit(async () => {
+      setImportParsing(true);
+      try {
+        const parsed = parseDelimitedImportFile(file.name, await file.text());
+        const profile = selectedServerImportProfile ?? defaultServerImportProfile;
+        setImportFile(parsed);
+        setImportColumnMapping(resolveImportColumnMapping(importEntity, parsed.headers, importSavedMappings, profile?.columnMapping));
+        if (profile) {
+          setSelectedImportProfileId(profile.profileId);
+          setImportProfileName(profile.profileName);
+          setImportProfileIsDefault(profile.isDefault);
+        }
+        setImportError(null);
+        setImportResult(null);
+      } catch (error) {
+        setImportError(getErrorMessage(error));
+        return false;
+      } finally { setImportParsing(false); }
+    });
+  };
 
   const handleDownloadImportTemplate = useCallback(() => {
     setImportError(null);
@@ -692,8 +725,13 @@ export function MasterDataPage() {
   }, [importEntity, importFile, serverImportProfiles]);
 
   const handleSaveSharedImportMappingProfile = useCallback(() => {
+    if (profileSaving.current || importBusy) return;
     setImportError(null);
     setImportResult(null);
+    if (!importProfileReady || (selectedImportProfileId !== NONE_VALUE && !selectedServerImportProfile)) {
+      setImportError('공유 매핑 목록을 다시 확인해 주세요. 선택한 매핑을 새 항목으로 저장하지 않습니다.');
+      return;
+    }
     if (!importFile) {
       setImportError('공유 매핑을 저장할 CSV/TSV 파일이 필요합니다.');
       return;
@@ -710,7 +748,8 @@ export function MasterDataPage() {
     }
 
     if (selectedServerImportProfile) {
-      updateImportProfileMutation.mutate({
+      profileSaving.current = true;
+    updateImportProfileMutation.mutate({
         profileId: selectedServerImportProfile.profileId,
         data: {
           profileName,
@@ -718,6 +757,7 @@ export function MasterDataPage() {
           isDefault: importProfileIsDefault,
         },
       }, {
+        onSettled: () => { profileSaving.current = false; },
         onSuccess: (response) => {
           if (!response.success || !response.data) {
             setImportError(response.message || '공유 매핑 저장에 실패했습니다.');
@@ -733,13 +773,15 @@ export function MasterDataPage() {
       return;
     }
 
+    profileSaving.current = true;
     createImportProfileMutation.mutate({
       entityType: importEntity,
       profileName,
       columnMapping,
       isDefault: importProfileIsDefault,
     }, {
-      onSuccess: (response) => {
+      onSettled: () => { profileSaving.current = false; },
+        onSuccess: (response) => {
         if (!response.success || !response.data) {
           setImportError(response.message || '공유 매핑 저장에 실패했습니다.');
           return;
@@ -760,9 +802,13 @@ export function MasterDataPage() {
     importProfileName,
     selectedServerImportProfile,
     updateImportProfileMutation,
+    importBusy,
+    importProfileReady,
+    selectedImportProfileId,
   ]);
 
   const handleLoadSharedImportMappingProfile = useCallback(() => {
+    if (importBusy || !importProfileReady) return;
     setImportError(null);
     setImportResult(null);
     if (!importFile) {
@@ -778,9 +824,10 @@ export function MasterDataPage() {
       selectedServerImportProfile.columnMapping,
       importFile.headers,
     ));
-  }, [importEntity, importFile, selectedServerImportProfile]);
+  }, [importBusy, importProfileReady, importEntity, importFile, selectedServerImportProfile]);
 
   const handleRestoreSharedImportMappingProfileHistory = useCallback(() => {
+    if (profileSaving.current || importBusy || !importProfileReady || importProfileHistoryQuery.isFetching || importProfileHistoryQuery.isError) return;
     setImportError(null);
     setImportResult(null);
     if (!selectedServerImportProfile) {
@@ -792,11 +839,13 @@ export function MasterDataPage() {
       return;
     }
 
+    profileSaving.current = true;
     restoreImportProfileMutation.mutate({
       profileId: selectedServerImportProfile.profileId,
       data: { historySeq: selectedImportProfileHistory.historySeq },
     }, {
-      onSuccess: (response) => {
+      onSettled: () => { profileSaving.current = false; },
+        onSuccess: (response) => {
         if (!response.success || !response.data) {
           setImportError(response.message || '공유 매핑 이력 복구에 실패했습니다.');
           return;
@@ -821,17 +870,37 @@ export function MasterDataPage() {
     restoreImportProfileMutation,
     selectedImportProfileHistory,
     selectedServerImportProfile,
+    importBusy,
+    importProfileReady,
+    importProfileHistoryQuery.isFetching,
+    importProfileHistoryQuery.isError,
   ]);
 
-  const handleDeleteSharedImportMappingProfile = useCallback(() => {
+  const handleDeleteSharedImportMappingProfile = useCallback(async () => {
+    if (profileSaving.current || importBusy || !importProfileReady) return;
     setImportError(null);
     setImportResult(null);
     if (!selectedServerImportProfile) {
       setImportError('선택된 공유 매핑이 없습니다.');
       return;
     }
-    deactivateImportProfileMutation.mutate(selectedServerImportProfile.profileId, {
-      onSuccess: (response) => {
+    const target = selectedServerImportProfile;
+    const generation = profileContext.current.generation;
+    const owner = getCurrentUserScopeId();
+    if (!owner) return;
+    const accepted = await confirmProfileDelete({ title: '공유 매핑 삭제',
+      description: `${target.profileName} 매핑을 공유 목록에서 삭제합니다. 이미 반입한 기준정보와 현재 파일은 유지됩니다.`,
+      confirmLabel: '삭제', destructive: true });
+    const current = profileContext.current;
+    if (!accepted || !mounted.current || owner !== getCurrentUserScopeId() || generation !== current.generation || current.busy || profileSaving.current) return;
+    if (!current.ready || current.profile?.profileId !== target.profileId || current.profile.updatedAt !== target.updatedAt) {
+      setImportError('공유 매핑 상태가 변경되었습니다. 목록을 다시 확인한 후 삭제해 주세요.');
+      return;
+    }
+    profileSaving.current = true;
+    deactivateImportProfileMutation.mutate(target.profileId, {
+      onSettled: () => { profileSaving.current = false; },
+        onSuccess: (response) => {
         if (!response.success) {
           setImportError(response.message || '공유 매핑 삭제에 실패했습니다.');
           return;
@@ -843,13 +912,13 @@ export function MasterDataPage() {
       },
       onError: (error) => setImportError(getErrorMessage(error)),
     });
-  }, [deactivateImportProfileMutation, selectedServerImportProfile]);
+  }, [deactivateImportProfileMutation, selectedServerImportProfile, importBusy, importProfileReady, confirmProfileDelete]);
 
   const handleOpenEditSite = useCallback((site: PlantSite) => {
     setFormMode('edit');
     setFormTab('sites');
     setEditingId(site.siteId);
-    setFormData({
+    prepareForm({
       ...INITIAL_FORM,
       code: site.siteCode,
       name: site.siteName,
@@ -863,13 +932,13 @@ export function MasterDataPage() {
     });
     setFormError(null);
     setDialogOpen(true);
-  }, []);
+  }, [prepareForm]);
 
   const handleOpenEditCatalog = useCallback((catalog: SystemCatalog) => {
     setFormMode('edit');
     setFormTab('catalogs');
     setEditingId(catalog.systemCatalogId);
-    setFormData({
+    prepareForm({
       ...INITIAL_FORM,
       code: catalog.catalogCode,
       name: catalog.catalogName,
@@ -881,13 +950,13 @@ export function MasterDataPage() {
     });
     setFormError(null);
     setDialogOpen(true);
-  }, []);
+  }, [prepareForm]);
 
   const handleOpenEditInstance = useCallback((instance: SystemInstance) => {
     setFormMode('edit');
     setFormTab('instances');
     setEditingId(instance.systemInstanceId);
-    setFormData({
+    prepareForm({
       ...INITIAL_FORM,
       code: instance.instanceCode,
       name: instance.instanceName,
@@ -902,13 +971,13 @@ export function MasterDataPage() {
     });
     setFormError(null);
     setDialogOpen(true);
-  }, []);
+  }, [prepareForm]);
 
   const handleOpenEditIntegration = useCallback((integration: SystemIntegration) => {
     setFormMode('edit');
     setFormTab('integrations');
     setEditingId(integration.integrationId);
-    setFormData({
+    prepareForm({
       ...INITIAL_FORM,
       code: integration.integrationCode,
       name: integration.integrationName,
@@ -922,7 +991,14 @@ export function MasterDataPage() {
     });
     setFormError(null);
     setDialogOpen(true);
-  }, []);
+  }, [prepareForm]);
+
+  const handleReactivateSite = useCallback(async (row: PlantSite) => {
+    if (!await confirm({ title: '플랜트/사이트를 재활성화할까요?', description: '사용 중 목록과 연결 대상에 다시 표시됩니다.', confirmText: '재활성화' })) return;
+    updateSiteMutation.mutate({ siteId: row.siteId, data: { isActive: true } }, {
+      onError: (error) => toast.error('플랜트/사이트를 재활성화하지 못했습니다.', { description: getErrorMessage(error) }),
+    });
+  }, [confirm, updateSiteMutation]);
 
   const handleDeactivateSite = useCallback(async (site: PlantSite) => {
     const confirmed = await confirm({
@@ -938,6 +1014,13 @@ export function MasterDataPage() {
     });
   }, [confirm, deactivateSiteMutation]);
 
+  const handleReactivateCatalog = useCallback(async (row: SystemCatalog) => {
+    if (!await confirm({ title: '시스템 종류를 재활성화할까요?', description: '사용 중 목록과 연결 대상에 다시 표시됩니다.', confirmText: '재활성화' })) return;
+    updateCatalogMutation.mutate({ systemCatalogId: row.systemCatalogId, data: { isActive: true } }, {
+      onError: (error) => toast.error('시스템 종류를 재활성화하지 못했습니다.', { description: getErrorMessage(error) }),
+    });
+  }, [confirm, updateCatalogMutation]);
+
   const handleDeactivateCatalog = useCallback(async (catalog: SystemCatalog) => {
     const confirmed = await confirm({
       title: '시스템 종류를 비활성화할까요?',
@@ -952,6 +1035,13 @@ export function MasterDataPage() {
     });
   }, [confirm, deactivateCatalogMutation]);
 
+  const handleReactivateInstance = useCallback(async (row: SystemInstance) => {
+    if (!await confirm({ title: '시스템 인스턴스를 재활성화할까요?', description: '사용 중 목록과 연결 대상에 다시 표시됩니다.', confirmText: '재활성화' })) return;
+    updateInstanceMutation.mutate({ systemInstanceId: row.systemInstanceId, data: { isActive: true } }, {
+      onError: (error) => toast.error('시스템 인스턴스를 재활성화하지 못했습니다.', { description: getErrorMessage(error) }),
+    });
+  }, [confirm, updateInstanceMutation]);
+
   const handleDeactivateInstance = useCallback(async (instance: SystemInstance) => {
     const confirmed = await confirm({
       title: '시스템 인스턴스를 비활성화할까요?',
@@ -965,6 +1055,13 @@ export function MasterDataPage() {
       }),
     });
   }, [confirm, deactivateInstanceMutation]);
+
+  const handleReactivateIntegration = useCallback(async (row: SystemIntegration) => {
+    if (!await confirm({ title: '인터페이스를 재활성화할까요?', description: '사용 중 목록과 연결 대상에 다시 표시됩니다.', confirmText: '재활성화' })) return;
+    updateIntegrationMutation.mutate({ integrationId: row.integrationId, data: { isActive: true } }, {
+      onError: (error) => toast.error('인터페이스를 재활성화하지 못했습니다.', { description: getErrorMessage(error) }),
+    });
+  }, [confirm, updateIntegrationMutation]);
 
   const handleDeactivateIntegration = useCallback(async (integration: SystemIntegration) => {
     const confirmed = await confirm({
@@ -981,6 +1078,7 @@ export function MasterDataPage() {
   }, [confirm, deactivateIntegrationMutation]);
 
   const handleMutationSuccess = useCallback((response: { success: boolean; message?: string }) => {
+    saving.current = false;
     if (!response.success) {
       setFormError(response.message || '요청 처리 중 오류가 발생했습니다.');
       return;
@@ -989,10 +1087,12 @@ export function MasterDataPage() {
   }, []);
 
   const handleMutationError = useCallback((error: unknown) => {
+    saving.current = false;
     setFormError(getErrorMessage(error));
   }, []);
 
   const runImport = useCallback((mode: 'preview' | 'apply') => {
+    if (importing.current || importBusy) return;
     setImportError(null);
     let payload: ImportPmsMasterRequest;
     try {
@@ -1008,6 +1108,7 @@ export function MasterDataPage() {
       return;
     }
 
+    importing.current = true;
     importMasterMutation.mutate({
       ...payload,
       mode,
@@ -1017,6 +1118,7 @@ export function MasterDataPage() {
         reactivateExisting: importReactivateExisting,
       },
     }, {
+      onSettled: () => { importing.current = false; },
       onSuccess: (response) => {
         if (!response.success || !response.data) {
           setImportError(response.message || '기준정보 반입 요청을 처리하지 못했습니다.');
@@ -1024,6 +1126,7 @@ export function MasterDataPage() {
         }
         setImportResult(response.data);
         if (response.data.applied) {
+          importBaseline.current = importState;
           handleRefresh();
         }
       },
@@ -1039,9 +1142,13 @@ export function MasterDataPage() {
     importSource,
     importText,
     importUpdateExisting,
+    importState,
+    importBusy,
   ]);
 
   const handleSubmit = useCallback(() => {
+    if (saving.current || isMutating || !isFormValid(formTab, formMode, formData) || (formMode === 'edit' && !editingId)) return;
+    saving.current = true;
     setFormError(null);
 
     if (formTab === 'sites') {
@@ -1217,66 +1324,29 @@ export function MasterDataPage() {
     updateInstanceMutation,
     updateIntegrationMutation,
     updateSiteMutation,
+    isMutating,
   ]);
 
   const updateField = useCallback(<K extends keyof MasterFormData>(field: K, value: MasterFormData[K]) => {
     setFormData((current) => ({ ...current, [field]: value }));
   }, []);
 
-  if (activeError) {
+  if (activeError && !dialogOpen && !importDialogOpen) {
     return <ErrorState error={activeError instanceof Error ? activeError.message : '기준정보를 불러오지 못했습니다.'} onRetry={handleRefresh} />;
   }
 
   return (
-    <div className="flex h-full flex-col bg-card">
-      <div className="flex items-center justify-between border-b px-6 py-4">
-        <div className="flex items-center gap-2">
-          <Database className="h-5 w-5 text-muted-foreground" />
-          <h1 className="text-lg font-semibold">기준정보</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleRefresh}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleOpenImport}>
-            <Upload className="h-4 w-4" />
-            기준정보 반입
-          </Button>
-          <Button size="sm" onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4" />
-            기준정보 추가
-          </Button>
-        </div>
-      </div>
+    <SsooWorkspacePage scrollBody title="기준정보" headerActions={{ viewerRightSlot: <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" onClick={handleRefresh} aria-label="기준정보 새로고침"><RefreshCw className="h-4 w-4" />새로고침</Button>
+      <Button variant="outline" size="sm" onClick={handleOpenImport}><Upload className="h-4 w-4" />기준정보 반입</Button>
+      <Button size="sm" onClick={handleOpenCreate}><Plus className="h-4 w-4" />기준정보 추가</Button>
+    </div> }}>
+      {activeError && <SsooErrorNotice error={activeError} actions={[{ label: '목록 다시 조회', intent: 'retry', onClick: handleRefresh }]} />}
+      <SsooViewTabs ariaLabel="기준정보 보기" activeItemId={activeTab}
+        items={MASTER_TABS.map(tab => ({ id: tab.key, label: tab.label, meta: String(summary?.[tab.countKey] ?? '-') }))}
+        onItemSelect={item => handleSelectTab(item.id as MasterTab)} />
 
-      <div className="border-b px-6 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {MASTER_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.key;
-            return (
-              <Button
-                key={tab.key}
-                type="button"
-                variant={active ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSelectTab(tab.key)}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-                <span className={cn(
-                  'rounded px-1.5 py-0.5 text-xs',
-                  active ? 'bg-primary-foreground/15 text-primary-foreground' : 'bg-ssoo-content-bg text-ssoo-primary',
-                )}>
-                  {summary?.[tab.countKey] ?? '-'}
-                </span>
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-b px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div className="flex w-full max-w-md items-center gap-2">
           <SsooSearchInput
             id="pms-master-data-search-input"
@@ -1288,14 +1358,26 @@ export function MasterDataPage() {
             onChange={(event) => setSearchInput(event.target.value)}
             onKeyDown={handleSearchKeyDown}
           />
-          <Button variant="outline" size="sm" onClick={handleSearch}>
+          <Button variant="outline" size="sm" onClick={handleSearch} aria-label="기준정보 검색">
             <Search className="h-4 w-4" />
           </Button>
         </div>
+        <Select value={includeInactive ? 'all' : 'active'} onValueChange={(value) => {
+          setIncludeInactive(value === 'all');
+          setPage(1);
+        }}>
+          <SelectTrigger className="w-44" aria-label="기준정보 조회 범위">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">사용 중</SelectItem>
+            <SelectItem value="all">전체 · 비활성 포함</SelectItem>
+          </SelectContent>
+        </Select>
         <span className="shrink-0 text-sm text-muted-foreground">전체 {itemsTotal}건</span>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <SsooWorkspaceResults>
         {activeIsLoading ? (
           <LoadingState message="기준정보를 불러오는 중..." />
         ) : itemsTotal === 0 ? (
@@ -1304,6 +1386,7 @@ export function MasterDataPage() {
           </div>
         ) : (
           <MasterTable
+            pagination={{ page, pageSize, total: itemsTotal, onPageChange: setPage }}
             activeTab={activeTab}
             sites={siteQuery.data?.data?.items ?? []}
             catalogs={catalogQuery.data?.data?.items ?? []}
@@ -1311,44 +1394,27 @@ export function MasterDataPage() {
             integrations={integrationQuery.data?.data?.items ?? []}
             onEditSite={handleOpenEditSite}
             onDeactivateSite={handleDeactivateSite}
+            onReactivateSite={handleReactivateSite}
             onEditCatalog={handleOpenEditCatalog}
             onDeactivateCatalog={handleDeactivateCatalog}
+            onReactivateCatalog={handleReactivateCatalog}
             onEditInstance={handleOpenEditInstance}
             onDeactivateInstance={handleDeactivateInstance}
+            onReactivateInstance={handleReactivateInstance}
             onEditIntegration={handleOpenEditIntegration}
             onDeactivateIntegration={handleDeactivateIntegration}
+            onReactivateIntegration={handleReactivateIntegration}
           />
         )}
-      </div>
+      </SsooWorkspaceResults>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t px-6 py-3">
-          <span className="text-sm text-muted-foreground">
-            {page}/{totalPages}페이지
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((current) => current - 1)}
-            >
-              이전
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((current) => current + 1)}
-            >
-              다음
-            </Button>
-          </div>
-        </div>
-      )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-3xl">
+
+      {[customerOptionQuery, siteOptionQuery, catalogOptionQuery, instanceOptionQuery].some(query => query.isError) && <SsooErrorNotice>연결할 기준정보 목록을 확인하지 못했습니다.
+        <Button variant="outline" size="sm" onClick={() => Promise.all([customerOptionQuery.refetch(), siteOptionQuery.refetch(), catalogOptionQuery.refetch(), instanceOptionQuery.refetch()])}>선택 목록 다시 조회</Button>
+      </SsooErrorNotice>}
+      <Dialog open={dialogOpen} onOpenChange={open => { if (!open) closeEditor(); }}>
+        <SsooWorkspaceDialogContent size="workspace">
           <DialogHeader>
             <DialogTitle>{formMode === 'create' ? `${formLabel} 추가` : `${formLabel} 수정`}</DialogTitle>
             <DialogDescription>
@@ -1360,6 +1426,7 @@ export function MasterDataPage() {
             <SsooErrorNotice className="px-3 py-2" error={formError} />
           )}
 
+          <fieldset disabled={isMutating}>
           <MasterFormFields
             tab={formTab}
             mode={formMode}
@@ -1371,9 +1438,10 @@ export function MasterDataPage() {
             instanceOptions={instanceOptions}
             onChange={updateField}
           />
+          </fieldset>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" onClick={closeEditor}>
               취소
             </Button>
             <Button
@@ -1383,11 +1451,11 @@ export function MasterDataPage() {
               {isMutating ? '처리 중...' : formMode === 'create' ? '추가' : '저장'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
 
-      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
-        <DialogContent className="max-w-5xl">
+      <Dialog open={importDialogOpen} onOpenChange={open => { if (!open) closeImport(); }}>
+        <SsooWorkspaceDialogContent size="workspace">
           <DialogHeader>
             <DialogTitle>기준정보 반입</DialogTitle>
             <DialogDescription>
@@ -1398,8 +1466,17 @@ export function MasterDataPage() {
           {importError && (
             <SsooErrorNotice className="px-3 py-2" error={importError} />
           )}
+          {importSource === 'file' && (importProfileQuery.isError || importProfileQuery.data?.success === false || importProfileMissing) && (
+            <SsooErrorNotice error={importProfileQuery.error}
+              message={importProfileMissing ? '선택한 공유 매핑이 목록에 없습니다. 입력은 유지됩니다. 목록을 다시 확인하거나 다른 매핑을 선택해 주세요.' : '공유 매핑 목록을 불러오지 못했습니다.'}
+              actions={[{ label: '공유 매핑 다시 조회', onClick: () => importProfileQuery.refetch() }]} />
+          )}
+          {importSource === 'file' && !importProfileMissing && !importProfileQuery.isError && importProfileHistoryQuery.isError && (
+            <SsooErrorNotice error={importProfileHistoryQuery.error} message="공유 매핑 이력을 불러오지 못했습니다."
+              actions={[{ label: '이력 다시 조회', onClick: () => importProfileHistoryQuery.refetch() }]} />
+          )}
 
-          <div className="grid gap-4">
+          <fieldset disabled={importBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -1422,6 +1499,7 @@ export function MasterDataPage() {
 
             {importSource === 'json' ? (
               <Textarea
+                aria-label="기준정보 JSON"
                 className="min-h-64 font-mono text-xs"
                 placeholder={IMPORT_PLACEHOLDER}
                 value={importText}
@@ -1442,21 +1520,23 @@ export function MasterDataPage() {
                 sharedProfileIsDefault={importProfileIsDefault}
                 sharedProfileHistory={importProfileHistory}
                 selectedSharedProfileHistorySeq={selectedImportProfileHistorySeq}
-                isSharedProfileHistoryLoading={importProfileHistoryQuery.isFetching}
-                isSharedProfileMutating={isImportProfileMutating}
-                onEntityChange={handleSelectImportEntity}
+                isSharedProfileHistoryLoading={importProfileHistoryQuery.isFetching || importProfileHistoryQuery.isError}
+                isSharedProfileMutating={isImportProfileMutating || !importProfileReady || importProfileMissing}
+                isSharedProfileRefreshing={importProfileQuery.isFetching}
+                onRefreshSharedProfiles={() => { if (!importBusy) void importProfileQuery.refetch(); }}
+                onEntityChange={entity => { if (entity !== importEntity) void importReplace.requestExit(() => handleSelectImportEntity(entity)); }}
                 onFileChange={handleImportFileChange}
                 onMappingChange={handleImportMappingChange}
-                onSharedProfileChange={handleSelectSharedImportProfile}
+                onSharedProfileChange={id => { if (id !== selectedImportProfileId) void importReplace.requestExit(() => handleSelectSharedImportProfile(id)); }}
                 onSharedProfileNameChange={setImportProfileName}
                 onSharedProfileDefaultChange={setImportProfileIsDefault}
                 onSharedProfileHistoryChange={setSelectedImportProfileHistorySeq}
                 onDownloadTemplate={handleDownloadImportTemplate}
                 onSaveMapping={handleSaveImportMappingProfile}
-                onLoadSavedMapping={handleLoadImportMappingProfile}
+                onLoadSavedMapping={() => { void importReplace.requestExit(handleLoadImportMappingProfile); }}
                 onClearSavedMapping={handleClearImportMappingProfile}
                 onSaveSharedMapping={handleSaveSharedImportMappingProfile}
-                onLoadSharedMapping={handleLoadSharedImportMappingProfile}
+                onLoadSharedMapping={() => { void importReplace.requestExit(handleLoadSharedImportMappingProfile); }}
                 onRestoreSharedProfileHistory={handleRestoreSharedImportMappingProfileHistory}
                 onDeleteSharedMapping={handleDeleteSharedImportMappingProfile}
               />
@@ -1478,35 +1558,37 @@ export function MasterDataPage() {
                 <span>비활성 행 재활성화</span>
               </label>
             </div>
-          </div>
+          </fieldset>
 
           {importResult && <ImportResultPanel result={importResult} />}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setImportDialogOpen(false)}>
+            <Button variant="outline" onClick={closeImport}>
               닫기
             </Button>
             <Button
               variant="outline"
               onClick={() => runImport('preview')}
-              disabled={importMasterMutation.isPending || !canRunImport}
+              disabled={importBusy || !canRunImport}
             >
               {importMasterMutation.isPending ? '검증 중...' : '미리보기'}
             </Button>
             <Button
               onClick={() => runImport('apply')}
-              disabled={importMasterMutation.isPending || !canRunImport}
+              disabled={importBusy || !canRunImport}
             >
               {importMasterMutation.isPending ? '적용 중...' : '적용'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
-    </div>
+      {editorExit.dialog}{importExit.dialog}{importReplace.dialog}{profileDeleteDialog}
+    </SsooWorkspacePage>
   );
 }
 
 function MasterTable({
+  pagination,
   activeTab,
   sites,
   catalogs,
@@ -1514,13 +1596,18 @@ function MasterTable({
   integrations,
   onEditSite,
   onDeactivateSite,
+  onReactivateSite,
   onEditCatalog,
   onDeactivateCatalog,
+  onReactivateCatalog,
   onEditInstance,
   onDeactivateInstance,
+  onReactivateInstance,
   onEditIntegration,
   onDeactivateIntegration,
+  onReactivateIntegration,
 }: {
+  pagination: DataGridProps<unknown>['pagination'];
   activeTab: MasterTab;
   sites: PlantSite[];
   catalogs: SystemCatalog[];
@@ -1528,23 +1615,27 @@ function MasterTable({
   integrations: SystemIntegration[];
   onEditSite: (row: PlantSite) => void;
   onDeactivateSite: (row: PlantSite) => void | Promise<void>;
+  onReactivateSite: (row: PlantSite) => void | Promise<void>;
   onEditCatalog: (row: SystemCatalog) => void;
   onDeactivateCatalog: (row: SystemCatalog) => void | Promise<void>;
+  onReactivateCatalog: (row: SystemCatalog) => void | Promise<void>;
   onEditInstance: (row: SystemInstance) => void;
   onDeactivateInstance: (row: SystemInstance) => void | Promise<void>;
+  onReactivateInstance: (row: SystemInstance) => void | Promise<void>;
   onEditIntegration: (row: SystemIntegration) => void;
   onDeactivateIntegration: (row: SystemIntegration) => void | Promise<void>;
+  onReactivateIntegration: (row: SystemIntegration) => void | Promise<void>;
 }) {
   if (activeTab === 'sites') {
-    return <PlantSiteTable rows={sites} onEdit={onEditSite} onDeactivate={onDeactivateSite} />;
+    return <PlantSiteTable pagination={pagination} rows={sites} onEdit={onEditSite} onDeactivate={onDeactivateSite} onReactivate={onReactivateSite} />;
   }
   if (activeTab === 'catalogs') {
-    return <SystemCatalogTable rows={catalogs} onEdit={onEditCatalog} onDeactivate={onDeactivateCatalog} />;
+    return <SystemCatalogTable pagination={pagination} rows={catalogs} onEdit={onEditCatalog} onDeactivate={onDeactivateCatalog} onReactivate={onReactivateCatalog} />;
   }
   if (activeTab === 'instances') {
-    return <SystemInstanceTable rows={instances} onEdit={onEditInstance} onDeactivate={onDeactivateInstance} />;
+    return <SystemInstanceTable pagination={pagination} rows={instances} onEdit={onEditInstance} onDeactivate={onDeactivateInstance} onReactivate={onReactivateInstance} />;
   }
-  return <SystemIntegrationTable rows={integrations} onEdit={onEditIntegration} onDeactivate={onDeactivateIntegration} />;
+  return <SystemIntegrationTable pagination={pagination} rows={integrations} onEdit={onEditIntegration} onDeactivate={onDeactivateIntegration} onReactivate={onReactivateIntegration} />;
 }
 
 function ImportFileMappingPanel({
@@ -1560,6 +1651,8 @@ function ImportFileMappingPanel({
   selectedSharedProfileHistorySeq,
   isSharedProfileHistoryLoading,
   isSharedProfileMutating,
+  isSharedProfileRefreshing,
+  onRefreshSharedProfiles,
   onEntityChange,
   onFileChange,
   onMappingChange,
@@ -1588,6 +1681,8 @@ function ImportFileMappingPanel({
   selectedSharedProfileHistorySeq: string;
   isSharedProfileHistoryLoading: boolean;
   isSharedProfileMutating: boolean;
+  isSharedProfileRefreshing: boolean;
+  onRefreshSharedProfiles: () => void;
   onEntityChange: (entity: ImportEntityKey) => void;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   onMappingChange: (field: string, header: string) => void;
@@ -1608,7 +1703,7 @@ function ImportFileMappingPanel({
   const previewRows = file?.rows.slice(0, 5) ?? [];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onDownloadTemplate}>
           <Download className="h-4 w-4" />
@@ -1640,11 +1735,10 @@ function ImportFileMappingPanel({
         </Button>
       </div>
 
-      <div className="grid gap-3 rounded border px-3 py-3 lg:grid-cols-[220px_minmax(220px,1fr)_150px_auto]">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium">공유 매핑</label>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border px-3 py-3 lg:grid-cols-[220px_minmax(220px,1fr)_150px_auto]">
+        <SsooField label="공유 매핑">{controlProps => (
           <Select value={selectedSharedProfileId} onValueChange={onSharedProfileChange}>
-            <SelectTrigger>
+            <SelectTrigger {...controlProps}>
               <SelectValue placeholder="선택 안 함" />
             </SelectTrigger>
             <SelectContent>
@@ -1656,15 +1750,14 @@ function ImportFileMappingPanel({
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium">공유 매핑명</label>
+        )}</SsooField>
+        <SsooField label="공유 매핑명">
           <Input
             value={sharedProfileName}
             onChange={(event) => onSharedProfileNameChange(event.target.value)}
             placeholder="예: LS 표준 사이트 반입"
           />
-        </div>
+        </SsooField>
         <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium">
           <Checkbox
             checked={sharedProfileIsDefault}
@@ -1673,7 +1766,10 @@ function ImportFileMappingPanel({
           />
           <span>기본 공유 매핑</span>
         </label>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={onRefreshSharedProfiles} disabled={isSharedProfileRefreshing}>
+            공유 매핑 새로고침
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -1708,15 +1804,14 @@ function ImportFileMappingPanel({
       </div>
 
       {selectedSharedProfileId !== NONE_VALUE && (
-        <div className="grid gap-3 rounded border px-3 py-3 lg:grid-cols-[minmax(240px,1fr)_auto]">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">공유 매핑 이력</label>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border px-3 py-3 lg:grid-cols-[minmax(240px,1fr)_auto]">
+          <SsooField label="공유 매핑 이력">{controlProps => (
             <Select
               value={selectedSharedProfileHistorySeq}
               onValueChange={onSharedProfileHistoryChange}
               disabled={isSharedProfileHistoryLoading || sharedProfileHistory.length === 0}
             >
-              <SelectTrigger>
+              <SelectTrigger {...controlProps}>
                 <SelectValue placeholder={isSharedProfileHistoryLoading ? '이력 불러오는 중' : '이력 선택'} />
               </SelectTrigger>
               <SelectContent>
@@ -1728,7 +1823,7 @@ function ImportFileMappingPanel({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          )}</SsooField>
           <div className="flex items-end">
             <Button
               type="button"
@@ -1748,11 +1843,10 @@ function ImportFileMappingPanel({
         </div>
       )}
 
-      <div className="grid gap-3 md:grid-cols-[240px_1fr]">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium">반입 대상</label>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[240px_minmax(0,1fr)] [&>*]:min-w-0">
+        <SsooField label="반입 대상">{controlProps => (
           <Select value={entity} onValueChange={(nextValue) => onEntityChange(nextValue as ImportEntityKey)}>
-            <SelectTrigger>
+            <SelectTrigger {...controlProps}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1763,17 +1857,17 @@ function ImportFileMappingPanel({
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-medium">CSV/TSV 파일</label>
+        )}</SsooField>
+        <SsooField label="CSV/TSV 파일">
           <Input
+            className="min-w-0"
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
             onChange={(event) => {
               void onFileChange(event);
             }}
           />
-        </div>
+        </SsooField>
       </div>
 
       {!file ? (
@@ -1781,7 +1875,7 @@ function ImportFileMappingPanel({
           첫 행을 헤더로 가진 CSV 또는 TSV 파일을 선택하면 컬럼 매핑과 행 미리보기가 표시됩니다.
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="font-medium">{file.fileName}</span>
             <span className="text-muted-foreground">컬럼 {file.headers.length}개</span>
@@ -1791,27 +1885,27 @@ function ImportFileMappingPanel({
           <div className="overflow-hidden rounded border">
             <div className="border-b bg-muted px-3 py-2 text-sm font-medium">컬럼 매핑</div>
             <div className="max-h-72 overflow-auto">
-              <Table className="w-full text-sm">
+              <Table density="comfortable">
                 <TableHeader>
                   <TableRow className="border-b bg-muted">
-                    <TableHead className="w-48 px-3 py-2 text-left font-medium text-muted-foreground">반입 필드</TableHead>
-                    <TableHead className="w-24 px-3 py-2 text-left font-medium text-muted-foreground">필수</TableHead>
-                    <TableHead className="px-3 py-2 text-left font-medium text-muted-foreground">파일 컬럼</TableHead>
+                    <TableHead className="w-48 text-left font-medium text-muted-foreground">반입 필드</TableHead>
+                    <TableHead className="w-24 text-left font-medium text-muted-foreground">필수</TableHead>
+                    <TableHead className="text-left font-medium text-muted-foreground">파일 컬럼</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {fields.map((field) => (
                     <TableRow key={field.field} className="border-b">
-                      <TableCell className="px-3 py-2 font-medium">{field.label}</TableCell>
-                      <TableCell className="px-3 py-2 text-muted-foreground">
+                      <TableCell className="font-medium">{field.label}</TableCell>
+                      <TableCell className="text-muted-foreground">
                         {field.legacy ? '호환' : field.required ? '필수' : '-'}
                       </TableCell>
-                      <TableCell className="px-3 py-2">
+                      <TableCell layout="control">
                         <Select
                           value={mapping[field.field] || NONE_VALUE}
                           onValueChange={(header) => onMappingChange(field.field, header)}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger size="gridAction" aria-label={`${field.label} 파일 컬럼`} aria-required={Boolean(field.required)}>
                             <SelectValue placeholder="선택 안 함" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1834,11 +1928,11 @@ function ImportFileMappingPanel({
           <div className="overflow-hidden rounded border">
             <div className="border-b bg-muted px-3 py-2 text-sm font-medium">행 미리보기</div>
             <div className="max-h-48 overflow-auto">
-              <Table className="w-full text-xs">
+              <Table density="comfortable">
                 <TableHeader>
                   <TableRow className="border-b bg-muted">
                     {file.headers.map((header) => (
-                      <TableHead key={header} className="min-w-32 px-3 py-2 text-left font-medium text-muted-foreground">
+                      <TableHead key={header} className="min-w-32 text-left font-medium text-muted-foreground">
                         {header}
                       </TableHead>
                     ))}
@@ -1848,7 +1942,7 @@ function ImportFileMappingPanel({
                   {previewRows.map((row, index) => (
                     <TableRow key={`preview-${index}`} className="border-b">
                       {file.headers.map((header) => (
-                        <TableCell key={`${index}-${header}`} className="px-3 py-2">
+                        <TableCell key={`${index}-${header}`}>
                           {formatValue(row[header])}
                         </TableCell>
                       ))}
@@ -1875,205 +1969,513 @@ function ImportResultPanel({ result }: { result: PmsMasterImportResponse }) {
         <span className="text-muted-foreground">건너뜀 {result.summary.skip}</span>
         <span className="text-ssoo-danger">오류 {result.summary.error}</span>
       </div>
-      <div className="max-h-72 overflow-auto">
-        <Table className="w-full text-sm">
-          <TableHeader>
-            <TableRow className="border-b bg-muted">
-              <TableHead className="w-28 px-3 py-2 text-left font-medium text-muted-foreground">구분</TableHead>
-              <TableHead className="w-36 px-3 py-2 text-left font-medium text-muted-foreground">코드</TableHead>
-              <TableHead className="w-40 px-3 py-2 text-left font-medium text-muted-foreground">이름</TableHead>
-              <TableHead className="w-24 px-3 py-2 text-left font-medium text-muted-foreground">상태</TableHead>
-              <TableHead className="px-3 py-2 text-left font-medium text-muted-foreground">메시지</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {result.rows.map((row) => (
-              <TableRow key={`${row.entityType}-${row.index}`} className="border-b">
-                <TableCell className="px-3 py-2 text-muted-foreground">{formatEntityType(row.entityType)}</TableCell>
-                <TableCell className="px-3 py-2 font-mono text-xs">{row.code}</TableCell>
-                <TableCell className="px-3 py-2">{formatValue(row.name)}</TableCell>
-                <TableCell className="px-3 py-2">
-                  <ImportStatusBadge status={row.status} />
-                </TableCell>
-                <TableCell className="px-3 py-2 text-muted-foreground">{row.message}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="min-h-0">
+        <DataGrid<(typeof result.rows)[number],unknown>
+          gridId="pms.master.import-result"
+          density="comfortable"
+          enableColumnFilters
+          enableSorting
+          data={result.rows}
+          getRowId={(row) => `${row.entityType}-${row.index}`}
+
+          heightMode="bounded"
+          mobileSummaryColumns={["name","status"]}
+
+          columns={[
+            {
+              id: 'entity',
+              header: "구분",
+              accessorFn: (row) => formatEntityType(row.entityType),
+              size: 112,
+              dataType: "text",
+              minSize: 96,
+
+            },
+            {
+              id: 'code',
+              header: "코드",
+              accessorFn: (row) => row.code,
+              size: 132,
+              dataType: "text",
+              minSize: 112,
+
+            },
+            {
+              id: 'name',
+              header: "이름",
+              accessorFn: (row) => formatValue(row.name),
+              enableHiding: false,
+              size: 180,
+              dataType: "text",
+              minSize: 160,
+              flex: 1,
+
+            },
+            {
+              id: 'status',
+              header: "상태",
+              accessorFn: (row) => formatImportStatusLabel(row.status),
+              filterValues: ['생성', '갱신', '건너뜀', '오류'].map((label) => ({ label, value: label })),
+              enableHiding: false,
+              size: 96,
+              dataType: "text",
+              minSize: 88,
+              cell: ({ row: { original: row } }) => (<><ImportStatusBadge status={row.status} /></>)
+            },
+            {
+              id: 'message',
+              header: "메시지",
+              accessorFn: (row) => row.message,
+              size: 240,
+              dataType: "text",
+              minSize: 180,
+              flex: 1,
+              wrapText: true,
+
+            }
+          ]}
+        />
       </div>
     </div>
   );
 }
 
 function PlantSiteTable({
+  pagination,
   rows,
   onEdit,
   onDeactivate,
+  onReactivate,
 }: {
+  pagination: DataGridProps<unknown>['pagination'];
   rows: PlantSite[];
   onEdit: (row: PlantSite) => void;
   onDeactivate: (row: PlantSite) => void | Promise<void>;
+  onReactivate: (row: PlantSite) => void | Promise<void>;
 }) {
   return (
-    <Table className="w-full text-sm">
-      <TableHeader>
-        <TableRow className="border-b bg-muted">
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">코드</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">플랜트/사이트</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">고객사</TableHead>
-          <TableHead className="w-28 px-4 py-2.5 text-left font-medium text-muted-foreground">유형</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">주소</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">운영 담당</TableHead>
-          <TableHead className="w-20 px-4 py-2.5 text-center font-medium text-muted-foreground">상태</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-center font-medium text-muted-foreground">작업</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.siteId} className="border-b hover:bg-muted">
-            <TableCell className="px-4 py-2.5 font-mono text-xs">{row.siteCode}</TableCell>
-            <TableCell className="px-4 py-2.5 font-medium">{row.siteName}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.customerName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.siteTypeCode)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.address)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.operationOwnerName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-center"><StatusBadge active={row.isActive} /></TableCell>
-            <TableCell className="px-4 py-2.5 text-center">
-              <RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataGrid<(typeof rows)[number],unknown>
+      gridId="pms.master.sites"
+      density="comfortable"
+      pagination={pagination}
+      data={rows}
+      getRowId={(row) => row.siteId}
+
+      heightMode="fill"
+      mobileSummaryColumns={["name","status","actions"]}
+      enableSorting={false} enableColumnFilters={false}
+      columns={[
+        {
+          id: 'code',
+          header: "코드",
+          accessorFn: (row) => row.siteCode,
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'name',
+          header: "플랜트/사이트",
+          accessorFn: (row) => row.siteName,
+          enableHiding: false,
+          size: 180,
+          dataType: "text",
+          minSize: 160,
+          flex: 1,
+
+        },
+        {
+          id: 'status',
+          header: "상태",
+          accessorFn: (row) => row.isActive,
+          enableHiding: false,
+          size: 96,
+          dataType: "boolean",
+          minSize: 88,
+          cell: ({ row: { original: row } }) => (<><StatusBadge active={row.isActive} /></>)
+        },
+        {
+          id: 'customer',
+          header: "고객사",
+          accessorFn: (row) => formatValue(row.customerName),
+          size: 140,
+          dataType: "text",
+          minSize: 120,
+
+        },
+        {
+          id: 'type',
+          header: "유형",
+          accessorFn: (row) => formatValue(row.siteTypeCode),
+          size: 112,
+          dataType: "text",
+          minSize: 96,
+
+        },
+        {
+          id: 'address',
+          header: "주소",
+          accessorFn: (row) => formatValue(row.address),
+          size: 180,
+          dataType: "text",
+          minSize: 140,
+          flex: 1,
+
+        },
+        {
+          id: 'owner',
+          header: "운영 담당",
+          accessorFn: (row) => formatValue(row.operationOwnerName),
+          size: 120,
+          dataType: "text",
+          minSize: 100,
+
+        },
+        {
+          id: 'actions',
+          header: "작업",
+          enableSorting: false,
+          enableColumnFilter: false,
+          enableHiding: false,
+          size: 240,
+          dataType: "text",
+          minSize: 240,
+          cell: ({ row: { original: row } }) => (<><RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} onReactivate={() => onReactivate(row)} /></>)
+        }
+      ]}
+    />
   );
 }
 
 function SystemCatalogTable({
+  pagination,
   rows,
   onEdit,
   onDeactivate,
+  onReactivate,
 }: {
+  pagination: DataGridProps<unknown>['pagination'];
   rows: SystemCatalog[];
   onEdit: (row: SystemCatalog) => void;
   onDeactivate: (row: SystemCatalog) => void | Promise<void>;
+  onReactivate: (row: SystemCatalog) => void | Promise<void>;
 }) {
   return (
-    <Table className="w-full text-sm">
-      <TableHeader>
-        <TableRow className="border-b bg-muted">
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">코드</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">시스템 종류</TableHead>
-          <TableHead className="w-40 px-4 py-2.5 text-left font-medium text-muted-foreground">분류</TableHead>
-          <TableHead className="w-40 px-4 py-2.5 text-left font-medium text-muted-foreground">벤더</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">설명</TableHead>
-          <TableHead className="w-20 px-4 py-2.5 text-center font-medium text-muted-foreground">상태</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-center font-medium text-muted-foreground">작업</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.systemCatalogId} className="border-b hover:bg-muted">
-            <TableCell className="px-4 py-2.5 font-mono text-xs">{row.catalogCode}</TableCell>
-            <TableCell className="px-4 py-2.5 font-medium">{row.catalogName}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.categoryCode)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.vendorName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.description)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-center"><StatusBadge active={row.isActive} /></TableCell>
-            <TableCell className="px-4 py-2.5 text-center">
-              <RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataGrid<(typeof rows)[number],unknown>
+      gridId="pms.master.catalogs"
+      density="comfortable"
+      pagination={pagination}
+      data={rows}
+      getRowId={(row) => row.systemCatalogId}
+
+      heightMode="fill"
+      mobileSummaryColumns={["name","status","actions"]}
+      enableSorting={false} enableColumnFilters={false}
+      columns={[
+        {
+          id: 'code',
+          header: "코드",
+          accessorFn: (row) => row.catalogCode,
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'name',
+          header: "시스템 종류",
+          accessorFn: (row) => row.catalogName,
+          enableHiding: false,
+          size: 180,
+          dataType: "text",
+          minSize: 160,
+          flex: 1,
+
+        },
+        {
+          id: 'status',
+          header: "상태",
+          accessorFn: (row) => row.isActive,
+          enableHiding: false,
+          size: 96,
+          dataType: "boolean",
+          minSize: 88,
+          cell: ({ row: { original: row } }) => (<><StatusBadge active={row.isActive} /></>)
+        },
+        {
+          id: 'category',
+          header: "분류",
+          accessorFn: (row) => formatValue(row.categoryCode),
+          size: 112,
+          dataType: "text",
+          minSize: 96,
+
+        },
+        {
+          id: 'vendor',
+          header: "벤더",
+          accessorFn: (row) => formatValue(row.vendorName),
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'description',
+          header: "설명",
+          accessorFn: (row) => formatValue(row.description),
+          size: 180,
+          dataType: "text",
+          minSize: 140,
+          flex: 1,
+
+        },
+        {
+          id: 'actions',
+          header: "작업",
+          enableSorting: false,
+          enableColumnFilter: false,
+          enableHiding: false,
+          size: 240,
+          dataType: "text",
+          minSize: 240,
+          cell: ({ row: { original: row } }) => (<><RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} onReactivate={() => onReactivate(row)} /></>)
+        }
+      ]}
+    />
   );
 }
 
 function SystemInstanceTable({
+  pagination,
   rows,
   onEdit,
   onDeactivate,
+  onReactivate,
 }: {
+  pagination: DataGridProps<unknown>['pagination'];
   rows: SystemInstance[];
   onEdit: (row: SystemInstance) => void;
   onDeactivate: (row: SystemInstance) => void | Promise<void>;
+  onReactivate: (row: SystemInstance) => void | Promise<void>;
 }) {
   return (
-    <Table className="w-full text-sm">
-      <TableHeader>
-        <TableRow className="border-b bg-muted">
-          <TableHead className="w-48 px-4 py-2.5 text-left font-medium text-muted-foreground">코드</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">시스템</TableHead>
-          <TableHead className="w-40 px-4 py-2.5 text-left font-medium text-muted-foreground">고객사</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">사이트</TableHead>
-          <TableHead className="w-36 px-4 py-2.5 text-left font-medium text-muted-foreground">종류</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-left font-medium text-muted-foreground">환경</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">운영 담당</TableHead>
-          <TableHead className="w-20 px-4 py-2.5 text-center font-medium text-muted-foreground">상태</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-center font-medium text-muted-foreground">작업</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.systemInstanceId} className="border-b hover:bg-muted">
-            <TableCell className="px-4 py-2.5 font-mono text-xs">{row.instanceCode}</TableCell>
-            <TableCell className="px-4 py-2.5 font-medium">{row.instanceName}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.customerName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.siteName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.catalogName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.environmentCode)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.operationOwnerName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-center"><StatusBadge active={row.isActive} /></TableCell>
-            <TableCell className="px-4 py-2.5 text-center">
-              <RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataGrid<(typeof rows)[number],unknown>
+      gridId="pms.master.instances"
+      density="comfortable"
+      pagination={pagination}
+      data={rows}
+      getRowId={(row) => row.systemInstanceId}
+
+      heightMode="fill"
+      mobileSummaryColumns={["name","status","actions"]}
+      enableSorting={false} enableColumnFilters={false}
+      columns={[
+        {
+          id: 'code',
+          header: "코드",
+          accessorFn: (row) => row.instanceCode,
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'name',
+          header: "시스템",
+          accessorFn: (row) => row.instanceName,
+          enableHiding: false,
+          size: 180,
+          dataType: "text",
+          minSize: 160,
+          flex: 1,
+
+        },
+        {
+          id: 'status',
+          header: "상태",
+          accessorFn: (row) => row.isActive,
+          enableHiding: false,
+          size: 96,
+          dataType: "boolean",
+          minSize: 88,
+          cell: ({ row: { original: row } }) => (<><StatusBadge active={row.isActive} /></>)
+        },
+        {
+          id: 'customer',
+          header: "고객사",
+          accessorFn: (row) => formatValue(row.customerName),
+          size: 140,
+          dataType: "text",
+          minSize: 120,
+
+        },
+        {
+          id: 'site',
+          header: "사이트",
+          accessorFn: (row) => formatValue(row.siteName),
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'catalog',
+          header: "종류",
+          accessorFn: (row) => formatValue(row.catalogName),
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'environment',
+          header: "환경",
+          accessorFn: (row) => formatValue(row.environmentCode),
+          size: 96,
+          dataType: "text",
+          minSize: 88,
+
+        },
+        {
+          id: 'owner',
+          header: "운영 담당",
+          accessorFn: (row) => formatValue(row.operationOwnerName),
+          size: 120,
+          dataType: "text",
+          minSize: 100,
+
+        },
+        {
+          id: 'actions',
+          header: "작업",
+          enableSorting: false,
+          enableColumnFilter: false,
+          enableHiding: false,
+          size: 240,
+          dataType: "text",
+          minSize: 240,
+          cell: ({ row: { original: row } }) => (<><RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} onReactivate={() => onReactivate(row)} /></>)
+        }
+      ]}
+    />
   );
 }
 
 function SystemIntegrationTable({
+  pagination,
   rows,
   onEdit,
   onDeactivate,
+  onReactivate,
 }: {
+  pagination: DataGridProps<unknown>['pagination'];
   rows: SystemIntegration[];
   onEdit: (row: SystemIntegration) => void;
   onDeactivate: (row: SystemIntegration) => void | Promise<void>;
+  onReactivate: (row: SystemIntegration) => void | Promise<void>;
 }) {
   return (
-    <Table className="w-full text-sm">
-      <TableHeader>
-        <TableRow className="border-b bg-muted">
-          <TableHead className="w-48 px-4 py-2.5 text-left font-medium text-muted-foreground">코드</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">인터페이스</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">출발 시스템</TableHead>
-          <TableHead className="w-44 px-4 py-2.5 text-left font-medium text-muted-foreground">도착 시스템</TableHead>
-          <TableHead className="w-28 px-4 py-2.5 text-left font-medium text-muted-foreground">방식</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-left font-medium text-muted-foreground">상태</TableHead>
-          <TableHead className="px-4 py-2.5 text-left font-medium text-muted-foreground">설명</TableHead>
-          <TableHead className="w-24 px-4 py-2.5 text-center font-medium text-muted-foreground">작업</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.integrationId} className="border-b hover:bg-muted">
-            <TableCell className="px-4 py-2.5 font-mono text-xs">{row.integrationCode}</TableCell>
-            <TableCell className="px-4 py-2.5 font-medium">{row.integrationName}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.sourceSystemInstanceName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.targetSystemInstanceName)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.interfaceTypeCode)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{row.statusCode}</TableCell>
-            <TableCell className="px-4 py-2.5 text-muted-foreground">{formatValue(row.description)}</TableCell>
-            <TableCell className="px-4 py-2.5 text-center">
-              <RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataGrid<(typeof rows)[number],unknown>
+      gridId="pms.master.integrations"
+      density="comfortable"
+      pagination={pagination}
+      data={rows}
+      getRowId={(row) => row.integrationId}
+
+      heightMode="fill"
+      mobileSummaryColumns={["name","status","actions"]}
+      enableSorting={false} enableColumnFilters={false}
+      columns={[
+        {
+          id: 'code',
+          header: "코드",
+          accessorFn: (row) => row.integrationCode,
+          size: 132,
+          dataType: "text",
+          minSize: 112,
+
+        },
+        {
+          id: 'name',
+          header: "인터페이스",
+          accessorFn: (row) => row.integrationName,
+          enableHiding: false,
+          size: 180,
+          dataType: "text",
+          minSize: 160,
+          flex: 1,
+
+        },
+        {
+          id: 'status',
+          header: "사용 상태",
+          accessorFn: (row) => row.isActive ? '활성' : '비활성',
+          enableHiding: false,
+          size: 96,
+          dataType: "text",
+          minSize: 88,
+          cell: ({ row: { original: row } }) => <StatusBadge active={row.isActive} />,
+        },
+        {
+          id: 'integrationStatus',
+          header: "연계 상태",
+          accessorFn: (row) => row.statusCode,
+          size: 96,
+          dataType: "text",
+          minSize: 88,
+        },
+        {
+          id: 'source',
+          header: "출발 시스템",
+          accessorFn: (row) => formatValue(row.sourceSystemInstanceName),
+          size: 150,
+          dataType: "text",
+          minSize: 128,
+
+        },
+        {
+          id: 'target',
+          header: "도착 시스템",
+          accessorFn: (row) => formatValue(row.targetSystemInstanceName),
+          size: 150,
+          dataType: "text",
+          minSize: 128,
+
+        },
+        {
+          id: 'method',
+          header: "방식",
+          accessorFn: (row) => formatValue(row.interfaceTypeCode),
+          size: 112,
+          dataType: "text",
+          minSize: 96,
+
+        },
+        {
+          id: 'description',
+          header: "설명",
+          accessorFn: (row) => formatValue(row.description),
+          size: 180,
+          dataType: "text",
+          minSize: 140,
+          flex: 1,
+
+        },
+        {
+          id: 'actions',
+          header: "작업",
+          enableSorting: false,
+          enableColumnFilter: false,
+          enableHiding: false,
+          size: 240,
+          dataType: "text",
+          minSize: 240,
+          cell: ({ row: { original: row } }) => (<><RowActions active={row.isActive} onEdit={() => onEdit(row)} onDeactivate={() => onDeactivate(row)} onReactivate={() => onReactivate(row)} /></>)
+        }
+      ]}
+    />
   );
 }
 
@@ -2203,17 +2605,14 @@ function TextField({
   placeholder?: string;
 }) {
   return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium">
-        {label}{required ? ' *' : ''}
-      </label>
+    <SsooField label={label} required={required}>
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
         placeholder={placeholder}
       />
-    </div>
+    </SsooField>
   );
 }
 
@@ -2233,25 +2632,23 @@ function SelectField({
   const hasCurrentValue = Boolean(value) && !options.some((option) => option.value === value);
 
   return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium">
-        {label}{required ? ' *' : ''}
-      </label>
-      <Select value={value || NONE_VALUE} onValueChange={(nextValue) => onChange(nextValue === NONE_VALUE ? '' : nextValue)}>
-        <SelectTrigger>
+    <SsooField label={label} required={required} group
+      error={options.find(option => option.value === value)?.disabled ? '연결 대상이 비활성입니다. 사용 중인 대상으로 변경하거나 해당 기준정보의 전체 목록에서 재활성화한 후 저장하세요.' : undefined}>
+      {controlProps => <Select value={value || NONE_VALUE} onValueChange={(nextValue) => onChange(nextValue === NONE_VALUE ? '' : nextValue)}>
+        <SelectTrigger {...controlProps}>
           <SelectValue placeholder="선택 안 함" />
         </SelectTrigger>
         <SelectContent>
           {!required && <SelectItem value={NONE_VALUE}>선택 안 함</SelectItem>}
           {hasCurrentValue && <SelectItem value={value}>{value}</SelectItem>}
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}{option.caption ? ` · ${option.caption}` : ''}
             </SelectItem>
           ))}
         </SelectContent>
-      </Select>
-    </div>
+      </Select>}
+    </SsooField>
   );
 }
 
@@ -2259,53 +2656,41 @@ function RowActions({
   active,
   onEdit,
   onDeactivate,
+  onReactivate,
 }: {
   active: boolean;
   onEdit: () => void;
   onDeactivate: () => void | Promise<void>;
+  onReactivate: () => void | Promise<void>;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1">
-      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onEdit}>
-        <Pencil className="h-3.5 w-3.5" />
+    <SsooGridActions>
+      <Button variant="ghost" size="gridAction" onClick={onEdit}>
+        <Pencil className="h-3.5 w-3.5" /> 편집
       </Button>
       <Button
         variant="ghost"
-        size="sm"
-        className="h-8 w-8 p-0"
-        onClick={() => void onDeactivate()}
-        disabled={!active}
+        size="gridAction"
+        onClick={() => void (active ? onDeactivate() : onReactivate())}
       >
-        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+        {active ? <Trash2 className="h-3.5 w-3.5 text-destructive" /> : <RefreshCw className="h-3.5 w-3.5" />} {active ? '비활성화' : '재활성화'}
       </Button>
-    </div>
+    </SsooGridActions>
   );
 }
 
 function StatusBadge({ active }: { active: boolean }) {
-  return (
-    <span className={cn(
-      'rounded px-2 py-0.5 text-xs font-medium',
-      active ? 'bg-ssoo-success-bg text-ssoo-success' : 'bg-muted text-muted-foreground',
-    )}>
-      {active ? '활성' : '비활성'}
-    </span>
-  );
+  return <Badge variant={active ? 'success' : 'muted'}>{active ? '활성' : '비활성'}</Badge>;
+}
+
+function formatImportStatusLabel(status: PmsMasterImportResponse['rows'][number]['status']) {
+  return status === 'create' ? '생성' : status === 'update' ? '갱신' : status === 'error' ? '오류' : '건너뜀';
 }
 
 function ImportStatusBadge({ status }: { status: PmsMasterImportResponse['rows'][number]['status'] }) {
-  const className = status === 'create'
-    ? 'bg-ssoo-success-bg text-ssoo-success'
-    : status === 'update'
-      ? 'bg-ssoo-info-bg text-ssoo-info'
-      : status === 'error'
-        ? 'bg-ssoo-danger-bg text-ssoo-danger'
-        : 'bg-muted text-muted-foreground';
-  return (
-    <span className={cn('rounded px-2 py-0.5 text-xs font-medium', className)}>
-      {status === 'create' ? '생성' : status === 'update' ? '갱신' : status === 'error' ? '오류' : '건너뜀'}
-    </span>
-  );
+  const variant: BadgeProps['variant'] = status === 'create' ? 'success'
+    : status === 'update' ? 'info' : status === 'error' ? 'danger' : 'muted';
+  return <Badge variant={variant}>{formatImportStatusLabel(status)}</Badge>;
 }
 
 function isFormValid(tab: MasterTab, mode: FormMode, formData: MasterFormData) {
@@ -2395,7 +2780,10 @@ function buildImportPayload({
 }
 
 function parseImportPayload(raw: string): ImportPmsMasterRequest {
-  const parsed: unknown = JSON.parse(raw);
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch {
+    throw new Error('JSON 형식이 올바르지 않습니다. 속성 이름의 큰따옴표, 쉼표와 괄호를 확인해 주세요.');
+  }
   if (!isRecord(parsed)) {
     throw new Error('JSON 객체 형식으로 입력해야 합니다.');
   }

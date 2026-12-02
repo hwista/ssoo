@@ -7,6 +7,7 @@ import { apiClient } from '../client';
 import type { ApiResponse } from '../types';
 
 export interface InspectAccessParams {
+  objectIdKind?: 'registry';
   userId?: string;
   loginId?: string;
   targetObjectType?: string;
@@ -77,7 +78,9 @@ export const accessOpsApi = {
   listExceptions: async (params: ListExceptionsParams) => {
     const response = await apiClient.get<ApiResponse<PermissionExceptionListResult>>(
       '/access/ops/exceptions',
-      { params },
+      // Omission uses the API's active-only default. The optional flag is sent
+      // only when enabled so a query-string "false" cannot become truthy.
+      { params: { ...params, includeInactive: params.includeInactive ? true : undefined } },
     );
     if (!response.data.data) {
       throw new Error('예외 목록 응답이 비어 있습니다.');

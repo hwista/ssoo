@@ -14,7 +14,7 @@ interface TemplateDraft {
   content: string;
   scope: TemplateScope;
   kind: TemplateKind;
-  usage: 'general' | 'crm-quote-document' | 'crm-contract-document' | 'crm-opportunity-contract-document';
+  usage: 'general' | 'bms-quote-document' | 'bms-contract-document' | 'bms-opportunity-contract-document';
 }
 
 type SettingsCustomSlotKey =
@@ -121,7 +121,7 @@ export function SettingsCustomSlot({
   if (slotKey === 'approval-route-policy') {
     return (
       <ApprovalRoutePolicySection
-        policy={config?.system?.crmContractApprovalRoute ?? null}
+        policy={config?.system?.bmsContractApprovalRoute ?? null}
         isSavingSettings={isSavingSettings}
         onUpdateSettings={onUpdateSettings}
         anchorIds={anchorIds}
@@ -132,7 +132,7 @@ export function SettingsCustomSlot({
   if (slotKey === 'contract-export-policy') {
     return (
       <ContractExportPolicySection
-        policy={config?.system?.crmContractExportPolicy ?? null}
+        policy={config?.system?.bmsContractExportPolicy ?? null}
         isSavingSettings={isSavingSettings}
         onUpdateSettings={onUpdateSettings}
         anchorIds={anchorIds}

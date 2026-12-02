@@ -18,9 +18,9 @@ export interface CommentItem {
 }
 
 export const commentsApi = {
-  list: (postId: string) =>
+  list: (postId: string, signal?: AbortSignal) =>
     apiClient.get<ApiResponse<CommentItem[]>>(
-      `/sns/posts/${postId}/comments`
+      `/sns/posts/${postId}/comments`, { signal }
     ),
 
   create: (

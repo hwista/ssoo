@@ -46,17 +46,17 @@ export interface CreateMenuAdminRequest {
  */
 export interface UpdateMenuAdminRequest {
   menuName?: string;
-  menuNameEn?: string;
+  menuNameEn?: string | null;
   menuType?: string;
-  parentMenuId?: string;
-  menuPath?: string;
-  icon?: string;
+  parentMenuId?: string | null;
+  menuPath?: string | null;
+  icon?: string | null;
   sortOrder?: number;
   isVisible?: boolean;
   isEnabled?: boolean;
   isAdminMenu?: boolean;
   openType?: string;
-  description?: string;
+  description?: string | null;
 }
 
 /**

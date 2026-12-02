@@ -17,7 +17,7 @@ export function SsooSettingsSurface({
 }: SsooSettingsSurfaceProps) {
   return (
     <section className={cn('flex h-full min-h-0 overflow-hidden font-sans', className)}>
-      <div className={cn('min-h-0 flex-1 overflow-hidden rounded-lg border border-ssoo-content-border bg-card', contentClassName)}>
+      <div className={cn('min-h-0 flex-1 overflow-hidden', contentClassName)}>
         {children}
       </div>
     </section>
@@ -30,7 +30,7 @@ export interface SsooSettingsMainPanelProps {
 }
 
 export function SsooSettingsMainPanel({ children, className }: SsooSettingsMainPanelProps) {
-  return <main className={cn('h-full min-h-0 overflow-y-auto p-3', className)}>{children}</main>;
+  return <main className={cn('flex h-full min-h-0 flex-col gap-3 overflow-y-auto [&>*]:shrink-0', className)} data-ssoo-settings-content>{children}</main>;
 }
 
 export interface SsooSettingsBannerProps {

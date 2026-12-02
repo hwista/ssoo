@@ -9,6 +9,7 @@ export const REPOSITORY_WORKTREE_IDENTITY_SCHEMA_VERSION = 1;
 export const REPOSITORY_WORKTREE_IDENTITY_EXCLUDED_PREFIXES = Object.freeze([
   '.runtime/',
   'docs/crm/evidence/',
+  'docs/bms/evidence/',
   'output/',
 ]);
 
@@ -221,7 +222,7 @@ function runSelfTest() {
     const restored = createRepositoryWorktreeIdentity({ repoRoot: temporaryRoot });
     assertRepositoryWorktreeIdentity(restored, baseline, 'restoredFixture');
 
-    const excludedEvidenceDirectory = path.join(temporaryRoot, 'docs', 'crm', 'evidence');
+    const excludedEvidenceDirectory = path.join(temporaryRoot, 'docs', 'bms', 'evidence');
     fs.mkdirSync(excludedEvidenceDirectory, { recursive: true });
     fs.writeFileSync(path.join(excludedEvidenceDirectory, 'generated.json'), '{"generated":true}\n');
     const evidenceWritten = createRepositoryWorktreeIdentity({ repoRoot: temporaryRoot });

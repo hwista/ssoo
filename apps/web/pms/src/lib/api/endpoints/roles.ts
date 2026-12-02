@@ -37,7 +37,7 @@ export interface RoleMenuPermission {
  * 역할 권한 수정 요청
  */
 export interface UpdateRolePermissionsRequest {
-  permissions: { menuId: string; accessType: 'full' | 'read' | 'none' }[];
+  permissions: { menuId: string; accessType: 'full' | 'read' | 'none'; expectedAccessType?: 'full' | 'read' | 'none' }[];
 }
 
 /**

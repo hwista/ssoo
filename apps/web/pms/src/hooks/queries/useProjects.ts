@@ -1,6 +1,8 @@
 'use client';
+import { usePmsOwnedMutation as useMutation } from '../usePmsOwnedMutation';
+import { invalidatePmsTemplateViews } from './pms-template-cache';
 
-import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
+import { useQuery, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
 import { projectsApi } from '@/lib/api';
 import { homeSummaryKeys } from './useHomeSummary';
 import type {
@@ -22,8 +24,8 @@ import type {
   ProjectHandoff,
   CreateProjectHandoffRequest,
   UpdateProjectHandoffRequest,
-  ApplyCrmContractHandoffSnapshotRequest,
-  ApplyCrmContractHandoffSnapshotResponse,
+  ApplyBmsContractHandoffSnapshotRequest,
+  ApplyBmsContractHandoffSnapshotResponse,
   ProjectMember,
   ProjectMemberUserLookupItem,
   FindProjectMemberUserLookupParams,
@@ -71,7 +73,6 @@ import type {
   CreateProjectIssueRequest,
   UpdateProjectIssueRequest,
   DeliverableItem,
-  DeliverableTemplateGroup,
   ApplyDeliverableTemplateRequest,
   DeliverableTemplateApplyResult,
   UpsertDeliverableTemplateGroupRequest,
@@ -81,7 +82,6 @@ import type {
   UpsertCloseoutApprovalRouteRequest,
   DecideCloseoutApprovalStepRequest,
   CloseConditionItem,
-  CloseConditionTemplateGroup,
   ApplyCloseConditionTemplateRequest,
   CloseConditionTemplateApplyResult,
   UpsertCloseConditionTemplateGroupRequest,
@@ -109,6 +109,7 @@ export const projectDashboardKeys = {
 
 function invalidateProjectDashboard(queryClient: ReturnType<typeof useQueryClient>, projectId: number) {
   queryClient.invalidateQueries({ queryKey: projectDashboardKeys.summary(projectId) });
+  queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
 }
 
 const transitionReadinessKey = (projectId: number) =>
@@ -198,6 +199,7 @@ export function useCreateProject() {
     mutationFn: (data: CreateProjectRequest) => projectsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
     },
   });
 }
@@ -214,6 +216,7 @@ export function useUpdateProject() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
       queryClient.invalidateQueries({ queryKey: projectOrgKeys.all(variables.id) });
     },
   });
@@ -230,6 +233,7 @@ export function useDeleteProject() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: projectKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
     },
   });
 }
@@ -303,6 +307,7 @@ export function useAdvanceStage() {
     onSuccess: (_: ApiResponse<TransitionResult>, variables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: transitionReadinessKey(variables.id) });
       invalidateProjectDashboard(queryClient, variables.id);
     },
   });
@@ -361,7 +366,7 @@ export function useProjectContracts(projectId: number) {
   });
 }
 
-export function useApplyCrmContractHandoffSnapshot() {
+export function useApplyBmsContractHandoffSnapshot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -369,9 +374,9 @@ export function useApplyCrmContractHandoffSnapshot() {
       data,
     }: {
       projectId: number;
-      data: ApplyCrmContractHandoffSnapshotRequest;
-    }) => projectsApi.applyCrmContractHandoffSnapshot(projectId, data),
-    onSuccess: (_: ApiResponse<ApplyCrmContractHandoffSnapshotResponse>, variables) => {
+      data: ApplyBmsContractHandoffSnapshotRequest;
+    }) => projectsApi.applyBmsContractHandoffSnapshot(projectId, data),
+    onSuccess: (_: ApiResponse<ApplyBmsContractHandoffSnapshotResponse>, variables) => {
       queryClient.invalidateQueries({ queryKey: projectContractKeys.all(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: projectHandoffKeys.all(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: projectKeys.detail(variables.projectId) });
@@ -407,6 +412,10 @@ export function useProjectMembers(projectId: number) {
     enabled: !!projectId,
     staleTime: 5 * 60 * 1000,
   });
+}
+
+export function useProjectMemberRecords(projectId: number) {
+  return useQuery({ queryKey: [...memberKeys.all(projectId), 'records'], queryFn: () => projectsApi.getMembers(projectId, true), enabled: !!projectId });
 }
 
 export function useProjectMemberUserLookup(
@@ -492,6 +501,15 @@ export function useRemoveProjectOrg() {
   });
 }
 
+export function useUpdateProjectOrgNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, organizationId, roleCode, memo }: { projectId: number; organizationId: string; roleCode: ProjectOrgRoleCode; memo: string }) =>
+      projectsApi.updateProjectOrg(projectId, organizationId, roleCode, { memo }),
+    onSuccess: (_response, variables) => { queryClient.invalidateQueries({ queryKey: projectOrgKeys.all(variables.projectId) }); },
+  });
+}
+
 export function useCreateProjectRelation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -545,6 +563,9 @@ export function useAddMember() {
       projectsApi.addMember(projectId, data),
     onSuccess: (_: ApiResponse<ProjectMember>, variables) => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.access(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
     },
   });
 }
@@ -556,6 +577,9 @@ export function useUpdateMember() {
       projectsApi.updateMember(projectId, userId, roleCode, data),
     onSuccess: (_: ApiResponse<ProjectMember>, variables) => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.access(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
     },
   });
 }
@@ -567,6 +591,9 @@ export function useRemoveMember() {
       projectsApi.removeMember(projectId, userId, roleCode),
     onSuccess: (_: ApiResponse<null>, variables) => {
       queryClient.invalidateQueries({ queryKey: memberKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.access(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
     },
   });
 }
@@ -806,6 +833,8 @@ export function useDeleteTask() {
       projectsApi.deleteTask(projectId, taskId),
     onSuccess: (_: ApiResponse<null>, variables) => {
       queryClient.invalidateQueries({ queryKey: taskKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: taskEffortLogKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: homeSummaryKeys.all });
       invalidateProjectDashboard(queryClient, variables.projectId);
     },
   });
@@ -868,6 +897,16 @@ export const issueKeys = {
   all: (projectId: number) => [...projectKeys.detail(projectId), 'issues'] as const,
   cleanupSummary: (projectId: number) => [...projectKeys.detail(projectId), 'issues', 'cleanup-summary'] as const,
 };
+
+export function useLegacyIssueArchive(projectId: number) {
+  return useQuery({ queryKey: [...issueKeys.all(projectId), 'archive'], queryFn: () => projectsApi.getLegacyIssueArchive(projectId), enabled: !!projectId });
+}
+
+export function useRestoreLegacyIssueArchive() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ projectId, archiveId }: { projectId: number; archiveId: string }) => projectsApi.restoreLegacyIssueArchive(projectId, archiveId),
+    onSuccess: (_, { projectId }) => { client.invalidateQueries({ queryKey: issueKeys.all(projectId) }); } });
+}
 
 export function useProjectIssues(projectId: number, filters?: { statusCode?: string; issueTypeCode?: string }) {
   return useQuery({
@@ -960,8 +999,8 @@ export function useArchiveTerminalLegacyIssues() {
 export function useCanonicalizePendingLegacyIssues() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ projectId }: { projectId: number }) =>
-      projectsApi.canonicalizePendingIssues(projectId),
+    mutationFn: ({ projectId, issueId }: { projectId: number; issueId?: string }) =>
+      projectsApi.canonicalizePendingIssues(projectId, issueId),
     onSuccess: (_: ApiResponse<LegacyIssueCleanupCanonicalizeResult>, variables) => {
       queryClient.invalidateQueries({ queryKey: issueKeys.all(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: issueKeys.cleanupSummary(variables.projectId) });
@@ -1221,6 +1260,18 @@ export function useCreateEvent() {
   });
 }
 
+export function useCreateReportReservations() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, events }: { projectId: number; events: CreateProjectEventRequest[] }) => projectsApi.createReportReservations(projectId, events),
+    onSuccess: (response: ApiResponse<ProjectEventItem[]>, variables) => {
+      for (const event of response.data ?? []) upsertProjectEventCache(queryClient, variables.projectId, event);
+      queryClient.invalidateQueries({ queryKey: eventKeys.all(variables.projectId) });
+      invalidateProjectDashboard(queryClient, variables.projectId);
+    },
+  });
+}
+
 export function useUpdateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -1334,9 +1385,7 @@ export function useSaveDeliverableTemplateGroup() {
   return useMutation({
     mutationFn: ({ projectId, data }: { projectId: number; data: UpsertDeliverableTemplateGroupRequest }) =>
       projectsApi.upsertDeliverableTemplateGroup(projectId, data),
-    onSuccess: (_: ApiResponse<DeliverableTemplateGroup>, variables) => {
-      queryClient.invalidateQueries({ queryKey: deliverableKeys.templates(variables.projectId) });
-    },
+    onSuccess: () => invalidatePmsTemplateViews(queryClient, 'deliverables'),
   });
 }
 
@@ -1476,9 +1525,7 @@ export function useSaveCloseConditionTemplateGroup() {
   return useMutation({
     mutationFn: ({ projectId, data }: { projectId: number; data: UpsertCloseConditionTemplateGroupRequest }) =>
       projectsApi.upsertCloseConditionTemplateGroup(projectId, data),
-    onSuccess: (_: ApiResponse<CloseConditionTemplateGroup>, variables) => {
-      queryClient.invalidateQueries({ queryKey: closeConditionKeys.templates(variables.projectId) });
-    },
+    onSuccess: () => invalidatePmsTemplateViews(queryClient, 'close-conditions'),
   });
 }
 
@@ -1554,6 +1601,34 @@ export function useDeleteCloseCondition() {
     onSuccess: (_: ApiResponse<null>, variables) => {
       queryClient.invalidateQueries({ queryKey: closeConditionKeys.all(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: eventKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: transitionReadinessKey(variables.projectId) });
+      invalidateProjectDashboard(queryClient, variables.projectId);
+    },
+  });
+}
+
+/** Existing-record metadata editing does not create or reactivate a target. */
+export function useUpdateDeliverableMemo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, statusCode, code, data }: { projectId: number; statusCode: string; code: string; data: { memo: string } }) =>
+      projectsApi.updateDeliverableMemo(projectId, statusCode, code, data),
+    onSuccess: (_: ApiResponse<DeliverableItem>, variables) => {
+      queryClient.invalidateQueries({ queryKey: deliverableKeys.all(variables.projectId) });
+      queryClient.invalidateQueries({ queryKey: transitionReadinessKey(variables.projectId) });
+      invalidateProjectDashboard(queryClient, variables.projectId);
+    },
+  });
+}
+
+/** Existing-record metadata editing does not create or reactivate a target. */
+export function useUpdateCloseConditionDetails() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, statusCode, code, data }: { projectId: number; statusCode: string; code: string; data: { memo: string; requiresDeliverable: boolean; sortOrder: number } }) =>
+      projectsApi.updateCloseConditionDetails(projectId, statusCode, code, data),
+    onSuccess: (_: ApiResponse<CloseConditionItem>, variables) => {
+      queryClient.invalidateQueries({ queryKey: closeConditionKeys.all(variables.projectId) });
       queryClient.invalidateQueries({ queryKey: transitionReadinessKey(variables.projectId) });
       invalidateProjectDashboard(queryClient, variables.projectId);
     },

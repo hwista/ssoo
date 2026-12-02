@@ -1,4 +1,20 @@
 'use client';
+import { SsooField } from '@ssoo/web-shell';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useRef } from 'react';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+
+
+import { SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
+import { WorkRecordPages, useWorkRecordPage } from '../WorkRecordPages';
+import { useConfirmStore } from '@/stores/confirm.store';
+import { MilestoneRecordEditor } from './planning/RecordEditors';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
+import { WorkSectionTabs } from '@/components/pages/project/WorkSectionTabs';
+import { useTabValue } from '@/hooks/useTabValue';
+
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
 
 import { type ReactNode, useState } from 'react';
 import { Flag, Plus, Trash2 } from 'lucide-react';
@@ -7,7 +23,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
-  DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -100,7 +115,7 @@ function MilestoneObjectiveSelect({
       onValueChange={(value) => onChange(milestone, value)}
       disabled={!canManageMilestones}
     >
-      <SelectTrigger className="h-8 min-w-0 text-xs md:h-7 md:min-w-44">
+      <SelectTrigger aria-label={`${milestone.milestoneName} 목표`} size="gridAction" className="min-w-0 md:min-w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -128,7 +143,7 @@ function MilestoneStatusSelect({ milestone, canManageMilestones, onChange }: Mil
       onValueChange={(value) => onChange(milestone, value)}
       disabled={!canManageMilestones}
     >
-      <SelectTrigger className="h-8 w-full text-xs md:mx-auto md:h-7 md:w-24">
+      <SelectTrigger aria-label={`${milestone.milestoneName} 상태`} size="gridAction" className="w-full md:mx-auto md:w-24">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -147,29 +162,49 @@ interface Props {
 }
 
 export function MilestonesTab({ projectId }: Props) {
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data: objectiveResponse } = useProjectObjectives(projectId);
-  const { data, isLoading } = useProjectMilestones(projectId);
+  const [section, setSection] = useTabValue<'milestones' | 'objectives'>('milestoneSection', 'milestones');
+  const projectAccessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = projectAccessQuery;
+  const projectObjectivesQuery = useProjectObjectives(projectId);
+  const { data: objectiveResponse } = projectObjectivesQuery;
+  const projectMilestonesQuery = useProjectMilestones(projectId);
+  const { data } = projectMilestonesQuery;
   const milestones = data?.data ?? [];
+const target = useCurrentTab()?.params?.targetItemCode;
+const focusRef = useProjectItemFocus(target, data);
   const objectives = objectiveResponse?.data ?? [];
-  const canManageMilestones = accessResponse?.data?.features.canManageMilestones ?? false;
+  const canManageMilestones = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageMilestones ?? false);
 
   const createMilestone = useCreateMilestone();
   const updateMilestone = useUpdateMilestone();
   const deleteMilestone = useDeleteMilestone();
+  const confirm = useConfirmStore(state => state.confirm);
+  const records = useWorkRecordPage('milestones', milestones, item => !['achieved', 'cancelled'].includes(item.statusCode), (a, b) => a.sortOrder - b.sortOrder || (a.dueAt ?? '').localeCompare(b.dueAt ?? ''), item => [String(item.id), item.milestoneCode]);
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [formData, setFormData] = useState(INITIAL_FORM);
 
+  const creating = useRef(false);
+  const createDirty = showAddDialog && JSON.stringify(formData) !== JSON.stringify(INITIAL_FORM);
+  useSsooUnsavedChanges(createDirty, createMilestone.isPending);
+  const createExit = useSsooEditorExit({ scopeKey: showAddDialog ? `createMilestone:${projectId}` : null, dirty: createDirty, busy: createMilestone.isPending });
+  const closeCreate = () => { void createExit.requestExit(() => setShowAddDialog(false)); };
+
   const handleOpenDialog = () => {
+    createMilestone.reset();
     setFormData(INITIAL_FORM);
     setShowAddDialog(true);
   };
 
   const handleCreate = async () => {
+    if (creating.current || createMilestone.isPending || !canManageMilestones) return;
+    if (!canManageMilestones || createMilestone.isPending) return;
+    creating.current = true;
+    try {
     if (!formData.milestoneCode.trim() || !formData.milestoneName.trim()) return;
 
     const payload: CreateMilestoneRequest = {
+      statusCode: formData.statusCode,
       milestoneCode: formData.milestoneCode,
       milestoneName: formData.milestoneName,
       ...(formData.objectiveId !== NO_OBJECTIVE_VALUE ? { objectiveId: formData.objectiveId } : {}),
@@ -177,9 +212,11 @@ export function MilestonesTab({ projectId }: Props) {
       ...(formData.dueAt ? { dueAt: new Date(formData.dueAt).toISOString() } : {}),
     };
 
-    await createMilestone.mutateAsync({ projectId, data: payload });
+    const response = await createMilestone.mutateAsync({ projectId, data: payload });
     setShowAddDialog(false);
     setFormData(INITIAL_FORM);
+    if (response.data) records.reveal(String(response.data.id));
+    } catch { /* Retain input and show the mutation error below. */ } finally { creating.current = false; }
   };
 
   const handleStatusChange = (milestone: MilestoneItem, statusCode: string) => {
@@ -198,15 +235,21 @@ export function MilestonesTab({ projectId }: Props) {
     });
   };
 
-  const handleDelete = (milestone: MilestoneItem) => {
+  const handleDelete = async (milestone: MilestoneItem) => {
+    if (!canManageMilestones || deleteMilestone.isPending) return;
+    if (!await confirm({ title: '마일스톤 삭제', description: `“${milestone.milestoneName}” 일정 기록을 삭제할까요?`, confirmText: '삭제', cancelText: '취소' })) return;
     deleteMilestone.mutate({ projectId, milestoneId: String(milestone.id) });
   };
 
-  if (isLoading) return <div className="p-4 text-muted-foreground">로딩 중...</div>;
 
   return (
-    <div className="space-y-4">
-      <ObjectivesPanel projectId={projectId} canManageObjectives={canManageMilestones} />
+    <QueryReadState layout="workspace" contentRef={focusRef} queries={section === 'objectives' ? [projectAccessQuery] : [projectAccessQuery, projectObjectivesQuery, projectMilestonesQuery]}>
+    <>
+      <WorkSectionTabs label="목표·일정 업무 선택" value={section} onChange={setSection} options={[
+        { value: 'milestones', label: `마일스톤 (${milestones.length})` }, { value: 'objectives', label: '목표 관리' },
+      ]} />
+      <SsooWorkspaceSection layout="workspace" hidden={section !== 'objectives'}><ObjectivesPanel projectId={projectId} canManageObjectives={canManageMilestones} /></SsooWorkspaceSection>
+      <SsooWorkspaceSection layout="workspace" hidden={section !== 'milestones'}>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -221,28 +264,31 @@ export function MilestonesTab({ projectId }: Props) {
         )}
       </div>
 
-      {milestones.length === 0 ? (
+      <WorkRecordPages label="마일스톤" state={records} />
+      {updateMilestone.isError && <SsooErrorNotice error={updateMilestone.error} />}
+      {deleteMilestone.isError && <SsooErrorNotice error={deleteMilestone.error} />}
+      <SsooWorkspaceSection layout="scroll">{milestones.length === 0 ? (
         <div className="text-sm text-muted-foreground py-8 text-center">
           아직 등록된 마일스톤이 없습니다.
         </div>
       ) : (
         <>
         <div className="space-y-3 md:hidden">
-          {milestones.map((milestone: MilestoneItem) => (
-            <div key={String(milestone.id)} className="rounded-lg border bg-card p-3 shadow-sm">
+          {records.items.map((milestone: MilestoneItem) => (
+            <div key={String(milestone.id)} data-pms-item={milestone.milestoneCode} data-pms-item-id={String(milestone.id)} tabIndex={-1} className="rounded-lg border bg-card p-3 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="font-mono text-xs text-muted-foreground">{milestone.milestoneCode}</div>
-                  <div className="break-words text-sm font-semibold">{milestone.milestoneName}</div>
+                  <div className="break-words text-sm font-semibold">{milestone.milestoneName}</div>{canManageMilestones && <MilestoneRecordEditor projectId={projectId} item={milestone} objectives={objectives} />}
                 </div>
                 {canManageMilestones && (
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                    size="gridAction"
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => handleDelete(milestone)}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" /> 삭제
                   </Button>
                 )}
               </div>
@@ -277,24 +323,24 @@ export function MilestonesTab({ projectId }: Props) {
         </div>
 
         <div className="hidden overflow-hidden rounded-lg border md:block">
-          <Table className="w-full text-sm">
+          <Table density="comfortable">
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="text-left p-3 font-medium">코드</TableHead>
-                <TableHead className="text-left p-3 font-medium">마일스톤명</TableHead>
-                <TableHead className="text-left p-3 font-medium">목표</TableHead>
-                <TableHead className="text-center p-3 font-medium">상태</TableHead>
-                <TableHead className="text-left p-3 font-medium">기한</TableHead>
-                <TableHead className="text-left p-3 font-medium">달성일</TableHead>
-                <TableHead className="text-center p-3 font-medium w-10"></TableHead>
+                <TableHead className="text-left font-medium">코드</TableHead>
+                <TableHead className="text-left font-medium">마일스톤명</TableHead>
+                <TableHead className="text-left font-medium">목표</TableHead>
+                <TableHead className="text-center font-medium">상태</TableHead>
+                <TableHead className="text-left font-medium">기한</TableHead>
+                <TableHead className="text-left font-medium">달성일</TableHead>
+                <TableHead className="text-left font-medium min-w-28">작업</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y">
-              {milestones.map((m: MilestoneItem) => (
-                <TableRow key={String(m.id)} className="hover:bg-muted/30 group">
-                  <TableCell className="p-3 font-mono text-xs">{m.milestoneCode}</TableCell>
-                  <TableCell className="p-3">{m.milestoneName}</TableCell>
-                  <TableCell className="p-3">
+              {records.items.map((m: MilestoneItem) => (
+                <TableRow key={String(m.id)} data-pms-item={m.milestoneCode} data-pms-item-id={String(m.id)} tabIndex={-1} className="hover:bg-muted/30 group">
+                  <TableCell className="font-mono text-xs">{m.milestoneCode}</TableCell>
+                  <TableCell>{m.milestoneName}{canManageMilestones && <MilestoneRecordEditor projectId={projectId} item={m} objectives={objectives} />}</TableCell>
+                  <TableCell layout="control">
                     <MilestoneObjectiveSelect
                       milestone={m}
                       objectives={objectives}
@@ -302,28 +348,28 @@ export function MilestonesTab({ projectId }: Props) {
                       onChange={handleObjectiveChange}
                     />
                   </TableCell>
-                  <TableCell className="p-3 text-center">
+                  <TableCell layout="control" className="text-center">
                     <MilestoneStatusSelect
                       milestone={m}
                       canManageMilestones={canManageMilestones}
                       onChange={handleStatusChange}
                     />
                   </TableCell>
-                  <TableCell className="p-3 text-muted-foreground">
+                  <TableCell className="text-muted-foreground">
                     {formatMilestoneDate(m.dueAt)}
                   </TableCell>
-                  <TableCell className="p-3 text-muted-foreground">
+                  <TableCell className="text-muted-foreground">
                     {formatMilestoneDate(m.achievedAt)}
                   </TableCell>
-                  <TableCell className="p-3 text-center">
+                  <TableCell>
                     {canManageMilestones && (
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"
+                        size="gridAction"
+                        className="text-muted-foreground hover:text-destructive"
                         onClick={() => handleDelete(m)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" /> 삭제
                       </Button>
                     )}
                   </TableCell>
@@ -333,43 +379,36 @@ export function MilestonesTab({ projectId }: Props) {
           </Table>
         </div>
         </>
-      )}
+      )}</SsooWorkspaceSection>
 
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
+      </SsooWorkspaceSection>
+      <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>마일스톤 추가</DialogTitle>
             <DialogDescription>프로젝트에 새 마일스톤을 추가합니다.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <fieldset disabled={createMilestone.isPending} className="space-y-4 py-2">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">코드 *</label>
-                <Input
+              <SsooField label="코드" required><Input
                   placeholder="예: MS-001"
                   value={formData.milestoneCode}
                   onChange={(e) => setFormData({ ...formData, milestoneCode: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">마일스톤명 *</label>
-                <Input
+                /></SsooField>
+              <SsooField label="마일스톤명" required><Input
                   placeholder="마일스톤명 입력"
                   value={formData.milestoneName}
                   onChange={(e) => setFormData({ ...formData, milestoneName: e.target.value })}
-                />
-              </div>
+                /></SsooField>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">목표</label>
-                <Select
+              <SsooField label="목표" group>{controlProps => (<Select
                   value={formData.objectiveId}
                   onValueChange={(value) => setFormData({ ...formData, objectiveId: value })}
                 >
-                  <SelectTrigger><SelectValue placeholder="미지정" /></SelectTrigger>
+                  <SelectTrigger {...controlProps} aria-label="목표"><SelectValue placeholder="미지정" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NO_OBJECTIVE_VALUE}>미지정</SelectItem>
                     {objectives.map((objective) => (
@@ -378,42 +417,33 @@ export function MilestonesTab({ projectId }: Props) {
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">상태</label>
-                <Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                </Select>)}</SsooField>
+              <SsooField label="상태" group>{controlProps => (<Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
+                  <SelectTrigger {...controlProps} aria-label="상태"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {STATUS_OPTIONS.map((o) => (
                       <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">기한</label>
-                <Input
-                  type="date"
+                </Select>)}</SsooField>
+              <SsooField label="기한"><Input
+                  aria-label="기한" type="date"
                   value={formData.dueAt}
                   onChange={(e) => setFormData({ ...formData, dueAt: e.target.value })}
-                />
-              </div>
+                /></SsooField>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">설명</label>
-              <Textarea
+            <SsooField label="설명"><Textarea
                 placeholder="마일스톤 설명 (선택)"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 rows={3}
-              />
-            </div>
-          </div>
+              /></SsooField>
+          </fieldset>
 
+          {createMilestone.isError && <SsooErrorNotice error={createMilestone.error} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)} className="w-full sm:w-auto">취소</Button>
+            <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">취소</Button>
             <Button
               onClick={handleCreate}
               disabled={!formData.milestoneCode.trim() || !formData.milestoneName.trim() || createMilestone.isPending || !canManageMilestones}
@@ -422,8 +452,10 @@ export function MilestonesTab({ projectId }: Props) {
               {createMilestone.isPending ? '저장 중...' : '저장'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
-    </div>
+      {createExit.dialog}
+    </>
+    </QueryReadState>
   );
 }

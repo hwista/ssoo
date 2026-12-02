@@ -16,7 +16,7 @@ export function unavailableReadiness(owner: LaunchReadinessOwner, message: strin
     blockerCount: null,
     degradedCount: null,
     totalCount: null,
-    ownerHref: owner === 'crm' ? '/operations' : '/settings/operations/git',
+    ownerHref: owner === 'bms' ? '/operations' : '/settings/operations/git',
   };
 }
 

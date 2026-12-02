@@ -1,7 +1,25 @@
 'use client';
+import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
+import { projectRecordResource } from '@/lib/record-edit-resource';
+import { closeConditionKeys } from '@/hooks/queries/useProjects';
+import { SsooField, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useId, useRef } from 'react';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+
+import { CloseConditionRecordEditor } from './CloseoutRecordEditors';
+import { SsooErrorNotice, getSsooErrorMessage } from '@ssoo/web-shell';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import { useTabValue } from '@/hooks/useTabValue';
+import { useTabStore } from '@/stores';
+import { projectReturnParams } from '@/lib/project-navigation';
+import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
+
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
 
 import { useState } from 'react';
-import { ClipboardCheck, Plus, Trash2, CheckCircle2, Circle, FileOutput, Save, Settings2, Wand2 } from 'lucide-react';
+import { ClipboardCheck, Plus, Trash2, CheckCircle2, Circle, FileOutput, Settings2, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,7 +33,6 @@ import {
 } from '@/components/ui/select';
 import {
   Dialog,
-  DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -23,12 +40,11 @@ import {
 } from '@/components/ui/dialog';
 import {
   useProjectAccess,
-  useProjectMembers,
+  useProjectMemberRecords,
   useProjectCloseConditions,
   useProjectEvents,
   useApplyCloseConditionTemplate,
   useCloseConditionTemplateGroups,
-  useSaveCloseConditionTemplateGroup,
   useUpsertCloseCondition,
   useToggleCloseCondition,
   useReplaceCloseConditionApprovalRoute,
@@ -39,7 +55,7 @@ import type { CloseConditionItem } from '@/lib/api/endpoints/projects';
 import { formatPmsDate } from '@/lib/pms-format';
 import { toast } from '@/lib/toast';
 import { EventRollupSummary } from './EventRollupSummary';
-import { CloseoutApprovalRoutePanel } from './CloseoutApprovalRoutePanel';
+import { CloseoutApprovalRoutePanel, useCloseoutApprovalEditor } from './CloseoutApprovalRoutePanel';
 
 const INITIAL_FORM = {
   conditionCode: '',
@@ -52,49 +68,67 @@ const INITIAL_FORM = {
 const TEMPLATE_DIALOG_DEFAULT = '__default__';
 type TemplateApplyMode = 'append' | 'replace';
 
-const INITIAL_TEMPLATE_FORM = {
-  groupCode: '',
-  groupName: '',
-  description: '',
-};
 
 interface Props {
   projectId: number;
   statusCode: string;
+  targetItemCode?: string;
 }
 
-export function CloseConditionsTab({ projectId, statusCode }: Props) {
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data: membersResponse } = useProjectMembers(projectId);
-  const { data, isLoading } = useProjectCloseConditions(projectId, statusCode);
-  const { data: eventResponse } = useProjectEvents(projectId);
-  const { data: templateResponse } = useCloseConditionTemplateGroups(projectId);
+export function CloseConditionsTab({ projectId, statusCode, targetItemCode }: Props) {
+  const projectAccessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = projectAccessQuery;
+  const projectMembersQuery = useProjectMemberRecords(projectId);
+  const { data: membersResponse } = projectMembersQuery;
+  const projectCloseConditionsQuery = useProjectCloseConditions(projectId, statusCode);
+  const { data } = projectCloseConditionsQuery;
+  const focusRef = useProjectItemFocus(targetItemCode, data);
+  const projectEventsQuery = useProjectEvents(projectId);
+  const { data: eventResponse } = projectEventsQuery;
+  const closeConditionTemplateGroupsQuery = useCloseConditionTemplateGroups(projectId);
+  const { data: templateResponse } = closeConditionTemplateGroupsQuery;
   const conditions = data?.data ?? [];
   const events = eventResponse?.data ?? [];
   const templateGroups = templateResponse?.data ?? [];
   const members = membersResponse?.data ?? [];
   const eventLookup = new Map(events.map((event) => [String(event.eventId), event] as const));
-  const canManageCloseConditions = accessResponse?.data?.features.canManageCloseConditions ?? false;
+  const canManageCloseConditions = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageCloseConditions ?? false);
 
+  const templateReplaceId = useId();
+  const requiresDeliverableId = useId();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
-  const [selectedTemplateCode, setSelectedTemplateCode] = useState(TEMPLATE_DIALOG_DEFAULT);
+  const [selectedTemplateCode, setSelectedTemplateCode] = useTabValue(`selectedTemplateCode.close-conditions.${statusCode}`, TEMPLATE_DIALOG_DEFAULT);
   const [templateApplyMode, setTemplateApplyMode] = useState<TemplateApplyMode>('append');
   const [formData, setFormData] = useState(INITIAL_FORM);
-  const [templateForm, setTemplateForm] = useState(INITIAL_TEMPLATE_FORM);
+  const openTab = useOpenTabWithConfirm();
+  const sourceTab = useCurrentTab();
   const applyTemplate = useApplyCloseConditionTemplate();
-  const saveTemplate = useSaveCloseConditionTemplateGroup();
   const upsertCondition = useUpsertCloseCondition();
   const toggleCondition = useToggleCloseCondition();
   const replaceApprovalRoute = useReplaceCloseConditionApprovalRoute();
   const decideApprovalStep = useDecideCloseConditionApprovalStep();
   const deleteCondition = useDeleteCloseCondition();
 
+  const deletion = useProjectRecordDelete({ projectId, scopeKey: `CloseConditionsTab:${statusCode}`, capability: 'canManageCloseConditions', disabled: !canManageCloseConditions || deleteCondition.isPending || upsertCondition.isPending || toggleCondition.isPending || applyTemplate.isPending || replaceApprovalRoute.isPending || decideApprovalStep.isPending });
+  const creating = useRef(false);
+  const applying = useRef(false);
+  const createDirty = showAddDialog && JSON.stringify(formData) !== JSON.stringify(INITIAL_FORM);
+  useSsooUnsavedChanges(createDirty, upsertCondition.isPending || applyTemplate.isPending || replaceApprovalRoute.isPending || decideApprovalStep.isPending);
+  const createExit = useSsooEditorExit({ scopeKey: showAddDialog ? `upsertCondition:${projectId}:${statusCode}` : null, dirty: createDirty, busy: upsertCondition.isPending });
+  const closeCreate = () => {
+    void createExit.requestExit(() => {
+      setFormData(INITIAL_FORM);
+      setShowAddDialog(false);
+    });
+  };
   const getErrorMessage = (error: unknown, fallback: string) => (
     error instanceof Error && error.message ? error.message : fallback
   );
 
   const handleApplyTemplate = async (groupCode?: string, applyMode: TemplateApplyMode = 'append') => {
+    if (applying.current || applyTemplate.isPending || !canManageCloseConditions) return;
+    applying.current = true;
     try {
       const result = await applyTemplate.mutateAsync({
         projectId,
@@ -116,40 +150,32 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
       toast.error('종료조건 템플릿을 적용하지 못했습니다.', {
         description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
       });
-    }
+    } finally { applying.current = false; }
   };
 
-  const handleSaveTemplate = async () => {
-    try {
-      const result = await saveTemplate.mutateAsync({
-        projectId,
-        data: {
-          groupCode: templateForm.groupCode.trim(),
-          groupName: templateForm.groupName.trim(),
-          description: templateForm.description.trim() || undefined,
-          sortOrder: templateGroups.length + 1,
-          items: conditions.map((item, index) => ({
+  const handleOpenTemplateDraft = async () => {
+    const existing = useTabStore.getState().tabs.find(tab => tab.menuCode === 'template-draft.close-conditions.' + projectId + '.' + statusCode);
+    if (existing) { useTabStore.getState().activateTab(existing.id); setShowTemplateDialog(false); return; }
+    const opened = await openTab({
+      menuCode: 'template-draft.close-conditions.' + projectId + '.' + statusCode,
+      menuId: 'template-draft.close-conditions.' + projectId + '.' + statusCode,
+      title: '종료조건 템플릿 작성', path: '/admin/templates',
+      params: { sourceProjectId: String(projectId), sourceStage: statusCode,
+        templateDraft: JSON.stringify({ kind: 'close-conditions', data: { groupCode: '', groupName: '', sortOrder: templateGroups.length + 1, items: conditions.map((item, index) => ({
             conditionCode: item.conditionCode,
             requiresDeliverable: item.requiresDeliverable,
             sortOrder: item.sortOrder || index + 1,
             memo: item.memo ?? undefined,
-          })),
-        },
-      });
-      const saved = result.data;
-      if (saved) {
-        setSelectedTemplateCode(saved.groupCode);
-      }
-      setTemplateForm(INITIAL_TEMPLATE_FORM);
-      toast.success('종료조건 템플릿을 저장했습니다.');
-    } catch (error) {
-      toast.error('종료조건 템플릿을 저장하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
-    }
+          })), } }),
+        ...(sourceTab ? { returnTabId: sourceTab.id, returnMenuCode: sourceTab.menuCode, returnPath: sourceTab.path ?? '/project/detail', returnTitle: sourceTab.title, returnParams: JSON.stringify(projectReturnParams(sourceTab.params)) } : {}),
+      },
+    });
+    if (opened) setShowTemplateDialog(false);
   };
 
   const handleCreate = async () => {
+    if (creating.current || upsertCondition.isPending || !canManageCloseConditions || !formData.conditionCode.trim()) return;
+    creating.current = true;
     try {
       await upsertCondition.mutateAsync({
         projectId,
@@ -164,11 +190,9 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
       });
       setShowAddDialog(false);
       setFormData(INITIAL_FORM);
-    } catch (error) {
-      toast.error('종료조건을 등록하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
-    }
+    } catch {
+      // Keep the failure and retry with the open registration form.
+    } finally { creating.current = false; }
   };
 
   const handleToggle = async (item: CloseConditionItem) => {
@@ -186,19 +210,11 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
     }
   };
 
-  const handleDelete = async (item: CloseConditionItem) => {
-    try {
-      await deleteCondition.mutateAsync({
-        projectId,
-        statusCode: item.statusCode,
-        conditionCode: item.conditionCode,
-      });
-    } catch (error) {
-      toast.error('종료조건을 삭제하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
-    }
-  };
+  const handleDelete = (item: CloseConditionItem) => deletion.requestDelete({
+    title: '종료조건 삭제', target: item.memo || item.conditionCode,
+    resource: projectRecordResource([...closeConditionKeys.all(projectId), statusCode], (row: CloseConditionItem) => row.conditionCode === item.conditionCode && row.statusCode === item.statusCode && JSON.stringify(row) === JSON.stringify(item)),
+    remove: () => deleteCondition.mutateAsync({ projectId, statusCode: item.statusCode, conditionCode: item.conditionCode }),
+  });
 
   const handleEventChange = async (item: CloseConditionItem, eventId: string) => {
     try {
@@ -208,7 +224,7 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
           statusCode: item.statusCode,
           conditionCode: item.conditionCode,
           requiresDeliverable: item.requiresDeliverable,
-          eventId: eventId !== 'none' ? eventId : undefined,
+          eventId: eventId !== 'none' ? eventId : '',
           sortOrder: item.sortOrder,
           memo: item.memo ?? undefined,
         },
@@ -234,10 +250,12 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
         },
       });
       toast.success('종료조건 승인선을 저장했습니다.');
+      return true;
     } catch (error) {
       toast.error('종료조건 승인선을 저장하지 못했습니다.', {
         description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
       });
+      return false;
     }
   };
 
@@ -245,6 +263,7 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
     item: CloseConditionItem,
     approvalStepId: string,
     approvalStatusCode: 'approved' | 'rejected' | 'skipped',
+    memo?: string,
   ) => {
     try {
       await decideApprovalStep.mutateAsync({
@@ -252,22 +271,37 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
         statusCode: item.statusCode,
         conditionCode: item.conditionCode,
         approvalStepId,
-        data: { approvalStatusCode },
+        data: { approvalStatusCode, memo },
       });
       toast.success(approvalStatusCode === 'approved' ? '종료조건을 승인했습니다.' : '종료조건을 반려했습니다.');
+      return true;
     } catch (error) {
       toast.error('종료조건 승인 상태를 변경하지 못했습니다.', {
         description: getErrorMessage(error, '지정 승인자만 처리할 수 있습니다.'),
       });
+      return false;
     }
   };
 
   const checkedCount = conditions.filter((c: CloseConditionItem) => c.isChecked).length;
 
-  if (isLoading) return <div className="p-4 text-muted-foreground">로딩 중...</div>;
+
+  const approvalEditor = useCloseoutApprovalEditor(conditions.map(c => ({
+    recordKey: `${projectId}:${c.statusCode}:${c.conditionCode}`,
+    title: '종료조건 승인선', targetLabel: c.memo || c.conditionCode, steps: c.approvalSteps ?? [], members,
+    disabled: !canManageCloseConditions || projectCloseConditionsQuery.isError || projectMembersQuery.isError,
+    decisionDisabled: projectAccessQuery.isError || projectCloseConditionsQuery.isError || projectMembersQuery.isError || !accessResponse?.data?.features.canViewProject,
+    isSaving: replaceApprovalRoute.isPending, isDeciding: decideApprovalStep.isPending,
+    onSave: approverUserIds => handleSaveApprovalRoute(c, approverUserIds),
+    onDecide: (stepId, status, memo) => handleDecideApprovalStep(c, stepId, status, memo),
+  })));
 
   return (
-    <div className="space-y-4">
+    <><QueryReadState layout="workspace" contentRef={focusRef} queries={[projectAccessQuery, projectMembersQuery, projectCloseConditionsQuery, projectEventsQuery, closeConditionTemplateGroupsQuery]}>
+    <>
+      {upsertCondition.isError && !showAddDialog && <SsooErrorNotice error={upsertCondition.error} />}
+      {toggleCondition.isError && <SsooErrorNotice error={toggleCondition.error} />}
+      {deletion.notice}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -279,7 +313,11 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
           </p>
         </div>
         {canManageCloseConditions && (
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Button size="sm" className="col-span-2 w-full sm:w-auto" onClick={() => { upsertCondition.reset(); setShowAddDialog(true); }}>
+              <Plus className="h-4 w-4" />
+              종료조건 추가
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -299,15 +337,14 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
               <Settings2 className="h-4 w-4" />
               템플릿 선택
             </Button>
-            <Button size="sm" className="w-full sm:w-auto" onClick={() => setShowAddDialog(true)}>
-              <Plus className="h-4 w-4" />
-              종료조건 추가
-            </Button>
+
           </div>
         )}
       </div>
 
-      {conditions.length === 0 ? (
+      {canManageCloseConditions && <Button variant="outline" size="sm" onClick={handleOpenTemplateDraft} disabled={conditions.length === 0}>현재 목록으로 템플릿 작성 열기</Button>}
+
+      <SsooWorkspaceSection layout="scroll">{conditions.length === 0 ? (
         <div className="text-sm text-muted-foreground py-8 text-center">
           아직 등록된 종료조건이 없습니다.
         </div>
@@ -315,29 +352,41 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
         <div className="space-y-2">
           {conditions.map((c: CloseConditionItem) => (
             <div
-              key={`${c.statusCode}-${c.conditionCode}`}
+              key={`${c.statusCode}-${c.conditionCode}`} data-pms-item={c.conditionCode} tabIndex={-1}
               className={`rounded-lg border transition-colors ${
                 c.isChecked ? 'bg-ssoo-success-bg border-ssoo-success-border' : 'bg-card hover:bg-muted/30'
               }`}
             >
-              <div className="flex items-start gap-3 p-3">
-                <Button variant="plain" size="plain"
-                  className="mt-0.5 shrink-0"
+              <div className="p-3">
+                <SsooWorkspaceSection title={<span className={c.isChecked ? 'line-through text-muted-foreground' : ''}>{c.memo || c.conditionCode}</span>}
+                  description={c.conditionCode}
+                  actions={<>
+                    <Button variant="outline" size="sm"
                   onClick={() => handleToggle(c)}
-                  disabled={toggleCondition.isPending || !canManageCloseConditions}
+                  disabled={toggleCondition.isPending || !canManageCloseConditions || (!c.isChecked && c.approvalSteps.some(step => !['approved', 'skipped'].includes(step.approvalStatusCode)))}
                 >
                   {c.isChecked ? (
                     <CheckCircle2 className="h-5 w-5 text-ssoo-success" />
                   ) : (
                     <Circle className="h-5 w-5 text-muted-foreground" />
                   )}
+                  {c.isChecked ? '확인 취소' : '조건 확인'}
                 </Button>
-
-                <div className="flex-1 min-w-0">
+                    {canManageCloseConditions && <CloseConditionRecordEditor projectId={projectId} item={c} />}
+                    {canManageCloseConditions ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={deleteCondition.isPending || deletion.busy}
+                    onClick={() => handleDelete(c)}
+                  >
+                    <Trash2 className="h-4 w-4" /> 조건 삭제
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">-</span>
+                )}
+                  </>}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-sm font-medium ${c.isChecked ? 'line-through text-muted-foreground' : ''}`}>
-                      {c.conditionCode}
-                    </span>
                     {c.event && (
                       <span className="inline-flex items-center rounded-full bg-ssoo-accent-bg px-2 py-0.5 text-caption-xs font-medium text-ssoo-accent">
                         {c.event.eventName}
@@ -349,10 +398,8 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
                         산출물 필요
                       </span>
                     )}
+
                   </div>
-                  {c.memo && (
-                    <p className="text-xs text-muted-foreground mt-1">{c.memo}</p>
-                  )}
                   {c.checkedAt && (
                     <p className="text-caption-xs text-muted-foreground mt-1">
                       완료: {formatPmsDate(c.checkedAt)}
@@ -364,7 +411,7 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
                       onValueChange={(value) => void handleEventChange(c, value)}
                       disabled={!canManageCloseConditions || upsertCondition.isPending}
                     >
-                      <SelectTrigger className="h-7 w-40 text-xs">
+                      <SelectTrigger aria-label={`${c.memo || c.conditionCode} 연결 이벤트`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -381,78 +428,61 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
                       className="mt-1"
                     />
                   </div>
-                </div>
-
-                {canManageCloseConditions ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                    disabled={deleteCondition.isPending}
-                    onClick={() => handleDelete(c)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <span className="text-xs text-muted-foreground">-</span>
-                )}
+                </SsooWorkspaceSection>
               </div>
               <div className="px-3 pb-3">
-                <CloseoutApprovalRoutePanel
+                <CloseoutApprovalRoutePanel recordKey={`${projectId}:${c.statusCode}:${c.conditionCode}`} onEdit={approvalEditor.open}
                   title="종료조건 승인선"
                   steps={c.approvalSteps ?? []}
                   members={members}
                   disabled={!canManageCloseConditions}
                   isSaving={replaceApprovalRoute.isPending}
                   isDeciding={decideApprovalStep.isPending}
+                    decisionDisabled={projectAccessQuery.isError || !accessResponse?.data?.features.canViewProject}
                   onSave={(approverUserIds) => handleSaveApprovalRoute(c, approverUserIds)}
-                  onDecide={(approvalStepId, approvalStatusCode) =>
-                    handleDecideApprovalStep(c, approvalStepId, approvalStatusCode)
+                  targetLabel={c.memo || c.conditionCode}
+                    onDecide={(approvalStepId, approvalStatusCode, memo) =>
+                    handleDecideApprovalStep(c, approvalStepId, approvalStatusCode, memo)
                   }
                 />
               </div>
             </div>
           ))}
         </div>
-      )}
+      )}</SsooWorkspaceSection>
 
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
+      <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>종료조건 추가</DialogTitle>
             <DialogDescription>프로젝트에 새 종료조건을 등록합니다.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">조건 코드</label>
-              <Input
+          <fieldset disabled={upsertCondition.isPending} className="space-y-4 py-2">
+            <SsooField label="조건 코드" required><Input
                 placeholder="예: CC-001"
                 value={formData.conditionCode}
                 onChange={(e) => setFormData({ ...formData, conditionCode: e.target.value })}
-              />
-            </div>
+              /></SsooField>
 
             <div className="flex items-center gap-2">
               <Checkbox
-                id="requiresDeliverable"
+                id={requiresDeliverableId}
                 checked={formData.requiresDeliverable}
                 onCheckedChange={(checked) =>
                   setFormData({ ...formData, requiresDeliverable: checked === true })
                 }
               />
-              <label htmlFor="requiresDeliverable" className="text-sm font-medium cursor-pointer">
+              <label htmlFor={requiresDeliverableId} className="text-sm font-medium cursor-pointer">
                 산출물 제출 필요
               </label>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">연결 이벤트</label>
-              <Select
+            <SsooField label="연결 이벤트">{controlProps => (<Select
                 value={formData.eventId}
                 onValueChange={(value) => setFormData({ ...formData, eventId: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -463,36 +493,30 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
-            </div>
+              </Select>)}</SsooField>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">정렬 순서</label>
-              <Input
+            <SsooField label="정렬 순서"><Input
                 type="number"
                 min={0}
                 placeholder="0"
                 value={formData.sortOrder}
                 onChange={(e) => setFormData({ ...formData, sortOrder: Number(e.target.value) })}
-              />
-            </div>
+              /></SsooField>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">메모 (선택)</label>
-              <Textarea
+            <SsooField label="메모 (선택)"><Textarea
                 placeholder="종료조건에 대한 메모"
                 rows={3}
                 value={formData.memo}
                 onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
-              />
-            </div>
-          </div>
+              /></SsooField>
+          </fieldset>
 
+          {upsertCondition.isError && <SsooErrorNotice error={upsertCondition.error} message={`종료조건을 등록하지 못했습니다. ${getSsooErrorMessage(upsertCondition.error)}`} />}
           <DialogFooter>
             <Button
               variant="outline"
               className="w-full sm:w-auto"
-              onClick={() => setShowAddDialog(false)}
+              onClick={closeCreate}
             >
               취소
             </Button>
@@ -504,22 +528,20 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
               {upsertCondition.isPending ? '등록 중...' : '등록'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
 
-      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
+      <Dialog open={showTemplateDialog} onOpenChange={open => { if (!applyTemplate.isPending) setShowTemplateDialog(open); }}>
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>종료조건 템플릿</DialogTitle>
-            <DialogDescription>현재 단계에 적용할 템플릿을 선택하거나 현재 목록을 템플릿으로 저장합니다.</DialogDescription>
+            <DialogDescription>현재 단계에 적용할 템플릿을 선택합니다. 현재 목록으로 새 템플릿을 작성할 수도 있습니다.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 py-2">
             <div className="space-y-3 rounded-md border p-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">적용 템플릿</label>
-                <Select value={selectedTemplateCode} onValueChange={setSelectedTemplateCode}>
-                  <SelectTrigger>
+              <SsooField label="적용 템플릿">{controlProps => (<Select value={selectedTemplateCode} onValueChange={setSelectedTemplateCode}>
+                  <SelectTrigger {...controlProps}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -530,15 +552,14 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
+                </Select>)}</SsooField>
               <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2">
                 <Checkbox
-                  id="close-condition-template-replace-mode"
+                  id={templateReplaceId}
                   checked={templateApplyMode === 'replace'}
                   onCheckedChange={(checked) => setTemplateApplyMode(checked === true ? 'replace' : 'append')}
                 />
-                <label htmlFor="close-condition-template-replace-mode" className="text-sm font-medium">
+                <label htmlFor={templateReplaceId} className="text-sm font-medium">
                   기존 종료조건 교체
                 </label>
               </div>
@@ -557,51 +578,12 @@ export function CloseConditionsTab({ projectId, statusCode }: Props) {
               </Button>
             </div>
 
-            <div className="space-y-3 rounded-md border p-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">그룹 코드</label>
-                  <Input
-                    placeholder="예: execution-close-customer-a"
-                    value={templateForm.groupCode}
-                    onChange={(event) => setTemplateForm({ ...templateForm, groupCode: event.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">그룹명</label>
-                  <Input
-                    placeholder="예: 고객사 A 수행 종료조건"
-                    value={templateForm.groupName}
-                    onChange={(event) => setTemplateForm({ ...templateForm, groupName: event.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">설명</label>
-                <Textarea
-                  rows={2}
-                  value={templateForm.description}
-                  onChange={(event) => setTemplateForm({ ...templateForm, description: event.target.value })}
-                />
-              </div>
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={handleSaveTemplate}
-                disabled={
-                  !templateForm.groupCode.trim()
-                  || !templateForm.groupName.trim()
-                  || conditions.length === 0
-                  || saveTemplate.isPending
-                }
-              >
-                <Save className="h-4 w-4" />
-                {saveTemplate.isPending ? '저장 중...' : '현재 목록 저장'}
-              </Button>
-            </div>
+            <Button variant="outline" onClick={handleOpenTemplateDraft} disabled={conditions.length === 0}>현재 목록으로 템플릿 작성 열기</Button>
           </div>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
-    </div>
+    </>
+    </QueryReadState>
+    {createExit.dialog}{approvalEditor.dialog}{deletion.dialog}</>
   );
 }

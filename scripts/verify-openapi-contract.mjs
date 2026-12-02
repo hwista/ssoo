@@ -10,7 +10,7 @@ const DOMAIN_SPEC_PATHS = [
   'docs/pms/reference/api/openapi.json',
   'docs/sns/reference/api/openapi.json',
   'docs/dms/reference/api/openapi.json',
-  'docs/crm/reference/api/openapi.json',
+  'docs/bms/reference/api/openapi.json',
 ];
 
 const runtimeUrl = readOption('runtime-url') ?? process.env.OPENAPI_CONTRACT_RUNTIME_URL;
@@ -137,8 +137,8 @@ function assertCriticalContracts(specs, label) {
     'GET /api/sns/posts',
     'GET /api/sns/access/me',
     'GET /api/dms/access/me',
-    'GET /api/crm/opportunities',
-    'GET /api/crm/customers',
+    'GET /api/bms/opportunities',
+    'GET /api/bms/customers',
   ];
 
   for (const key of critical) {

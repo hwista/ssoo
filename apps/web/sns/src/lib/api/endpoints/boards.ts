@@ -1,5 +1,5 @@
 import { apiClient } from '../client';
-import type { ApiResponse } from '../types';
+import type { ApiResponse, PaginatedResponse } from '../types';
 
 export interface BoardItem {
   id: string;
@@ -12,7 +12,7 @@ export interface BoardItem {
 }
 
 export const boardsApi = {
-  list: () => apiClient.get<ApiResponse<BoardItem[]>>('/sns/boards'),
+  list: (page = 1) => apiClient.get<PaginatedResponse<BoardItem>>('/sns/boards', { params: { page, pageSize: 20 } }),
 
   detail: (id: string) =>
     apiClient.get<ApiResponse<BoardItem>>(`/sns/boards/${id}`),

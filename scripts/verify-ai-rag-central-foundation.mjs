@@ -7,8 +7,8 @@ import { execFileSync } from 'node:child_process';
 const rootDir = process.cwd();
 const argv = process.argv.slice(2);
 
-const EXPECTED_SOURCE_APPS = ['admin', 'crm', 'dms', 'pms', 'sns'];
-const EXPECTED_REGISTERED_SOURCE_APPS = ['crm', 'dms', 'pms', 'sns'];
+const EXPECTED_SOURCE_APPS = ['admin', 'bms', 'dms', 'pms', 'sns'];
+const EXPECTED_REGISTERED_SOURCE_APPS = ['bms', 'dms', 'pms', 'sns'];
 const EXPECTED_MISSING_ADAPTER_SOURCE_APPS = ['admin'];
 const CENTRAL_SCOPE_NOTE = 'service rollout backlog is excluded from central foundation completion';
 

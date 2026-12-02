@@ -74,6 +74,7 @@ async function main() {
     '28_cm_permission_h_trigger.sql',
     '29_cm_role_h_trigger.sql',
     '30_cm_role_permission_h_trigger.sql',
+    '90_cm_access_role_assignment_h_function.sql',
      '31_cm_org_permission_h_trigger.sql',
      '32_cm_user_permission_exception_h_trigger.sql',
      '33_pr_project_role_permission_h_trigger.sql',
@@ -105,17 +106,17 @@ async function main() {
          '63_cm_ai_source_h_trigger.sql',
          '64_cm_ai_object_h_trigger.sql',
          '65_cm_ai_index_state_h_trigger.sql',
-         '66_crm_opportunity_h_trigger.sql',
-         '67_crm_opportunity_line_h_trigger.sql',
-         '75_crm_customer_h_trigger.sql',
-         '76_crm_customer_activity_h_trigger.sql',
-         '73_crm_quote_seller_profile_h_trigger.sql',
-         '74_crm_business_plan_h_trigger.sql',
-         '79_crm_config_h_trigger.sql',
-         '80_crm_operation_attempt_h_trigger.sql',
-  '82_crm_contract_approval_h_trigger.sql',
+         '66_bms_opportunity_h_trigger.sql',
+         '67_bms_opportunity_line_h_trigger.sql',
+         '75_bms_customer_h_trigger.sql',
+         '76_bms_customer_activity_h_trigger.sql',
+         '73_bms_quote_seller_profile_h_trigger.sql',
+         '74_bms_business_plan_h_trigger.sql',
+         '79_bms_config_h_trigger.sql',
+         '80_bms_operation_attempt_h_trigger.sql',
+  '82_bms_contract_approval_h_trigger.sql',
   '83_pr_user_settings_h_trigger.sql',
-  '84_crm_business_year_h_trigger.sql',
+  '84_bms_business_year_h_trigger.sql',
   '85_cm_integration_setting_h_trigger.sql',
          '68_pr_site_h_trigger.sql',
          '69_pr_system_catalog_h_trigger.sql',
@@ -180,7 +181,7 @@ async function main() {
     JOIN pg_class c ON t.tgrelid = c.oid
     JOIN pg_namespace n ON c.relnamespace = n.oid
     WHERE NOT t.tgisinternal
-      AND n.nspname IN ('common', 'pms', 'dms', 'crm', 'sns')
+      AND n.nspname IN ('common', 'pms', 'dms', 'bms', 'sns')
     ORDER BY n.nspname, c.relname, tgname
   `);
 

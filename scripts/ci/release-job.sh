@@ -96,7 +96,7 @@ verify_release() {
   local actual container_id service image expected
   local verify_compose=(docker compose -p "$project" -f "$release_dir/compose.runtime.json")
   local smoke_env=()
-  for name in CI_SMOKE_HOST CI_SERVER_SMOKE_URL CI_ADMIN_SMOKE_URL CI_CRM_SMOKE_URL CI_PMS_SMOKE_URL CI_DMS_SMOKE_URL CI_SNS_SMOKE_URL; do
+  for name in CI_SMOKE_HOST CI_SERVER_SMOKE_URL CI_ADMIN_SMOKE_URL CI_BMS_SMOKE_URL CI_PMS_SMOKE_URL CI_DMS_SMOKE_URL CI_SNS_SMOKE_URL; do
     [[ ! -v "$name" ]] || smoke_env+=(--env "$name=${!name}")
   done
   : "${CI_SMOKE_TOKEN_FILE:?Set a host file containing a dedicated smoke account token}"
@@ -349,7 +349,7 @@ case "$job" in
     elif [[ "$db_changed" == true ]]; then
       # Until old-app/new-schema compatibility is proved, use a maintenance
       # window: no old process may write while migrations change its contract.
-      "${runtime[@]}" stop server admin crm pms dms sns
+      "${runtime[@]}" stop server admin bms pms dms sns
       state state db-applying
       if ! "${runtime[@]}" --profile operations run --rm --no-deps db-init; then
         state state recovery-required
@@ -367,7 +367,7 @@ case "$job" in
     state state db-applied
     state changed > "$release_dir/changed-services.txt"
     mapfile -t changed < "$release_dir/changed-services.txt"
-    if [[ "$db_changed" == true ]]; then changed=(server admin crm pms dms sns); fi
+    if [[ "$db_changed" == true ]]; then changed=(server admin bms pms dms sns); fi
     failed=0
     if printf '%s\n' "${changed[@]}" | grep -qx server; then
       "${runtime[@]}" up -d --no-build --no-deps server || failed=1
@@ -397,7 +397,7 @@ case "$job" in
       # Auto-rollback is initially limited to unchanged DB contracts. Broader
       # compatibility requires recorded old-app tests against the migrated clone.
       if [[ "$db_changed" == false && -n "$previous_dir" && -s "$previous_dir/compose.runtime.json" ]]; then
-        if docker compose -p "$project" -f "$previous_dir/compose.runtime.json" up -d --no-build --no-deps server admin crm pms dms sns && wait_core; then
+        if docker compose -p "$project" -f "$previous_dir/compose.runtime.json" up -d --no-build --no-deps server admin bms pms dms sns && wait_core; then
           state state rollback-pending-verification
           failed_dir="$release_dir"; release_dir="$previous_dir"
           if verify_deployment; then release_dir="$failed_dir"; state state rolled-back

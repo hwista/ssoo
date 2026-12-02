@@ -87,17 +87,42 @@ Settings page recipe defaults are intentionally minimal: `SsooSettingsPage` does
 
 환경설정류 페이지는 `SsooSettingsPage`를 사용한다. 여기서 설정은 계정 설정, 개인 환경 설정, 시스템 설정, 정책 설정처럼 서비스를 이용하고 관리하기 위한 configuration surface를 뜻하며, 도메인 기능명이 설정인 일반 업무 화면까지 자동으로 포함하지 않는다.
 
-일반 업무/데이터 작업 surface는 `SsooWorkspacePage`를 사용한다. 이 recipe는 breadcrumb, full-width header chrome, main content lane 폭 정책, 빈 main slot만 소유한다. 도메인 앱은 main slot에 grid, form, chart, summary panel, preview 같은 실제 업무 컴포넌트를 주입한다.
+일반 업무/데이터 작업 surface는 `SsooWorkspacePage`를 사용한다. 이 recipe는 breadcrumb, 제목·조건·본문의 공통 폭, 본문 스크롤과 빈 main slot을 소유한다. 도메인 앱은 main slot에 grid, form, chart, summary panel, preview 같은 실제 업무 컴포넌트를 주입한다.
 
 PMS 요청 목록에서 검증한 업무 데이터 화면 패턴은 `SsooDataWorkspacePage`와 `SsooDataGrid`로 `web-shell`에 승격한다. `SsooDataWorkspacePage`는 `SsooWorkspacePage`를 소비하는 데이터 화면 preset이며, 목록 도메인 전용이 아니라 header 내부 action/filter controls, 접힘 필터, data content shell, pagination/second-grid 동작을 제공한다. grid가 기본 소비 형태지만 main slot에는 form, chart, summary panel 같은 데이터 표현 컴포넌트를 주입할 수 있다.
 
-데이터 워크스페이스의 action/filter controls 는 별도 본문 card/section 이 아니라 page header chrome 의 일부다. header 는 플랫폼 page chrome 의 full-width 흐름을 따르며, `contentWidth` 또는 데이터 본문 폭 제한을 header 에 적용하지 않는다. `contentWidth`는 grid/form/chart 가 들어가는 main content lane 에만 적용한다.
+데이터 워크스페이스의 action/filter controls는 page header chrome의 일부다. `contentWidth`는 제목·검색 조건·본문의 공통 프레임에 적용한다. 기본은 기존 `platform`(본문 최대1325px)이며 `standard`는975px, `fluid`는 비교형 화면의 명시적 선택이다. 모든 preset에서 전체 프레임에 같은 정책을 적용하고 외곽 패딩16px를 한 번만 둔다. 공용화 보정을 이유로 기본값을 `fluid`로 바꾸지 않는다. `scrollBody`는 스크롤만 결정하고 테두리·패딩을 추가하지 않는다. 본문 표면은 grid/section이 소유한다.
 
 ### Admin 공통 관리 적용
 
-[운영 사용성 개선](2026-11-06-admin-operating-ux.md)은 같은 recipe의 opt-in `compact`와 DataGrid `mobileSummaryColumns`를 사용한다. `compact` 화면의 설명은 ‘사용 안내’로 보존하며 색인은 가로 배치한다. 데이터 본문 `fitContent`는 짧은 목록을 실제 높이로 표시한다. 모바일 요약은 앱이 지정한 열과 작업을 우선 노출하고 나머지 열은 상세 정보에 보존한다. 별도 모바일 업무 로직이나 화면별 recipe를 복제하지 않는다.
+[운영 사용성 개선](2026-11-06-admin-operating-ux.md)은 같은 recipe의 opt-in `compact`와 DataGrid `mobileSummaryColumns`를 사용한다. `compact` 화면의 설명은 ‘사용 안내’로 보존하며 색인은 가로 배치한다. 헤더의 `compact`와 본문 높이는 독립 계약이다. 독립 데이터 화면은 행 수와 무관하게 남은 높이를 사용하고, 내장 요약 표에만 `fitContent`를 명시한다. 모바일 요약은 앱이 지정한 열과 작업을 우선 노출하고 나머지 열은 상세 정보에 보존한다. 별도 모바일 업무 로직이나 화면별 recipe를 복제하지 않는다.
 
 [17개 프로그램 전수 적용표](2026-11-05-admin-page-templates.md)를 기준으로 일반 운영과 설정을 구분한다. `SsooWorkspacePage`의 선택적 `title`/`description`/`headerActions`는 공용 `SsooPageHeader`로 조립하고, `index`는 `SsooPageIndexRail`, `scrollBody`는 업무 본문 내부 스크롤을 사용한다. 데이터 preset도 같은 제목 계약을 따르며 `filterSlot`에 도메인 조건, `statusSlot`에 조회 안내를 주입한다. `SsooDataGrid`의 opt-in `fitViewport`는 화면 높이에 맞춘 행 스크롤과 열 최소 폭을 보존한다. 기존 소비처의 기본 동작은 유지한다.
+
+### 2026-11-20 Admin 템플릿 경계 강화
+
+- 업무·설정·프로필의 외곽 프레임은 `platformContentWidthPx`(1325px)와 좌우16px를 함께 사용한다. 설정 색인 유무로 전체 폭을 바꾸지 않는다. 975px는 문서형 본문 기준이며 설정·프로필의 내부 폭 제한으로 재사용하지 않는다.
+- 설정 surface는 스크롤과 구역 간격만 소유한다. 본문 패널 테두리/패딩은 `SsooWorkspaceSection surface="panel"`이 한 번 적용한다. 접힘 패널은 `SsooWorkspaceDisclosure`를 사용한다.
+- 카드형 목록은 `SsooWorkspaceCollection`이 조건, 오류·재조회, 로딩, 빈 상태·복구, 레코드 간격, 건수·페이지 이동을 함께 소유한다. Approvals/RequestHistory/MyOrganizations/MyServices가 소비하며 데이터/필터 상태/승인·취소·신청은 소유 화면에 남는다. 페이지 번호·건수를 화면이 중복 렌더하지 않는다.
+- `verify:admin-template`는 Admin의 import 별칭/namespace를 해석해 recipe 스타일/폭 재정의·spread, 외부 폭/패딩 래퍼, 패널 surface 재생성, 단독 pagination 소비를 차단한다. 입력 필드·도메인 상세 내부 배치는 허용한다. 루트·Admin 개별/Docker build와 frame 검사에 연결하며 공용 설정 폭/중첩 패딩 회귀도 검사한다. 이 검사는 모든 동적 CSS나 UX를 증명하지 않으며 실제 브라우저 검수가 별도로 필요하다.
+- 공용 Workspace API의 기존 override 인자는 다른 앱 호환을 위해 남아 있다. 이번 강제 소비 범위는 Admin이며 다른 앱의 도메인 화면 마이그레이션 완료를 의미하지 않는다.
+
+### 2026-11-19 공용 구조 우선 적용
+
+- 폭의 최종 소유자는 `SsooPageChromeStack`이다. `SsooContentPageTemplate.frameWidth`는 `standard`/`platform`/`fluid` preset을 해석하고 workspace가 이를 소비한다. sidecar 없는 설정·프로필의 제한 폭도 breadcrumb·header·body 공통 프레임에 적용한다. 설정 본문만 따로 중앙 정렬하는 추가 패딩을 두지 않는다.
+
+- `SsooDataGrid`가 목록의 테두리·도구·행 영역·페이지와 필터 입력줄 상태를 소유한다. 열 필터 기능과 입력줄 노출을 구분해 기본 접힘으로 제공하며, 활성 조건·초기화는 접힌 상태에도 남는다.
+- `SsooGridColumnDef.actions`의 `single`/`group`이 작업 열의 공용 폭을 선택한다. Admin은 임의 작업 폭·고정 폭/resize 차단 대신 이 계약을 소비한다. `SsooGridActions`에 화면별 grid/flex 배치를 다시 붙이지 않는다.
+- 카드 전환은 모바일 viewport와 실제 목록 가용 폭을 함께 따른다. 사이드바를 펼쳐 본문이 좁아진 경우에도 같은 공용 판단을 적용하며, 카드의 데이터·주 작업은 기존 열 renderer를 재사용한다.
+- 독립 데이터 화면은 DataWorkspace가 남은 높이를 분배하고 grid fill이 행 스크롤을 소유한다. Section의 workspace 배치와 Results 슬롯은 사용자 정의 본문의 중간 구역에도 같은 높이를 전달한다. 빈 결과·소량 결과에서도 결과 영역과 페이지 이동 위치를 유지한다. 내장 요약 표의 content/bounded는 내용 높이를 사용하며 독립 목록의 기본값이 아니다. 최소 작업 영역과 제어부가 짧은 화면을 초과할 때만 바깥 본문을 스크롤할 수 있다. 빈 status slot은 간격을 만들지 않는다.
+- `SsooWorkspaceSection`은 제목·설명·작업·본문 구역, `SsooWorkspaceSummary`는 반응형 지표 목록을 소유한다. Admin 홈·권한 명세·메일·AI·원본 사용자 보기에서 로컬 요약 카드와 중첩 목록 패딩을 대체한다. API·권한·업무 동작을 공용부에 넣지 않는다.
+- `verify-grid-presentation`은 Admin 작업 열의 공용 계약과 공용 작업/요약/구역 배치 우회를 검사한다. 정적 검사는 실제 브라우저 사용성 검증을 대체하지 않는다.
+
+### 2026-11-23 본문 경계와 스크롤 소유권
+
+- 외곽 프레임 일치와 본문 일치는 별도 검증한다. 폼형 주 본문은 `SsooWorkspaceSection layout="scroll"`이 외곽·제목·선택적 하단을 고정하고 내부 본문만 스크롤한다. `SettingsMainPanel`과 중간 Section workspace는 이 구역까지 남은 높이를 전달한다. 페이지별 height/overflow 재정의를 두지 않는다.
+- 현재 상태 요약과 신청 내역이 함께 있는 화면은 요약 content, 주 신청 내역 workspace로 역할을 명시한다. Admin Collection의 viewport 생략과 페이지 바로 아래 raw hidden view wrapper는 경계 검사에서 실패한다.
+- 모든 운영 보기의 본문 역할은 `scripts/qa/admin-body-contracts.json`에 명시한다. primary가 없으면 검사를 건너뛰지 않고 실패한다. overview와 검색의 고유 배치는 사유를 기록하고 별도 계약을 검사한다. [2026-11-23 전수 재검수](2026-11-23-admin-body-boundary-audit.md)를 참조한다.
 
 ## Web-ui 재료
 
@@ -150,7 +175,7 @@ PMS 요청 목록에서 검증한 업무 데이터 화면 패턴은 `SsooDataWor
 - content page slot의 폭, gap, padding, border, background, radius, overflow
 - constrained content surface의 문서형 최대 폭과 가운데 정렬
 - page tone/background와 loading/error/empty/denied state surface
-- main content 기본 폭 975px
+- 문서형 main content 기본 폭 975px; 업무·설정·프로필 외곽 프레임1325px
 - left/right sub-content rail 기본 폭 340px
 - sidecar 기본 폭 340px
 - settings/page index rail의 header, item, meta chip 표현
@@ -210,7 +235,7 @@ route registry의 route는 `contentPage`만 사용한다.
 - `contentPage`: 표준 내부 페이지 조립 대상. `SsooContentPageTemplate` 또는 이를 감싼 승인 domain/shared-surface/handoff adapter를 통해 breadcrumb/header/main/sub-content/sidecar/bottom/state 구조를 사용해야 한다.
 - stale route redirect는 화면 recipe 예외가 아니라 `routeHandoffPage` adapter boundary를 통과하는 `contentPage`다.
 
-`shellPage` route kind와 `ShellPageContainer`는 public page assembly contract가 아니다. main-only 화면은 별도 route kind를 만들지 않고 `SsooContentPageTemplate`의 `pageVariant="main-only"` 또는 `pageVariant="canvas"`로 표현한다. 공용 사용자 profile/settings surface도 `@ssoo/web-auth`의 `createSsooUserSurfaceRouteContentPageElement()`를 통해 `contentPage`로 등록한다. 이 route-level user-surface helper는 내부에서 `createSsooUserSurfaceContentPageElement()`와 `SsooUserSurfacePage`를 함께 소유하므로 앱 ContentArea가 `SsooUserSurfacePage`, profile tab path, page description, page tone을 직접 조립하지 않는다. 하위 content-page helper는 `createSsooSharedSurfaceContentPageElement()`를 감싸 `SsooContentPageTemplate`의 기본 constrained main 폭을 유지하고, 유저 표면 내부 카드가 실제 surface를 소유하도록 `contentSurface="plain"`을 고정하며, title/description/surfaceId/page tone을 중앙에서 결정한다. 사용자 프로필은 `pageTone="profile"`을 사용하고 계정 설정은 `pageTone="settings"`를 사용해 두 표면의 의미를 분리하되, 둘 다 플랫폼 content-page 배경 톤을 따른다. shared user profile/settings는 `mainContentLayout`, `mainContentMaxWidth`, `mainContentSurface` override로 표준을 끄지 않고, 내부 root도 `max-w-*`/`mx-auto`로 별도 page 폭을 재정의하지 않는다. page title, description, breadcrumb, header action은 shared-surface content page helper가 소유하므로 `SsooUserSurfacePage` 내부에서 `내 설정` 같은 page-level `h1`/description을 다시 렌더링하지 않는다. profile/settings의 저장/편집/취소 같은 page-level action은 `useSsooSharedSurfacePageHeaderActions()`로 shared header action bridge에 등록하며 본문 안에 별도 page action button을 렌더링하지 않는다. Admin/CRM/PMS/DMS/SNS는 canonical `/__user/profile/:userId`와 `/__user/settings` route-entry를 동일하게 허용해야 하며, App Router 물리 page를 만들지 않고 `SSOO_SHARED_USER_SURFACE_PATH_PREFIX` 기반 route-policy rewrite로 루트 셸을 렌더링한다. `@ssoo/web-auth` account center resolver의 기본 profile/settings href도 canonical `/__user/profile/me`, `/__user/settings`이고, legacy `/profile/*`, `/settings` 입력은 `normalizeSsooUserSurfaceRouteEntryPath()`/`parseSsooUserSurfaceRouteEntry()` shared helper boundary에서 canonical path로 정규화한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하며, Admin/CRM/PMS/DMS middleware는 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채지 않는다. 각 앱 layout의 direct URL bootstrap도 `parseSsooUserSurfaceRouteEntry()`/`getSsooUserSurfaceTabId()`로 canonical user-surface MDI tab을 열어야 하며, 홈/도메인 local page tab을 active로 둔 채 ContentArea registry에 도달하게 해서는 안 된다. 실제 surface 렌더링은 browser URL의 canonical pathname을 읽은 ContentArea route registry가 맡는다.
+`shellPage` route kind와 `ShellPageContainer`는 public page assembly contract가 아니다. main-only 화면은 별도 route kind를 만들지 않고 `SsooContentPageTemplate`의 `pageVariant="main-only"` 또는 `pageVariant="canvas"`로 표현한다. 공용 사용자 profile/settings surface도 `@ssoo/web-auth`의 `createSsooUserSurfaceRouteContentPageElement()`를 통해 `contentPage`로 등록한다. 이 route-level user-surface helper는 내부에서 `createSsooUserSurfaceContentPageElement()`와 `SsooUserSurfacePage`를 함께 소유하므로 앱 ContentArea가 `SsooUserSurfacePage`, profile tab path, page description, page tone을 직접 조립하지 않는다. 하위 content-page helper는 `createSsooSharedSurfaceContentPageElement()`를 감싸 `SsooContentPageTemplate`의 설정·프로필 platform 프레임 폭을 유지하고, 유저 표면 내부 카드가 실제 surface를 소유하도록 `contentSurface="plain"`을 고정하며, title/description/surfaceId/page tone을 중앙에서 결정한다. 사용자 프로필은 `pageTone="profile"`을 사용하고 계정 설정은 `pageTone="settings"`를 사용해 두 표면의 의미를 분리하되, 둘 다 플랫폼 content-page 배경 톤을 따른다. shared user profile/settings는 `mainContentLayout`, `mainContentMaxWidth`, `mainContentSurface` override로 표준을 끄지 않고, 내부 root도 `max-w-*`/`mx-auto`로 별도 page 폭을 재정의하지 않는다. page title, description, breadcrumb, header action은 shared-surface content page helper가 소유하므로 `SsooUserSurfacePage` 내부에서 `내 설정` 같은 page-level `h1`/description을 다시 렌더링하지 않는다. profile/settings의 저장/편집/취소 같은 page-level action은 `useSsooSharedSurfacePageHeaderActions()`로 shared header action bridge에 등록하며 본문 안에 별도 page action button을 렌더링하지 않는다. Admin/BMS/PMS/DMS/SNS는 canonical `/__user/profile/:userId`와 `/__user/settings` route-entry를 동일하게 허용해야 하며, App Router 물리 page를 만들지 않고 `SSOO_SHARED_USER_SURFACE_PATH_PREFIX` 기반 route-policy rewrite로 루트 셸을 렌더링한다. `@ssoo/web-auth` account center resolver의 기본 profile/settings href도 canonical `/__user/profile/me`, `/__user/settings`이고, legacy `/profile/*`, `/settings` 입력은 `normalizeSsooUserSurfaceRouteEntryPath()`/`parseSsooUserSurfaceRouteEntry()` shared helper boundary에서 canonical path로 정규화한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하며, Admin/BMS/PMS/DMS middleware는 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채지 않는다. 각 앱 layout의 direct URL bootstrap도 `parseSsooUserSurfaceRouteEntry()`/`getSsooUserSurfaceTabId()`로 canonical user-surface MDI tab을 열어야 하며, 홈/도메인 local page tab을 active로 둔 채 ContentArea registry에 도달하게 해서는 안 된다. 실제 surface 렌더링은 browser URL의 canonical pathname을 읽은 ContentArea route registry가 맡는다.
 
 `contentPage` route의 `render`는 임의 `ReactNode`를 반환하지 않는다. `SsooContentPageTemplate`을 직접 쓰는 page는 `createSsooContentPageTemplateElement()`를 반환하고, DMS처럼 도메인 breadcrumb/header adapter가 필요한 page는 `SSOO_CONTENT_PAGE_ADAPTER_NAMES`에 등록된 `adapterName`을 명시한 뒤 `createSsooContentPageAdapterElement()`를 반환한다. 이 helper가 반환하는 branded `SsooMdiContentPageElement`가 타입 계약이므로, 새 `contentPage`는 공용 recipe 또는 승인된 domain adapter boundary를 통과하지 않으면 빌드되지 않아야 한다.
 
@@ -222,7 +247,7 @@ DMS 기준 분류:
 - 사용자 profile surface는 공용 shared-surface content page helper를 통과하고, 사용자 account settings surface는 `SsooSettingsPage` content page helper를 통과하는 `contentPage`다. 둘 다 `@ssoo/web-auth`의 `createSsooUserSurfaceRouteContentPageElement()` 경계에서 중앙 조립한다.
 - stale `/settings`, `/access-requests/me` handoff는 `routeHandoffPage` adapter를 통과하는 `contentPage`이며 설정 page route로 제거될 호환 경로다.
 - DMS 홈은 `DMS PageTemplate` adapter를 통과하는 `contentPage`다.
-- PMS/CRM/SNS/Admin 로컬 화면은 기존 화면 외형을 보존하는 앱별 local page adapter를 통과하는 `contentPage`다. 화면을 개별 개선할 때는 이 adapter 내부의 도메인 page를 `SsooContentPageTemplate` 직접 recipe 또는 더 좁은 domain recipe로 점진 분리한다.
+- PMS/BMS/SNS/Admin 로컬 화면은 기존 화면 외형을 보존하는 앱별 local page adapter를 통과하는 `contentPage`다. 화면을 개별 개선할 때는 이 adapter 내부의 도메인 page를 `SsooContentPageTemplate` 직접 recipe 또는 더 좁은 domain recipe로 점진 분리한다.
 
 ## Migration plan
 
@@ -232,13 +257,16 @@ DMS 기준 분류:
 4. DMS `DocumentPage`는 새 recipe를 소비하는 골든 예제로 고정한다.
 5. `SettingsPage` 완성 recipe는 `SsooSettingsPage`로 `web-shell`에 승격하고, DMS에는 `SETTING_SECTIONS`, store/API, validation, JSON/diff/custom slot adapter만 남긴다.
 6. 5개 앱 `ContentArea`는 `SsooRegisteredMdiContentArea`와 typed route registry만 소비하게 전환한다.
-7. PMS/SNS/CRM/Admin 내부 페이지는 앱별 local page adapter를 통과하는 `contentPage`로 일괄 승격한다.
+7. PMS/SNS/BMS/Admin 내부 페이지는 앱별 local page adapter를 통과하는 `contentPage`로 일괄 승격한다.
 8. `verify:ssoo-frame`가 app-local recipe clone, page surface class 누수, `legacyException` route kind 재유입, 앱 전역 저수준 MDI content primitive 직접 소비를 탐지하도록 유지한다.
 
 ## Changelog
 
 | 날짜 | 변경 내용 |
 | --- | --- |
+| 2026-11-20 | 설정·프로필/업무 외곽 폭 통일, 공용 collection/section/disclosure 본문 조립과 Admin 재정의 차단 검사 추가 |
+| 2026-11-20 | workspace 기본 platform 폭 복원, 본문 경계 기준 그리드 높이, 빈 status 간격과 shared profile 이중 패딩 제거 |
+| 2026-11-19 | 사용자 지시에 따라 workspace 공통 폭·스크롤/표면 분리, 그리드 필터 기본 접힘·실제 폭 카드 전환·작업 열, 요약/구역 재사용 계약으로 수정 |
 | 2026-11-06 | Admin 17개 프로그램별 책임·인수 기준 연결. 공용 second panel의 높이를 위치 기준 부모에 제한하고 내부 스크롤을 유지해 긴 상세의 버튼 가림을 해소 |
 | 2026-07-10 | `SsooWorkspacePage`를 범용 업무/데이터 작업 surface recipe로 추가하고, `SsooDataWorkspacePage`를 이 recipe 위의 데이터/grid preset으로 분리 |
 | 2026-07-08 | app globals와 최종 페이지 내부 raw visual token 및 raw `white`/`black` token도 `verify:ui-style-boundary` 기준에 포함하고 도메인 책임/스타일 책임 경계를 보강 |
@@ -271,3 +299,24 @@ DMS 기준 분류:
 ## Admin 프로그램별 설계와 기능 인수
 
 17개 공통 프로그램의 데이터·처리 책임과 연결 기준은 [프로그램별 설계](2026-11-06-admin-program-design.md), 실제 처리와 회귀 기준은 [인수 테스트](2026-11-06-admin-program-test-spec.md)를 따른다. 사용자·조직 상세에는 관계 요약과 담당 화면 링크만 배치하며 다른 프로그램의 편집을 중첩하지 않는다.
+
+
+## Admin 본문 조립 계약 보강 (2026-11-20)
+
+외곽 프레임 사용만으로 공용화를 완료했다고 판단하지 않는다. [본문 계약 전수 대장](2026-11-20-admin-body-contract-audit.md)을 함께 검수한다.
+
+- 페이지 내부 보기 전환은 `WorkspacePage.index`를 사용한다. `DataWorkspacePage`도 같은 index 계약을 전달한다. 조회·저장·추가 같은 명령과 보기 선택을 한 actions 배열로 합치지 않는다.
+- 검색 조건의 줄바꿈·폭·레이블 배치는 `SsooWorkspaceFilters`/`SsooWorkspaceFilterField` 또는 선언형 `toolbar.filters`가 소유한다. 기본 폭은 standard 12rem, wide 20rem이며 가용 폭을 넘지 않는다. 도메인은 값·조회 시점·권한·초기화 의미를 결정한다. 개별 pixel 폭과 flex-1 확장은 Admin에서 금지한다. 업무 편집 양식의 의미상 필드 묶음은 이 검색 계약과 구분한다.
+- 선택 후보의 행 배치·선택 버튼·스크롤·빈 상태·로딩·오류·건수·페이지 이동은 `SsooWorkspacePicker`가 소유한다. 사용자 이름, 자격, 선택 가능 여부와 API는 도메인이 전달한다. 편집 화면 내부의 후보 선택은 choices(최대 24rem/50dvh), 첫 대상 선택처럼 그 자체가 주 작업인 목록은 workspace로 남은 높이를 사용한다. Picker 항목은 일반 업무 record와 구분해 PC에서는 이름·식별자·상태를 가로로 배치한다. Disclosure workspace가 높이를 전달하며 중복 외곽 패널을 만들지 않는다.
+- 일반 카드 목록은 `SsooWorkspaceCollection`, 표형 목록은 `SsooDataGrid`가 상태를 포함해 표시한다. 빈 결과에서 목록 컨테이너를 제거하고 화면마다 다른 높이의 빈 상자를 만들지 않는다.
+- Admin의 18개 업무 팝업 선언은 `SsooWorkspaceDialogContent`를 사용한다. form/detail/workspace 목적별 폭과 가용 화면의 90dvh 스크롤을 공용화한다. 저장·회수·취소·실패 복구와 양식의 필드 순서는 도메인이 소유한다.
+- 구역의 제목·설명·작업은 Section의 title/description/actions 슬롯을 우선 사용한다. 데이터 카드 내부의 세부 제목, 원인별 안내, 업무상 의미가 다른 편집 필드까지 한 종류의 거대 폼으로 만들지 않는다.
+- 독립 목록의 남은 높이는 DataWorkspace 또는 `SsooWorkspaceSection layout="workspace"` → `SsooWorkspaceResults`가 소유한다. 카드 목록은 `SsooWorkspaceCollection viewport="workspace"`를 사용한다. 헤더 compact를 본문 fitContent/scrollBody에 연결하지 않는다. 공유 최소 작업 높이는 desktop 16rem/mobile 20rem이며, 그보다 공간이 넓으면 하단까지 늘어난다. 좁고 낮은 화면에서는 제어부를 숨기거나 행을 붕괴시키지 않는다. Workspace/Settings가 사용하는 `preserveBodyViewport`는 상단 제어부가 최소 본문 높이를 침범하면 프레임 전체를 스크롤해 제어부를 위로 보낼 수 있게 한다. 본문 안의 긴 구역은 본문이 스크롤한다. 내장 요약 content/bounded와 후보 선택 choices는 독립 목록과 구별한다.
+
+정적 검사는 프레임·필터 폭·팝업 재정의와 표면 소유 경계의 재발을 차단한다. API 결과, 업무 판단, 모든 상태의 실제 사용성을 증명하지 않으므로 브라우저 검수 대장을 별도로 유지한다.
+
+## 설정 필드 폭과 실화면 판정 보강 (2026-11-20)
+
+인증·메일·임베딩 설정과 승인 담당자 편집은 `SsooSettingsFields`의 short/standard/wide(12/20/32rem)를 사용한다. 필드 묶음의 의미, 값과 검증은 도메인이 소유하고, 가용 폭에 따른 줄바꿈과 입력 폭은 공용 recipe가 소유한다. 최대 너비를 바꾸거나 모든 필드를 1fr로 확장하는 페이지별 보정은 하지 않는다. 별도 팝업과 업무 record의 배치를 이 설정 규칙으로 일괄 변경하지 않는다.
+
+검수에서 초기 빈/소량/다량 결과의 높이, 실제 표시 항목 수와 행 밀도, 숫자·식별자·긴 주소의 입력 폭, 선택 전후 상태, 낮은 화면에서 휠로 마지막 작업에 도달하는지 확인한다. 넘침 없음과 자동 검사 통과를 사용성 완료로 확대하지 않는다. [완료 판정 정정](2026-11-20-admin-layout-reopened.md)을 함께 확인한다.

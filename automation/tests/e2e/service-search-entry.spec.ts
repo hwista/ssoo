@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { monitorBrowserFailures, restoreLaunchSession } from './support/launch-browser';
 
-test.skip(!process.env.CRM_FORM_ISOLATED_DATABASE?.startsWith('ssoo_crm_ralph_'),
+test.skip(!process.env.BMS_FORM_ISOLATED_DATABASE?.startsWith('ssoo_bms_ralph_'),
   'requires the isolated launch verification runtime');
 
-const searchPath = (query: string, source = 'crm') => `/ssoo/search?q=${encodeURIComponent(query)}&sourceApp=${source}`;
+const searchPath = (query: string, source = 'bms') => `/ssoo/search?q=${encodeURIComponent(query)}&sourceApp=${source}`;
 
 for (const [app, port] of [['pms', 3111], ['dms', 3113]] as const) {
   for (const width of [1920, 390]) {
@@ -23,7 +23,7 @@ for (const [app, port] of [['pms', 3111], ['dms', 3113]] as const) {
       const result = async (query: string) => {
         await expect(pane.getByRole('navigation', { name: '검색 경로' })).toBeVisible();
         await expect(pane.getByRole('heading', { name: new RegExp(query) }).first()).toBeVisible();
-        await expect(pane.getByRole('button', { name: /^CRM/ }).first()).toHaveAttribute('aria-pressed', 'true');
+        await expect(pane.getByRole('button', { name: /^BMS/ }).first()).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByRole('tab', { name: `통합 검색: ${query}`, exact: true })).toHaveAttribute('aria-selected', 'true');
       };
       const navigate = async (path: string) => {
@@ -104,13 +104,13 @@ test('PMS root reload preserves the same owner and clears foreign or unowned sav
     await header.fill('ERP');
     await header.press('Enter');
     await expect(pane.getByRole('heading', { name: /ERP/ }).first()).toBeVisible();
-    await pane.getByRole('button', { name: /^CRM/ }).first().click();
+    await pane.getByRole('button', { name: /^BMS/ }).first().click();
     await expect(page).toHaveURL(origin + '/');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await expect(page.getByRole('tab', { name: '통합 검색: ERP', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(pane.getByRole('heading', { name: /ERP/ }).first()).toBeVisible();
-    await expect(pane.getByRole('button', { name: /^CRM/ }).first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(pane.getByRole('button', { name: /^BMS/ }).first()).toHaveAttribute('aria-pressed', 'true');
 
     for (const owner of ['different-user', null]) {
       await page.setViewportSize({ width: 1920, height: 1080 });

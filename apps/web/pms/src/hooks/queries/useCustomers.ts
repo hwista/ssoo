@@ -1,3 +1,4 @@
+import { readAllPages } from '@/lib/api/read-all-pages';
 import { useQuery } from '@tanstack/react-query';
 import { customersApi } from '@/lib/api/endpoints/customers';
 import type { CustomerFilters } from '@/lib/api/endpoints/customers';
@@ -32,4 +33,8 @@ export function useCustomerDetail(id: string) {
     queryFn: () => customersApi.getById(id),
     enabled: !!id,
   });
+}
+
+export function useCustomerOptions() {
+  return useQuery({ queryKey: [...customerKeys.lists(), 'options'], queryFn: () => readAllPages(page => customersApi.list({ page, pageSize: 100 })), staleTime: 5 * 60 * 1000 });
 }

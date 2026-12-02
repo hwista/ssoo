@@ -19,7 +19,7 @@ export class HealthStatusDto {
 }
 
 export class HealthReadinessDto {
-  @ApiProperty({ type: [Object], description: 'Admin/CRM/PMS/DMS/SNS deployment readiness' })
+  @ApiProperty({ type: [Object], description: 'Admin/BMS/PMS/DMS/SNS deployment readiness' })
   services!: AppReadiness[];
 
   @ApiProperty({ example: 'ready' })

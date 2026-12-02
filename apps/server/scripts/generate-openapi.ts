@@ -6,8 +6,8 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import { AppModule } from '../dist/app.module.js';
 import { CommonModule } from '../dist/modules/common/common.module.js';
-import { CrmAccessModule } from '../dist/modules/crm/access/access.module.js';
-import { CrmModule } from '../dist/modules/crm/crm.module.js';
+import { BmsAccessModule } from '../dist/modules/bms/access/access.module.js';
+import { BmsModule } from '../dist/modules/bms/bms.module.js';
 import { DmsModule } from '../dist/modules/dms/dms.module.js';
 import { PmsModule } from '../dist/modules/pms/pms.module.js';
 import { SnsModule } from '../dist/modules/sns/sns.module.js';
@@ -43,10 +43,10 @@ const domains = [
     module: DmsModule,
   },
   {
-    key: 'crm',
-    title: 'SSOO CRM API',
-    description: 'CRM module API reference',
-    module: CrmModule,
+    key: 'bms',
+    title: 'SSOO BMS API',
+    description: 'BMS module API reference',
+    module: BmsModule,
   },
 ] as const;
 
@@ -148,19 +148,19 @@ async function generate() {
     buildConfig('SSOO App Controllers', 'Controllers declared directly by AppModule'),
     { include: [AppModule], deepScanRoutes: false },
   );
-  const crmAccessDocument = SwaggerModule.createDocument(
+  const bmsAccessDocument = SwaggerModule.createDocument(
     app,
-    buildConfig('SSOO CRM Access API', 'CRM access controller supplement'),
-    { include: [CrmAccessModule], deepScanRoutes: false },
+    buildConfig('SSOO BMS Access API', 'BMS access controller supplement'),
+    { include: [BmsAccessModule], deepScanRoutes: false },
   );
 
   const commonDocument = documents.find((_document, index) => domains[index]?.key === 'common');
-  const crmDocument = documents.find((_document, index) => domains[index]?.key === 'crm');
-  if (!commonDocument || !crmDocument) {
-    throw new Error('OpenAPI common/CRM document target is missing');
+  const bmsDocument = documents.find((_document, index) => domains[index]?.key === 'bms');
+  if (!commonDocument || !bmsDocument) {
+    throw new Error('OpenAPI common/BMS document target is missing');
   }
   mergeSupplementalDocument(commonDocument, appControllerDocument);
-  mergeSupplementalDocument(crmDocument, crmAccessDocument);
+  mergeSupplementalDocument(bmsDocument, bmsAccessDocument);
 
   partitionDuplicateOperations(documents);
   assertExactRuntimeInventory(runtimeDocument, documents);

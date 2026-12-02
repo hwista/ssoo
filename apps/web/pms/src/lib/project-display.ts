@@ -49,7 +49,11 @@ export function formatProjectCustomerLabel(project: Project): string {
     return customerLabel;
   }
 
-  const organizationLabel = formatProjectCustomerOrganizationLabel(project);
+  const organizationLabel = customerOrganizationCaption({
+    customerName: project.customerName, customerCode: project.customerCode,
+    organizationId: project.customerOrganizationId,
+    organizationName: project.customerOrganizationName, organizationCode: project.customerOrganizationCode,
+  });
   return organizationLabel === '공용 조직 미연결'
     ? customerLabel
     : `${customerLabel} · ${organizationLabel}`;
@@ -74,9 +78,19 @@ export function formatCustomerOrganizationAnchorLabel(customer: CustomerOrganiza
   return '공용 조직 미연결';
 }
 
+function customerOrganizationCaption(customer: CustomerOrganizationAnchor): string {
+  const name = cleanText(customer.customerName);
+  const code = cleanText(customer.customerCode);
+  if (customer.organizationId && name && code &&
+      name === cleanText(customer.organizationName) && code === cleanText(customer.organizationCode)) {
+    return '공용 조직 연결';
+  }
+  return formatCustomerOrganizationAnchorLabel(customer);
+}
+
 export function formatCustomerLookupCaption(customer: CustomerOrganizationAnchor): string {
   const customerCode = cleanText(customer.customerCode);
-  const organizationLabel = formatCustomerOrganizationAnchorLabel(customer);
+  const organizationLabel = customerOrganizationCaption(customer);
 
   if (customerCode && organizationLabel !== '공용 조직 미연결') {
     return `${customerCode} · ${organizationLabel}`;
@@ -91,7 +105,7 @@ export function formatCustomerLookupLabel(customer: CustomerOrganizationAnchor):
   const customerLabel = customerName && customerCode
     ? `${customerName} · ${customerCode}`
     : customerName ?? customerCode ?? '고객사 이름 없음';
-  const organizationLabel = formatCustomerOrganizationAnchorLabel(customer);
+  const organizationLabel = customerOrganizationCaption(customer);
 
   return organizationLabel === '공용 조직 미연결'
     ? customerLabel

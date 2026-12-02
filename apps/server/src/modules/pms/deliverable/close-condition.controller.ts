@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { RolesGuard } from '../../common/auth/guards/roles.guard.js';
 import { CurrentUser } from '../../common/auth/decorators/current-user.decorator.js';
 import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.js';
@@ -10,6 +10,7 @@ import { RequireProjectFeature } from '../project/require-project-feature.decora
 import { success, deleted } from '../../../common/index.js';
 import { serializeBigInt } from '../../../common/utils/bigint.util.js';
 import {
+  UpdateCloseConditionDetailsDto,
   ApplyCloseConditionTemplateDto,
   CloseConditionTemplateGroupDto,
   CloseConditionTemplateApplyResultDto,
@@ -99,6 +100,23 @@ export class CloseConditionController {
     return success(serializeBigInt(result));
   }
 
+  @Patch(':statusCode/:conditionCode/details')
+  @RequireProjectFeature('canManageCloseConditions')
+  @ApiOperation({ summary: '기존 활성 종료조건 설명·필요 산출물·순서 수정 (생성·재활성화 없음)' })
+  @ApiOkResponse({ type: ProjectCloseConditionDto })
+  @ApiUnauthorizedResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError, description: '해당 프로젝트·단계의 활성 대상이 없음' })
+  @ApiInternalServerErrorResponse({ type: ApiError, description: '서버 오류' })
+  async updateDetails(
+    @Param('projectId') projectId: string,
+    @Param('statusCode') statusCode: string,
+    @Param('conditionCode') conditionCode: string,
+    @Body() dto: UpdateCloseConditionDetailsDto,
+  ) {
+    return success(serializeBigInt(await this.closeConditionService.updateDetails(BigInt(projectId), statusCode, conditionCode, dto)));
+  }
+
   @Patch(':statusCode/:conditionCode/check')
   @RequireProjectFeature('canManageCloseConditions')
   @ApiOperation({ summary: '종료 조건 체크/해제' })
@@ -111,12 +129,14 @@ export class CloseConditionController {
     @Param('statusCode') statusCode: string,
     @Param('conditionCode') conditionCode: string,
     @Body() dto: ToggleCheckDto,
+    @CurrentUser() currentUser: TokenPayload,
   ) {
     const result = await this.closeConditionService.toggleCheck(
       BigInt(projectId),
       statusCode,
       conditionCode,
       dto,
+      BigInt(currentUser.userId),
     );
     return success(serializeBigInt(result));
   }
@@ -149,7 +169,7 @@ export class CloseConditionController {
   }
 
   @Patch(':statusCode/:conditionCode/approval-steps/:approvalStepId/decision')
-  @RequireProjectFeature('canManageCloseConditions')
+  @RequireProjectFeature('canViewProject')
   @ApiOperation({ summary: '종료조건 승인 단계 승인/반려' })
   @ApiOkResponse({ type: [ProjectCloseoutApprovalStepDto] })
   @ApiUnauthorizedResponse({ type: ApiError })

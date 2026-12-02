@@ -4,7 +4,7 @@ import { createDmsLogger } from './dms-logger.js';
 
 describe('DMS logger secret masking', () => {
   it('redacts credentials in errors and structured metadata', () => {
-    const marker = 'crm-s10-secret-marker';
+    const marker = 'bms-s10-secret-marker';
     const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const logger = createDmsLogger('SecretMaskingTest');

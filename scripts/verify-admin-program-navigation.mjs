@@ -40,21 +40,28 @@ for (const [oldPath, newPath] of [
   assert.equal(nav.getAdminNavItem(oldPath).href, newPath.split('?')[0]);
 }
 assert.equal(policy.resolveSsooRoutePolicyDecision('/unknown-program', routeOptions).action, 'rewrite');
+for (const target of ['/roles?tab=application-access&accessApp=pms&accessView=roles&roleId=671', '/approvals?requestId=34', '/approvals?view=registration&requestId=5d9283a6-6829-49b2-9f23-9aa831ac999b']) {
+  assert.equal(nav.getAdminTabOptions(target).path, target, 'history owner retains the exact target context');
+  assert.equal(policy.resolveSsooRoutePolicyDecision(target.split('?')[0], routeOptions).action, 'next');
+}
 const messages = [];
 const home = load('packages/web-shell/src/home-navigation.ts');
+Object.assign(home, load('packages/web-shell/src/mdi-lifecycle.ts', { './home-navigation': home }));
 const { useTabStore: store } = load('apps/web/admin/src/stores/tab.store.ts', {
   '@ssoo/web-shell': { ...home, ssooToast: { warning: message => messages.push(message) } },
+  '@/lib/user-scope': { registerUserScopedReset() {} },
 });
-store.setState({ maxTabs: 3 });
+
 store.getState().openTab(nav.getAdminTabOptions('/users?search=Kim'));
 store.getState().openTab(nav.getAdminTabOptions('/memberships'));
+for (let i = 0; i < 13; i++) store.getState().openTab({ id: `capacity-${i}`, title: `화면 ${i}`, path: `/ssoo/search?q=${i}` });
 const before = store.getState().tabs;
 assert.equal(store.getState().openTab(nav.getAdminTabOptions('/email-operations')), '');
-assert.equal(messages.length, 1, 'capacity failure is explained');
-assert.match(messages[0], /탭을 닫은 뒤/);
+assert.equal(store.getState().tabPrompt.kind, 'capacity', 'shared capacity choice explains the blocked open');
 assert.equal(store.getState().tabs, before, 'never discard open work at capacity');
 assert.equal(store.getState().openTab(nav.getAdminTabOptions('/users?search=Lee')), 'users');
 assert.equal(store.getState().tabs.find(tab => tab.id === 'users').path, '/users?search=Lee');
+store.getState().cancelTabPrompt();
 store.getState().closeTab('memberships');
 assert.equal(store.getState().openTab(nav.getAdminTabOptions('/email-operations')), 'email-operations');
 assert.equal(store.getState().openTab(nav.getAdminTabOptions('/')), 'home');

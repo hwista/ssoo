@@ -15,7 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const QUICK_LINKS = [
-  { href: APP_HOME_PATH, label: '내 피드', icon: Bookmark },
+  { href: APP_HOME_PATH, label: '전체 피드', icon: LayoutGrid },
+  { href: '/bookmarks', label: '저장한 게시물', icon: Bookmark },
   { href: '/board', label: '게시판', icon: LayoutGrid },
   { href: '/search', label: '전문가 검색', icon: Search },
   { href: SSOO_USER_SURFACE_MY_PROFILE_PATH, label: '내 프로필', icon: UserRound },

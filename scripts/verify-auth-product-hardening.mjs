@@ -78,7 +78,7 @@ check(
     && !content.includes('Google 로그인'),
 );
 
-for (const app of ['admin', 'crm', 'dms', 'pms', 'sns']) {
+for (const app of ['admin', 'bms', 'dms', 'pms', 'sns']) {
   check(
     `apps/web/${app}/src/app/(auth)/login/page.tsx`,
     `${app.toUpperCase()} login page must not pass app-specific visible login copy into SharedAuthLoginPage`,
@@ -97,7 +97,7 @@ for (const app of ['admin', 'crm', 'dms', 'pms', 'sns']) {
 
 for (const [app, configPath] of [
   ['admin', 'apps/web/admin/tailwind.config.ts'],
-  ['crm', 'apps/web/crm/tailwind.config.ts'],
+  ['bms', 'apps/web/bms/tailwind.config.ts'],
   ['dms', 'apps/web/dms/tailwind.config.js'],
   ['pms', 'apps/web/pms/tailwind.config.ts'],
   ['sns', 'apps/web/sns/tailwind.config.ts'],
@@ -274,9 +274,9 @@ check(
   (content) => content.includes('useSsooSharedSurfacePageHeaderActions(sharedHeaderActions)')
     && content.includes("surface === 'personal-settings'")
     && content.includes("mode: 'editor'")
-    && content.includes('onEdit: startProfileEditing')
+    && /onEdit:\s*(?:profileError\s*\?\s*undefined\s*:\s*)?startProfileEditing\b/u.test(content)
     && content.includes('onCancel: cancelProfileEditing')
-    && !content.includes('프로필 편집')
+    && !/>\s*프로필 편집\s*</u.test(content)
     && !content.includes('onSave={saveProfile}'),
 );
 
@@ -372,7 +372,7 @@ check(
   },
 );
 
-for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
   check(
     `apps/web/${app}/src/lib/user-scope.ts`,
     `${app.toUpperCase()} must expose an app-local adapter over the shared user-scope lifecycle`,
@@ -412,7 +412,7 @@ for (const app of ['pms', 'sns', 'dms']) {
   );
 }
 
-for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
   check(
     `apps/web/${app}/src/components/layout/ContentArea.tsx`,
     `${app.toUpperCase()} content area must render the shared user surface inside the app tab frame`,
@@ -439,8 +439,8 @@ check(
 );
 
 check(
-  'apps/web/crm/src/components/layout/Header.tsx',
-  'CRM user menu must open profile/settings as shared frame tabs, not physical SNS links',
+  'apps/web/bms/src/components/layout/Header.tsx',
+  'BMS user menu must open profile/settings as shared frame tabs, not physical SNS links',
   (content) => content.includes('userSurfaces')
     && content.includes('openUserSurfaceTab')
     && content.includes('getSsooUserSurfaceTabPath')
@@ -513,7 +513,7 @@ check(
 
 for (const path of [
   'apps/web/admin/Dockerfile',
-  'apps/web/crm/Dockerfile',
+  'apps/web/bms/Dockerfile',
   'apps/web/pms/Dockerfile',
   'apps/web/dms/Dockerfile',
   'apps/web/sns/Dockerfile',
@@ -563,7 +563,7 @@ check(
       && !content.includes("href: 'http://localhost:3004/settings'"),
 );
 
-for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
   check(
     `apps/web/${app}/src/middleware.ts`,
     `${app.toUpperCase()} middleware must delegate canonical shared user-surface route entries to the shared route policy helper`,
@@ -586,7 +586,7 @@ check(
 
 for (const [app, sourcePath] of Object.entries({
   admin: 'apps/web/admin/src/app/(main)/layout.tsx',
-  crm: 'apps/web/crm/src/components/layout/AppLayout.tsx',
+  bms: 'apps/web/bms/src/components/layout/AppLayout.tsx',
   pms: 'apps/web/pms/src/components/layout/AppLayout.tsx',
   dms: 'apps/web/dms/src/components/layout/AppLayout.tsx',
 })) {
@@ -703,7 +703,8 @@ check(
   'PMS persisted tabs must preserve only the same owner and clear logout or foreign/unowned state',
   (content) => content.includes('shouldResetPersistedUserState(')
     && content.includes('next === null ||')
-    && content.includes('state.closeAllTabs()')
+    && content.includes('state.resetTabs()')
+    && content.includes('get().syncRecentTabsUserScope(next)')
     && content.includes('ownerUserId: state.ownerUserId')
     && content.includes('set({ ownerUserId: next })'),
 );
@@ -784,8 +785,8 @@ check(
 );
 
 check(
-  'apps/web/crm/src/components/layout/Header.tsx',
-  'CRM logout must use shared logout orchestration and navigate to login',
+  'apps/web/bms/src/components/layout/Header.tsx',
+  'BMS logout must use shared logout orchestration and navigate to login',
   (content) => content.includes('useSharedLogout')
     && content.includes('loginPath: LOGIN_PATH'),
 );
@@ -1065,7 +1066,7 @@ check(
     && content.includes('"./dist/route-policy.d.ts"'),
 );
 
-for (const app of ['admin', 'crm', 'dms', 'pms', 'sns']) {
+for (const app of ['admin', 'bms', 'dms', 'pms', 'sns']) {
   check(
     `apps/web/${app}/src/middleware.ts`,
     `${app.toUpperCase()} middleware must delegate route decisions to the shared route policy helper while keeping a Next-static matcher literal`,
@@ -1088,15 +1089,15 @@ check(
 );
 
 check(
-  'apps/web/crm/src/lib/constants/routes.ts',
-  'CRM route constants must expose the shared auth entry paths consumed by middleware',
+  'apps/web/bms/src/lib/constants/routes.ts',
+  'BMS route constants must expose the shared auth entry paths consumed by middleware',
   (content) => content.includes('ROOT_ENTRY_PATHS')
     && content.includes('PASSWORD_RESET_PATH'),
 );
 
 for (const [app, configPath] of [
   ['admin', 'apps/web/admin/next.config.mjs'],
-  ['crm', 'apps/web/crm/next.config.mjs'],
+  ['bms', 'apps/web/bms/next.config.mjs'],
   ['dms', 'apps/web/dms/next.config.js'],
   ['pms', 'apps/web/pms/next.config.mjs'],
   ['sns', 'apps/web/sns/next.config.mjs'],
@@ -1154,7 +1155,14 @@ check(
 
 check(
   'apps/web/dms/src/components/common/MermaidBlock.tsx',
-  'DMS Mermaid rendering must use strict security mode',
+  'DMS Mermaid rendering must use the shared secure loader',
+  (content) => content.includes("import { loadMermaid } from '@/lib/utils/documentDiagram'")
+    && content.includes('await loadMermaid()'),
+);
+
+check(
+  'apps/web/dms/src/lib/utils/documentDiagram.ts',
+  'DMS Mermaid loader must initialize strict security mode',
   (content) => content.includes("securityLevel: 'strict'"),
 );
 

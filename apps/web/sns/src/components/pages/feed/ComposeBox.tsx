@@ -1,8 +1,8 @@
 'use client';
 
 import { ServiceOrganizationSelect } from '@ssoo/web-auth';
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useEffect, useRef, useState } from 'react';
+import { SsooErrorNotice, SsooField, useSsooUnsavedChanges, useSsooEditorExit } from '@ssoo/web-shell';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Send, ImageIcon } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { SnsVisibilityScopeCode } from '@ssoo/types/sns';
@@ -27,15 +27,16 @@ const VISIBILITY_OPTIONS: Array<{
   { value: 'self', label: '나만 보기' },
 ];
 
-export function ComposeBox() {
+export function ComposeBox({ boardId, boardName }: { boardId?: string; boardName?: string } = {}) {
   const userId = useAuthStore((state) => state.user?.userId);
-  return <ComposeDraft key={userId ?? 'anonymous'} />;
+  return <ComposeDraft key={`${userId ?? 'anonymous'}:${boardId ?? 'feed'}`} boardId={boardId} boardName={boardName} />;
 }
 
-function ComposeDraft() {
+function ComposeDraft({ boardId, boardName }: { boardId?: string; boardName?: string }) {
   const { user, accessToken } = useAuthStore();
   const [targetOrgId, setTargetOrgId] = useState('');
   const router = useRouter();
+  const visibilityId = useId();
   const searchParams = useSearchParams();
   const accessSnapshot = useAccessStore((state) => state.snapshot);
   const [content, setContent] = useState('');
@@ -60,10 +61,13 @@ function ComposeDraft() {
     setImages((previous) => [...previous, ...selected]);
     setError('');
   };
+  const dirty = Boolean(content || images.length || visibilityScopeCode !== 'public' || targetOrgId);
+  useSsooUnsavedChanges(dirty, pending);
+  const { requestExit, dialog } = useSsooEditorExit({ scopeKey: isExpanded ? `compose:${user?.userId}:${boardId ?? 'feed'}` : null, dirty, busy: pending, confirmation: { title: '게시물 작성 취소', description: '작성 중인 본문과 첨부를 버립니다.', confirmLabel: '작성 내용 버리기', cancelLabel: '계속 작성', destructive: true } });
   const canCreatePost = accessSnapshot?.features.canCreatePost ?? false;
 
   useEffect(() => {
-    if (searchParams.get('compose') !== '1') {
+    if (boardId || searchParams.get('compose') !== '1') {
       return;
     }
 
@@ -72,10 +76,11 @@ function ComposeDraft() {
     }
 
     router.replace(APP_HOME_PATH, { scroll: false });
-  }, [canCreatePost, router, searchParams]);
+  }, [boardId, canCreatePost, router, searchParams]);
 
   const handleSubmit = async () => {
     if (!canCreatePost || !content.trim() || submitting.current) return;
+    if (content.length > 20000) { setError('게시물 내용은 20,000자 이하로 입력해 주세요.'); return; }
     if (visibilityScopeCode === 'organization' && !targetOrgId) { setError('공개 대상 조직을 선택해 주세요.'); return; }
     submitting.current = true;
     setError('');
@@ -83,9 +88,9 @@ function ComposeDraft() {
       if (images.length) {
         const requestId = submissionId ?? crypto.randomUUID();
         setSubmissionId(requestId);
-        await createImagePost.mutateAsync({ content: content.trim(), visibilityScopeCode, targetOrgId: visibilityScopeCode === 'organization' ? targetOrgId : undefined, submissionId: requestId, images });
+        await createImagePost.mutateAsync({ boardId, content: content.trim(), visibilityScopeCode, targetOrgId: visibilityScopeCode === 'organization' ? targetOrgId : undefined, submissionId: requestId, images });
       } else {
-        await createPost.mutateAsync({ content: content.trim(), visibilityScopeCode, targetOrgId: visibilityScopeCode === 'organization' ? targetOrgId : undefined });
+        await createPost.mutateAsync({ boardId, content: content.trim(), visibilityScopeCode, targetOrgId: visibilityScopeCode === 'organization' ? targetOrgId : undefined });
       }
       setContent('');
       setImages([]);
@@ -104,7 +109,9 @@ function ComposeDraft() {
 
   return (
     <Card>
+      {dialog}
       <CardContent className="p-4">
+        {boardName ? <p className="mb-3 text-sm font-medium">{boardName}에 게시물 작성</p> : null}
         <div className="flex gap-3">
           <Avatar className="h-10 w-10 shrink-0">
             <AvatarImage src={user?.avatarUrl || undefined} />
@@ -113,25 +120,28 @@ function ComposeDraft() {
           <div className="min-w-0 flex-1">
             {isExpanded ? (
               <div className="space-y-3">
+                <SsooField label="게시물 내용" required hint="최대 20,000자">
                 <Textarea
                   placeholder="무슨 생각을 하고 계신가요?"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   disabled={locked}
                   rows={4}
+                  maxLength={20000}
                   autoFocus
                   className="resize-none"
                 />
+                </SsooField>
                 <div className="flex flex-wrap items-center gap-2">
                   <label
-                    htmlFor="post-visibility-scope"
+                    htmlFor={visibilityId}
                     className="text-xs font-medium text-muted-foreground"
                   >
                     공개 범위
                   </label>
                   <NativeSelect
                     disabled={locked}
-                    id="post-visibility-scope"
+                    id={visibilityId}
                     value={visibilityScopeCode}
                     onChange={(e) => setVisibilityScopeCode(e.target.value as SnsVisibilityScopeCode)}
                     className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -160,22 +170,22 @@ function ComposeDraft() {
                       variant="ghost"
                       size="sm"
                       disabled={pending}
-                      onClick={() => {
+                      onClick={() => void requestExit(() => {
                         setImages([]);
                         setSubmissionId(null);
                         setError('');
                         setIsExpanded(false);
                         setContent('');
                         setVisibilityScopeCode('public');
-      setTargetOrgId('');
-                      }}
+                        setTargetOrgId('');
+                      })}
                     >
                       취소
                     </Button>
                     <Button
                       size="sm"
                       onClick={() => void handleSubmit()}
-                      disabled={!canCreatePost || !content.trim() || pending}
+                      disabled={!canCreatePost || !content.trim() || content.length > 20000 || pending}
                     >
                       <Send className="mr-1 h-4 w-4" />
                       {pending ? '게시 중...' : submissionId ? '다시 시도' : '게시'}
@@ -189,7 +199,7 @@ function ComposeDraft() {
                   className="w-full text-left px-4 py-3 rounded-full border border-input text-muted-foreground hover:bg-muted/50 transition-colors text-sm"
                   onClick={() => setIsExpanded(true)}
                 >
-                  {canCreatePost ? '무슨 생각을 하고 계신가요?' : '게시물 작성 권한이 없습니다.'}
+                  {canCreatePost ? '게시물 작성' : '게시물 작성 권한이 없습니다.'}
                 </Button>
               )}
             </div>

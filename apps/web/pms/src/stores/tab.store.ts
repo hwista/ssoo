@@ -1,7 +1,8 @@
-import { defineSsooHomeEntry, isSsooHomeEntry, normalizeSsooHomeTabs } from '@ssoo/web-shell';
+import { defineSsooHomeEntry, isSsooHomeEntry, createSsooMdiActions, createSsooMdiState, persistSsooMdiState, restoreSsooMdiState } from '@ssoo/web-shell';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { shouldResetPersistedUserState } from '@ssoo/web-auth';
+import { normalizeProjectReturn, projectReturnParams } from '@/lib/project-navigation';
 import type {
   TabItem,
   OpenTabOptions,
@@ -38,6 +39,8 @@ const createHomeTab = (): TabItem => {
 
 // 탭 ID 생성 (menuCode + params 조합)
 const generateTabId = (menuCode: string, params?: Record<string, string>): string => {
+  if (menuCode.startsWith('work.')) return params?.id ? `${menuCode}?id=${params.id}` : menuCode;
+  if (menuCode === 'project.detail' && params?.id) return `project.detail?id=${params.id}`;
   if (!params || Object.keys(params).length === 0) {
     return menuCode;
   }
@@ -52,206 +55,66 @@ interface TabStore extends TabStoreState, TabStoreActions {
   ownerUserId: string | null;
   syncUserScope: (next: string | null) => void;
   updateTabPath: (tabId: string, path: string) => void;
+  updateTabParams: (tabId: string, params: Record<string, string>) => void;
 }
 
-export const useTabStore = create<TabStore>()(
-  persist(
-    (set, get) => ({
-      // Initial State - Home 탭으로 시작
-      tabs: [createHomeTab()],
-      activeTabId: HOME_TAB.menuCode,
-      maxTabs: 16,
-      ownerUserId: null,
-
-      // Actions
-      syncUserScope: (next) => {
-        const state = get();
-        if (next === null || shouldResetPersistedUserState(
-          next,
-          state.ownerUserId,
-          state.tabs.some((tab) => tab.closable),
-        )) {
-          state.closeAllTabs();
-        }
-        set({ ownerUserId: next });
-      },
-
-      updateTabPath: (tabId, path) => {
-        set((state) => ({
-          tabs: state.tabs.map((tab) => tab.id === tabId && tab.path !== path
-            ? { ...tab, path }
-            : tab),
-        }));
-      },
-
-      openTab: (options: OpenTabOptions): string => {
-        if (isSsooHomeEntry({ id: options.menuCode, path: options.path }, HOME_TAB)) options = { ...options, ...HOME_TAB, params: undefined };
-        const {
-          menuCode,
-          menuId,
-          title,
-          icon,
-          path,
-          params,
-          closable = true,
-          activate = true,
-          replaceExisting = false,
-        } = options;
-
-        const tabId = generateTabId(menuCode, params);
-        const { tabs, maxTabs } = get();
-
-        // 이미 존재하는 탭 확인
-        const existingTab = tabs.find((t) => t.id === tabId);
-        if (existingTab) {
-          if (activate) {
-            set({ activeTabId: tabId });
-          }
-          return tabId;
-        }
-
-        // 같은 menuCode 탭 교체 옵션
-        if (replaceExisting) {
-          const sameCodeTab = tabs.find((t) => t.menuCode === menuCode);
-          if (sameCodeTab) {
-            get().closeTab(sameCodeTab.id);
-          }
-        }
-
-        // 최대 탭 수 초과 시 - 열지 않고 빈 문자열 반환 (컴포넌트에서 확인 처리)
-        const currentTabs = get().tabs;
-        if (currentTabs.length >= maxTabs) {
-          return ''; // 초과 시 빈 문자열 반환
-        }
-
-        const now = new Date();
-        const newTab: TabItem = {
-          id: tabId,
-          menuCode,
-          menuId,
-          title,
-          icon,
-          path,
-          closable,
-          params,
-          openedAt: now,
-          lastActiveAt: now,
-        };
-
-        set((state) => ({
-          tabs: [...state.tabs, newTab],
-          activeTabId: activate ? tabId : state.activeTabId,
-        }));
-
-        return tabId;
-      },
-
-      closeTab: (tabId: string): void => {
-        const { tabs, activeTabId } = get();
-        const tabToClose = tabs.find((t) => t.id === tabId);
-
-        if (!tabToClose || !tabToClose.closable) return;
-
-        const newTabs = tabs.filter((t) => t.id !== tabId);
-
-        // 닫는 탭이 활성 탭이면 다른 탭 활성화
-        let newActiveTabId = activeTabId;
-        if (activeTabId === tabId) {
-          const closedIndex = tabs.findIndex((t) => t.id === tabId);
-          if (newTabs.length > 0) {
-            // 왼쪽 탭 우선, 없으면 오른쪽
-            newActiveTabId =
-              newTabs[Math.min(closedIndex, newTabs.length - 1)]?.id ?? null;
-          } else {
-            newActiveTabId = null;
-          }
-        }
-
-        set({ tabs: newTabs, activeTabId: newActiveTabId });
-      },
-
-      closeAllTabs: (): void => {
-        const { tabs } = get();
-        const unclosableTabs = tabs.filter((t) => !t.closable);
-        const newActiveTabId = unclosableTabs[0]?.id ?? null;
-        set({ tabs: unclosableTabs, activeTabId: newActiveTabId });
-      },
-
-      closeOtherTabs: (tabId: string): void => {
-        const { tabs } = get();
-        const keepTabs = tabs.filter((t) => t.id === tabId || !t.closable);
-        set({ tabs: keepTabs, activeTabId: tabId });
-      },
-
-      activateTab: (tabId: string): void => {
-        set((state) => ({
-          activeTabId: tabId,
-          tabs: state.tabs.map((t) =>
-            t.id === tabId
-              ? { ...t, lastActiveAt: new Date() }
-              : t
-          ),
-        }));
-      },
-
-      updateTabTitle: (tabId: string, title: string): void => {
-        set((state) => ({
-          tabs: state.tabs.map((t) => (t.id === tabId ? { ...t, title } : t)),
-        }));
-      },
-
-      reorderTabs: (fromIndex: number, toIndex: number): void => {
-        set((state) => {
-          if (isSsooHomeEntry(state.tabs[fromIndex] ?? {}, HOME_TAB) || toIndex === 0) return state;
-          const newTabs = [...state.tabs];
-          const removed = newTabs.splice(fromIndex, 1)[0];
-          if (!removed) return state;
-          newTabs.splice(toIndex, 0, removed);
-          return { tabs: newTabs };
-        });
-      },
-
-      closeOldestTab: (): void => {
-        const { tabs } = get();
-        // closable한 탭 중 가장 오래된 탭 찾기 (openedAt 기준)
-        const closableTabs = tabs.filter((t) => t.closable);
-        if (closableTabs.length === 0) return;
-
-        const oldestTab = closableTabs.reduce((oldest, tab) =>
-          tab.openedAt < oldest.openedAt ? tab : oldest
-        );
-        get().closeTab(oldestTab.id);
-      },
-
-      getTabByMenuCode: (
-        menuCode: string,
-        params?: Record<string, string>
-      ): TabItem | undefined => {
-        const tabId = generateTabId(menuCode, params);
-        return get().tabs.find((t) => t.id === tabId);
-      },
-    }),
-    {
-      name: 'ssoo-tabs',
-      storage: createJSONStorage(() => sessionStorage), // 세션 스토리지 (브라우저 닫으면 초기화)
-      partialize: (state) => ({
-        ownerUserId: state.ownerUserId,
-        tabs: state.tabs,
-        activeTabId: state.activeTabId,
-      }),
-      // Date 객체 직렬화 처리 및 Home 탭 보장
-      onRehydrateStorage: () => (state) => {
-        if (state) {
-          // Date 복원
-          state.tabs = state.tabs.map((tab) => ({
-            ...tab,
-            openedAt: new Date(tab.openedAt),
-            lastActiveAt: new Date(tab.lastActiveAt),
-          }));
-
-          Object.assign(state, normalizeSsooHomeTabs(state.tabs, state.activeTabId, HOME_TAB, createHomeTab));
-        }
-      },
-    }
-  )
-);
+export const useTabStore = create<TabStore>()(persist((set, get) => ({
+  ...createSsooMdiState(createHomeTab()),
+  ...createSsooMdiActions<TabItem, OpenTabOptions>({
+    read: get, write: patch => set(patch), createHome: createHomeTab,
+    prepare: (input, state) => {
+      let options = input;
+      if (isSsooHomeEntry({ id: options.menuCode, path: options.path }, HOME_TAB)) options = { ...options, ...HOME_TAB, params: undefined };
+      if (options.path === '/project-settings') options = { ...options, menuCode: 'project.settings' };
+      if (options.path === '/project/detail') {
+        const source = state.tabs.find(tab => tab.id === state.activeTabId);
+        if (source && source.path !== '/project/detail') options = { ...options, params: {
+          managementTab: 'overview', targetItemCode: '', targetStatusCode: '', ...options.params,
+          returnTabId: source.id, returnMenuCode: source.menuCode, returnTitle: source.title,
+          returnPath: source.path ?? '/my-projects', returnParams: JSON.stringify(projectReturnParams(source.params)),
+        } };
+      }
+      const { menuCode, menuId, title, icon, path, params, closable = true, activate = true } = options;
+      const id = generateTabId(menuCode, params);
+      const projectTab = menuCode === 'project.detail' || menuCode.startsWith('work.');
+      const existing = state.tabs.find(tab => projectTab
+        ? tab.menuCode === menuCode && ((menuCode.startsWith('work.') && params?.id === undefined) || tab.params?.id === params?.id)
+        : path === '/project-settings' ? tab.path === path : tab.id === id);
+      // An ordinary menu activation resumes its saved view. An explicit query
+      // or different destination goes through the shared dirty/busy admission.
+      const updatePath = path !== undefined && (path.includes('?') || path.split('?')[0] !== existing?.path?.split('?')[0]);
+      return {
+        tab: { id, menuCode, menuId, title, icon, path, params, closable }, activate,
+        existingId: existing?.id ?? null,
+        existingUpdates: { ...(updatePath ? { path } : {}), ...(projectTab ? { title } : {}), ...(params ? { params: normalizeProjectReturn({ ...existing?.params, ...params }) } : {}) },
+        replaceId: options.replaceExisting ? state.tabs.find(tab => tab.menuCode === menuCode)?.id : undefined,
+      };
+    },
+  }),
+  ownerUserId: null,
+  syncUserScope: next => {
+    const state = get();
+    if (next === null || shouldResetPersistedUserState(next, state.ownerUserId, state.tabs.some(tab => tab.closable))) state.resetTabs();
+    set({ ownerUserId: next });
+    get().syncRecentTabsUserScope(next);
+  },
+  updateTabParams: (id, params) => {
+    const existing = get().tabs.find(tab => tab.id === id);
+    if (existing) get().updateTab(id, { params: normalizeProjectReturn({ ...existing.params, ...params }) });
+  },
+  updateTabPath: (id, path) => get().updateTab(id, { path }),
+  getTabByMenuCode: (menuCode, params) => {
+    const tabId = generateTabId(menuCode, params);
+    return get().tabs.find(tab => menuCode === 'project.detail' || menuCode.startsWith('work.')
+      ? tab.menuCode === menuCode && tab.params?.id === params?.id : tab.id === tabId);
+  },
+}), {
+  name: 'ssoo-tabs',
+  storage: createJSONStorage(() => sessionStorage),
+  partialize: state => ({ ...persistSsooMdiState(state), ownerUserId: state.ownerUserId, tabs: state.tabs.map(tab => ({ ...tab, params: normalizeProjectReturn(tab.params) })), activeTabId: state.activeTabId }),
+  onRehydrateStorage: () => state => {
+    if (!state) return;
+    state.tabs = state.tabs.map(tab => ({ ...tab, params: normalizeProjectReturn(tab.params) }));
+    Object.assign(state, restoreSsooMdiState(state, HOME_TAB, createHomeTab));
+  },
+}));

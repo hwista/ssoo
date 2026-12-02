@@ -82,6 +82,7 @@ export class ProjectAccessService {
           where: {
             userId,
             isActive: true,
+            assignedAt: { lte: now },
             OR: [{ releasedAt: null }, { releasedAt: { gte: now } }],
           },
           select: {
@@ -157,36 +158,11 @@ export class ProjectAccessService {
       };
     }
 
-    const domainGrantedPermissionCodes = new Set<string>();
-    if (isProjectOwner || hasOwnerLevelMembership || hasPhaseOwnership) {
-      for (const permissionCode of OWNER_BASELINE_PERMISSION_CODES) {
-        domainGrantedPermissionCodes.add(permissionCode);
-      }
-    }
-
-    const roleBasedPermissionCodes = project.projectMembers
+    const relatedRoleCodes = project.projectMembers
       .filter((member) => member.accessLevel !== 'contributor')
-      .map((member) => member.roleCode);
-
-    if (roleBasedPermissionCodes.length > 0) {
-      const rolePermissions = await this.db.client.projectRolePermission.findMany({
-        where: {
-          roleCode: { in: roleBasedPermissionCodes },
-          isActive: true,
-        },
-        select: {
-          permission: {
-            select: {
-              permissionCode: true,
-            },
-          },
-        },
-      });
-
-      for (const rolePermission of rolePermissions) {
-        domainGrantedPermissionCodes.add(rolePermission.permission.permissionCode);
-      }
-    }
+      .map((member) => `pms.project-role.${member.roleCode}`);
+    if (isProjectOwner || hasOwnerLevelMembership || hasPhaseOwnership) relatedRoleCodes.push('pms.project-owner');
+    const domainGrantedPermissionCodes = await this.accessFoundationService.getScopedRolePermissionCodes('pms', relatedRoleCodes, 'object:pms.project');
 
     const objectContext = await this.accessFoundationService.resolveObjectPermissionContext({
       user: currentUser,

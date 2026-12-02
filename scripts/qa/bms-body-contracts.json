@@ -1,0 +1,301 @@
+[
+  {
+    "id": "bms-home",
+    "route": "/",
+    "bodyKind": "overview",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-dashboard",
+    "route": "/opportunities?sourceSurface=dashboard",
+    "bodyKind": "overview",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-opportunities",
+    "route": "/opportunities",
+    "bodyKind": "composite",
+    "primary": "[data-opportunity-workspace-list]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-opportunities-list",
+    "route": "/opportunities?sourceSurface=list",
+    "bodyKind": "table",
+    "primary": "[data-source-compatibility=\"opportunity-list\"]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-opportunity-create",
+    "route": "/opportunities?sourceSurface=form&create=opportunity",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-opportunity-form",
+    "route": "/opportunities?sourceSurface=form",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-contract-document",
+    "route": "/opportunities?sourceSurface=contract-document",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-customers",
+    "route": "/customers",
+    "bodyKind": "composite",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "customers/CustomerWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-customer-info",
+    "route": "/customers?view=customer",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "customers/CustomerWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-customer-activity",
+    "route": "/customers?view=activity",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "customers/CustomerWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-customer-create",
+    "route": "/customers?create=customer",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "customers/CustomerWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-contracts",
+    "route": "/contracts",
+    "bodyKind": "composite",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "contracts/ContractWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-contracts-list",
+    "route": "/contracts?sourceSurface=list",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "contracts/ContractWorkspaceClient.tsx",
+    "expected": [
+      "bms-contracts-source"
+    ]
+  },
+  {
+    "id": "bms-contract-create",
+    "route": "/contracts?sourceSurface=form&create=contract",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "contracts/ContractWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-contract-form",
+    "route": "/contracts?sourceSurface=form",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "contracts/ContractWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-billing-list",
+    "route": "/contracts?sourceSurface=billing-actual",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "contracts/ContractWorkspaceClient.tsx",
+    "expected": [
+      "bms-billing-contracts"
+    ]
+  },
+  {
+    "id": "bms-billing-detail",
+    "route": "/contracts?sourceSurface=billing-actual&selected={contractId}",
+    "bodyKind": "composite",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "contracts/ContractWorkspaceClient.tsx",
+    "requiresRecord": "contractId"
+  },
+  {
+    "id": "bms-contract-performance",
+    "route": "/contract-performance",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "contracts/ContractPerformanceWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-contract-performance-source",
+    "route": "/contract-performance?mode=source-compatible",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "contracts/ContractPerformanceWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-business-plan",
+    "route": "/business-plan",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "business-plan/BusinessPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-business-plan-source",
+    "route": "/business-plan?mode=source-compatible",
+    "bodyKind": "table",
+    "primary": "table, [data-bms-empty=\"business-plan\"]",
+    "owner": "business-plan/BusinessPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-business-plan-performance",
+    "route": "/business-plan-performance",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-business-plan-performance-source",
+    "route": "/business-plan-performance?mode=source-compatible",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-cost",
+    "route": "/cost-plan",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "cost-plan/CostPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-cost-internal-cost",
+    "route": "/cost-plan?sourceSurface=internal-cost",
+    "bodyKind": "table",
+    "primary": "table",
+    "owner": "cost-plan/CostPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-cost-ams-vendor",
+    "route": "/cost-plan?sourceSurface=ams-vendor",
+    "bodyKind": "table",
+    "primary": "table, [data-bms-empty=\"ams-vendor\"]",
+    "owner": "cost-plan/CostPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-cost-ams-cost",
+    "route": "/cost-plan?sourceSurface=ams-cost",
+    "bodyKind": "table",
+    "primary": "table, [data-bms-empty=\"ams-cost\"]",
+    "owner": "cost-plan/CostPlanPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-reports",
+    "route": "/reports",
+    "bodyKind": "overview",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "reports/ReportsPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-business-years",
+    "route": "/business-years",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "business-years/BusinessYearManagementPage.tsx",
+    "expected": [
+      "bms-business-years"
+    ]
+  },
+  {
+    "id": "bms-business-years-source",
+    "route": "/business-years?mode=source-compatible",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "business-years/BusinessYearManagementPage.tsx",
+    "expected": [
+      "bms-business-years-source"
+    ]
+  },
+  {
+    "id": "bms-quote-settings",
+    "route": "/quote-settings",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "quote-settings/QuoteSellerProfileWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-quote-settings-source",
+    "route": "/quote-settings?mode=source-compatible",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "quote-settings/QuoteSellerProfileWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-operations",
+    "route": "/operations",
+    "bodyKind": "overview",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "operations/OperationsPreviewWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-settings",
+    "route": "/operations/settings",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "settings/BmsSettingsWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-codes",
+    "route": "/operations/settings?view=codes",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "settings/BmsCodeManagement.tsx",
+    "expected": [
+      "bms-codes"
+    ]
+  },
+  {
+    "id": "bms-settings-alias",
+    "route": "/settings",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "owner": "settings/BmsSettingsWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-codes-alias",
+    "route": "/settings?view=codes",
+    "bodyKind": "grid",
+    "primary": "[data-ssoo-data-grid]",
+    "owner": "settings/BmsCodeManagement.tsx",
+    "expected": [
+      "bms-codes"
+    ]
+  },
+  {
+    "id": "bms-access",
+    "route": "/operations/access",
+    "bodyKind": "shared",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "../layout/ContentArea.tsx"
+  },
+  {
+    "id": "bms-home-alias",
+    "route": "/opportunities?sourceSurface=home",
+    "bodyKind": "overview",
+    "primary": "[data-ssoo-workspace-content-lane]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  },
+  {
+    "id": "bms-opportunities-alias",
+    "route": "/opportunities?sourceSurface=workspace",
+    "bodyKind": "composite",
+    "primary": "[data-opportunity-workspace-list]",
+    "owner": "opportunities/OpportunityWorkspaceClient.tsx"
+  }
+]

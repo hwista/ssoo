@@ -1,7 +1,10 @@
 'use client';
 
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useEffect, useMemo, useState } from 'react';
+
+
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { input } from 'zod';
@@ -52,8 +55,9 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
     detail?.nextProjectId ? String(detail.nextProjectId) : ''
   ));
   const upsertMutation = useUpsertExecutionDetail();
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
+  const canEditProject = !accessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
 
   const form = useForm<input<typeof executionEditableSchema>, unknown, ExecutionEditableInput>({
     resolver: zodResolver(executionEditableSchema),
@@ -63,6 +67,10 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
       memo: detail?.memo ?? '',
     },
   });
+  const saving = useRef(false);
+  const dirty = isEditing && form.formState.isDirty;
+  useSsooUnsavedChanges(dirty, upsertMutation.isPending);
+  const exit = useSsooEditorExit({ scopeKey: isEditing ? `ExecutionDetailTab:${projectId}` : null, dirty, busy: upsertMutation.isPending });
   const watchedNextProjectId = form.watch('nextProjectId');
   const selectedNextProjectId = watchedNextProjectId ? String(watchedNextProjectId) : '';
   const projectLookupSearch = projectSearch.trim() || selectedNextProjectId || (detail?.nextProjectId ? String(detail.nextProjectId) : '');
@@ -95,28 +103,33 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
   }, [detail, form, isEditing]);
 
   const handleSave = async (data: ExecutionEditableInput) => {
+    if (saving.current || !canEditProject) return;
+    saving.current = true;
     try {
       await upsertMutation.mutateAsync({
         id: projectId,
         data: {
-          deliveryMethodCode: data.deliveryMethodCode,
-          nextProjectId: data.nextProjectId ? String(data.nextProjectId) : undefined,
-          memo: data.memo,
+          deliveryMethodCode: data.deliveryMethodCode ?? '',
+          nextProjectId: data.nextProjectId ? String(data.nextProjectId) : '',
+          memo: data.memo ?? '',
         },
       });
+      form.reset(data);
       setIsEditing(false);
       onSaved();
     } catch {
       // handled by mutation
-    }
+    } finally { saving.current = false; }
   };
 
   if (!isEditing) {
     return (
         <div>
-          <div className="flex justify-end mb-3">
+          {exit.dialog}
+          {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      <div className="flex justify-end mb-3">
             {canEditProject && (
-              <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)}>
+              <Button variant="ghost" size="sm" onClick={() => { if (saving.current || upsertMutation.isPending) return; upsertMutation.reset(); setIsEditing(true); }}>
                 <Pencil className="h-3.5 w-3.5 mr-1" />
                 편집
               </Button>
@@ -171,8 +184,11 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
 
   return (
     <div>
+      {exit.dialog}
+      {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      {upsertMutation.isError && <SsooErrorNotice error={upsertMutation.error} />}
       <div className="flex justify-end gap-2 mb-3">
-        <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
+        <Button variant="ghost" size="sm" onClick={() => { void exit.requestExit(() => setIsEditing(false)); }}>
           <X className="h-3.5 w-3.5 mr-1" />
           취소
         </Button>
@@ -181,7 +197,7 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="col-span-2 lg:col-span-3 grid grid-cols-2 lg:grid-cols-3 gap-4 rounded border border-border bg-muted/20 p-3 text-sm">
           <div>
             <p className="text-muted-foreground mb-1">계약 체결일</p>
@@ -196,8 +212,8 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
             <p>{detail?.billingTypeCode || '-'}</p>
           </div>
         </div>
-        <FormField label="납품 방식">
-          <Input {...form.register('deliveryMethodCode')} placeholder="예: 온프레미스, 클라우드" />
+        <FormField label="납품 방식" error={form.formState.errors.deliveryMethodCode?.message}>
+          <Input aria-label="납품 방식" {...form.register('deliveryMethodCode')} placeholder="예: 온프레미스, 클라우드" />
         </FormField>
         <div className="col-span-2 lg:col-span-2 grid grid-cols-1 gap-3 md:grid-cols-[minmax(180px,0.8fr),minmax(240px,1.2fr)]">
           <FormField label="프로젝트 검색">
@@ -211,7 +227,7 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
               onChange={(event) => setProjectSearch(event.target.value)}
             />
           </FormField>
-          <FormField label="후속 프로젝트">
+          <FormField group label="후속 프로젝트">{controlProps => <>
             <Select
               value={selectedNextProjectId || EMPTY_PROJECT_VALUE}
               onValueChange={(value) => {
@@ -223,7 +239,7 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
               }}
               disabled={isProjectLookupLoading || (projectOptions.length === 0 && !selectedNextProjectId)}
             >
-              <SelectTrigger>
+              <SelectTrigger {...controlProps} aria-label="후속 프로젝트">
                 <SelectValue placeholder={isProjectLookupLoading ? '조회 중...' : '프로젝트 선택'} />
               </SelectTrigger>
               <SelectContent>
@@ -240,7 +256,7 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
                 ))}
               </SelectContent>
             </Select>
-          </FormField>
+          </>}</FormField>
           <p className="md:col-span-2 text-xs text-muted-foreground">
             {isProjectLookupError ? (
               <SsooErrorNotice as="span" compact>
@@ -263,11 +279,11 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
           </p>
         </div>
         <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모">
-            <Textarea {...form.register('memo')} rows={2} />
+          <FormField label="메모" error={form.formState.errors.memo?.message}>
+            <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

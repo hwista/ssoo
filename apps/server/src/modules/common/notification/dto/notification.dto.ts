@@ -9,7 +9,7 @@ export const COMMON_NOTIFICATION_SOURCE_APPS = [
   'sns',
   'pms',
   'admin',
-  'crm',
+  'bms',
 ] as const;
 
 export class ListNotificationsDto implements CommonNotificationListQuery {

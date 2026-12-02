@@ -14,8 +14,8 @@ const paths = [
   'docs/sns/reference/api/index.html',
   'docs/dms/reference/api/openapi.json',
   'docs/dms/reference/api/index.html',
-  'docs/crm/reference/api/openapi.json',
-  'docs/crm/reference/api/index.html',
+  'docs/bms/reference/api/openapi.json',
+  'docs/bms/reference/api/index.html',
   // Database ERD
   'docs/common/reference/db/erd.svg',
   'docs/pms/reference/db/erd.svg',

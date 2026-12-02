@@ -74,7 +74,7 @@ if(a[0]==='compose') {
   if(scenario===event+'-fail') process.exit(1);
   process.exit(0);
  }
- if(a.includes('up')){log({event:'up',old,services:a.slice(a.indexOf('--no-deps')+1)});process.exit(scenario==='web-fail'&&!old&&a[a.length-1]==='crm'?1:0);}
+ if(a.includes('up')){log({event:'up',old,services:a.slice(a.indexOf('--no-deps')+1)});process.exit(scenario==='web-fail'&&!old&&a[a.length-1]==='bms'?1:0);}
 }
 console.error('unhandled fixture Docker command',a);process.exit(92);
 `.replace('const a=process.argv', `const SERVICES=${JSON.stringify(SERVICES)};\nconst a=process.argv`);
@@ -109,7 +109,7 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
   const old = planRelease({ sha: oldSha, pipeline: '1', files: [], config, key: 'test', baseImages: [] });
   for (const [i, s] of SERVICES.entries()) old.services[s].imageId = 'sha256:' + String(i).repeat(64);
   const manifest = planRelease({ sha, pipeline: '2', files: [], config, key: 'test', baseImages: [], previous: old, incremental: true });
-  manifest.services.crm.deploy = true;
+  manifest.services.bms.deploy = true;
   manifest.database.changed = changedDb;
   const dir = path.join(root, manifest.releaseId); fs.mkdirSync(dir);
   const oldDir = path.join(root, old.releaseId); fs.mkdirSync(oldDir);
@@ -148,9 +148,9 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
 function check(name, scenario, options, assertions) {
   test(name, () => { const f = fixture(scenario, options); try { assertions(f.run(), f); } finally { f.cleanup(); } });
 }
-check('unchanged DB deploy updates CRM alone and commits after smoke', 'success', {}, (r, f) => {
+check('unchanged DB deploy updates BMS alone and commits after smoke', 'success', {}, (r, f) => {
   assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed'); assert.equal(r.last.releaseId, f.manifest.releaseId);
-  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['crm']);
+  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['bms']);
   assert.ok(!r.events.some(e => e.event === 'db-apply'));
 });
 check('insufficient disk after cache cleanup blocks deployment without touching apps or DB', 'disk-full', {}, (r, f) => {
@@ -162,7 +162,7 @@ check('capacity is rechecked after cache cleanup before allowing deployment', 'd
   assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
   assert.equal(r.events[0].event, 'cache-prune');
   assert.equal(r.events.filter(e => e.event === 'cache-prune').length, 1);
-  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['crm']);
+  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['bms']);
 });
 check('full containerd layer storage blocks deployment even when DockerRootDir has capacity', 'layer-disk-full', {}, (r, f) => {
   assert.notEqual(r.status, 0); assert.match(r.stderr, /insufficient disk space/);
@@ -262,7 +262,7 @@ check('staging mode dumps first, runs compat db-init without stopping apps and c
   assert.ok(names.indexOf('backup-runtime') < names.indexOf('db-apply'));
   assert.ok(r.events.find(e => e.event === 'db-apply').compat);
   assert.ok(!names.includes('stop') && !names.includes('db-verify') && !names.includes('smoke'));
-  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['server', 'admin', 'crm', 'pms', 'dms', 'sns']);
+  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services), ['server', 'admin', 'bms', 'pms', 'dms', 'sns']);
   assert.ok(fs.existsSync(path.join(f.dir, 'staging-backup', 'SHA256SUMS')));
 });
 check('staging db-init failure keeps the previous apps running', 'db-apply-fail', { changedDb: true, mode: 'staging' }, (r, f) => {

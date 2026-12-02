@@ -14,7 +14,7 @@ generator dbml {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["common", "pms", "dms", "sns", "crm"]
+  schemas  = ["common", "pms", "dms", "sns", "bms"]
 }
 
 // ============================================
@@ -90,6 +90,11 @@ model CmCodeHistory {
 // 시스템 메뉴 정의, 트리 구조
 // ============================================
 model Menu {
+  searchKeywords String? @map("search_keywords")
+  applicationCode String @default("pms") @map("application_code")
+  defaultAccessType String @default("none") @map("default_access_type")
+  requiredPermissionCode String? @map("required_permission_code")
+
   id BigInt @id @default(autoincrement()) @map("menu_id")
 
   menuCode   String  @unique @map("menu_code") // 메뉴 고유 코드: dashboard, project.list
@@ -129,17 +134,23 @@ model Menu {
   userMenus     UserMenu[]
   userFavorites UserFavorite[]
 
+  @@index([applicationCode, isActive], name: "ix_cm_menu_m_application")
   @@index([parentMenuId], name: "ix_cm_menu_m_parent")
   @@index([menuLevel, sortOrder], name: "ix_cm_menu_m_level_order")
   @@index([isActive], name: "ix_cm_menu_m_active")
   @@map("cm_menu_m")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
 // Menu History - cm_menu_h
 // ============================================
 model MenuHistory {
+  searchKeywords String? @map("search_keywords")
+  applicationCode String @default("pms") @map("application_code")
+  defaultAccessType String @default("none") @map("default_access_type")
+  requiredPermissionCode String? @map("required_permission_code")
+
   menuId     BigInt @map("menu_id")
   historySeq BigInt @map("history_seq")
 
@@ -175,13 +186,14 @@ model MenuHistory {
   @@index([eventAt], name: "ix_cm_menu_h_event_at")
   @@index([transactionId], name: "ix_cm_menu_h_tx")
   @@map("cm_menu_h")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
 // Role Menu (역할별 메뉴 권한) - cm_role_menu_r
 // ============================================
 model RoleMenu {
+  baselineAccessType String @default("none") @map("baseline_access_type")
   id BigInt @id @default(autoincrement()) @map("role_menu_id")
 
   roleCode   String @map("role_code") // admin, manager, user, viewer
@@ -206,13 +218,14 @@ model RoleMenu {
   @@index([menuId], name: "ix_cm_role_menu_r_menu")
   @@index([roleCode], name: "ix_cm_role_menu_r_role")
   @@map("cm_role_menu_r")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
 // Role Menu History - cm_role_menu_h
 // ============================================
 model RoleMenuHistory {
+  baselineAccessType String @default("none") @map("baseline_access_type")
   roleMenuId BigInt @map("role_menu_id")
   historySeq BigInt @map("history_seq")
 
@@ -237,7 +250,7 @@ model RoleMenuHistory {
   @@index([eventAt], name: "ix_cm_role_menu_h_event_at")
   @@index([transactionId], name: "ix_cm_role_menu_h_tx")
   @@map("cm_role_menu_h")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
@@ -275,7 +288,7 @@ model UserMenu {
   @@index([userId], name: "ix_cm_user_menu_r_user")
   @@index([expiresAt], name: "ix_cm_user_menu_r_expires")
   @@map("cm_user_menu_r")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
@@ -311,7 +324,7 @@ model UserMenuHistory {
   @@index([eventAt], name: "ix_cm_user_menu_h_event_at")
   @@index([transactionId], name: "ix_cm_user_menu_h_tx")
   @@map("cm_user_menu_h")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
@@ -335,7 +348,7 @@ model UserFavorite {
   @@unique([userId, menuId], name: "ux_cm_user_favorite_r_user_menu")
   @@index([userId], name: "ix_cm_user_favorite_r_user")
   @@map("cm_user_favorite_r")
-  @@schema("pms")
+  @@schema("common")
 }
 
 // ============================================
@@ -397,7 +410,7 @@ model User {
   dmsDocumentActivities       DmsUserDocumentActivity[]
   dmsSearchQueries            DmsSearchQuery[]
   dmsChatSessions             DmsChatSession[]             @relation("DmsChatSessionOwner")
-  ownedCrmContracts           CrmContract[]                @relation("CrmContractOwnerUser")
+  ownedBmsContracts           BmsContract[]                @relation("BmsContractOwnerUser")
 
   // Relations - as project owner
   ownedProjects Project[] @relation("ProjectOwner")
@@ -1471,6 +1484,8 @@ model Role {
   roleCode      String   @unique @map("role_code")
   roleName      String   @map("role_name")
   roleScopeCode String   @default("system") @map("role_scope_code")
+  applicationCode String? @map("application_code")
+  navigationPriority Int @default(0) @map("navigation_priority")
   description   String?  @map("description")
   sortOrder     Int      @default(0) @map("sort_order")
   isActive      Boolean  @default(true) @map("is_active")
@@ -1484,6 +1499,7 @@ model Role {
   transactionId String?  @map("transaction_id") @db.Uuid
 
   rolePermissions RolePermission[]
+  accessAssignments AccessRoleAssignment[]
 
   @@index([roleScopeCode], name: "ix_cm_role_m_scope")
   @@map("cm_role_m")
@@ -2919,6 +2935,7 @@ model ProjectEvent {
   statusCode    String    @default("planned") @map("status_code")
   scheduledAt   DateTime? @map("scheduled_at")
   occurredAt    DateTime? @map("occurred_at")
+  approvalWorkflow Json? @map("approval_workflow")
   summary       String?
   ownerUserId   BigInt?   @map("owner_user_id")
   sortOrder     Int       @default(0) @map("sort_order")
@@ -3440,6 +3457,8 @@ model RoleHistory {
   roleCode      String   @map("role_code")
   roleName      String   @map("role_name")
   roleScopeCode String   @map("role_scope_code")
+  applicationCode String? @map("application_code")
+  navigationPriority Int @default(0) @map("navigation_priority")
   description   String?  @map("description")
   sortOrder     Int      @map("sort_order")
   isActive      Boolean  @map("is_active")
@@ -3462,6 +3481,66 @@ model RoleHistory {
 // ============================================
 // Role Permission History - cm_role_permission_h
 // ============================================
+model AccessRoleAssignment {
+  id BigInt @id @default(autoincrement()) @map("assignment_id")
+  principalKind String @map("principal_kind")
+  principalId BigInt @map("principal_id")
+  roleId BigInt @map("role_id")
+  scopeKind String @map("scope_kind")
+  applicationCode String? @map("application_code")
+  organizationId BigInt? @map("organization_id")
+  objectType String? @map("object_type")
+  objectId String? @map("object_id")
+  scopeKey String @map("scope_key")
+  effectiveFrom DateTime? @map("effective_from")
+  effectiveTo DateTime? @map("effective_to")
+  isActive Boolean @default(true) @map("is_active")
+  memo String?
+  createdBy BigInt? @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedBy BigInt? @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  lastSource String? @map("last_source")
+  lastActivity String? @map("last_activity")
+  transactionId String? @map("transaction_id") @db.Uuid
+  role Role @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
+  @@unique([principalKind, principalId, roleId, scopeKey], name: "ux_cm_access_role_assignment")
+  @@index([applicationCode, principalKind, principalId], name: "ix_cm_access_role_assignment_subject")
+  @@map("cm_access_role_assignment_r")
+  @@schema("common")
+}
+
+model AccessRoleAssignmentHistory {
+  id BigInt @map("assignment_id")
+  historySeq BigInt @map("history_seq")
+  eventType String @map("event_type") @db.Char(1)
+  eventAt DateTime @map("event_at")
+  principalKind String @map("principal_kind")
+  principalId BigInt @map("principal_id")
+  roleId BigInt @map("role_id")
+  scopeKind String @map("scope_kind")
+  applicationCode String? @map("application_code")
+  organizationId BigInt? @map("organization_id")
+  objectType String? @map("object_type")
+  objectId String? @map("object_id")
+  scopeKey String @map("scope_key")
+  effectiveFrom DateTime? @map("effective_from")
+  effectiveTo DateTime? @map("effective_to")
+  isActive Boolean @map("is_active")
+  memo String?
+  createdBy BigInt? @map("created_by")
+  createdAt DateTime @map("created_at")
+  updatedBy BigInt? @map("updated_by")
+  updatedAt DateTime @map("updated_at")
+  lastSource String? @map("last_source")
+  lastActivity String? @map("last_activity")
+  transactionId String? @map("transaction_id") @db.Uuid
+  @@id([id, historySeq], name: "pk_cm_access_role_assignment_h")
+  @@index([eventAt], name: "ix_cm_access_role_assignment_h_event")
+  @@map("cm_access_role_assignment_h")
+  @@schema("common")
+}
+
 model RolePermissionHistory {
   rolePermissionId BigInt @map("role_permission_id")
   historySeq       BigInt @map("history_seq")
@@ -4690,6 +4769,7 @@ model ProjectEventHistory {
   statusCode    String    @map("status_code")
   scheduledAt   DateTime? @map("scheduled_at")
   occurredAt    DateTime? @map("occurred_at")
+  approvalWorkflow Json? @map("approval_workflow")
   summary       String?
   ownerUserId   BigInt?   @map("owner_user_id")
   sortOrder     Int       @map("sort_order")
@@ -5124,9 +5204,9 @@ model CustomerHistory {
 }
 
 // ============================================
-// CRM Opportunity (영업기회) - crm_opportunity_m
+// BMS Opportunity (영업기회) - bms_opportunity_m
 // ============================================
-model CrmOpportunity {
+model BmsOpportunity {
   id BigInt @id @default(autoincrement()) @map("opportunity_id")
 
   opportunityCode      String    @unique @map("opportunity_code") @db.VarChar(80)
@@ -5178,30 +5258,30 @@ model CrmOpportunity {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  lines                    CrmOpportunityLine[]
-  contracts                CrmContract[]
-  quoteDmsHandoffs         CrmQuoteDmsHandoff[]
-  contractDocumentHandoffs CrmOpportunityContractDmsHandoff[]
-  customerSources          CrmCustomer[]                      @relation("CrmCustomerSourceOpportunity")
-  customerActivities       CrmCustomerActivity[]              @relation("CrmCustomerActivitySourceOpportunity")
+  lines                    BmsOpportunityLine[]
+  contracts                BmsContract[]
+  quoteDmsHandoffs         BmsQuoteDmsHandoff[]
+  contractDocumentHandoffs BmsOpportunityContractDmsHandoff[]
+  customerSources          BmsCustomer[]                      @relation("BmsCustomerSourceOpportunity")
+  customerActivities       BmsCustomerActivity[]              @relation("BmsCustomerActivitySourceOpportunity")
 
-  @@unique([opportunityGroupCode, versionNo], name: "ux_crm_opportunity_m_group_version")
-  @@index([opportunityGroupCode, versionNo], name: "ix_crm_opportunity_m_group_version")
-  @@index([contractCode], name: "ix_crm_opportunity_m_contract_code")
-  @@index([quoteStatusCode, isActive], name: "ix_crm_opportunity_m_quote_status")
-  @@index([statusCode, isActive], name: "ix_crm_opportunity_m_status_active")
-  @@index([customerName], name: "ix_crm_opportunity_m_customer")
-  @@index([ownerUserId], name: "ix_crm_opportunity_m_owner_user")
-  @@index([updatedAt], name: "ix_crm_opportunity_m_updated")
-  @@map("crm_opportunity_m")
-  @@schema("crm")
-  @@index([ownerOrganizationId, isActive], name: "ix_crm_opportunity_m_owner_org")
+  @@unique([opportunityGroupCode, versionNo], name: "ux_bms_opportunity_m_group_version")
+  @@index([opportunityGroupCode, versionNo], name: "ix_bms_opportunity_m_group_version")
+  @@index([contractCode], name: "ix_bms_opportunity_m_contract_code")
+  @@index([quoteStatusCode, isActive], name: "ix_bms_opportunity_m_quote_status")
+  @@index([statusCode, isActive], name: "ix_bms_opportunity_m_status_active")
+  @@index([customerName], name: "ix_bms_opportunity_m_customer")
+  @@index([ownerUserId], name: "ix_bms_opportunity_m_owner_user")
+  @@index([updatedAt], name: "ix_bms_opportunity_m_updated")
+  @@map("bms_opportunity_m")
+  @@schema("bms")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_opportunity_m_owner_org")
 }
 
 // ============================================
-// CRM Quote DMS Handoff Snapshot - crm_quote_dms_handoff_m
+// BMS Quote DMS Handoff Snapshot - bms_quote_dms_handoff_m
 // ============================================
-model CrmQuoteDmsHandoff {
+model BmsQuoteDmsHandoff {
   id BigInt @id @default(autoincrement()) @map("quote_dms_handoff_id")
 
   opportunityId     BigInt @map("opportunity_id")
@@ -5227,19 +5307,19 @@ model CrmQuoteDmsHandoff {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity BmsOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 
-  @@index([opportunityId, templateKey], name: "ix_crm_quote_dms_handoff_m_opportunity_template")
-  @@index([opportunityCode, isActive, savedAt], name: "ix_crm_quote_dms_handoff_m_opportunity_code")
-  @@index([savedAt], name: "ix_crm_quote_dms_handoff_m_saved_at")
-  @@map("crm_quote_dms_handoff_m")
-  @@schema("crm")
+  @@index([opportunityId, templateKey], name: "ix_bms_quote_dms_handoff_m_opportunity_template")
+  @@index([opportunityCode, isActive, savedAt], name: "ix_bms_quote_dms_handoff_m_opportunity_code")
+  @@index([savedAt], name: "ix_bms_quote_dms_handoff_m_saved_at")
+  @@map("bms_quote_dms_handoff_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Opportunity Contract DMS Handoff Snapshot
+// BMS Opportunity Contract DMS Handoff Snapshot
 // ============================================
-model CrmOpportunityContractDmsHandoff {
+model BmsOpportunityContractDmsHandoff {
   id BigInt @id @default(autoincrement()) @map("opportunity_contract_dms_handoff_id")
 
   opportunityId     BigInt @map("opportunity_id")
@@ -5264,19 +5344,19 @@ model CrmOpportunityContractDmsHandoff {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity BmsOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 
-  @@index([opportunityId, templateKey], name: "ix_crm_opportunity_contract_dms_handoff_m_opportunity_template")
-  @@index([opportunityCode, isActive, savedAt], name: "ix_crm_opportunity_contract_dms_handoff_m_opportunity_code")
-  @@index([savedAt], name: "ix_crm_opportunity_contract_dms_handoff_m_saved_at")
-  @@map("crm_opportunity_contract_dms_handoff_m")
-  @@schema("crm")
+  @@index([opportunityId, templateKey], name: "ix_bms_opportunity_contract_dms_handoff_m_opportunity_template")
+  @@index([opportunityCode, isActive, savedAt], name: "ix_bms_opportunity_contract_dms_handoff_m_opportunity_code")
+  @@index([savedAt], name: "ix_bms_opportunity_contract_dms_handoff_m_saved_at")
+  @@map("bms_opportunity_contract_dms_handoff_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Opportunity History - crm_opportunity_h
+// BMS Opportunity History - bms_opportunity_h
 // ============================================
-model CrmOpportunityHistory {
+model BmsOpportunityHistory {
   opportunityId BigInt @map("opportunity_id")
   historySeq    BigInt @map("history_seq")
 
@@ -5332,17 +5412,17 @@ model CrmOpportunityHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([opportunityId, historySeq], name: "pk_crm_opportunity_h")
-  @@index([eventAt], name: "ix_crm_opportunity_h_event_at")
-  @@index([transactionId], name: "ix_crm_opportunity_h_tx")
-  @@map("crm_opportunity_h")
-  @@schema("crm")
+  @@id([opportunityId, historySeq], name: "pk_bms_opportunity_h")
+  @@index([eventAt], name: "ix_bms_opportunity_h_event_at")
+  @@index([transactionId], name: "ix_bms_opportunity_h_tx")
+  @@map("bms_opportunity_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Opportunity Line (영업기회 금액 라인) - crm_opportunity_line_d
+// BMS Opportunity Line (영업기회 금액 라인) - bms_opportunity_line_d
 // ============================================
-model CrmOpportunityLine {
+model BmsOpportunityLine {
   id BigInt @id @default(autoincrement()) @map("opportunity_line_id")
 
   opportunityId      BigInt   @map("opportunity_id")
@@ -5375,18 +5455,18 @@ model CrmOpportunityLine {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity BmsOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 
-  @@unique([opportunityId, lineCode], name: "ux_crm_opportunity_line_d_opportunity_code")
-  @@index([opportunityId, lineKindCode], name: "ix_crm_opportunity_line_d_kind")
-  @@map("crm_opportunity_line_d")
-  @@schema("crm")
+  @@unique([opportunityId, lineCode], name: "ux_bms_opportunity_line_d_opportunity_code")
+  @@index([opportunityId, lineKindCode], name: "ix_bms_opportunity_line_d_kind")
+  @@map("bms_opportunity_line_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Opportunity Line History - crm_opportunity_line_h
+// BMS Opportunity Line History - bms_opportunity_line_h
 // ============================================
-model CrmOpportunityLineHistory {
+model BmsOpportunityLineHistory {
   opportunityLineId BigInt @map("opportunity_line_id")
   historySeq        BigInt @map("history_seq")
 
@@ -5423,20 +5503,20 @@ model CrmOpportunityLineHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([opportunityLineId, historySeq], name: "pk_crm_opportunity_line_h")
-  @@index([eventAt], name: "ix_crm_opportunity_line_h_event_at")
-  @@index([transactionId], name: "ix_crm_opportunity_line_h_tx")
-  @@map("crm_opportunity_line_h")
-  @@schema("crm")
+  @@id([opportunityLineId, historySeq], name: "pk_bms_opportunity_line_h")
+  @@index([eventAt], name: "ix_bms_opportunity_line_h_event_at")
+  @@index([transactionId], name: "ix_bms_opportunity_line_h_tx")
+  @@map("bms_opportunity_line_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Customer (고객 원장) - crm_customer_m
+// BMS Customer (고객 원장) - bms_customer_m
 // ============================================
-model CrmCustomer {
+model BmsCustomer {
   id BigInt @id @default(autoincrement()) @map("customer_id")
 
-  customerCode           String    @unique(map: "ux_crm_customer_m_code") @map("customer_code") @db.VarChar(80)
+  customerCode           String    @unique(map: "ux_bms_customer_m_code") @map("customer_code") @db.VarChar(80)
   customerName           String    @map("customer_name") @db.VarChar(200)
   customerTypeCode       String    @default("prospect") @map("customer_type_code") @db.VarChar(40)
   industryLine           String    @map("industry_line") @db.VarChar(120)
@@ -5464,23 +5544,23 @@ model CrmCustomer {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  sourceOpportunity CrmOpportunity?       @relation("CrmCustomerSourceOpportunity", fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
-  activities        CrmCustomerActivity[]
+  sourceOpportunity BmsOpportunity?       @relation("BmsCustomerSourceOpportunity", fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
+  activities        BmsCustomerActivity[]
 
-  @@index([customerName], name: "ix_crm_customer_m_name")
-  @@index([customerTypeCode, isActive], name: "ix_crm_customer_m_type_active")
-  @@index([ownerUserId], name: "ix_crm_customer_m_owner_user")
-  @@index([sourceOpportunityId], name: "ix_crm_customer_m_source_opportunity")
-  @@index([updatedAt], name: "ix_crm_customer_m_updated")
-  @@map("crm_customer_m")
-  @@schema("crm")
-  @@index([ownerOrganizationId, isActive], name: "ix_crm_customer_m_owner_org")
+  @@index([customerName], name: "ix_bms_customer_m_name")
+  @@index([customerTypeCode, isActive], name: "ix_bms_customer_m_type_active")
+  @@index([ownerUserId], name: "ix_bms_customer_m_owner_user")
+  @@index([sourceOpportunityId], name: "ix_bms_customer_m_source_opportunity")
+  @@index([updatedAt], name: "ix_bms_customer_m_updated")
+  @@map("bms_customer_m")
+  @@schema("bms")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_customer_m_owner_org")
 }
 
 // ============================================
-// CRM Customer History - crm_customer_h
+// BMS Customer History - bms_customer_h
 // ============================================
-model CrmCustomerHistory {
+model BmsCustomerHistory {
   customerId BigInt @map("customer_id")
   historySeq BigInt @map("history_seq")
 
@@ -5516,20 +5596,20 @@ model CrmCustomerHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([customerId, historySeq], name: "pk_crm_customer_h")
-  @@index([eventAt], name: "ix_crm_customer_h_event_at")
-  @@index([transactionId], name: "ix_crm_customer_h_tx")
-  @@map("crm_customer_h")
-  @@schema("crm")
+  @@id([customerId, historySeq], name: "pk_bms_customer_h")
+  @@index([eventAt], name: "ix_bms_customer_h_event_at")
+  @@index([transactionId], name: "ix_bms_customer_h_tx")
+  @@map("bms_customer_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Customer Activity (고객 활동 원장) - crm_customer_activity_d
+// BMS Customer Activity (고객 활동 원장) - bms_customer_activity_d
 // ============================================
-model CrmCustomerActivity {
+model BmsCustomerActivity {
   id BigInt @id @default(autoincrement()) @map("activity_id")
 
-  activityCode          String    @unique(map: "ux_crm_customer_activity_d_code") @map("activity_code") @db.VarChar(80)
+  activityCode          String    @unique(map: "ux_bms_customer_activity_d_code") @map("activity_code") @db.VarChar(80)
   customerId            BigInt    @map("customer_id")
   sourceOpportunityId   BigInt?   @map("source_opportunity_id")
   sourceOpportunityCode String?   @map("source_opportunity_code") @db.VarChar(80)
@@ -5553,21 +5633,21 @@ model CrmCustomerActivity {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  customer          CrmCustomer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  sourceOpportunity CrmOpportunity? @relation("CrmCustomerActivitySourceOpportunity", fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
+  customer          BmsCustomer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sourceOpportunity BmsOpportunity? @relation("BmsCustomerActivitySourceOpportunity", fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
 
-  @@index([customerId, occurredAt], name: "ix_crm_customer_activity_d_customer_at")
-  @@index([sourceOpportunityId], name: "ix_crm_customer_activity_d_source_opportunity")
-  @@index([activityTypeCode, isActive], name: "ix_crm_customer_activity_d_type_active")
-  @@index([ownerUserId], name: "ix_crm_customer_activity_d_owner_user")
-  @@map("crm_customer_activity_d")
-  @@schema("crm")
+  @@index([customerId, occurredAt], name: "ix_bms_customer_activity_d_customer_at")
+  @@index([sourceOpportunityId], name: "ix_bms_customer_activity_d_source_opportunity")
+  @@index([activityTypeCode, isActive], name: "ix_bms_customer_activity_d_type_active")
+  @@index([ownerUserId], name: "ix_bms_customer_activity_d_owner_user")
+  @@map("bms_customer_activity_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Customer Activity History - crm_customer_activity_h
+// BMS Customer Activity History - bms_customer_activity_h
 // ============================================
-model CrmCustomerActivityHistory {
+model BmsCustomerActivityHistory {
   activityId BigInt @map("activity_id")
   historySeq BigInt @map("history_seq")
 
@@ -5599,20 +5679,20 @@ model CrmCustomerActivityHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([activityId, historySeq], name: "pk_crm_customer_activity_h")
-  @@index([eventAt], name: "ix_crm_customer_activity_h_event_at")
-  @@index([transactionId], name: "ix_crm_customer_activity_h_tx")
-  @@map("crm_customer_activity_h")
-  @@schema("crm")
+  @@id([activityId, historySeq], name: "pk_bms_customer_activity_h")
+  @@index([eventAt], name: "ix_bms_customer_activity_h_event_at")
+  @@index([transactionId], name: "ix_bms_customer_activity_h_tx")
+  @@map("bms_customer_activity_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Quote Seller Profile (견적서 공급자 표시 정보) - crm_quote_seller_profile_m
+// BMS Quote Seller Profile (견적서 공급자 표시 정보) - bms_quote_seller_profile_m
 // ============================================
-model CrmQuoteSellerProfile {
+model BmsQuoteSellerProfile {
   id BigInt @id @default(autoincrement()) @map("seller_profile_id")
 
-  profileCode            String  @unique(map: "ux_crm_quote_seller_profile_m_code") @map("profile_code") @db.VarChar(80)
+  profileCode            String  @unique(map: "ux_bms_quote_seller_profile_m_code") @map("profile_code") @db.VarChar(80)
   companyName            String  @map("company_name") @db.VarChar(200)
   ceoName                String? @map("ceo_name") @db.VarChar(120)
   businessRegistrationNo String? @map("business_registration_no") @db.VarChar(80)
@@ -5634,15 +5714,15 @@ model CrmQuoteSellerProfile {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@index([isActive], name: "ix_crm_quote_seller_profile_m_active")
-  @@map("crm_quote_seller_profile_m")
-  @@schema("crm")
+  @@index([isActive], name: "ix_bms_quote_seller_profile_m_active")
+  @@map("bms_quote_seller_profile_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Quote Seller Profile History - crm_quote_seller_profile_h
+// BMS Quote Seller Profile History - bms_quote_seller_profile_h
 // ============================================
-model CrmQuoteSellerProfileHistory {
+model BmsQuoteSellerProfileHistory {
   sellerProfileId BigInt @map("seller_profile_id")
   historySeq      BigInt @map("history_seq")
 
@@ -5672,21 +5752,21 @@ model CrmQuoteSellerProfileHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([sellerProfileId, historySeq], name: "pk_crm_quote_seller_profile_h")
-  @@index([eventAt], name: "ix_crm_quote_seller_profile_h_event_at")
-  @@index([transactionId], name: "ix_crm_quote_seller_profile_h_tx")
-  @@map("crm_quote_seller_profile_h")
-  @@schema("crm")
+  @@id([sellerProfileId, historySeq], name: "pk_bms_quote_seller_profile_h")
+  @@index([eventAt], name: "ix_bms_quote_seller_profile_h_event_at")
+  @@index([transactionId], name: "ix_bms_quote_seller_profile_h_tx")
+  @@map("bms_quote_seller_profile_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Contract (계약 원장) - crm_contract_m
+// BMS Contract (계약 원장) - bms_contract_m
 // ============================================
-model CrmContract {
-  approvals CrmContractApproval[]
+model BmsContract {
+  approvals BmsContractApproval[]
   id        BigInt                @id @default(autoincrement()) @map("contract_id")
 
-  contractCode            String   @unique(map: "ux_crm_contract_m_code") @map("contract_code") @db.VarChar(80)
+  contractCode            String   @unique(map: "ux_bms_contract_m_code") @map("contract_code") @db.VarChar(80)
   sourceOpportunityId     BigInt?  @map("source_opportunity_id")
   sourceOpportunityCode   String?  @map("source_opportunity_code") @db.VarChar(80)
   customerName            String   @map("customer_name") @db.VarChar(200)
@@ -5726,28 +5806,28 @@ model CrmContract {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  sourceOpportunity          CrmOpportunity?                 @relation(fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
-  ownerUser                  User?                           @relation("CrmContractOwnerUser", fields: [ownerUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_crm_contract_m_owner_user")
-  lines                      CrmContractLine[]
-  billingPlans               CrmContractBillingPlan[]
-  billingActuals             CrmContractBillingActual[]
-  dmsHandoffs                CrmContractDmsHandoff[]
-  amsSourceVendorWbsMappings CrmCostPlanAmsSourceVendorWbs[]
+  sourceOpportunity          BmsOpportunity?                 @relation(fields: [sourceOpportunityId], references: [id], onDelete: SetNull)
+  ownerUser                  User?                           @relation("BmsContractOwnerUser", fields: [ownerUserId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_bms_contract_m_owner_user")
+  lines                      BmsContractLine[]
+  billingPlans               BmsContractBillingPlan[]
+  billingActuals             BmsContractBillingActual[]
+  dmsHandoffs                BmsContractDmsHandoff[]
+  amsSourceVendorWbsMappings BmsCostPlanAmsSourceVendorWbs[]
 
-  @@index([statusCode, isActive], name: "ix_crm_contract_m_status_active")
-  @@index([customerName], name: "ix_crm_contract_m_customer")
-  @@index([updatedAt], name: "ix_crm_contract_m_updated")
-  @@index([sourceOpportunityId], name: "ix_crm_contract_m_source_opportunity")
-  @@index([ownerUserId], name: "ix_crm_contract_m_owner_user")
-  @@map("crm_contract_m")
-  @@schema("crm")
-  @@index([ownerOrganizationId, isActive], name: "ix_crm_contract_m_owner_org")
+  @@index([statusCode, isActive], name: "ix_bms_contract_m_status_active")
+  @@index([customerName], name: "ix_bms_contract_m_customer")
+  @@index([updatedAt], name: "ix_bms_contract_m_updated")
+  @@index([sourceOpportunityId], name: "ix_bms_contract_m_source_opportunity")
+  @@index([ownerUserId], name: "ix_bms_contract_m_owner_user")
+  @@map("bms_contract_m")
+  @@schema("bms")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_contract_m_owner_org")
 }
 
 // ============================================
-// CRM Contract DMS Handoff Snapshot - crm_contract_dms_handoff_m
+// BMS Contract DMS Handoff Snapshot - bms_contract_dms_handoff_m
 // ============================================
-model CrmContractDmsHandoff {
+model BmsContractDmsHandoff {
   id BigInt @id @default(autoincrement()) @map("contract_dms_handoff_id")
 
   contractId          BigInt @map("contract_id")
@@ -5773,19 +5853,19 @@ model CrmContractDmsHandoff {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  contract CrmContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract BmsContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
 
-  @@index([contractId, templateKey], name: "ix_crm_contract_dms_handoff_m_contract_template")
-  @@index([contractCode, isActive, savedAt], name: "ix_crm_contract_dms_handoff_m_contract_code")
-  @@index([savedAt], name: "ix_crm_contract_dms_handoff_m_saved_at")
-  @@map("crm_contract_dms_handoff_m")
-  @@schema("crm")
+  @@index([contractId, templateKey], name: "ix_bms_contract_dms_handoff_m_contract_template")
+  @@index([contractCode, isActive, savedAt], name: "ix_bms_contract_dms_handoff_m_contract_code")
+  @@index([savedAt], name: "ix_bms_contract_dms_handoff_m_saved_at")
+  @@map("bms_contract_dms_handoff_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Contract History - crm_contract_h
+// BMS Contract History - bms_contract_h
 // ============================================
-model CrmContractHistory {
+model BmsContractHistory {
   contractId BigInt @map("contract_id")
   historySeq BigInt @map("history_seq")
 
@@ -5833,17 +5913,17 @@ model CrmContractHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([contractId, historySeq], name: "pk_crm_contract_h")
-  @@index([eventAt], name: "ix_crm_contract_h_event_at")
-  @@index([transactionId], name: "ix_crm_contract_h_tx")
-  @@map("crm_contract_h")
-  @@schema("crm")
+  @@id([contractId, historySeq], name: "pk_bms_contract_h")
+  @@index([eventAt], name: "ix_bms_contract_h_event_at")
+  @@index([transactionId], name: "ix_bms_contract_h_tx")
+  @@map("bms_contract_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Contract Line (계약 금액 라인) - crm_contract_line_d
+// BMS Contract Line (계약 금액 라인) - bms_contract_line_d
 // ============================================
-model CrmContractLine {
+model BmsContractLine {
   id BigInt @id @default(autoincrement()) @map("contract_line_id")
 
   contractId         BigInt   @map("contract_id")
@@ -5875,18 +5955,18 @@ model CrmContractLine {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  contract CrmContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract BmsContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
 
-  @@unique([contractId, lineCode], name: "ux_crm_contract_line_d_contract_code")
-  @@index([contractId, lineKindCode], name: "ix_crm_contract_line_d_kind")
-  @@map("crm_contract_line_d")
-  @@schema("crm")
+  @@unique([contractId, lineCode], name: "ux_bms_contract_line_d_contract_code")
+  @@index([contractId, lineKindCode], name: "ix_bms_contract_line_d_kind")
+  @@map("bms_contract_line_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Contract Billing Plan (계약 청구계획) - crm_contract_billing_plan_d
+// BMS Contract Billing Plan (계약 청구계획) - bms_contract_billing_plan_d
 // ============================================
-model CrmContractBillingPlan {
+model BmsContractBillingPlan {
   id BigInt @id @default(autoincrement()) @map("contract_billing_plan_id")
 
   contractId         BigInt @map("contract_id")
@@ -5905,18 +5985,18 @@ model CrmContractBillingPlan {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  contract CrmContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract BmsContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
 
-  @@unique([contractId, billingYm], name: "ux_crm_contract_billing_plan_d_contract_ym")
-  @@index([billingYm], name: "ix_crm_contract_billing_plan_d_ym")
-  @@map("crm_contract_billing_plan_d")
-  @@schema("crm")
+  @@unique([contractId, billingYm], name: "ux_bms_contract_billing_plan_d_contract_ym")
+  @@index([billingYm], name: "ix_bms_contract_billing_plan_d_ym")
+  @@map("bms_contract_billing_plan_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Contract Billing Actual (계약 청구실적) - crm_contract_billing_actual_d
+// BMS Contract Billing Actual (계약 청구실적) - bms_contract_billing_actual_d
 // ============================================
-model CrmContractBillingActual {
+model BmsContractBillingActual {
   id BigInt @id @default(autoincrement()) @map("contract_billing_actual_id")
 
   contractId         BigInt @map("contract_id")
@@ -5935,22 +6015,22 @@ model CrmContractBillingActual {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  contract CrmContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract BmsContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
 
-  @@unique([contractId, billingYm], name: "ux_crm_contract_billing_actual_d_contract_ym")
-  @@index([billingYm], name: "ix_crm_contract_billing_actual_d_ym")
-  @@map("crm_contract_billing_actual_d")
-  @@schema("crm")
+  @@unique([contractId, billingYm], name: "ux_bms_contract_billing_actual_d_contract_ym")
+  @@index([billingYm], name: "ix_bms_contract_billing_actual_d_ym")
+  @@map("bms_contract_billing_actual_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Business Plan (사업계획 차수 원장) - crm_business_plan_m
+// BMS Business Plan (사업계획 차수 원장) - bms_business_plan_m
 // ============================================
-model CrmBusinessPlan {
+model BmsBusinessPlan {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("business_plan_id")
 
-  businessPlanCode          String    @unique(map: "ux_crm_business_plan_m_code") @map("business_plan_code") @db.VarChar(80)
+  businessPlanCode          String    @unique(map: "ux_bms_business_plan_m_code") @map("business_plan_code") @db.VarChar(80)
   planName                  String    @map("plan_name") @db.VarChar(200)
   baseYear                  Int       @map("base_year")
   versionNo                 Int       @default(1) @map("version_no")
@@ -5978,20 +6058,20 @@ model CrmBusinessPlan {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  lines CrmBusinessPlanLine[]
+  lines BmsBusinessPlanLine[]
 
-  @@unique([ownerOrganizationId, baseYear, versionNo], map: "ux_crm_business_plan_m_org_year_version")
-  @@index([baseYear, isActive], name: "ix_crm_business_plan_m_year_active")
-  @@index([statusCode, isActive], name: "ix_crm_business_plan_m_status_active")
-  @@index([updatedAt], name: "ix_crm_business_plan_m_updated")
-  @@map("crm_business_plan_m")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, baseYear, versionNo], map: "ux_bms_business_plan_m_org_year_version")
+  @@index([baseYear, isActive], name: "ix_bms_business_plan_m_year_active")
+  @@index([statusCode, isActive], name: "ix_bms_business_plan_m_status_active")
+  @@index([updatedAt], name: "ix_bms_business_plan_m_updated")
+  @@map("bms_business_plan_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Business Plan History - crm_business_plan_h
+// BMS Business Plan History - bms_business_plan_h
 // ============================================
-model CrmBusinessPlanHistory {
+model BmsBusinessPlanHistory {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   businessPlanId BigInt @map("business_plan_id")
   historySeq     BigInt @map("history_seq")
@@ -6028,17 +6108,17 @@ model CrmBusinessPlanHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([businessPlanId, historySeq], name: "pk_crm_business_plan_h")
-  @@index([eventAt], name: "ix_crm_business_plan_h_event_at")
-  @@index([transactionId], name: "ix_crm_business_plan_h_tx")
-  @@map("crm_business_plan_h")
-  @@schema("crm")
+  @@id([businessPlanId, historySeq], name: "pk_bms_business_plan_h")
+  @@index([eventAt], name: "ix_bms_business_plan_h_event_at")
+  @@index([transactionId], name: "ix_bms_business_plan_h_tx")
+  @@map("bms_business_plan_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Business Plan Line (사업계획 연도별 상세) - crm_business_plan_line_d
+// BMS Business Plan Line (사업계획 연도별 상세) - bms_business_plan_line_d
 // ============================================
-model CrmBusinessPlanLine {
+model BmsBusinessPlanLine {
   id BigInt @id @default(autoincrement()) @map("business_plan_line_id")
 
   businessPlanId                 BigInt @map("business_plan_id")
@@ -6071,20 +6151,20 @@ model CrmBusinessPlanLine {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  businessPlan CrmBusinessPlan @relation(fields: [businessPlanId], references: [id], onDelete: Cascade)
+  businessPlan BmsBusinessPlan @relation(fields: [businessPlanId], references: [id], onDelete: Cascade)
 
-  @@unique([businessPlanId, lineCode], name: "ux_crm_business_plan_line_d_plan_code")
-  @@index([businessPlanId, targetYear], name: "ix_crm_business_plan_line_d_plan_year")
-  @@index([businessPlanId, rowCode], name: "ix_crm_business_plan_line_d_plan_row")
-  @@index([targetYear], name: "ix_crm_business_plan_line_d_target_year")
-  @@map("crm_business_plan_line_d")
-  @@schema("crm")
+  @@unique([businessPlanId, lineCode], name: "ux_bms_business_plan_line_d_plan_code")
+  @@index([businessPlanId, targetYear], name: "ix_bms_business_plan_line_d_plan_year")
+  @@index([businessPlanId, rowCode], name: "ix_bms_business_plan_line_d_plan_row")
+  @@index([targetYear], name: "ix_bms_business_plan_line_d_target_year")
+  @@map("bms_business_plan_line_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Business Plan Performance Actual - crm_business_plan_performance_actual_d
+// BMS Business Plan Performance Actual - bms_business_plan_performance_actual_d
 // ============================================
-model CrmBusinessPlanPerformanceActual {
+model BmsBusinessPlanPerformanceActual {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("business_plan_performance_actual_id")
 
@@ -6109,17 +6189,17 @@ model CrmBusinessPlanPerformanceActual {
   lastActivity  String?  @map("last_activity") @db.VarChar(100)
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_crm_business_plan_performance_actual_d_basis")
-  @@index([targetYear, isActive], name: "ix_crm_business_plan_performance_actual_d_year_active")
-  @@index([businessType, industryLine], name: "ix_crm_business_plan_performance_actual_d_business")
-  @@map("crm_business_plan_performance_actual_d")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_bms_business_plan_performance_actual_d_basis")
+  @@index([targetYear, isActive], name: "ix_bms_business_plan_performance_actual_d_year_active")
+  @@index([businessType, industryLine], name: "ix_bms_business_plan_performance_actual_d_business")
+  @@map("bms_business_plan_performance_actual_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Report Confirmation Snapshot - crm_report_confirmation_m
+// BMS Report Confirmation Snapshot - bms_report_confirmation_m
 // ============================================
-model CrmReportConfirmation {
+model BmsReportConfirmation {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("report_confirmation_id")
 
@@ -6156,17 +6236,17 @@ model CrmReportConfirmation {
   lastActivity  String?   @map("last_activity") @db.VarChar(100)
   transactionId String?   @map("transaction_id") @db.Uuid
 
-  @@index([ownerOrganizationId, targetYear, isActive], map: "ix_crm_report_confirmation_m_org_year")
-  @@index([targetYear, statusCode, isActive], name: "ix_crm_report_confirmation_m_year_status")
-  @@index([confirmedAt(sort: Desc)], name: "ix_crm_report_confirmation_m_confirmed_at")
-  @@map("crm_report_confirmation_m")
-  @@schema("crm")
+  @@index([ownerOrganizationId, targetYear, isActive], map: "ix_bms_report_confirmation_m_org_year")
+  @@index([targetYear, statusCode, isActive], name: "ix_bms_report_confirmation_m_year_status")
+  @@index([confirmedAt(sort: Desc)], name: "ix_bms_report_confirmation_m_confirmed_at")
+  @@map("bms_report_confirmation_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Cost Plan Internal Monthly Input (내부원가 월별 입력) - crm_cost_plan_internal_monthly_d
+// BMS Cost Plan Internal Monthly Input (내부원가 월별 입력) - bms_cost_plan_internal_monthly_d
 // ============================================
-model CrmCostPlanInternalMonthly {
+model BmsCostPlanInternalMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_internal_monthly_id")
 
@@ -6197,18 +6277,18 @@ model CrmCostPlanInternalMonthly {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_crm_cost_internal_org_basis")
-  @@index([targetYear, isActive], name: "ix_crm_cost_plan_internal_monthly_d_year_active")
-  @@index([businessType, industryLine], name: "ix_crm_cost_plan_internal_monthly_d_business")
-  @@index([targetYear, statusCode], name: "ix_crm_cost_plan_internal_monthly_d_year_status")
-  @@map("crm_cost_plan_internal_monthly_d")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_bms_cost_internal_org_basis")
+  @@index([targetYear, isActive], name: "ix_bms_cost_plan_internal_monthly_d_year_active")
+  @@index([businessType, industryLine], name: "ix_bms_cost_plan_internal_monthly_d_business")
+  @@index([targetYear, statusCode], name: "ix_bms_cost_plan_internal_monthly_d_year_status")
+  @@map("bms_cost_plan_internal_monthly_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Cost Plan Internal Source Grid (원본 내부원가 5개 항목) - crm_cost_plan_internal_item_monthly_d
+// BMS Cost Plan Internal Source Grid (원본 내부원가 5개 항목) - bms_cost_plan_internal_item_monthly_d
 // ============================================
-model CrmCostPlanInternalItemMonthly {
+model BmsCostPlanInternalItemMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_internal_item_monthly_id")
 
@@ -6231,16 +6311,16 @@ model CrmCostPlanInternalItemMonthly {
   lastActivity  String?  @map("last_activity") @db.VarChar(100)
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([ownerOrganizationId, targetYear, itemCode], map: "ux_crm_cost_internal_item_org_basis")
-  @@index([targetYear, isActive], name: "ix_crm_cost_plan_internal_item_monthly_d_year_active")
-  @@map("crm_cost_plan_internal_item_monthly_d")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, targetYear, itemCode], map: "ux_bms_cost_internal_item_org_basis")
+  @@index([targetYear, isActive], name: "ix_bms_cost_plan_internal_item_monthly_d_year_active")
+  @@map("bms_cost_plan_internal_item_monthly_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Cost Plan AMS Vendor-WBS Mapping (AMS 업체-WBS 매핑) - crm_cost_plan_ams_vendor_wbs_r
+// BMS Cost Plan AMS Vendor-WBS Mapping (AMS 업체-WBS 매핑) - bms_cost_plan_ams_vendor_wbs_r
 // ============================================
-model CrmCostPlanAmsVendorWbsMapping {
+model BmsCostPlanAmsVendorWbsMapping {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_ams_vendor_wbs_mapping_id")
 
@@ -6264,17 +6344,17 @@ model CrmCostPlanAmsVendorWbsMapping {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_crm_cost_ams_mapping_org_basis")
-  @@index([targetYear, isActive], name: "ix_crm_cost_plan_ams_vendor_wbs_r_year_active")
-  @@index([vendorName], name: "ix_crm_cost_plan_ams_vendor_wbs_r_vendor")
-  @@map("crm_cost_plan_ams_vendor_wbs_r")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode], map: "ux_bms_cost_ams_mapping_org_basis")
+  @@index([targetYear, isActive], name: "ix_bms_cost_plan_ams_vendor_wbs_r_year_active")
+  @@index([vendorName], name: "ix_bms_cost_plan_ams_vendor_wbs_r_vendor")
+  @@map("bms_cost_plan_ams_vendor_wbs_r")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM AMS Source Vendor Master - crm_cost_plan_ams_source_vendor_m
+// BMS AMS Source Vendor Master - bms_cost_plan_ams_source_vendor_m
 // ============================================
-model CrmCostPlanAmsSourceVendor {
+model BmsCostPlanAmsSourceVendor {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_ams_source_vendor_id")
 
@@ -6291,15 +6371,15 @@ model CrmCostPlanAmsSourceVendor {
   lastActivity  String?  @map("last_activity") @db.VarChar(100)
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  wbsMappings     CrmCostPlanAmsSourceVendorWbs[]
-  externalMonthly CrmCostPlanAmsSourceExternalMonthly[]
+  wbsMappings     BmsCostPlanAmsSourceVendorWbs[]
+  externalMonthly BmsCostPlanAmsSourceExternalMonthly[]
 
-  @@index([targetYear, isActive], name: "ix_crm_cost_plan_ams_source_vendor_m_year_active")
-  @@map("crm_cost_plan_ams_source_vendor_m")
-  @@schema("crm")
+  @@index([targetYear, isActive], name: "ix_bms_cost_plan_ams_source_vendor_m_year_active")
+  @@map("bms_cost_plan_ams_source_vendor_m")
+  @@schema("bms")
 }
 
-model CrmCostPlanAmsSourceVendorWbs {
+model BmsCostPlanAmsSourceVendorWbs {
   id BigInt @id @default(autoincrement()) @map("cost_plan_ams_source_vendor_wbs_id")
 
   vendorId      BigInt   @map("vendor_id")
@@ -6314,16 +6394,16 @@ model CrmCostPlanAmsSourceVendorWbs {
   lastActivity  String?  @map("last_activity") @db.VarChar(100)
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  vendor   CrmCostPlanAmsSourceVendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  contract CrmContract?               @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  vendor   BmsCostPlanAmsSourceVendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  contract BmsContract?               @relation(fields: [contractId], references: [id], onDelete: SetNull)
 
-  @@unique([vendorId, wbsCode], name: "ux_crm_cost_plan_ams_source_vendor_wbs_r_vendor_wbs")
-  @@index([wbsCode], name: "ix_crm_cost_plan_ams_source_vendor_wbs_r_wbs")
-  @@map("crm_cost_plan_ams_source_vendor_wbs_r")
-  @@schema("crm")
+  @@unique([vendorId, wbsCode], name: "ux_bms_cost_plan_ams_source_vendor_wbs_r_vendor_wbs")
+  @@index([wbsCode], name: "ix_bms_cost_plan_ams_source_vendor_wbs_r_wbs")
+  @@map("bms_cost_plan_ams_source_vendor_wbs_r")
+  @@schema("bms")
 }
 
-model CrmCostPlanAmsSourceExternalMonthly {
+model BmsCostPlanAmsSourceExternalMonthly {
   id BigInt @id @default(autoincrement()) @map("cost_plan_ams_source_external_monthly_id")
 
   vendorId              BigInt   @map("vendor_id")
@@ -6343,18 +6423,18 @@ model CrmCostPlanAmsSourceExternalMonthly {
   lastActivity          String?  @map("last_activity") @db.VarChar(100)
   transactionId         String?  @map("transaction_id") @db.Uuid
 
-  vendor CrmCostPlanAmsSourceVendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor BmsCostPlanAmsSourceVendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 
-  @@unique([vendorId, wbsCode], name: "ux_crm_cost_plan_ams_source_external_monthly_d_vendor_wbs")
-  @@index([wbsCode, isActive], name: "ix_crm_cost_plan_ams_source_external_monthly_d_wbs_active")
-  @@map("crm_cost_plan_ams_source_external_monthly_d")
-  @@schema("crm")
+  @@unique([vendorId, wbsCode], name: "ux_bms_cost_plan_ams_source_external_monthly_d_vendor_wbs")
+  @@index([wbsCode, isActive], name: "ix_bms_cost_plan_ams_source_external_monthly_d_wbs_active")
+  @@map("bms_cost_plan_ams_source_external_monthly_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Cost Plan AMS External Monthly Input (AMS 외부원가 월별 입력) - crm_cost_plan_ams_external_monthly_d
+// BMS Cost Plan AMS External Monthly Input (AMS 외부원가 월별 입력) - bms_cost_plan_ams_external_monthly_d
 // ============================================
-model CrmCostPlanAmsExternalMonthly {
+model BmsCostPlanAmsExternalMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_ams_external_monthly_id")
 
@@ -6387,18 +6467,18 @@ model CrmCostPlanAmsExternalMonthly {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode, vendorName], map: "ux_crm_cost_ams_external_org_basis")
-  @@index([targetYear, isActive], name: "ix_crm_cost_plan_ams_external_monthly_d_year_active")
-  @@index([targetYear, statusCode], name: "ix_crm_cost_plan_ams_external_monthly_d_year_status")
-  @@index([vendorName], name: "ix_crm_cost_plan_ams_external_monthly_d_vendor")
-  @@map("crm_cost_plan_ams_external_monthly_d")
-  @@schema("crm")
+  @@unique([ownerOrganizationId, targetYear, businessType, industryLine, ownerName, regionCode, wbsCode, vendorName], map: "ux_bms_cost_ams_external_org_basis")
+  @@index([targetYear, isActive], name: "ix_bms_cost_plan_ams_external_monthly_d_year_active")
+  @@index([targetYear, statusCode], name: "ix_bms_cost_plan_ams_external_monthly_d_year_status")
+  @@index([vendorName], name: "ix_bms_cost_plan_ams_external_monthly_d_vendor")
+  @@map("bms_cost_plan_ams_external_monthly_d")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Cost Plan Accounting/Payment Handoff (회계·지급 handoff snapshot) - crm_cost_plan_accounting_handoff_m
+// BMS Cost Plan Accounting/Payment Handoff (회계·지급 handoff snapshot) - bms_cost_plan_accounting_handoff_m
 // ============================================
-model CrmCostPlanAccountingHandoff {
+model BmsCostPlanAccountingHandoff {
   ownerOrganizationId BigInt? @map("owner_organization_id")
   id BigInt @id @default(autoincrement()) @map("cost_plan_accounting_handoff_id")
 
@@ -6428,23 +6508,23 @@ model CrmCostPlanAccountingHandoff {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@index([targetYear, statusCode, isActive], name: "ix_crm_cost_plan_accounting_handoff_m_year_status")
-  @@index([savedAt], name: "ix_crm_cost_plan_accounting_handoff_m_saved_at")
-  @@map("crm_cost_plan_accounting_handoff_m")
-  @@schema("crm")
+  @@index([targetYear, statusCode, isActive], name: "ix_bms_cost_plan_accounting_handoff_m_year_status")
+  @@index([savedAt], name: "ix_bms_cost_plan_accounting_handoff_m_saved_at")
+  @@map("bms_cost_plan_accounting_handoff_m")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Launch Operations Config - crm_config_m
-// 비밀값을 저장하지 않는 CRM 도메인 운영 설정 정본
+// BMS Launch Operations Config - bms_config_m
+// 비밀값을 저장하지 않는 BMS 도메인 운영 설정 정본
 // ============================================
-model CrmConfig {
-  id BigInt @id @default(autoincrement()) @map("crm_config_id")
+model BmsConfig {
+  id BigInt @id @default(autoincrement()) @map("bms_config_id")
 
-  configCode                 String  @unique(map: "ux_crm_config_m_code") @map("config_code") @db.VarChar(80)
+  configCode                 String  @unique(map: "ux_bms_config_m_code") @map("config_code") @db.VarChar(80)
   revision                   Int     @default(1)
-  quoteTemplateKey           String  @default("crm-quote-v1") @map("quote_template_key") @db.VarChar(120)
-  contractTemplateKey        String  @default("crm-contract-v1") @map("contract_template_key") @db.VarChar(120)
+  quoteTemplateKey           String  @default("bms-quote-v1") @map("quote_template_key") @db.VarChar(120)
+  contractTemplateKey        String  @default("bms-contract-v1") @map("contract_template_key") @db.VarChar(120)
   dmsHandoffEnabled          Boolean @default(true) @map("dms_handoff_enabled")
   pmsHandoffEnabled          Boolean @default(false) @map("pms_handoff_enabled")
   accountingHandoffEnabled   Boolean @default(false) @map("accounting_handoff_enabled")
@@ -6462,13 +6542,13 @@ model CrmConfig {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@index([isActive], name: "ix_crm_config_m_active")
-  @@map("crm_config_m")
-  @@schema("crm")
+  @@index([isActive], name: "ix_bms_config_m_active")
+  @@map("bms_config_m")
+  @@schema("bms")
 }
 
-model CrmConfigHistory {
-  crmConfigId BigInt @map("crm_config_id")
+model BmsConfigHistory {
+  bmsConfigId BigInt @map("bms_config_id")
   historySeq  BigInt @map("history_seq")
 
   eventType String   @map("event_type") @db.Char(1)
@@ -6496,18 +6576,18 @@ model CrmConfigHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([crmConfigId, historySeq], name: "pk_crm_config_h")
-  @@index([eventAt], name: "ix_crm_config_h_event_at")
-  @@index([transactionId], name: "ix_crm_config_h_tx")
-  @@map("crm_config_h")
-  @@schema("crm")
+  @@id([bmsConfigId, historySeq], name: "pk_bms_config_h")
+  @@index([eventAt], name: "ix_bms_config_h_event_at")
+  @@index([transactionId], name: "ix_bms_config_h_tx")
+  @@map("bms_config_h")
+  @@schema("bms")
 }
 
 // ============================================
-// CRM Operation Attempt Ledger - crm_operation_attempt_m
+// BMS Operation Attempt Ledger - bms_operation_attempt_m
 // 외부 경계 실행의 상태·오류·증거·retry chain 정본
 // ============================================
-model CrmOperationAttempt {
+model BmsOperationAttempt {
   id BigInt @id @default(autoincrement()) @map("operation_attempt_id")
 
   targetTypeCode     String    @map("target_type_code") @db.VarChar(40)
@@ -6518,7 +6598,7 @@ model CrmOperationAttempt {
   rootAttemptId      BigInt?   @map("root_attempt_id")
   retryOfAttemptId   BigInt?   @map("retry_of_attempt_id")
   attemptNumber      Int       @default(1) @map("attempt_number")
-  idempotencyKey     String    @unique(map: "ux_crm_operation_attempt_m_idempotency") @map("idempotency_key") @db.VarChar(160)
+  idempotencyKey     String    @unique(map: "ux_bms_operation_attempt_m_idempotency") @map("idempotency_key") @db.VarChar(160)
   payloadFingerprint String    @map("payload_fingerprint") @db.VarChar(128)
   errorCode          String?   @map("error_code") @db.VarChar(80)
   errorMessage       String?   @map("error_message") @db.VarChar(1000)
@@ -6537,15 +6617,15 @@ model CrmOperationAttempt {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@index([targetTypeCode, statusCode, updatedAt], name: "ix_crm_operation_attempt_m_target_status")
-  @@index([sourceEntityType, sourceEntityId, createdAt], name: "ix_crm_operation_attempt_m_source")
-  @@index([rootAttemptId, attemptNumber], name: "ix_crm_operation_attempt_m_root")
-  @@index([retryOfAttemptId], name: "ix_crm_operation_attempt_m_retry")
-  @@map("crm_operation_attempt_m")
-  @@schema("crm")
+  @@index([targetTypeCode, statusCode, updatedAt], name: "ix_bms_operation_attempt_m_target_status")
+  @@index([sourceEntityType, sourceEntityId, createdAt], name: "ix_bms_operation_attempt_m_source")
+  @@index([rootAttemptId, attemptNumber], name: "ix_bms_operation_attempt_m_root")
+  @@index([retryOfAttemptId], name: "ix_bms_operation_attempt_m_retry")
+  @@map("bms_operation_attempt_m")
+  @@schema("bms")
 }
 
-model CrmOperationAttemptHistory {
+model BmsOperationAttemptHistory {
   operationAttemptId BigInt @map("operation_attempt_id")
   historySeq         BigInt @map("history_seq")
 
@@ -6580,11 +6660,11 @@ model CrmOperationAttemptHistory {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@id([operationAttemptId, historySeq], name: "pk_crm_operation_attempt_h")
-  @@index([eventAt], name: "ix_crm_operation_attempt_h_event_at")
-  @@index([transactionId], name: "ix_crm_operation_attempt_h_tx")
-  @@map("crm_operation_attempt_h")
-  @@schema("crm")
+  @@id([operationAttemptId, historySeq], name: "pk_bms_operation_attempt_h")
+  @@index([eventAt], name: "ix_bms_operation_attempt_h_event_at")
+  @@index([transactionId], name: "ix_bms_operation_attempt_h_tx")
+  @@map("bms_operation_attempt_h")
+  @@schema("bms")
 }
 
 // ============================================
@@ -7973,10 +8053,10 @@ model SnsNotification {
   @@schema("sns")
 }
 
-model CrmContractApproval {
+model BmsContractApproval {
   id            BigInt      @id @default(autoincrement()) @map("contract_approval_id")
   contractId    BigInt      @map("contract_id")
-  requestKey    String      @unique(map: "ux_crm_contract_approval_request") @map("request_key") @db.Uuid
+  requestKey    String      @unique(map: "ux_bms_contract_approval_request") @map("request_key") @db.Uuid
   requesterId   BigInt      @map("requester_id")
   requesterName String      @map("requester_name")
   approverId    BigInt      @map("approver_id")
@@ -7996,15 +8076,15 @@ model CrmContractApproval {
   lastSource    String?     @map("last_source")
   lastActivity  String?     @map("last_activity")
   transactionId String?     @map("transaction_id") @db.Uuid
-  contract      CrmContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  contract      BmsContract @relation(fields: [contractId], references: [id], onDelete: Restrict)
 
-  @@index([contractId, id], map: "ix_crm_contract_approval_contract")
-  @@index([approverId, statusCode, id], map: "ix_crm_contract_approval_inbox")
-  @@map("crm_contract_approval_m")
-  @@schema("crm")
+  @@index([contractId, id], map: "ix_bms_contract_approval_contract")
+  @@index([approverId, statusCode, id], map: "ix_bms_contract_approval_inbox")
+  @@map("bms_contract_approval_m")
+  @@schema("bms")
 }
 
-model CrmContractApprovalHistory {
+model BmsContractApprovalHistory {
   contractApprovalId BigInt    @map("contract_approval_id")
   historySeq         BigInt    @map("history_seq")
   eventType          String    @map("event_type") @db.Char(1)
@@ -8032,10 +8112,10 @@ model CrmContractApprovalHistory {
   lastActivity       String?   @map("last_activity")
   transactionId      String?   @map("transaction_id") @db.Uuid
 
-  @@id([contractApprovalId, historySeq], map: "pk_crm_contract_approval_h")
-  @@index([eventAt], map: "ix_crm_contract_approval_h_event_at")
-  @@map("crm_contract_approval_h")
-  @@schema("crm")
+  @@id([contractApprovalId, historySeq], map: "pk_bms_contract_approval_h")
+  @@index([eventAt], map: "ix_bms_contract_approval_h_event_at")
+  @@map("bms_contract_approval_h")
+  @@schema("bms")
 }
 
 model PmsUserSettings {
@@ -8085,8 +8165,8 @@ model PmsUserSettingsHistory {
   @@schema("pms")
 }
 
-// CRM owns the operating years consumed by its planning, contract and cost screens.
-model CrmBusinessYear {
+// BMS owns the operating years consumed by its planning, contract and cost screens.
+model BmsBusinessYear {
   id            BigInt   @id @default(autoincrement()) @map("business_year_id")
   year          Int
   displayName   String   @map("display_name")
@@ -8102,12 +8182,12 @@ model CrmBusinessYear {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  @@unique([year], map: "ux_crm_business_year_m_year")
-  @@map("crm_business_year_m")
-  @@schema("crm")
+  @@unique([year], map: "ux_bms_business_year_m_year")
+  @@map("bms_business_year_m")
+  @@schema("bms")
 }
 
-model CrmBusinessYearHistory {
+model BmsBusinessYearHistory {
   businessYearId BigInt   @map("business_year_id")
   historySeq     BigInt   @map("history_seq")
   eventType      String   @map("event_type") @db.Char(1)
@@ -8127,10 +8207,10 @@ model CrmBusinessYearHistory {
   lastActivity   String?  @map("last_activity")
   transactionId  String?  @map("transaction_id") @db.Uuid
 
-  @@id([businessYearId, historySeq], map: "pk_crm_business_year_h")
-  @@index([eventAt], name: "ix_crm_business_year_h_event_at")
-  @@map("crm_business_year_h")
-  @@schema("crm")
+  @@id([businessYearId, historySeq], map: "pk_bms_business_year_h")
+  @@index([eventAt], name: "ix_bms_business_year_h_event_at")
+  @@map("bms_business_year_h")
+  @@schema("bms")
 }
 
 model PlatformEnrollment {

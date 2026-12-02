@@ -1,6 +1,24 @@
 # 인증 시스템 (Authentication)
 
-> 최종 업데이트: 2026-11-05
+> 최종 업데이트: 2026-11-24
+
+## 앱 공통 메뉴·범위 권한 이행 (2026-11-23, 실행 검증 중)
+
+Admin/PMS/BMS은 `common.cm_menu_m`의 앱별 데이터와 공통 navigation API,
+`SharedApplicationMenuTree`를 사용한다. 앱별 메뉴·역할 편집은 같은 공통 API와
+컴포넌트를 사용하며 기존 PMS URL은 호환 진입점이다. 기능 역할은
+`cm_role_m/cm_role_permission_r`, 주체·범위·기간의 직접 할당은
+`cm_access_role_assignment_r`가 소유한다. 프로젝트 관계 역할의 기능 연결도
+공통 역할로 이전하고 프로젝트 소유·참여·단계 담당 사실은 PMS가 제공한다.
+
+앱 입장 자격, 메뉴 접근, 업무 기능 실행은 다른 판단이다. 메뉴의 `full`이 업무
+쓰기 권한을 부여하지 않는다. 기존 역할 메뉴 우선순위는 표시 순서와 분리된
+`navigation_priority`에 보존한다. 특정 업무 대상 역할을 앱 전체에 할당할 수
+없으며 기능·할당 변경 API는 대상 앱의 관리 권한을 서버에서 검사한다.
+
+기존 승인·이용권·예외의 회수·만료 정책은 유지한다. 이행·비교·실화면 검증과
+미완료 범위는 [공통화 이행 대장](2026-11-23-platform-navigation-access.md)을
+따른다. 이 문서의 소스 계약 갱신을 배포·검수 완료로 해석하지 않는다.
 
 ## 재접속과 인증 오류 복구 (2026-11-05)
 
@@ -8,7 +26,7 @@
 
 인증 프록시 요청은 브라우저에서 15초 이내 종료해 재시도 버튼이 계속 잠기지 않게 한다. 실패만으로 기존 쿠키 세션을 폐기하지 않는다. 서비스 복귀 화면은 세션을 확인하지 못한 경우 로그인 화면으로 가는 링크도 제공하며, 기존 로그아웃·재확인·다른 서비스 동선을 유지한다. 정상 상태, 오래된 로그인 표시, 손상된 쿠키, 세션 503/429, 응답 없는 요청 및 복구 후 재시도는 구분해 검증한다.
 
-기존 로컬 포트(3000~3004)에 배포한 뒤 Admin·CRM·PMS·DMS·SNS 모두 정상 쿠키 복원, 세션 503 시 로그인 화면 이동, 장애 해제 후 복원을 실제 브라우저에서 통과했다. Admin에서는 직접 로그인, 429, 손상된 쿠키, 실패한 로그아웃의 로그인 이동, 재시도와 정상 로그아웃을 추가 확인했다. 응답 없는 요청은 약 15.8초 후 재시도가 가능했다. 정상 흐름의 console 오류 및 예상하지 않은 HTTP/runtime 실패는 0건이며, 주입한 실패는 별도 기록했다. 사용자 브라우저에서 최초 세션 확인이 실패한 원인 자체를 특정한 결과와는 구분한다.
+기존 로컬 포트(3000~3004)에 배포한 뒤 Admin·BMS·PMS·DMS·SNS 모두 정상 쿠키 복원, 세션 503 시 로그인 화면 이동, 장애 해제 후 복원을 실제 브라우저에서 통과했다. Admin에서는 직접 로그인, 429, 손상된 쿠키, 실패한 로그아웃의 로그인 이동, 재시도와 정상 로그아웃을 추가 확인했다. 응답 없는 요청은 약 15.8초 후 재시도가 가능했다. 정상 흐름의 console 오류 및 예상하지 않은 HTTP/runtime 실패는 0건이며, 주입한 실패는 별도 기록했다. 사용자 브라우저에서 최초 세션 확인이 실패한 원인 자체를 특정한 결과와는 구분한다.
 
 회귀 검증은 복구 모델/렌더링 66건·세션 59건을 통과했고, preflight 및 서버/5앱 platform guard도 통과했다. 브라우저 증거는 로컬 `output/playwright/auth-loop-20261105/verification.txt`, `login-recovery-mobile.png`, `restored-dashboard.png`에 보관한다.
 
@@ -16,7 +34,7 @@
 
 계정 인증과 조직·서비스 이용 승인을 분리한다. 신규 관리자 생성/외부 가입 승인 계정은 pending 참여 상태로 로그인하고 공용 온보딩에서 조직 소속 또는 신규 조직 생성과 서비스 이용을 각각 신청한다. 플랫폼 관리자 또는 범위가 위임된 승인자가 처리하며 본인 신청은 다른 승인자가 결정한다. Admin 권한은 플랫폼 `system.override`이고 조직 승인 위임과 다르다.
 
-공용 모델·API·이전과 검증은 [구현 대장](2026-10-01-onboarding-implementation.md)을 따른다. `public`은 그룹사 등을 포함하는 폐쇄형 플랫폼의 승인 사용자에게 공개한다. PMS·CRM 업무 조직 집행, 생성 문서 조직 공개, SNS 개별 공유까지 완료된 것으로 보지 않으며 실제 Docker 적용은 통합 검증 뒤에 진행한다.
+공용 모델·API·이전과 검증은 [구현 대장](2026-10-01-onboarding-implementation.md)을 따른다. `public`은 그룹사 등을 포함하는 폐쇄형 플랫폼의 승인 사용자에게 공개한다. PMS·BMS 업무 조직 집행, 생성 문서 조직 공개, SNS 개별 공유까지 완료된 것으로 보지 않으며 실제 Docker 적용은 통합 검증 뒤에 진행한다.
 
 ## 1. 개요
 
@@ -28,7 +46,7 @@ SSOO 시스템의 인증은 **memory-only JWT Access Token + 서버 관리형 Ht
 |----------|----------|------|
 | Access Token | 15분 | API 요청 인증 |
 | Refresh Token | 7일 | Access Token 갱신 |
-| Shared Session Cookie | 7일 | refresh/session token hash 검증 및 PMS/SNS/DMS/Admin/CRM 세션 복원 bootstrap |
+| Shared Session Cookie | 7일 | refresh/session token hash 검증 및 PMS/SNS/DMS/Admin/BMS 세션 복원 bootstrap |
 
 ### 1.2 환경 변수 (apps/server/.env)
 
@@ -77,7 +95,7 @@ AUTH_SESSION_COOKIE_SAME_SITE=lax
 3. **user exception**
    - `cm_user_permission_exception_r(exception_axis = 'action')` 가 action-level grant/revoke override 를 제공합니다.
 4. **domain/object grant**
-   - 도메인 고유 baseline(예: `pr_project_role_permission_r`, project owner baseline)과 `cm_user_permission_exception_r(exception_axis = 'object')` 가 object-level gate 를 형성합니다.
+   - 공통 역할에 연결된 도메인 관계 baseline(예: `pms.project-role.*`, `pms.project-owner`)과 `cm_user_permission_exception_r(exception_axis = 'object')` 가 object-level gate 를 형성합니다.
 5. **system override**
    - `system.override` permission 이 있으면 domain feature/object gate 를 상위에서 우회합니다.
 
@@ -235,7 +253,7 @@ export const useAuthStore = create<AuthState>()(
 
 - 브라우저 `localStorage` 에는 **user / isAuthenticated** snapshot 만 유지하고, 기존 token 필드는 읽는 순간 제거합니다.
 - access token은 Zustand state와 `@ssoo/web-auth` runtime memory에만 유지합니다.
-- refresh token 지속 저장과 JSON 응답 노출은 제거하고, PMS/SNS/DMS/Admin/CRM 사이 세션 공유는 **HttpOnly shared session cookie** 로 처리합니다.
+- refresh token 지속 저장과 JSON 응답 노출은 제거하고, PMS/SNS/DMS/Admin/BMS 사이 세션 공유는 **HttpOnly shared session cookie** 로 처리합니다.
 - 브라우저 공용 `AuthTokens` 타입은 `accessToken` 만 노출합니다. 서버 내부 refresh/session token 발급·검증은 유지하지만, 앱 코드와 public JSON 계약은 body 기반 refresh token을 다루지 않습니다.
 
 ### 3.1.1 브라우저 자격증명 field signature
@@ -247,7 +265,7 @@ export const useAuthStore = create<AuthState>()(
 
 ### 3.1.2 다섯 서비스 로그인 편의 옵션
 
-2026-09-22 사용자 승인에 따라 Admin/PMS/DMS/SNS도 CRM과 동일하게 공용 로그인 화면의 `rememberLoginIdEnabled`와 `passwordVisibilityEnabled`를 명시적으로 켠다. 공용 기본값은 바꾸지 않으며 별도 로그인 form을 복제하지 않는다. [적용·검증 핸드오프](2026-09-22-login-options-handoff.md)를 따른다.
+2026-09-22 사용자 승인에 따라 Admin/PMS/DMS/SNS도 BMS과 동일하게 공용 로그인 화면의 `rememberLoginIdEnabled`와 `passwordVisibilityEnabled`를 명시적으로 켠다. 공용 기본값은 바꾸지 않으며 별도 로그인 form을 복제하지 않는다. [적용·검증 핸드오프](2026-09-22-login-options-handoff.md)를 따른다.
 
 - 아이디 저장은 처음에 선택하지 않은 상태이며, 기억한 아이디가 있는 브라우저에서는 복원한다. 선택한 상태에서 로그인에 성공하면 아이디만 저장하고 선택을 해제하면 저장한 아이디를 제거한다.
 - 비밀번호 표시는 기본 숨김 상태에서 입력값을 유지하며 표시·숨기기를 전환한다. 이 편의 옵션은 비밀번호나 인증 토큰을 저장하지 않는다.
@@ -273,7 +291,7 @@ useEffect(() => {
 | 앱 | Stage 1 bootstrap | Stage 2 bootstrap | 실제 초기화 반영 |
 |----|-------------------|-------------------|------------------|
 | PMS | `GET /api/menus/my` | `GET /api/projects/:id/access` (프로젝트 상세 진입 시 on-demand) | `access.store` 가 bootstrap lifecycle 을 관리하고, `menu.store` 가 navigation-centric snapshot 을 실제 메뉴/즐겨찾기/live navigation state로 반영 |
-| CRM | `GET /api/crm/opportunities/access/me` | `GET /api/crm/opportunities/:id/access` (영업기회 상세 진입 시 on-demand) | opportunity list/detail/quote-preview 는 role permission 으로 보호하고, selected opportunity capability 로 등록/수정/확정/차수 추가 action 을 노출 또는 disabled 처리 |
+| BMS | `GET /api/bms/opportunities/access/me` | `GET /api/bms/opportunities/:id/access` (영업기회 상세 진입 시 on-demand) | opportunity list/detail/quote-preview 는 role permission 으로 보호하고, selected opportunity capability 로 등록/수정/확정/차수 추가 action 을 노출 또는 disabled 처리 |
 | SNS | `GET /api/sns/access/me` | N/A | feed/board/search/profile 등 SNS baseline feature gate 와 visibility policy bootstrap |
 | DMS | `GET /api/dms/access/me` (`/api/access` proxy) | 문서별 ACL 해석은 file/content/search/ask/binary/storage-open runtime 에서 수행 | 파일 트리 bootstrap, assistant surface 노출, server-filtered document payload 소비 |
 
@@ -283,14 +301,14 @@ PMS는 SNS/DMS처럼 feature boolean snapshot 하나로 shell 을 여는 구조�
 
 공통 사용자/조직 bridge 도 Phase 2 기준으로 `CreateUserDto` / `UpdateUserDto` / PMS `UserManagementPage` 에 `primaryAffiliationType`, `employeeNumber`, `companyName`, `customerId` 를 명시적으로 받도록 확장되었습니다. `syncOrganizationFoundation()` 은 이제 **명시적 primary 소속 선택 → 현재 active primary organization relation → 데이터 기반 단일 소속 판단** 순서로 internal/external primary affiliation 을 결정합니다. dual-affiliation 데이터에서 explicit 값이나 current primary relation 이 없으면 internal 을 기본 primary 로 선택하고, legacy `user_type_code` mirror 는 제거되었습니다.
 
-PMS project detail 은 이 navigation snapshot 위에 `GET /api/projects/:id/access` 를 별도로 조회합니다. 이 object snapshot 은 `pr_project_m.owner_organization_id`, `pr_project_role_permission_r`, `cm_user_permission_exception_r(exception_axis = 'object', target_object_type = 'pms.project')` 를 합성해 `canEditProject`, `canManageMembers`, `canManageTasks`, `canManageDeliverables`, `canAdvanceStage` 같은 object-level capability 를 계산합니다.
+PMS project detail 은 이 navigation snapshot 위에 `GET /api/projects/:id/access` 를 별도로 조회합니다. 이 object snapshot 은 `pr_project_m.owner_organization_id`, 공통 `cm_role_permission_r`의 프로젝트 관계 역할, `cm_user_permission_exception_r(exception_axis = 'object', target_object_type = 'pms.project')` 를 합성해 `canEditProject`, `canManageMembers`, `canManageTasks`, `canManageDeliverables`, `canAdvanceStage` 같은 object-level capability 를 계산합니다.
 
 - 서버: project-scoped PMS route 는 `ProjectFeatureGuard` + `RequireProjectFeature(...)` 로 capability guard 를 공통화해 SNS/DMS의 feature guard 패턴과 같은 방식으로 보호합니다.
 - 웹: `access.store` / `menu.store` 는 여전히 navigation snapshot 을 소비하고, object-level capability 는 project detail 진입 시 `/api/projects/:id/access` 로 별도 hydrate 합니다.
 
-CRM opportunity 는 `crm.opportunity.read/write/confirm/version.manage` permission vocabulary 를 공용 permission foundation 에 등록하고, `CrmOpportunityFeatureGuard` + `RequireCrmOpportunityFeature(...)` 로 list/detail/quote-preview/create/update/confirm/reopen/add-version surface 를 보호합니다. `GET /api/crm/opportunities/access/me` 는 전역 create/read capability 를, `GET /api/crm/opportunities/:id/access` 는 선택 영업기회의 object policy 와 owner-name 보조 baseline 을 합성한 snapshot 을 반환합니다. `GET /api/crm/opportunities/:id/quote-preview` 는 같은 read capability 아래에서 영업기회 원장 기반 견적 후보를 읽기 전용으로 반환하며, PDF/Word/DMS 저장/계약 전환은 아직 실행하지 않습니다. owner-name baseline 은 현재 opportunity 원장에 owner user id 가 없기 때문에 임시 보조 신호이며, 고객/활동/담당자 모델이 들어오면 object owner policy 로 승격해야 합니다.
+BMS opportunity 는 `bms.opportunity.read/write/confirm/version.manage` permission vocabulary 를 공용 permission foundation 에 등록하고, `BmsOpportunityFeatureGuard` + `RequireBmsOpportunityFeature(...)` 로 list/detail/quote-preview/create/update/confirm/reopen/add-version surface 를 보호합니다. `GET /api/bms/opportunities/access/me` 는 전역 create/read capability 를, `GET /api/bms/opportunities/:id/access` 는 선택 영업기회의 object policy 와 owner-name 보조 baseline 을 합성한 snapshot 을 반환합니다. `GET /api/bms/opportunities/:id/quote-preview` 는 같은 read capability 아래에서 영업기회 원장 기반 견적 후보를 읽기 전용으로 반환하며, PDF/Word/DMS 저장/계약 전환은 아직 실행하지 않습니다. owner-name baseline 은 현재 opportunity 원장에 owner user id 가 없기 때문에 임시 보조 신호이며, 고객/활동/담당자 모델이 들어오면 object owner policy 로 승격해야 합니다.
 
-정리하면, **CRM/SNS/DMS access snapshot** 과 **PMS project access snapshot** 은 모두 `policy` trace 를 포함하며, 여기에 role/org/user-exception/domain/object grant-revoke 기여도가 함께 기록됩니다. 반면 `PmsAccessSnapshot` 자체는 메뉴/접근수준(`accessType`) 중심의 navigation snapshot 이며 `policy` trace 는 포함하지 않습니다. PMS operator surface(`GET /api/roles/:roleCode/menus`, `RoleManagementPage`)는 이 runtime semantics 를 그대로 따라, 일반 메뉴는 `baseline` 또는 `role-override` source 로 노출하고 관리자 메뉴는 `system.override` 기준의 read-only row 로 취급합니다.
+정리하면, **BMS/SNS/DMS access snapshot** 과 **PMS project access snapshot** 은 모두 `policy` trace 를 포함하며, 여기에 role/org/user-exception/domain/object grant-revoke 기여도가 함께 기록됩니다. 반면 `PmsAccessSnapshot` 자체는 메뉴/접근수준(`accessType`) 중심의 navigation snapshot 이며 `policy` trace 는 포함하지 않습니다. PMS operator surface(`GET /api/roles/:roleCode/menus`, `RoleManagementPage`)는 이 runtime semantics 를 그대로 따라, 공통 메뉴 서비스의 `baseline_access_type`, 역할별 설정과 유효 사용자 예외를 사용합니다. 기능 연결 메뉴는 해당 기능의 공통 판정을 따릅니다. 플랫폼 전용 메뉴는 `system.override`를 요구하고 앱 메뉴·역할 관리는 `<app>.access.manage`로 위임할 수 있습니다.
 
 DMS는 `GET /api/dms/access/me` 가 더 이상 hard-coded `all true` snapshot 을 반환하지 않고, 현재 단계에서 아래 축을 합성해 feature baseline 을 계산합니다.
 
@@ -324,11 +342,11 @@ SNS도 `GET /api/sns/access/me` 가 더 이상 hard-coded `all true` snapshot �
 
 Wave 5 audit 기준으로 PMS project access 와 SNS access/content visibility 는 모두 **server common `AccessFoundationService` + `policy` trace + domain object policy** 상위 계약과 정합하며, 이번 단계에서 추가 runtime divergence는 확인되지 않았습니다.
 
-Admin/CRM/PMS/SNS/DMS 다섯 앱의 브라우저-facing auth entrypoint는 이제 모두 **same-origin `/api/auth/[action]` proxy** 를 통합니다. 브라우저는 각 앱 origin으로 login/session/logout/me 를 호출하고, Next route handler가 공통 서버 auth backend로 쿠키/Authorization 헤더를 전달합니다.
+Admin/BMS/PMS/SNS/DMS 다섯 앱의 브라우저-facing auth entrypoint는 이제 모두 **same-origin `/api/auth/[action]` proxy** 를 통합니다. 브라우저는 각 앱 origin으로 login/session/logout/me 를 호출하고, Next route handler가 공통 서버 auth backend로 쿠키/Authorization 헤더를 전달합니다.
 
 다섯 앱의 브라우저 `authApi` 구현도 `packages/web-auth/src/auth-api.ts` 의 shared factory 를 사용하도록 정렬되었습니다. 즉:
 
-- Admin/CRM/PMS/SNS/DMS `src/lib/api/auth.ts` 는 앱별 `AuthUser` 타입만 남기는 thin wrapper
+- Admin/BMS/PMS/SNS/DMS `src/lib/api/auth.ts` 는 앱별 `AuthUser` 타입만 남기는 thin wrapper
 - same-origin fetch / status mapping / error shape / Authorization header 전달 규칙은 `packages/web-auth` 한 곳에서 유지
 - DMS도 더 이상 별도 `core.post()` 기반 auth 해석 경로를 두지 않고 PMS/SNS와 같은 contract 를 사용
 
@@ -451,7 +469,7 @@ runtime parity 복구 이후의 cleanup phase 는 현재 모두 닫혔고, 아�
 | slice | current state | evidence |
 |-------|---------------|----------|
 | `roleCode` token/runtime propagation | **Closed** — JWT payload 와 browser `AuthIdentity` 는 더 이상 `roleCode` 를 carry 하지 않는다. `@Roles('admin')` 는 request user role field 가 아니라 `AccessFoundationService` 가 DB에서 조회한 현재 roleCode 기준으로 판정하고, role baseline 도 userId 기준 DB 조회로 계산한다. | `auth.service.ts`, `jwt.strategy.ts`, `roles.guard.ts`, `access-foundation.service.ts` |
-| PMS role-menu override layer | **Formalized current model** — code baseline + supported role override layer(`cm_role_menu_r`) + `system.override` read-only admin row semantics 가 runtime/API/UI 에 반영됨 | `menu.service.ts`, `role-permission.service.ts`, `RoleManagementPage.tsx` |
+| PMS role-menu override layer | **공통 정본으로 이전** — `common.cm_role_menu_r` 데이터 baseline + 역할·사용자 설정 + 기능 연결의 공통 판정. 기존 PMS API는 공통 서비스의 호환 진입점 | `menu.service.ts`, `role-permission.service.ts`, `RoleManagementPage.tsx` |
 | organization bridge primary affiliation | **Closed** — explicit `primaryAffiliationType` + current primary relation + data-driven fallback 로 정렬되었고 `user_type_code` mirror 는 제거됨 | `user.service.ts`, `CreateUserDto`, `UpdateUserDto`, `UserManagementPage.tsx`, `schema.prisma` |
 | operator contract + schema tail | **Closed** — user admin / inspect payload 에서 `userTypeCode` / `isAdmin` 를 제거했고, `cm_user_m`/`cm_user_h` 의 `is_admin`, `user_type_code`, `permission_codes` 를 제거함 | `access-operations.service.ts`, `packages/types/src/common/access.ts`, `users.ts`, `schema.prisma`, `02_cm_user_h_trigger.sql` |
 
@@ -464,7 +482,7 @@ runtime parity 복구 이후의 cleanup phase 는 현재 모두 닫혔고, 아�
 | Phase 4 | contract slimming parity | user admin CRUD + PMS operator walkthrough + runbook parity |
 | Phase 5 | schema-last cleanup | migration dry-run + smoke + inspect + domain bootstrap 재검증 |
 
-히스토리/rollback 관점의 phase 순서와 checkpoint 기록은 [Access Cutover Cleanup Plan](./access-cutover-cleanup-plan.md) 을 정본으로 유지한다.
+히스토리/rollback 관점의 phase 순서와 checkpoint 기록은 [Access Cutover Cleanup Plan](access-cutover-cleanup-plan.md) 을 정본으로 유지한다.
 
 ---
 
@@ -564,16 +582,16 @@ location.reload();
 ### 클라이언트
 - `packages/types/src/common/auth.ts` - 공용 인증/세션 계약 (`LoginRequest`, `AuthTokens`, `AuthIdentity`, `AuthSessionBootstrap`)
 - `packages/web-auth/src/auth-api.ts` - PMS/SNS/DMS 공용 browser-facing auth adapter factory
-- `packages/web-auth/src/login-page.tsx` - Admin/CRM/PMS/DMS/SNS `/login` route 가 소비하는 공용 login page adapter
+- `packages/web-auth/src/login-page.tsx` - Admin/BMS/PMS/DMS/SNS `/login` route 가 소비하는 공용 login page adapter
 - `packages/web-auth/src/store.ts` - PMS/SNS/DMS 공용 auth store/runtime + session bootstrap
-- `packages/web-auth/src/state-sync.tsx` - Admin/CRM/PMS/DMS/SNS auth storage/shared-change event sync
-- `packages/web-auth/src/user-scope.ts` - Admin/CRM/PMS/DMS/SNS user-scope lifecycle + query cache reset hook
-- `packages/web-auth/src/ui.tsx` - Admin/CRM/PMS/DMS/SNS 공용 login/auth UI shell + 표준 login card
+- `packages/web-auth/src/state-sync.tsx` - Admin/BMS/PMS/DMS/SNS auth storage/shared-change event sync
+- `packages/web-auth/src/user-scope.ts` - Admin/BMS/PMS/DMS/SNS user-scope lifecycle + query cache reset hook
+- `packages/web-auth/src/ui.tsx` - Admin/BMS/PMS/DMS/SNS 공용 login/auth UI shell + 표준 login card
 - `packages/web-auth/src/account-center.ts` - 공용 user profile/settings href resolver. 기본 경로는 canonical `/__user/profile/me`, `/__user/settings`이며 legacy `/profile/*`, `/settings` 입력은 여기서 canonical path로 정규화합니다.
 - `packages/web-auth/src/storage.ts` - shared auth snapshot/storage helper
 - `packages/web-auth/src/axios-api-client.ts` - Admin/PMS/SNS 공용 Axios client factory. runtime access token 주입, 401 session bootstrap, 공통 `ApiError` mapping을 소유합니다.
-- `packages/web-auth/src/server-api-proxy.ts` - Admin/CRM/PMS/DMS/SNS same-origin server API proxy helper. app id stamping, auth/cookie/origin/referer 전달, DMS binary/SSE session-backed proxy helper를 소유합니다.
-- `packages/web-auth/src/user-menu.tsx` - Admin/CRM/PMS/DMS/SNS 공용 authenticated user menu + account center/logout UI surface
+- `packages/web-auth/src/server-api-proxy.ts` - Admin/BMS/PMS/DMS/SNS same-origin server API proxy helper. app id stamping, auth/cookie/origin/referer 전달, DMS binary/SSE session-backed proxy helper를 소유합니다.
+- `packages/web-auth/src/user-menu.tsx` - Admin/BMS/PMS/DMS/SNS 공용 authenticated user menu + account center/logout UI surface
 - `apps/web/pms/src/stores/auth.store.ts` - 인증 상태 관리
 - `apps/web/pms/src/lib/api/auth.ts` - 인증 API 클라이언트
 - `apps/web/pms/src/lib/api/client.ts` - `createSharedAxiosApiClient` 소비 adapter
@@ -590,9 +608,9 @@ location.reload();
 
 - **공용**: 로그인, shared session bootstrap(`/auth/session`), token 없는 `ssoo-auth` snapshot 형식, runtime access token memory, 로그아웃, `/auth/me`, password reset same-origin proxy, auth store/runtime, login UI shell/card/copy/footer
 - **공용 API client**: Admin/PMS/SNS Axios client는 `@ssoo/web-auth` `createSharedAxiosApiClient` 를 소비한다. 각 앱은 base URL만 주입하고 bearer 주입, 401 복원, common `ApiError` mapping은 공용 factory가 소유한다.
-- **로그인 UI/API surface 정렬**: `SharedAuthLoginPage` 가 `AuthPageShell` 을 직접 소유하며, Admin/CRM/PMS/DMS/SNS 의 `(auth)/layout.tsx` 는 app-specific chrome/theme 를 덧씌우지 않는다. 5앱 `/login` route 는 app-specific `appName`/`appDescription` 을 넘기지 않고 동일한 SSOT 로그인 화면을 사용하며, `homePath` 는 각 앱의 `APP_HOME_PATH` 상수로만 주입한다. 공용 login/password-reset surface 는 앱 root `body[data-ssoo-theme]` 에서 상속되는 `@ssoo/web-ui`/`web-shell` theme token 을 소비하고, teal/slate 같은 하드코딩 색상이나 앱별 auth theme wrapper 를 두지 않는다. credential submit 중에는 로그인 카드를 유지하고 제출 control만 loading/disabled 처리해 `401` 등 서버 오류 문구가 카드의 form error로 남아야 하며, 초기 session restore loading과 사용자 submit loading을 같은 full-screen gate로 취급하지 않는다. 인증 성공 후 이동은 안정된 `onAuthenticated` callback 한 곳에서만 수행해 중복 route replace를 만들지 않는다. 5앱 `/api/auth/[action]` route 는 `createAuthProxyPostHandler({ createServerApiUrl, createServerApiProxyInit })` thin adapter 로만 유지하고, `X-SSOO-App` 발급 앱 식별자는 각 앱의 `_shared/serverApiProxy.ts` helper 가 단일하게 소유한다. 브라우저 app-local auth proxy action allowlist 는 `login/session/logout/me` 로 제한하고 body 기반 `refresh` 는 노출하지 않는다. 플랫폼 명칭 확정 전까지 login surface 는 `SSOT` 로고, `로그인` 제목, `© 2026 SSOT` 푸터만 유지하고 설명성 tagline/copy 를 노출하지 않는다. 비밀번호 찾기, 가입 요청, 사내 SSO, Microsoft 365 로그인 action 은 우선 `GET /api/auth/public-config` 의 Admin-managed auth policy 를 따르고, 설정 API를 사용할 수 없는 환경에서는 `NEXT_PUBLIC_AUTH_*` URL 또는 `SharedAuthLoginPage` props fallback 을 사용한다. 기본 env 기반 provider 는 사내 SSO와 Microsoft 365만 포함하고, generic OAuth/Google 같은 추가 provider는 제품/보안 결정 전에는 기본 surface에 노출하지 않는다. 회원가입은 open signup보다 Microsoft OAuth 기반 `가입 요청` 링크를 우선한다.
-- **공용 user-scope lifecycle**: 로그인 surface/프록시 정책 차이는 허용하지 않는다. 사용자 전환/로그아웃/세션 소실 시 client-side state 정리는 `@ssoo/web-auth` `createAuthUserScopeLifecycle`, `SharedAuthStateSync`, `useUserScopeQueryCacheReset` 를 통해 Admin/CRM/PMS/DMS/SNS가 모두 같은 이벤트 흐름을 소비한다. DMS 파일 트리, PMS 탭/메뉴/access, SNS access/profile query cache, Admin query cache는 앱별 adapter가 등록한 reset listener에서 정리하며, 로그인 submit/logout 메뉴에 별도 도메인 예외 hook을 두지 않는다. SNS auth snapshot의 `displayName`/`avatarUrl` 은 `ProfileSummary` 기반 `AuthIdentityProfileProjection` 으로만 허용하고, `AuthIdentity` 자체는 세션 식별자로 유지한다.
-- **공용 notification center surface**: Admin/CRM/PMS/DMS/SNS header 알림 slot 은 모두 `@ssoo/web-auth` `useCommonNotificationCenter` 와 `@ssoo/web-shell` `SsooHeaderNotificationCenter` 를 source filter 없이 소비해 사용자의 전체 수신 알림을 같은 패널 문구, dim/backdrop, read/unread, pagination 표면으로 표시한다. 공용 패널 상단에는 `전체`와 앱별 source filter chip/badge가 표시되며, 각 앱은 `preferredSourceApp` 으로 현재 앱 chip 순서만 힌트로 제공한다. 선택된 chip은 목록과 모두 읽음 범위를 바꾸지만 header trigger badge는 사용자 전체 미확인 수를 유지한다. 알림의 source app/path 전환은 `@ssoo/web-auth` app URL/path resolver 가 맡고, 도메인별 처리 버튼은 공통 header 패널에 노출하지 않는다.
+- **로그인 UI/API surface 정렬**: `SharedAuthLoginPage` 가 `AuthPageShell` 을 직접 소유하며, Admin/BMS/PMS/DMS/SNS 의 `(auth)/layout.tsx` 는 app-specific chrome/theme 를 덧씌우지 않는다. 5앱 `/login` route 는 app-specific `appName`/`appDescription` 을 넘기지 않고 동일한 SSOT 로그인 화면을 사용하며, `homePath` 는 각 앱의 `APP_HOME_PATH` 상수로만 주입한다. 공용 login/password-reset surface 는 앱 root `body[data-ssoo-theme]` 에서 상속되는 `@ssoo/web-ui`/`web-shell` theme token 을 소비하고, teal/slate 같은 하드코딩 색상이나 앱별 auth theme wrapper 를 두지 않는다. credential submit 중에는 로그인 카드를 유지하고 제출 control만 loading/disabled 처리해 `401` 등 서버 오류 문구가 카드의 form error로 남아야 하며, 초기 session restore loading과 사용자 submit loading을 같은 full-screen gate로 취급하지 않는다. 인증 성공 후 이동은 안정된 `onAuthenticated` callback 한 곳에서만 수행해 중복 route replace를 만들지 않는다. 5앱 `/api/auth/[action]` route 는 `createAuthProxyPostHandler({ createServerApiUrl, createServerApiProxyInit })` thin adapter 로만 유지하고, `X-SSOO-App` 발급 앱 식별자는 각 앱의 `_shared/serverApiProxy.ts` helper 가 단일하게 소유한다. 브라우저 app-local auth proxy action allowlist 는 `login/session/logout/me` 로 제한하고 body 기반 `refresh` 는 노출하지 않는다. 플랫폼 명칭 확정 전까지 login surface 는 `SSOT` 로고, `로그인` 제목, `© 2026 SSOT` 푸터만 유지하고 설명성 tagline/copy 를 노출하지 않는다. 비밀번호 찾기, 가입 요청, 사내 SSO, Microsoft 365 로그인 action 은 우선 `GET /api/auth/public-config` 의 Admin-managed auth policy 를 따르고, 설정 API를 사용할 수 없는 환경에서는 `NEXT_PUBLIC_AUTH_*` URL 또는 `SharedAuthLoginPage` props fallback 을 사용한다. 기본 env 기반 provider 는 사내 SSO와 Microsoft 365만 포함하고, generic OAuth/Google 같은 추가 provider는 제품/보안 결정 전에는 기본 surface에 노출하지 않는다. 회원가입은 open signup보다 Microsoft OAuth 기반 `가입 요청` 링크를 우선한다.
+- **공용 user-scope lifecycle**: 로그인 surface/프록시 정책 차이는 허용하지 않는다. 사용자 전환/로그아웃/세션 소실 시 client-side state 정리는 `@ssoo/web-auth` `createAuthUserScopeLifecycle`, `SharedAuthStateSync`, `useUserScopeQueryCacheReset` 를 통해 Admin/BMS/PMS/DMS/SNS가 모두 같은 이벤트 흐름을 소비한다. DMS 파일 트리, PMS 탭/메뉴/access, SNS access/profile query cache, Admin query cache는 앱별 adapter가 등록한 reset listener에서 정리하며, 로그인 submit/logout 메뉴에 별도 도메인 예외 hook을 두지 않는다. SNS auth snapshot의 `displayName`/`avatarUrl` 은 `ProfileSummary` 기반 `AuthIdentityProfileProjection` 으로만 허용하고, `AuthIdentity` 자체는 세션 식별자로 유지한다.
+- **공용 notification center surface**: Admin/BMS/PMS/DMS/SNS header 알림 slot 은 모두 `@ssoo/web-auth` `useCommonNotificationCenter` 와 `@ssoo/web-shell` `SsooHeaderNotificationCenter` 를 source filter 없이 소비해 사용자의 전체 수신 알림을 같은 패널 문구, dim/backdrop, read/unread, pagination 표면으로 표시한다. 공용 패널 상단에는 `전체`와 앱별 source filter chip/badge가 표시되며, 각 앱은 `preferredSourceApp` 으로 현재 앱 chip 순서만 힌트로 제공한다. 선택된 chip은 목록과 모두 읽음 범위를 바꾸지만 header trigger badge는 사용자 전체 미확인 수를 유지한다. 알림의 source app/path 전환은 `@ssoo/web-auth` app URL/path resolver 가 맡고, 도메인별 처리 버튼은 공통 header 패널에 노출하지 않는다.
 - **공용 server API proxy helper**: 5앱 `_shared/serverApiProxy.ts` 는 base URL과 `X-SSOO-App` 값만 주입하고, URL 생성/forward header/default header 병합은 `@ssoo/web-auth` `createServerApiProxyHelpers` 가 소유한다. DMS `raw`/`serve-attachment` binary proxy 와 assistant/notification SSE proxy 의 shared-session access token restore도 같은 helper가 소유해 binary/SSE 경로가 auth/session 복원 규칙에서 drift 나지 않게 한다. session restore가 401/429 같은 JSON 오류를 반환해도 SSE proxy는 오류 JSON을 EventSource에 직접 반환하지 않고 retry frame으로 정규화한다. SSE 본문은 fetch 압축 해제·오류 본문 교체·중도 단절 안내 추가가 가능하므로 upstream `content-length`, `content-encoding`, `transfer-encoding`은 전달하지 않는다. downstream 서버가 실제 본문의 전송 프레이밍을 결정하며 binary 다운로드 헤더와 session cookie 전달은 유지한다.
 - **Admin auth control plane**: Admin `/auth` 는 `common.cm_auth_provider_setting_m` 을 통해 비밀번호 로그인/찾기/변경, 사내 SSO URL, Microsoft 365 tenant/client/redirect/scope/allowlist, 가입 신청 노출, auth email outbox 정책을 관리한다. Microsoft client secret 은 `AUTH_CONFIG_ENCRYPTION_KEY` 로 암호화 저장되며 Admin 응답에는 configured 여부만 노출된다.
 - **Microsoft 365 OAuth signup/login**: `/api/auth/microsoft/start` 와 `/api/auth/microsoft/callback` 은 Microsoft Entra ID auth code flow 를 사용한다. OAuth state cookie 는 HMAC 서명하고, Callback 은 ID token 을 Microsoft JWKS 로 서명 검증한 뒤 issuer/audience/nonce/clock claim 과 `tid` + `oid/sub` + email claim 을 확인한다. 가입 신청 intent 는 `common.cm_user_registration_request_m` 에 `pending` 으로 저장되고, Admin 승인 시 활성 role 검증 후 `common.cm_user_external_identity_m` 매핑과 로컬 `User/UserAuth` 가 생성된다. 로그인 intent 는 승인된 외부 ID 매핑이 있는 사용자만 shared session cookie/JWT 를 발급한다.
@@ -601,7 +619,7 @@ location.reload();
 - **profile contract와 권한 경계**: `GET /api/users/profile`은 자기 계정 화면의 읽기 전용 `시스템 역할` 표시에 필요한 `roleCode`를 반환할 수 있지만, `userTypeCode`와 `isAdmin` 같은 legacy 권한 shortcut은 노출하지 않는다. `roleCode`는 browser `AuthIdentity`나 JWT에 저장하지 않고 UI gating/서버 인가에 사용하지 않으며, 실제 권한 판정은 DB-backed access snapshot이 소유한다.
 - **서버 내부 auth payload**: JWT `TokenPayload` 는 `userId`, `loginId`, `sessionId` 중심으로 유지되고, `roleCode` 는 token/request auth context 에 저장하지 않는다. 권한 판정이 필요할 때 `RolesGuard` 와 domain access service 가 `AccessFoundationService` 를 통해 DB-backed policy 를 직접 해석한다.
 - **route-level admin gate 정렬**: `@Roles('admin')` 는 토큰/browser identity 의 role field 나 단순 역할명이 아니라 `AccessFoundationService` 가 요청 시점에 계산한 `system.override` policy 기준으로 평가
-- **사용자 UI surface 정렬**: Admin/CRM/PMS/DMS/SNS 사용자 메뉴의 global profile/personal settings entry 는 `@ssoo/web-auth` `AuthUserMenu` user surface action 으로 수렴한다. 앱들은 외부 SNS URL로 이동하지 않고 현재 앱 프레임의 탭바에 canonical `/__user/*` 탭을 열며, ContentArea는 `createSsooUserSurfaceRouteContentPageElement()`만 호출한다. 이 route-level helper가 shared-surface content page와 `SsooUserSurfacePage` body를 함께 소유하므로 앱이 profile/settings page tone, page description, profile tab path, body 렌더링을 직접 조립하지 않는다. `SsooUserSurfacePage`는 저장/편집/취소 같은 page-level action을 `useSsooSharedSurfacePageHeaderActions()`로 shared header에 등록한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하고, Admin/CRM/PMS/DMS middleware는 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채지 않는다. SNS는 profile/feed/follow 도메인 API와 domain event 발행 책임만 소유한다. DMS 문서 도메인 설정은 별도 `문서 설정` action 으로 유지한다.
+- **사용자 UI surface 정렬**: Admin/BMS/PMS/DMS/SNS 사용자 메뉴의 global profile/personal settings entry 는 `@ssoo/web-auth` `AuthUserMenu` user surface action 으로 수렴한다. 앱들은 외부 SNS URL로 이동하지 않고 현재 앱 프레임의 탭바에 canonical `/__user/*` 탭을 열며, ContentArea는 `createSsooUserSurfaceRouteContentPageElement()`만 호출한다. 이 route-level helper가 shared-surface content page와 `SsooUserSurfacePage` body를 함께 소유하므로 앱이 profile/settings page tone, page description, profile tab path, body 렌더링을 직접 조립하지 않는다. `SsooUserSurfacePage`는 저장/편집/취소 같은 page-level action을 `useSsooSharedSurfacePageHeaderActions()`로 shared header에 등록한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하고, Admin/BMS/PMS/DMS middleware는 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채지 않는다. SNS는 profile/feed/follow 도메인 API와 domain event 발행 책임만 소유한다. DMS 문서 도메인 설정은 별도 `문서 설정` action 으로 유지한다.
 - **protected app bootstrap 순서**: `useProtectedAppBootstrap`는 local storage hydration 이후 먼저 `checkAuth({ mode: 'blocking' })` 를 완료하고, 그 뒤에만 domain access hydrate, focus/visibility background check, unauthenticated redirect, protected app render를 허용한다. React Strict Mode effect replay 중 첫 effect cleanup이 실행되어도 진행 중인 initial auth Promise를 보존하고 다음 active effect가 같은 Promise의 완료 처리를 이어받아야 하며, one-shot ref 때문에 `initialAuthCheckCompleted`가 영구 미완료로 남아서는 안 된다. access API가 auth session 복원보다 먼저 실행되어 401 후 interceptor retry로 회복하는 흐름은 표준 부트스트랩 실패로 본다.
 - **foundation 정렬 완료**: `AccessFoundationService`, PMS project filter, PMS admin menu inclusion 은 더 이상 `isAdmin` shortcut 을 쓰지 않고 `system.override` 기준으로 계산
 - **operator/schema cleanup 완료**: user admin / inspect 계약은 `userTypeCode` / `isAdmin` 없이도 운영 가능하고, user schema tail(`is_admin`, `user_type_code`, `permission_codes`)는 제거되었다
@@ -633,11 +651,11 @@ location.reload();
 - inspect 는 특정 사용자의 foundation action policy 와 optional object policy, active permission exception 을 함께 보여줍니다.
 - exceptions 는 user/loginId, axis, object target, permission code 기준으로 permission exception 목록을 조회합니다.
 - PMS `UserManagementPage` 는 operator 가 같은 API를 직접 호출할 수 있도록 `AccessInspectDialog` 를 제공합니다.
-- `pnpm verify:access-smoke` 는 로그인, profile contract, inspect success, 기본 demo runtime persona(`viewer.han`) 기준 PMS/SNS/DMS/CRM allow-deny boundary, non-admin inspect 403 을 자동 검증하는 repo-native smoke script 입니다. runtime 교차검증을 잠시 제외해야 하면 `--skip-runtime` 을 사용합니다.
+- `pnpm verify:access-smoke` 는 로그인, profile contract, inspect success, 기본 demo runtime persona(`viewer.han`) 기준 PMS/SNS/DMS/BMS allow-deny boundary, non-admin inspect 403 을 자동 검증하는 repo-native smoke script 입니다. runtime 교차검증을 잠시 제외해야 하면 `--skip-runtime` 을 사용합니다.
 - `pnpm verify:access-admin` 은 PMS role-menu operator semantics(read/update/reset), admin user CRUD legacy-field regression, internal/external primary affiliation switching, temp user inspect/organizationIds parity 를 검증하는 stateful admin regression script 입니다.
 - `pnpm verify:access-dms` 는 admin 기준 temp DMS probe document/image/attachment/local storage fixture 를 생성한 뒤, `files/file/content/raw/serve-attachment/search/ask/settings/git/storage/open` surface 와 `GET /api/dms/access/me` / inspect parity 를 fixture-driven 으로 검증하는 domain regression script 입니다.
 - 운영 흐름은 **runtime 결과 확인 → inspect trace 확인 → exception 목록 확인 → 조정 여부 판단** 순서를 기준으로 합니다.
-- 자세한 절차는 [Access Verification Runbook](../../guides/access-verification-runbook.md), cleanup 순서는 [Access Cutover Cleanup Plan](./access-cutover-cleanup-plan.md) 을 따릅니다.
+- 자세한 절차는 [Access Verification Runbook](../../guides/access-verification-runbook.md), cleanup 순서는 [Access Cutover Cleanup Plan](access-cutover-cleanup-plan.md) 을 따릅니다.
 
 ---
 
@@ -665,7 +683,7 @@ Admin의 권한 확인에서 403을 받으면 로그인 성공과 관리자 권�
 
 공용 store는 수동·30분 비활동 로그아웃 모두 `/auth/session`으로 현재 쿠키 세션을 확인한 뒤 응답의 Access Token으로 `/auth/logout`을 호출한다. 기본 Access Token 수명 15분보다 비활동 종료가 늦어져도 오래된 bearer를 그대로 사용하지 않는다. 쿠키가 없지만 로컬 토큰이 있으면 그 토큰의 서버 회수는 계속 요청하며, 둘 다 없을 때만 회수 요청을 생략한다. 확인/회수 실패는 `sessionError`와 기존 인증 상태를 유지한다. 비활동 콜백은 실패 Promise를 처리하며 공용 복구 안내와 사용자 메뉴의 재시도를 사용할 수 있다. 새로운 로그인/인증 세대가 시작된 뒤 도착한 이전 작업은 현재 상태를 덮어쓰지 않는다.
 
-서비스 이동 버튼은 역할 이름으로 추정하지 않는다. CRM은 `/crm/opportunities/access/me`의 `canViewOpportunity`, PMS는 `/menus/my`의 보이는 접근 가능 일반 메뉴, DMS는 `/dms/access/me`의 인증 여부와 `canReadDocuments`, SNS는 `/sns/access/me`의 `canReadFeed`로 각 서비스 홈 진입 가능 여부를 확인한다. 이동 주소는 기존 공용 앱 URL resolver를 사용한다. 실제 업무·문서별 권한 검사는 대상 서비스가 계속 수행한다.
+서비스 이동 버튼은 역할 이름으로 추정하지 않는다. BMS은 `/bms/opportunities/access/me`의 `canViewOpportunity`, PMS는 `/menus/my`의 보이는 접근 가능 일반 메뉴, DMS는 `/dms/access/me`의 인증 여부와 `canReadDocuments`, SNS는 `/sns/access/me`의 `canReadFeed`로 각 서비스 홈 진입 가능 여부를 확인한다. 이동 주소는 기존 공용 앱 URL resolver를 사용한다. 실제 업무·문서별 권한 검사는 대상 서비스가 계속 수행한다.
 
 서비스 접근 응답 일부가 실패하면 확인된 서비스만 표시하고 미확인 안내와 재조회 버튼을 유지한다. 모든 응답이 정상인데 접근 가능한 홈이 없으면 관리자 권한 요청·계정 전환 안내를 표시한다. Admin 권한 API의 네트워크/서버 오류는 권한 부족으로 단정하지 않고 확인 실패와 재시도를 안내한다. 조회 상태는 사용자별로 분리하며 계정 전환 시 공용 query cache 초기화 계약을 따른다.
 

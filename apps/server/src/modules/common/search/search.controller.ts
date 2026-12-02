@@ -7,13 +7,14 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { TokenPayload } from '../auth/interfaces/auth.interface.js';
 import { CommonSearchService } from './search.service.js';
 
-const COMMON_SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'crm', 'pms', 'dms', 'sns']);
+const COMMON_SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'bms', 'pms', 'dms', 'sns']);
 const COMMON_SEARCH_ENTITY_TYPES = new Set<CommonSearchEntityType>([
   'document',
   'person',
   'post',
   'project',
   'task',
+  'projectIssue',
   'projectMember',
   'projectStatus',
   'customer',
@@ -52,7 +53,7 @@ export class CommonSearchController {
   @Get()
   @ApiOperation({ summary: 'SSOO 통합 검색' })
   @ApiQuery({ name: 'q', required: true, type: String, description: '검색어' })
-  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|crm|pms|dms|sns' })
+  @ApiQuery({ name: 'sourceApp', required: false, type: String, description: 'admin|bms|pms|dms|sns' })
   @ApiQuery({ name: 'entityTypes', required: false, type: String, description: 'comma-separated entity type filter' })
   @ApiQuery({ name: 'limit', required: false, type: Number, description: '최대 결과 수' })
   @ApiOkResponse({ description: '통합 검색 결과 반환' })

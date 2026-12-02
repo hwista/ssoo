@@ -2,6 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, Matches } from 'class-validator';
 
 export class CreateImagePostDto {
+  @ApiProperty({ description: '게시판 ID', required: false })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,18}$/)
+  boardId?: string;
+
   @ApiProperty({ description: '재시도에도 동일하게 유지하는 작성 요청 식별자', format: 'uuid' })
   @IsUUID('4')
   submissionId!: string;

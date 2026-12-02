@@ -1,9 +1,9 @@
-export type LaunchReadinessOwner = 'crm' | 'dms';
+export type LaunchReadinessOwner = 'bms' | 'dms';
 
 export type LaunchReadinessStatus = 'ready' | 'degraded' | 'blocked' | 'unknown';
 
 export type LaunchReadinessSource =
-  | 'crm.operations.live-probe'
+  | 'bms.operations.live-probe'
   | 'dms.settings.live-probe'
   | 'admin.bridge.unavailable'
   | 'admin.bridge.stale';

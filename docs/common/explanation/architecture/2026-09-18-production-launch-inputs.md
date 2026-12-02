@@ -128,7 +128,7 @@ docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'
 | 목적 | 정본 |
 |---|---|
 | 전체 배포·운영 설정·복구·중단 후 재개 | [문서관리 배포 가이드](../../../dms/guides/deployment.md) |
-| 회사 정보·로고·실제 견적 출력물 검증 | [고객관리 운영 입력 가이드](../../../crm/guides/go-live-external-inputs.md) |
+| 회사 정보·로고·실제 견적 출력물 검증 | [고객관리 운영 입력 가이드](../../../bms/guides/go-live-external-inputs.md) |
 | 다섯 증거의 상세 수용 조건 | [운영 출시 검증 계획](../../../dms/planning/2026-08-14-operational-launch-ralph-plan.md) |
 | 완료/잔여 승인 범위 | [승인 대장](2026-09-11-launch-approval-register.md) |
 

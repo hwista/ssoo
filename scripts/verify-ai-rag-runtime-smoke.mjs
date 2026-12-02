@@ -9,8 +9,8 @@ const { PrismaClient } = requireFromDatabasePackage('@prisma/client');
 
 process.env.DATABASE_URL ??= 'postgresql://ssoo:ssoo_dev_pw@localhost:5432/ssoo_dev?schema=public';
 
-const PLANNED_SOURCE_APPS = ['admin', 'crm', 'dms', 'pms', 'sns'];
-const REGISTERED_SOURCE_APPS = ['crm', 'dms', 'pms', 'sns'];
+const PLANNED_SOURCE_APPS = ['admin', 'bms', 'dms', 'pms', 'sns'];
+const REGISTERED_SOURCE_APPS = ['bms', 'dms', 'pms', 'sns'];
 const MISSING_ADAPTER_SOURCE_APPS = ['admin'];
 
 const argv = process.argv.slice(2);

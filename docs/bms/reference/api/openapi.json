@@ -1,0 +1,7790 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/bms/access/me": {
+      "get": {
+        "operationId": "BmsAccessController_myAccess",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "대상 업무 조직 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "공용 permission resolution 기반 BMS 도메인 접근 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약·계획·원가·보고·공급자 설정 전역 접근 스냅샷",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/business-years": {
+      "get": {
+        "operationId": "BusinessYearController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업연도 목록 조회",
+        "tags": [
+          "bms-business-years"
+        ]
+      },
+      "post": {
+        "operationId": "BusinessYearController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBusinessYearDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업연도 추가",
+        "tags": [
+          "bms-business-years"
+        ]
+      }
+    },
+    "/api/bms/business-years/{id}": {
+      "put": {
+        "operationId": "BusinessYearController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBusinessYearDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업연도 활성·비활성 변경",
+        "tags": [
+          "bms-business-years"
+        ]
+      },
+      "delete": {
+        "operationId": "BusinessYearController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "비활성 BMS 사업연도 삭제",
+        "tags": [
+          "bms-business-years"
+        ]
+      }
+    },
+    "/api/bms/opportunities": {
+      "get": {
+        "operationId": "OpportunityController_list",
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "원천 현황의 표시 필드 검색·DC/절사 전 금액 정렬. 응답 원장 금액은 유지합니다.",
+            "schema": {
+              "enum": [
+                "source-list"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 목록과 요약",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 영업기회 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 현황 데모 목록",
+        "tags": [
+          "bms-opportunities"
+        ]
+      },
+      "post": {
+        "operationId": "OpportunityController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "생성된 BMS 영업기회"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 생성",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/access/me": {
+      "get": {
+        "operationId": "OpportunityController_myAccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 전역 접근 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 전역 접근 스냅샷",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/owners/lookup": {
+      "get": {
+        "operationId": "OpportunityController_ownerLookup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 담당자 후보 사용자 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 영업기회 생성 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 담당자 공용 사용자 조회",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/access": {
+      "get": {
+        "operationId": "OpportunityController_access",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 접근 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 접근 스냅샷",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-preview": {
+      "get": {
+        "operationId": "OpportunityController_quotePreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "영업기회 원장 기반 읽기 전용 견적 후보"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 견적 후보 미리보기",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/contract-document-preview": {
+      "get": {
+        "operationId": "OpportunityController_contractDocumentPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateKey",
+            "required": false,
+            "in": "query",
+            "description": "선택한 DOCX 템플릿의 준비 상태와 파일명 확인",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원천 데모 호환 계약서 변수·DMS 템플릿·lifecycle 준비 상태"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "확정 영업기회 원천 22개 변수 계약서 미리보기",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/contract-document-sample": {
+      "get": {
+        "operationId": "OpportunityController_downloadContractDocumentSample",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 계약서 샘플 DOCX 템플릿 다운로드",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/contract-document-draft": {
+      "post": {
+        "operationId": "OpportunityController_createContractDocumentDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityContractDocumentDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 계약서 DMS draft handoff snapshot"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "확정 영업기회 원천 22개 변수 DMS 초안 저장",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/contract-document-lifecycle-execution": {
+      "post": {
+        "operationId": "OpportunityController_executeContractDocumentLifecycle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityContractDocumentLifecycleExecutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DMS DOCX 산출과 BMS artifact evidence handoff 결과"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DMS 영업기회 계약서 DOCX lifecycle 실행",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/contract-document-artifact": {
+      "get": {
+        "operationId": "OpportunityController_downloadContractDocumentArtifact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "완료된 BMS 영업기회 계약서 DOCX 다운로드",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-dms-document-draft": {
+      "post": {
+        "operationId": "OpportunityController_createQuoteDmsDocumentDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsQuoteDmsDocumentDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "견적 DMS draft handoff snapshot"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 견적 DMS markdown 초안 저장",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-dms-document-execution-evidence": {
+      "post": {
+        "operationId": "OpportunityController_recordQuoteDmsDocumentExecutionEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsQuoteDmsDocumentExecutionEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "견적 DMS lifecycle evidence가 반영된 handoff snapshot"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적 DMS execution evidence 수신",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-dms-document-lifecycle-execution": {
+      "post": {
+        "operationId": "OpportunityController_executeQuoteDmsDocumentLifecycle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsQuoteDmsDocumentLifecycleExecutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DMS 견적 artifact 생성과 BMS evidence snapshot 반영 결과"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적 handoff 기반 DMS lifecycle artifact 실행",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-dms-artifacts/{kind}": {
+      "get": {
+        "operationId": "OpportunityController_downloadQuoteDmsArtifact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "완료된 BMS 견적 DMS DOCX/PDF 산출물 다운로드",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/quote-workflow": {
+      "put": {
+        "operationId": "OpportunityController_updateQuoteWorkflow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityQuoteWorkflowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "견적 상태가 반영된 영업기회 견적 후보"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 견적 상태 저장",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}": {
+      "get": {
+        "operationId": "OpportunityController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 영업기회 상세"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 상세",
+        "tags": [
+          "bms-opportunities"
+        ]
+      },
+      "put": {
+        "operationId": "OpportunityController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 BMS 영업기회"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 수정",
+        "tags": [
+          "bms-opportunities"
+        ]
+      },
+      "delete": {
+        "operationId": "OpportunityController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "삭제된 영업기회와 삭제 후 선택 가능한 이전 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 최신 미확정 영업기회 삭제",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/confirm": {
+      "post": {
+        "operationId": "OpportunityController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정된 BMS 영업기회"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 확정",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/reopen": {
+      "post": {
+        "operationId": "OpportunityController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 해제된 BMS 영업기회"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 확정 해제(연결 계약이 있으면 함께 회수)",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/revoke-contract": {
+      "post": {
+        "operationId": "OpportunityController_revokeContract",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "연결 계약이 회수되고 확정 상태로 복원된 BMS 영업기회"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 연결 계약 회수 후 확정 상태 복원",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/convert-contract": {
+      "post": {
+        "operationId": "OpportunityController_convertContract",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOpportunityContractConversionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "계약으로 전환된 영업기회와 생성된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 계약 전환",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/versions": {
+      "get": {
+        "operationId": "OpportunityController_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "영업기회 차수 목록"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 차수 목록",
+        "tags": [
+          "bms-opportunities"
+        ]
+      },
+      "post": {
+        "operationId": "OpportunityController_addVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "추가된 BMS 영업기회 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 차수 추가",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/opportunities/{id}/history": {
+      "get": {
+        "operationId": "OpportunityController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "영업기회 변경 이력"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 영업기회 변경 이력",
+        "tags": [
+          "bms-opportunities"
+        ]
+      }
+    },
+    "/api/bms/contracts/owners/lookup": {
+      "get": {
+        "operationId": "ContractController_createOwnerCandidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "기본20, 최대50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "활성 사용자 담당자 후보 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "해당 업무 변경 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 신규 계약 담당자 후보 조회",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/owners/lookup": {
+      "get": {
+        "operationId": "ContractController_updateOwnerCandidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "기본20, 최대50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "편집할 업무 대상 ID 또는 code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "활성 사용자 담당자 후보 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "해당 업무 변경 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 기존 계약 담당자 후보 조회",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts": {
+      "get": {
+        "operationId": "ContractController_list",
+        "parameters": [
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "updated-desc",
+                "created-desc",
+                "customer-asc",
+                "revenue-desc",
+                "margin-desc",
+                "start-asc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "원천 계약현황의 검색·원값 금액·정렬 기준",
+            "schema": {
+              "enum": [
+                "source-list"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 계약 목록과 요약"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 계약 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 현황 목록",
+        "tags": [
+          "bms-contracts"
+        ]
+      },
+      "post": {
+        "operationId": "ContractController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "생성된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 생성",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/billing-split-preview": {
+      "post": {
+        "operationId": "ContractController_billingSplitPreview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBillingSplitPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "계약 기간과 총액 기준 청구계획 분할 후보"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 청구계획 자동 분할 미리보기",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/monthly-performance": {
+      "get": {
+        "operationId": "ContractController_monthlyPerformance",
+        "parameters": [
+          {
+            "name": "mode",
+            "required": false,
+            "in": "query",
+            "description": "원천 화면은 계약명만 검색, 기본 운영 화면은 고객사/WBS 등을 함께 검색",
+            "schema": {
+              "default": "operations",
+              "type": "string",
+              "enum": [
+                "operations",
+                "source-compatible"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "계약명/고객사/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 계약 기준 월별 청구계획/실적/차이"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약대비실적 월별 조회",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/billing-actual": {
+      "get": {
+        "operationId": "ContractController_billingActual",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "계약 청구계획 대비 실적"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 청구실적 조회",
+        "tags": [
+          "bms-contracts"
+        ]
+      },
+      "put": {
+        "operationId": "ContractController_updateBillingActual",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractBillingActualUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 계약 청구실적"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 청구실적 저장",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/pms-handoff-preview": {
+      "get": {
+        "operationId": "ContractController_pmsHandoffPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PMS 실행 프로젝트 생성을 수행하지 않는 읽기용 계약 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 기반 PMS 인계 후보 미리보기",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/dms-document-preview": {
+      "get": {
+        "operationId": "ContractController_dmsDocumentPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DMS 저장 전 계약서 입력 패킷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 기반 DMS 계약서 문서 패킷 미리보기",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/dms-document-draft": {
+      "post": {
+        "operationId": "ContractController_createDmsDocumentDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractDmsDocumentDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DMS markdown 초안 저장 결과"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 DMS markdown 초안 저장",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/dms-document-execution-evidence": {
+      "post": {
+        "operationId": "ContractController_recordDmsDocumentExecutionEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractDmsDocumentExecutionEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DMS 실행 evidence가 반영된 계약 문서 handoff snapshot"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 DMS lifecycle 실행 evidence 기록",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/dms-document-lifecycle-execution": {
+      "post": {
+        "operationId": "ContractController_executeDmsDocumentLifecycle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractDmsDocumentLifecycleExecutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DMS artifact 생성과 BMS evidence snapshot 반영 결과"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 handoff 기반 DMS lifecycle artifact 실행",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/dms-document-artifacts/{kind}": {
+      "get": {
+        "operationId": "ContractController_downloadDmsDocumentArtifact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "완료된 BMS 계약 DMS DOCX/PDF 산출물 다운로드",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}": {
+      "get": {
+        "operationId": "ContractController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 계약 상세"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 상세",
+        "tags": [
+          "bms-contracts"
+        ]
+      },
+      "put": {
+        "operationId": "ContractController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsContractUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 수정",
+        "tags": [
+          "bms-contracts"
+        ]
+      },
+      "delete": {
+        "operationId": "ContractController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "삭제된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 삭제",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/confirm": {
+      "post": {
+        "operationId": "ContractController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 확정",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contracts/{id}/reopen": {
+      "post": {
+        "operationId": "ContractController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 해제된 BMS 계약"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 계약 확정 해제",
+        "tags": [
+          "bms-contracts"
+        ]
+      }
+    },
+    "/api/bms/contract-approvals/inbox": {
+      "get": {
+        "operationId": "ContractApprovalController_inbox",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "본인에게 요청된 계약 초안 승인 대기 목록",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      }
+    },
+    "/api/bms/contract-approvals/contracts/{code}": {
+      "get": {
+        "operationId": "ContractApprovalController_workspace",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "계약 초안 내부 승인 상태와 이력",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      },
+      "post": {
+        "operationId": "ContractApprovalController_request",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "저장된 계약 초안을 지정한 한 사람에게 승인 요청",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      }
+    },
+    "/api/bms/contract-approvals/contracts/{code}/candidates": {
+      "get": {
+        "operationId": "ContractApprovalController_candidates",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "계약과 원본 초안을 읽을 수 있는 승인자 후보",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      }
+    },
+    "/api/bms/contract-approvals/{id}/snapshot": {
+      "get": {
+        "operationId": "ContractApprovalController_snapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "원본 열람 권한을 확인한 후 요청 당시 계약 초안 조회",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      }
+    },
+    "/api/bms/contract-approvals/{id}/decision": {
+      "post": {
+        "operationId": "ContractApprovalController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "지정된 승인자의 승인·반려 또는 요청자의 철회",
+        "tags": [
+          "bms-contract-approvals"
+        ]
+      }
+    },
+    "/api/bms/customers/owners/lookup": {
+      "get": {
+        "operationId": "CustomerController_createOwnerCandidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "기본20, 최대50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "활성 사용자 담당자 후보 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "해당 업무 변경 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 신규·복사 고객 담당자 후보 조회",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/{id}/owners/lookup": {
+      "get": {
+        "operationId": "CustomerController_updateOwnerCandidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "기본20, 최대50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "편집할 업무 대상 ID 또는 code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "활성 사용자 담당자 후보 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "해당 업무 변경 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 기존 고객 담당자 후보 조회",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/{id}/activities/owners/lookup": {
+      "get": {
+        "operationId": "CustomerController_activityOwnerCandidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "기본20, 최대50",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "활동을 등록할 고객 ID 또는 code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "활성 사용자 담당자 후보 목록"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "해당 업무 변경 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 활동 담당자 후보 조회",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers": {
+      "get": {
+        "operationId": "CustomerController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객명/담당자/업종/다음 행동 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "고객 유형. current는 비활성을 제외한 잠재·거래중·파트너이며, 미지정 시 전체를 조회합니다.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prospect",
+                "active",
+                "partner",
+                "inactive",
+                "all",
+                "current"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "정렬",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "updated-desc",
+                "activity-desc",
+                "name-asc"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "최대 조회 건수",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 고객 원장 목록과 요약",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 고객 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 원장 목록",
+        "tags": [
+          "bms-customers"
+        ]
+      },
+      "post": {
+        "operationId": "CustomerController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCustomerUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "생성된 BMS 고객 원장"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 원장 생성",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/access/me": {
+      "get": {
+        "operationId": "CustomerController_myAccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "BMS 고객/활동 전역 접근 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객/활동 전역 접근 스냅샷",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/ai-index/backfill": {
+      "post": {
+        "operationId": "CustomerController_queueAiIndexBackfill",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCustomerAiIndexBackfillDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BMS customer/activity AI index backfill queue summary"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "시스템 override 권한 필요"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객/활동 AI 인덱스 backfill job 등록",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/{id}/access": {
+      "get": {
+        "operationId": "CustomerController_access",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 고객/활동 접근 스냅샷"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객/활동 접근 스냅샷",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/{id}": {
+      "get": {
+        "operationId": "CustomerController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 고객 원장 상세"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 원장 상세",
+        "tags": [
+          "bms-customers"
+        ]
+      },
+      "put": {
+        "operationId": "CustomerController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCustomerUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "수정된 BMS 고객 원장"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 원장 수정",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/customers/{id}/activities": {
+      "get": {
+        "operationId": "CustomerController_activities",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "활동 유형",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "call",
+                "meeting",
+                "email",
+                "proposal",
+                "contract",
+                "support",
+                "opportunity-next-action",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "최대 조회 건수",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BMS 고객 활동 원장 목록"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 활동 원장 목록",
+        "tags": [
+          "bms-customers"
+        ]
+      },
+      "post": {
+        "operationId": "CustomerController_addActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCustomerActivityCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "생성된 BMS 고객 활동"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 고객 활동 등록",
+        "tags": [
+          "bms-customers"
+        ]
+      }
+    },
+    "/api/bms/quote-seller-profile": {
+      "get": {
+        "operationId": "QuoteSettingsController_sellerProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "견적서에 표시할 공급자 회사 정보"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 영업기회 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적서 공급자 표시 정보 조회",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      },
+      "put": {
+        "operationId": "QuoteSettingsController_updateSellerProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsQuoteSellerProfileUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 견적서 공급자 회사 정보"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 영업기회 수정 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적서 공급자 표시 정보 저장",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      }
+    },
+    "/api/bms/quote-seller-profile/ci": {
+      "get": {
+        "operationId": "QuoteSettingsController_sellerCi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "검증된 공급자 CI 이미지 binary"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적/계약 공급자 CI 이미지 조회",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      },
+      "post": {
+        "operationId": "QuoteSettingsController_uploadSellerCi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "검증된 DMS CI 저장소 참조"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "견적/계약 공급자 CI 이미지 업로드",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      }
+    },
+    "/api/bms/dashboard": {
+      "get": {
+        "operationId": "DashboardController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "영업기회, 계약, PMS/DMS 읽기용 준비 상태 요약"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 홈 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 홈 업무 요약",
+        "tags": [
+          "bms-dashboard"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans": {
+      "get": {
+        "operationId": "BusinessPlanController_plans",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "baseYear",
+            "required": false,
+            "in": "query",
+            "description": "사업계획 기준년도. 생략하면 전체 연도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "사업계획 상태",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "draft",
+                "confirmed"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "차수명/코드/필터 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "저장된 사업계획 차수와 확정 상태"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 차수 원장 목록",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/snapshot": {
+      "post": {
+        "operationId": "BusinessPlanController_snapshot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanSnapshotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 사업계획 draft 차수"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 preview를 차수 원장으로 저장",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/carry-forward": {
+      "post": {
+        "operationId": "BusinessPlanController_carryForward",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanCarryForwardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전년 이월로 저장된 사업계획 draft 차수"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "전년도 확정 사업계획을 새 기준년도 draft 차수로 이월",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/carry-contracts": {
+      "get": {
+        "operationId": "BusinessPlanController_carryContracts",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "baseYear",
+            "required": false,
+            "in": "query",
+            "description": "3개년 preview 시작 사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "method",
+            "required": false,
+            "in": "query",
+            "description": "진행 계약 배분 기준",
+            "schema": {
+              "default": "billing",
+              "type": "string",
+              "enum": [
+                "billing",
+                "progress"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "청구계획 또는 진행률 기준 계약별 입력값 (미저장)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "전년부터 진행 중인 확정 계약의 사업계획 입력 후보",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/versions": {
+      "post": {
+        "operationId": "BusinessPlanController_createVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "복사 생성된 다음 사업계획 draft 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "최신 BMS 사업계획을 다음 draft 차수로 복사",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/rows": {
+      "post": {
+        "operationId": "BusinessPlanController_createRow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanRowUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "행 추가가 반영된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "최신 draft 사업계획 행 추가",
+        "tags": [
+          "bms-business-plan"
+        ]
+      },
+      "put": {
+        "operationId": "BusinessPlanController_saveRows",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanBulkRowsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "전체 행 저장이 반영된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "최신 draft 사업계획 여러 행을 한 트랜잭션으로 저장",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/rows/{rowCode}": {
+      "put": {
+        "operationId": "BusinessPlanController_updateRow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanRowUpsertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "행 수정이 반영된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "최신 draft 사업계획 행 수정",
+        "tags": [
+          "bms-business-plan"
+        ]
+      },
+      "delete": {
+        "operationId": "BusinessPlanController_deleteRow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "행 삭제가 반영된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "최신 draft 사업계획 행 삭제",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/rows/{rowCode}/wbs": {
+      "put": {
+        "operationId": "BusinessPlanController_updateRowWbs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanRowWbsUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "WBS 코드가 반영된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 행 WBS 코드 수정. 확정·이전 차수에서도 허용",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}": {
+      "delete": {
+        "operationId": "BusinessPlanController_deletePlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "삭제된 차수와 이전 선택 후보"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자용 최신 미확정 BMS 사업계획 차수 삭제",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/lines/{lineId}/monthly-plan": {
+      "post": {
+        "operationId": "BusinessPlanController_updateMonthlyPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanMonthlyPlanInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "월별 계획 입력이 반영된 사업계획 차수"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 draft line 월별 계획 매출 직접 입력",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/performance-actual/monthly": {
+      "post": {
+        "operationId": "BusinessPlanController_savePerformanceActual",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsBusinessPlanPerformanceActualInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "월별 실적 직접 입력이 반영된 조정 원장"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획대비실적 직접 입력 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획대비실적 월별 실적 직접 입력",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/confirm": {
+      "post": {
+        "operationId": "BusinessPlanController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 차수 확정",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/reopen": {
+      "post": {
+        "operationId": "BusinessPlanController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 해제된 사업계획 차수"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 차수 확정 해제",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/preview": {
+      "get": {
+        "operationId": "BusinessPlanController_preview",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "baseYear",
+            "required": false,
+            "in": "query",
+            "description": "3개년 preview 시작 사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "영업기회 pipeline과 확정 계약 청구계획/실적 기반 읽기용 사업계획 후보"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획 preview 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획 3개년 preview",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/performance-preview": {
+      "get": {
+        "operationId": "BusinessPlanController_performancePreview",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "사업계획대비실적 preview 기준 사업년도",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "default": 2026,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "mode",
+            "required": false,
+            "in": "query",
+            "description": "실적 의미. source-compatible은 원천 데모처럼 확정 계약 청구계획을 실적으로 사용",
+            "schema": {
+              "default": "extended-actual",
+              "type": "string",
+              "enum": [
+                "extended-actual",
+                "source-compatible"
+              ]
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원천 호환 확정 사업계획 대 확정 계약 청구계획 또는 SSOO 확장 청구실적 기반 월별 사업계획대비실적"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 사업계획대비실적 preview 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 사업계획대비실적 월별 preview",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/preview": {
+      "get": {
+        "operationId": "CostPlanController_preview",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "영업기회/계약 원가 라인과 확정 계약 외부원가 계획/실적 기반 읽기용 원가 후보"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS preview 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원가/AMS preview",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/accounting-payment-preview": {
+      "get": {
+        "operationId": "CostPlanController_accountingPaymentPreview",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 구분",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 내부원가와 AMS 정산 확정 row 기반 회계·지급 handoff 후보"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS handoff preview 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원가 확정 row 회계·지급 handoff preview",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/accounting-payment-handoff": {
+      "post": {
+        "operationId": "CostPlanController_createAccountingPaymentHandoff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAccountingPaymentHandoffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BMS 회계·지급 handoff snapshot 기록 결과"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS handoff 기록 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원가 확정 row 회계·지급 handoff snapshot 기록",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/accounting-payment-handoffs/{id}/execute": {
+      "post": {
+        "operationId": "CostPlanController_executeAccountingPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAccountingPaymentExecutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "회계·지급 실행 evidence가 반영된 BMS handoff snapshot"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS handoff 실행 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 회계·지급 handoff 실행 evidence 생성",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/accounting-payment-handoffs/{id}/execution-evidence": {
+      "post": {
+        "operationId": "CostPlanController_recordAccountingPaymentExecutionEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAccountingPaymentExecutionEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "외부 회계·지급 실행 evidence가 반영된 BMS handoff snapshot"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS handoff 실행 evidence 기록 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 회계·지급 handoff 외부 실행 evidence 수신",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/internal-cost/monthly": {
+      "post": {
+        "operationId": "CostPlanController_saveInternalMonthly",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanInternalMonthlyInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 내부원가 월별 계획/실적 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부원가 월별 계획/실적 입력 저장",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/internal-cost/source-grid": {
+      "post": {
+        "operationId": "CostPlanController_saveInternalSourceGrid",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanInternalSourceGridDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 원본 호환 내부원가 5개 항목 그리드"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원본 호환 내부원가 5개 항목 계획/실적 저장",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/internal-cost/monthly/{id}/confirm": {
+      "post": {
+        "operationId": "CostPlanController_confirmInternalMonthlyInput",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정된 내부원가 월별 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 확정 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부원가 월별 입력 확정",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/internal-cost/monthly/{id}/reopen": {
+      "post": {
+        "operationId": "CostPlanController_reopenInternalMonthlyInput",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 해제된 내부원가 월별 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 확정 해제 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부원가 월별 입력 확정 해제",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/source/vendors": {
+      "post": {
+        "operationId": "CostPlanController_createAmsSourceVendor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAmsSourceVendorCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원본 호환 AMS 공급업체 추가",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/source/vendors/{id}": {
+      "delete": {
+        "operationId": "CostPlanController_deleteAmsSourceVendor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원본 호환 AMS 공급업체와 연관 원가 삭제",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/source/vendors/{id}/wbs": {
+      "put": {
+        "operationId": "CostPlanController_saveAmsSourceVendorWbs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAmsSourceVendorWbsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원본 호환 AMS 공급업체 복수 WBS 매핑 전체 교체",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/source/external-cost": {
+      "post": {
+        "operationId": "CostPlanController_saveAmsSourceExternalCost",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAmsSourceExternalCostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원본 호환 AMS 업체-WBS 연간 외부원가 저장",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/vendor-wbs": {
+      "post": {
+        "operationId": "CostPlanController_saveAmsVendorWbsMapping",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAmsVendorWbsMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 AMS 업체-WBS 매핑"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS AMS 업체-WBS 매핑 저장",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/external-cost/monthly": {
+      "post": {
+        "operationId": "CostPlanController_saveAmsExternalMonthlyInput",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsCostPlanAmsExternalMonthlyInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "저장된 AMS 외부원가 월별 계획/실적 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 저장 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS AMS 외부원가 월별 계획/실적 입력 저장",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/external-cost/monthly/{id}/confirm": {
+      "post": {
+        "operationId": "CostPlanController_confirmAmsExternalMonthlyInput",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "정산 확정된 AMS 외부원가 월별 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 정산 확정 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS AMS 외부원가 월별 입력 정산 확정",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/cost-plan/ams/external-cost/monthly/{id}/reopen": {
+      "post": {
+        "operationId": "CostPlanController_reopenAmsExternalMonthlyInput",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "정산 확정 해제된 AMS 외부원가 월별 입력"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 원가/AMS 정산 확정 해제 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS AMS 외부원가 월별 입력 정산 확정 해제",
+        "tags": [
+          "bms-cost-plan"
+        ]
+      }
+    },
+    "/api/bms/operations/preview": {
+      "get": {
+        "operationId": "OperationsController_preview",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "운영 기준 preview 기준 사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "원천 데모 시스템 관리 항목을 SSOO 공용 Admin/Auth/DMS 경계로 재해석한 읽기용 preview"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 운영 기준 preview 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 운영 기준 preview",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/access": {
+      "get": {
+        "operationId": "OperationsController_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 운영 권한 snapshot",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/overview": {
+      "get": {
+        "operationId": "OperationsController_overview",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "운영 기준 preview 기준 사업년도",
+            "schema": {
+              "default": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 런칭 운영 overview",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/readiness": {
+      "get": {
+        "operationId": "OperationsController_readiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS live launch readiness",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/launch-readiness": {
+      "get": {
+        "operationId": "OperationsController_launchReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS owner launch readiness snapshot",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/data-quality": {
+      "get": {
+        "operationId": "OperationsController_dataQuality",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 원장 데이터 품질 진단",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/attempts": {
+      "get": {
+        "operationId": "OperationsController_attempts",
+        "parameters": [
+          {
+            "name": "target",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dms",
+                "pms",
+                "accounting"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "sourceEntityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 운영 attempt 원장 조회",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/attempts/{id}": {
+      "get": {
+        "operationId": "OperationsController_attempt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 운영 attempt 상세 조회",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/operations/attempts/{id}/retry": {
+      "post": {
+        "operationId": "OperationsController_retryAttempt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "실패한 BMS 운영 attempt 안전 재시도",
+        "tags": [
+          "bms-operations"
+        ]
+      }
+    },
+    "/api/bms/settings": {
+      "get": {
+        "operationId": "BmsSettingsController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "비밀정보가 없는 BMS 도메인 설정과 provenance 반환"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 시스템 설정 조회",
+        "tags": [
+          "bms-settings"
+        ]
+      },
+      "put": {
+        "operationId": "BmsSettingsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBmsSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 시스템 설정 갱신",
+        "tags": [
+          "bms-settings"
+        ]
+      }
+    },
+    "/api/bms/settings/history": {
+      "get": {
+        "operationId": "BmsSettingsController_history",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 시스템 설정 변경 이력 조회",
+        "tags": [
+          "bms-settings"
+        ]
+      }
+    },
+    "/api/bms/reports/preview": {
+      "get": {
+        "operationId": "ReportsController_preview",
+        "parameters": [
+          {
+            "name": "ownerOrganizationId",
+            "required": false,
+            "in": "query",
+            "description": "보고 업무 조직 ID",
+            "schema": {
+              "maxLength": 19,
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "조회 사업년도",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "businessType",
+            "required": false,
+            "in": "query",
+            "description": "사업구분 필터",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "industryLine",
+            "required": false,
+            "in": "query",
+            "description": "계열/산업 필터",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "required": false,
+            "in": "query",
+            "description": "국내/해외 필터",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "domestic",
+                "overseas",
+                "unspecified"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "사업구분/담당자/WBS별 pipeline과 계약 계획/실적 요약"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 보고 조회 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 보고 지표 Preview",
+        "tags": [
+          "bms-reports"
+        ]
+      }
+    },
+    "/api/bms/reports/confirm": {
+      "post": {
+        "operationId": "ReportsController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsReportsConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "확정된 BMS 보고 snapshot"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 보고 확정 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 보고 Preview snapshot 확정",
+        "tags": [
+          "bms-reports"
+        ]
+      }
+    },
+    "/api/bms/reports/confirmations/{id}/reopen": {
+      "post": {
+        "operationId": "ReportsController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "확정 해제된 BMS 보고 snapshot"
+          },
+          "401": {
+            "description": "인증 필요"
+          },
+          "403": {
+            "description": "BMS 보고 확정 해제 권한 없음"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 보고 snapshot 확정 해제",
+        "tags": [
+          "bms-reports"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "SSOO BMS API",
+    "description": "BMS module API reference",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CreateBusinessYearDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "description": "BMS 사업연도",
+            "minimum": 2000,
+            "maximum": 2100
+          }
+        },
+        "required": [
+          "year"
+        ]
+      },
+      "UpdateBusinessYearDto": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean",
+            "description": "사업연도 활성 상태"
+          }
+        },
+        "required": [
+          "isActive"
+        ]
+      },
+      "BmsOpportunityContractDocumentDraftDto": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string",
+            "description": "선택한 DMS 영업기회 계약서 DOCX 템플릿 key",
+            "maxLength": 120
+          },
+          "memo": {
+            "type": "string",
+            "description": "원천 22개 변수 DMS 초안 저장 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsOpportunityContractDocumentLifecycleExecutionDto": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string",
+            "description": "DMS 영업기회 계약서 DOCX 산출 실행 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsQuoteDmsDocumentDraftDto": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string",
+            "description": "선택한 DMS 견적 DOCX 템플릿 key",
+            "maxLength": 120
+          },
+          "memo": {
+            "type": "string",
+            "description": "견적 DMS markdown 초안 저장 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsQuoteDmsDocumentExecutionEvidenceStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "DMS 견적 lifecycle 단계",
+            "enum": [
+              "template-review",
+              "word-export",
+              "pdf-export"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "description": "DMS 산출 evidence 경로",
+            "maxLength": 1000
+          },
+          "evidenceLabel": {
+            "type": "string",
+            "description": "DMS 산출 evidence 라벨",
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "description": "DMS 산출 evidence 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "key",
+          "evidencePath"
+        ]
+      },
+      "BmsQuoteDmsDocumentExecutionEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "description": "DMS 견적 lifecycle execution evidence",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsQuoteDmsDocumentExecutionEvidenceStepDto"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "DMS 견적 execution evidence 기록 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "BmsQuoteDmsDocumentLifecycleExecutionDto": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string",
+            "description": "DMS 견적 lifecycle artifact 실행 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsOpportunityQuoteWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "견적 업무 상태",
+            "enum": [
+              "draft",
+              "review",
+              "approved",
+              "sent",
+              "accepted",
+              "rejected",
+              "void"
+            ]
+          },
+          "clientContactName": {
+            "type": "string",
+            "description": "견적 수신 고객 담당자명",
+            "maxLength": 120
+          },
+          "quoteMemo": {
+            "type": "string",
+            "description": "견적 상태 메모",
+            "maxLength": 1000
+          },
+          "issuedAt": {
+            "type": "string",
+            "description": "견적 발행 기준일(YYYY-MM-DD)"
+          },
+          "validUntil": {
+            "type": "string",
+            "description": "견적 유효기한(YYYY-MM-DD)"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "BmsOpportunityUpsertLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "클라이언트 라인 식별자"
+          },
+          "category": {
+            "type": "string",
+            "description": "라인 분류",
+            "enum": [
+              "product",
+              "service",
+              "internal-cost",
+              "external-cost"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "라인명",
+            "maxLength": 300
+          },
+          "quantity": {
+            "type": "number",
+            "description": "수량 또는 M/M"
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "단가"
+          },
+          "amount": {
+            "type": "number",
+            "description": "직접 입력 금액. 수량/단가가 있으면 서버가 재계산합니다."
+          },
+          "marginRate": {
+            "type": "number",
+            "description": "원가 대비 매출 이익률"
+          },
+          "truncUnit": {
+            "type": "number",
+            "description": "금액 절사 단위"
+          },
+          "department": {
+            "type": "string",
+            "description": "소속/부서",
+            "maxLength": 120
+          },
+          "memberName": {
+            "type": "string",
+            "description": "성명 또는 수행 그룹",
+            "maxLength": 120
+          },
+          "grade": {
+            "type": "string",
+            "description": "등급",
+            "maxLength": 80
+          },
+          "serviceType": {
+            "type": "string",
+            "description": "용역 구분",
+            "enum": [
+              "internal",
+              "external"
+            ]
+          },
+          "revenueLinked": {
+            "type": "boolean",
+            "description": "매출 연동 여부"
+          },
+          "linkedCostLineId": {
+            "type": "string",
+            "description": "연동된 원가 라인 식별자",
+            "maxLength": 80
+          },
+          "revenueUnitPrice": {
+            "type": "number",
+            "description": "매출 연동 단가"
+          }
+        },
+        "required": [
+          "category",
+          "label"
+        ]
+      },
+      "BmsOpportunityUpsertDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "승인된 업무 조직 ID (신규 필수, 한 조직만 있으면 자동 선택)",
+            "maxLength": 19
+          },
+          "customerName": {
+            "type": "string",
+            "description": "고객사명",
+            "maxLength": 200
+          },
+          "opportunityName": {
+            "type": "string",
+            "description": "영업기회명",
+            "maxLength": 300
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자명",
+            "maxLength": 100
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "SSOO 공용 사용자 담당자 ID",
+            "maxLength": 40
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "영업상태",
+            "enum": [
+              "draft",
+              "qualified",
+              "proposal",
+              "won",
+              "lost",
+              "hold"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "description": "우선순위",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "paymentTermCode": {
+            "type": "string",
+            "description": "수금조건 코드",
+            "maxLength": 80
+          },
+          "specialDiscountType": {
+            "type": "string",
+            "description": "특별할인 유형",
+            "enum": [
+              "amount",
+              "rate"
+            ],
+            "default": "amount"
+          },
+          "specialDiscountValue": {
+            "type": "number",
+            "description": "특별할인 값"
+          },
+          "expectedStartDate": {
+            "type": "string",
+            "description": "예상 시작일(YYYY-MM-DD)"
+          },
+          "expectedEndDate": {
+            "type": "string",
+            "description": "예상 종료일(YYYY-MM-DD)"
+          },
+          "clientContactName": {
+            "type": "string",
+            "description": "견적 수신 고객 담당자명",
+            "maxLength": 120
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "다음 행동",
+            "maxLength": 1000
+          },
+          "revenueLines": {
+            "description": "매출 라인",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsOpportunityUpsertLineDto"
+            }
+          },
+          "costLines": {
+            "description": "원가 라인",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsOpportunityUpsertLineDto"
+            }
+          }
+        },
+        "required": [
+          "customerName",
+          "opportunityName",
+          "ownerName",
+          "businessType",
+          "industryLine",
+          "region",
+          "status",
+          "priority",
+          "nextAction",
+          "revenueLines",
+          "costLines"
+        ]
+      },
+      "BmsOpportunityContractConversionDto": {
+        "type": "object",
+        "properties": {
+          "contractStartDate": {
+            "type": "string",
+            "description": "계약 시작일(YYYY-MM-DD). 미입력 시 영업기회 예상 시작일을 사용합니다."
+          },
+          "contractEndDate": {
+            "type": "string",
+            "description": "계약 종료일(YYYY-MM-DD). 미입력 시 영업기회 예상 종료일을 사용합니다."
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "계약 WBS 코드",
+            "maxLength": 80
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "계약 전환 후 다음 행동",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsBillingSplitPreviewDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "description": "계약 시작일(YYYY-MM-DD)"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "계약 종료일(YYYY-MM-DD)"
+          },
+          "totalRevenue": {
+            "type": "number",
+            "description": "분할 대상 매출 총액"
+          },
+          "totalExternalCost": {
+            "type": "number",
+            "description": "분할 대상 외부원가 총액"
+          },
+          "target": {
+            "type": "string",
+            "description": "분할 대상",
+            "enum": [
+              "revenue",
+              "external-cost",
+              "both"
+            ],
+            "default": "both"
+          },
+          "periodMonths": {
+            "type": "number",
+            "description": "분할 주기(월)",
+            "default": 1
+          },
+          "truncUnit": {
+            "type": "number",
+            "description": "절사 단위",
+            "default": 1
+          },
+          "includeLastMonth": {
+            "type": "boolean",
+            "description": "종료월 강제 포함 여부",
+            "default": true
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate",
+          "totalRevenue",
+          "totalExternalCost"
+        ]
+      },
+      "BmsContractUpsertLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "클라이언트 라인 식별자"
+          },
+          "category": {
+            "type": "string",
+            "description": "라인 분류",
+            "enum": [
+              "product",
+              "service",
+              "internal-cost",
+              "external-cost"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "라인명",
+            "maxLength": 300
+          },
+          "quantity": {
+            "type": "number",
+            "description": "수량 또는 M/M"
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "단가"
+          },
+          "amount": {
+            "type": "number",
+            "description": "직접 입력 금액. 수량/단가가 있으면 서버가 재계산합니다."
+          },
+          "marginRate": {
+            "type": "number",
+            "description": "원가 대비 매출 이익률"
+          },
+          "truncUnit": {
+            "type": "number",
+            "description": "금액 절사 단위"
+          },
+          "department": {
+            "type": "string",
+            "description": "소속/부서",
+            "maxLength": 120
+          },
+          "memberName": {
+            "type": "string",
+            "description": "성명 또는 수행 그룹",
+            "maxLength": 120
+          },
+          "grade": {
+            "type": "string",
+            "description": "등급",
+            "maxLength": 80
+          },
+          "serviceType": {
+            "type": "string",
+            "description": "용역 구분",
+            "enum": [
+              "internal",
+              "external"
+            ]
+          },
+          "revenueLinked": {
+            "type": "boolean",
+            "description": "매출 연동 여부"
+          },
+          "linkedCostLineId": {
+            "type": "string",
+            "description": "연동된 원가 라인 식별자",
+            "maxLength": 80
+          },
+          "revenueUnitPrice": {
+            "type": "number",
+            "description": "매출 연동 단가"
+          }
+        },
+        "required": [
+          "category",
+          "label"
+        ]
+      },
+      "BmsContractBillingPlanUpsertLineDto": {
+        "type": "object",
+        "properties": {
+          "billingYm": {
+            "type": "string",
+            "description": "청구 예정월(YYYY/MM)",
+            "maxLength": 7
+          },
+          "revenueAmount": {
+            "type": "number",
+            "description": "매출 청구계획 금액"
+          },
+          "externalCostAmount": {
+            "type": "number",
+            "description": "외부원가 계획 금액"
+          }
+        },
+        "required": [
+          "billingYm"
+        ]
+      },
+      "BmsContractUpsertDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "승인된 업무 조직 ID (신규 필수, 한 조직만 있으면 자동 선택)",
+            "maxLength": 19
+          },
+          "sourceOpportunityId": {
+            "type": "string",
+            "description": "전환 원천 영업기회 ID"
+          },
+          "sourceOpportunityCode": {
+            "type": "string",
+            "description": "전환 원천 영업기회 코드"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "고객사명",
+            "maxLength": 200
+          },
+          "contractName": {
+            "type": "string",
+            "description": "계약명",
+            "maxLength": 300
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자명",
+            "maxLength": 100
+          },
+          "clientContactName": {
+            "type": "string",
+            "description": "고객사 계약 담당자명",
+            "maxLength": 120
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "SSOO 공용 사용자 담당자 ID",
+            "maxLength": 40
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "계약 상태",
+            "enum": [
+              "review",
+              "active",
+              "completed",
+              "terminated"
+            ],
+            "default": "review"
+          },
+          "contractStartDate": {
+            "type": "string",
+            "description": "계약 시작일(YYYY-MM-DD). 임시 저장 시 빈 문자열 허용, 확정 시 필수"
+          },
+          "contractEndDate": {
+            "type": "string",
+            "description": "계약 종료일(YYYY-MM-DD). 임시 저장 시 빈 문자열 허용, 확정 시 필수"
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 80
+          },
+          "paymentTermCode": {
+            "type": "string",
+            "description": "수금조건 코드",
+            "maxLength": 80
+          },
+          "specialDiscountType": {
+            "type": "string",
+            "description": "특별할인 유형",
+            "enum": [
+              "amount",
+              "rate"
+            ],
+            "default": "amount"
+          },
+          "specialDiscountValue": {
+            "type": "number",
+            "description": "특별할인 값"
+          },
+          "revenueLines": {
+            "description": "매출 라인",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsContractUpsertLineDto"
+            }
+          },
+          "costLines": {
+            "description": "원가 라인",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsContractUpsertLineDto"
+            }
+          },
+          "billingPlan": {
+            "description": "청구계획",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsContractBillingPlanUpsertLineDto"
+            }
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "다음 행동",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "customerName",
+          "contractName",
+          "ownerName",
+          "businessType",
+          "industryLine",
+          "region",
+          "contractStartDate",
+          "contractEndDate",
+          "revenueLines",
+          "costLines"
+        ]
+      },
+      "BmsContractBillingActualUpsertLineDto": {
+        "type": "object",
+        "properties": {
+          "billingYm": {
+            "type": "string",
+            "description": "청구 실적월(YYYY/MM)",
+            "maxLength": 7
+          },
+          "revenueAmount": {
+            "type": "number",
+            "description": "매출 청구실적 금액"
+          },
+          "externalCostAmount": {
+            "type": "number",
+            "description": "외부원가 실적 금액"
+          }
+        },
+        "required": [
+          "billingYm"
+        ]
+      },
+      "BmsContractBillingActualUpsertDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "청구실적 라인",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsContractBillingActualUpsertLineDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "BmsContractDmsDocumentDraftDto": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string",
+            "description": "선택한 DMS 계약 DOCX 템플릿 key",
+            "maxLength": 120
+          },
+          "memo": {
+            "type": "string",
+            "description": "DMS markdown 초안 저장 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsContractDmsDocumentExecutionEvidenceStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "DMS가 완료 증거를 남길 lifecycle step",
+            "enum": [
+              "template-review",
+              "attachment-confirmation",
+              "word-export",
+              "pdf-export",
+              "approval"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "description": "DMS 실행 결과 evidence path 또는 artifact reference",
+            "maxLength": 800
+          },
+          "evidenceLabel": {
+            "type": "string",
+            "description": "Evidence label override",
+            "maxLength": 160
+          },
+          "note": {
+            "type": "string",
+            "description": "DMS 실행 결과 메모",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "key",
+          "evidencePath"
+        ]
+      },
+      "BmsContractDmsDocumentExecutionEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "description": "DMS lifecycle 실행 evidence step 목록",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsContractDmsDocumentExecutionEvidenceStepDto"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "DMS execution evidence 기록 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "BmsContractDmsDocumentLifecycleExecutionDto": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string",
+            "description": "DMS lifecycle 실행 메모"
+          }
+        }
+      },
+      "ApprovalRequestDto": {
+        "type": "object",
+        "properties": {
+          "approverId": {
+            "type": "string"
+          },
+          "versionKey": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approverId",
+          "versionKey",
+          "requestKey"
+        ]
+      },
+      "ApprovalDecisionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "withdraw"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "BmsCustomerAiIndexBackfillDto": {
+        "type": "object",
+        "properties": {
+          "customerIds": {
+            "description": "재색인할 BMS 고객 ID 목록",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activityIds": {
+            "description": "재색인할 BMS 고객 활동 ID 목록",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limit": {
+            "type": "number",
+            "description": "엔티티 타입별 최대 선택 건수",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "includeInactive": {
+            "type": "boolean",
+            "description": "비활성 고객/활동 포함 여부"
+          },
+          "reasonCode": {
+            "type": "string",
+            "description": "AI 인덱스 재색인 요청 사유 코드",
+            "maxLength": 120
+          }
+        }
+      },
+      "BmsCustomerUpsertDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "승인된 업무 조직 ID (신규 필수, 한 조직만 있으면 자동 선택)",
+            "maxLength": 19
+          },
+          "customerName": {
+            "type": "string",
+            "description": "고객사명",
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "description": "고객 상태",
+            "enum": [
+              "prospect",
+              "active",
+              "partner",
+              "inactive"
+            ]
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas"
+            ]
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자명",
+            "maxLength": 100
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "SSOO 공용 사용자 담당자 ID",
+            "maxLength": 40
+          },
+          "contactName": {
+            "type": "string",
+            "description": "고객 담당자명",
+            "maxLength": 120
+          },
+          "contactEmail": {
+            "type": "string",
+            "description": "고객 담당자 e-Mail",
+            "maxLength": 200
+          },
+          "contactPhone": {
+            "type": "string",
+            "description": "고객 담당자 전화번호",
+            "maxLength": 80
+          },
+          "sourceOpportunityId": {
+            "type": "string",
+            "description": "원천 영업기회 ID",
+            "maxLength": 40
+          },
+          "latestOpportunityCode": {
+            "type": "string",
+            "description": "최신 영업기회 코드",
+            "maxLength": 80
+          },
+          "lastInteractionSummary": {
+            "type": "string",
+            "description": "최근 상호작용 요약",
+            "maxLength": 1000
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "다음 행동",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "customerName",
+          "industryLine",
+          "region",
+          "ownerName",
+          "nextAction"
+        ]
+      },
+      "BmsCustomerActivityCreateDto": {
+        "type": "object",
+        "properties": {
+          "sourceOpportunityId": {
+            "type": "string",
+            "description": "원천 영업기회 ID",
+            "maxLength": 40
+          },
+          "sourceOpportunityCode": {
+            "type": "string",
+            "description": "원천 영업기회 코드",
+            "maxLength": 80
+          },
+          "type": {
+            "type": "string",
+            "description": "활동 유형",
+            "enum": [
+              "call",
+              "meeting",
+              "email",
+              "proposal",
+              "contract",
+              "support",
+              "opportunity-next-action"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "활동 상태",
+            "enum": [
+              "planned",
+              "done",
+              "cancelled"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "description": "활동 제목",
+            "maxLength": 300
+          },
+          "occurredAt": {
+            "type": "string",
+            "description": "활동 일시(ISO 또는 YYYY-MM-DD)"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "후속 예정 일시(ISO 또는 YYYY-MM-DD)"
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자명",
+            "maxLength": 100
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "SSOO 공용 사용자 담당자 ID",
+            "maxLength": 40
+          },
+          "summary": {
+            "type": "string",
+            "description": "활동 요약",
+            "maxLength": 1000
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "다음 행동",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "type",
+          "subject",
+          "ownerName",
+          "summary"
+        ]
+      },
+      "BmsQuoteSellerProfileUpsertDto": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "description": "견적서에 표시할 공급자 회사명",
+            "maxLength": 200
+          },
+          "ceoName": {
+            "type": "string",
+            "description": "대표이사명",
+            "maxLength": 120
+          },
+          "businessRegistrationNo": {
+            "type": "string",
+            "description": "사업자등록번호",
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "description": "회사 주소",
+            "maxLength": 500
+          },
+          "tel": {
+            "type": "string",
+            "description": "대표 전화번호",
+            "maxLength": 80
+          },
+          "fax": {
+            "type": "string",
+            "description": "팩스 번호",
+            "maxLength": 80
+          },
+          "website": {
+            "type": "string",
+            "description": "웹사이트",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "description": "대표 이메일",
+            "maxLength": 200
+          },
+          "ciStatus": {
+            "type": "string",
+            "description": "CI 연결 상태",
+            "enum": [
+              "not-configured",
+              "dms-planned",
+              "configured"
+            ]
+          },
+          "ciStorageRef": {
+            "type": "string",
+            "description": "CI 파일 저장소 참조. 업로드는 DMS가 소유하고 계약 DMS 문서 패킷에서 참조를 검증합니다.",
+            "maxLength": 300
+          },
+          "memo": {
+            "type": "string",
+            "description": "관리 메모"
+          }
+        },
+        "required": [
+          "companyName"
+        ]
+      },
+      "BmsBusinessPlanSnapshotDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "baseYear": {
+            "type": "number",
+            "description": "3개년 preview 시작 사업년도",
+            "default": 2026
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "all",
+              "domestic",
+              "overseas",
+              "unspecified"
+            ],
+            "default": "all"
+          },
+          "search": {
+            "type": "string",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "maxLength": 200
+          },
+          "empty": {
+            "type": "boolean",
+            "description": "후보 없이 빈 최초 차수 생성",
+            "default": false
+          },
+          "planName": {
+            "type": "string",
+            "description": "저장할 사업계획 차수명",
+            "maxLength": 200
+          },
+          "memo": {
+            "type": "string",
+            "description": "차수 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsBusinessPlanCarryForwardDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "baseYear": {
+            "type": "number",
+            "description": "3개년 preview 시작 사업년도",
+            "default": 2026
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "all",
+              "domestic",
+              "overseas",
+              "unspecified"
+            ],
+            "default": "all"
+          },
+          "search": {
+            "type": "string",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "maxLength": 200
+          },
+          "empty": {
+            "type": "boolean",
+            "description": "후보 없이 빈 최초 차수 생성",
+            "default": false
+          },
+          "planName": {
+            "type": "string",
+            "description": "저장할 사업계획 차수명",
+            "maxLength": 200
+          },
+          "memo": {
+            "type": "string",
+            "description": "차수 메모",
+            "maxLength": 1000
+          },
+          "sourceBaseYear": {
+            "type": "number",
+            "description": "이월 원천 사업계획 기준년도. 생략하면 baseYear - 1",
+            "default": 2025
+          }
+        }
+      },
+      "BmsBusinessPlanRowUpsertDto": {
+        "type": "object",
+        "properties": {
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 100
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "businessName": {
+            "type": "string",
+            "description": "사업명",
+            "maxLength": 200
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 120
+          },
+          "monthlyRevenueAmounts": {
+            "description": "기준년도 1~12월 계획 매출",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyExternalCostAmounts": {
+            "description": "기준년도 1~12월 계획 외부원가",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "nextYearRevenueAmount": {
+            "type": "number",
+            "description": "차년도 연간 계획 매출"
+          },
+          "nextYearExternalCostAmount": {
+            "type": "number",
+            "description": "차년도 연간 계획 외부원가"
+          },
+          "followingYearRevenueAmount": {
+            "type": "number",
+            "description": "차차년도 연간 계획 매출"
+          },
+          "followingYearExternalCostAmount": {
+            "type": "number",
+            "description": "차차년도 연간 계획 외부원가"
+          },
+          "memo": {
+            "type": "string",
+            "description": "행 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "businessType",
+          "industryLine",
+          "ownerName",
+          "region",
+          "businessName",
+          "monthlyRevenueAmounts",
+          "monthlyExternalCostAmounts",
+          "nextYearRevenueAmount",
+          "nextYearExternalCostAmount",
+          "followingYearRevenueAmount",
+          "followingYearExternalCostAmount"
+        ]
+      },
+      "BmsBusinessPlanBulkRowDto": {
+        "type": "object",
+        "properties": {
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 100
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "businessName": {
+            "type": "string",
+            "description": "사업명",
+            "maxLength": 200
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 120
+          },
+          "monthlyRevenueAmounts": {
+            "description": "기준년도 1~12월 계획 매출",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyExternalCostAmounts": {
+            "description": "기준년도 1~12월 계획 외부원가",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "nextYearRevenueAmount": {
+            "type": "number",
+            "description": "차년도 연간 계획 매출"
+          },
+          "nextYearExternalCostAmount": {
+            "type": "number",
+            "description": "차년도 연간 계획 외부원가"
+          },
+          "followingYearRevenueAmount": {
+            "type": "number",
+            "description": "차차년도 연간 계획 매출"
+          },
+          "followingYearExternalCostAmount": {
+            "type": "number",
+            "description": "차차년도 연간 계획 외부원가"
+          },
+          "memo": {
+            "type": "string",
+            "description": "행 메모",
+            "maxLength": 1000
+          },
+          "rowCode": {
+            "type": "string",
+            "description": "수정할 기존 행 코드. 생략하면 새 행",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "businessType",
+          "industryLine",
+          "ownerName",
+          "region",
+          "businessName",
+          "monthlyRevenueAmounts",
+          "monthlyExternalCostAmounts",
+          "nextYearRevenueAmount",
+          "nextYearExternalCostAmount",
+          "followingYearRevenueAmount",
+          "followingYearExternalCostAmount"
+        ]
+      },
+      "BmsBusinessPlanBulkRowsDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsBusinessPlanBulkRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "BmsBusinessPlanRowWbsUpdateDto": {
+        "type": "object",
+        "properties": {
+          "wbsCode": {
+            "type": "string",
+            "description": "확정 여부와 무관하게 갱신 가능한 WBS 코드",
+            "maxLength": 120
+          }
+        }
+      },
+      "BmsBusinessPlanMonthlyPlanInputDto": {
+        "type": "object",
+        "properties": {
+          "monthlyRevenueAmounts": {
+            "description": "1월부터 12월까지의 직접 입력 계획 매출",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyExternalCostAmounts": {
+            "description": "1월부터 12월까지의 직접 입력 계획 외부원가",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "월별 입력 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "monthlyExternalCostAmounts"
+        ]
+      },
+      "BmsBusinessPlanPerformanceActualInputDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "year": {
+            "type": "number",
+            "description": "사업계획대비실적 직접 입력 기준년도",
+            "default": 2026
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ],
+            "default": "domestic"
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 120
+          },
+          "monthlyRevenueAmounts": {
+            "description": "1월부터 12월까지의 직접 입력 실적 매출",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyCostAmounts": {
+            "description": "1월부터 12월까지의 직접 입력 실적 원가",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "직접 실적 입력 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsCostPlanAccountingPaymentHandoffDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "year": {
+            "type": "number",
+            "description": "사업년도",
+            "default": 2026
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "all",
+              "domestic",
+              "overseas",
+              "unspecified"
+            ],
+            "default": "all"
+          },
+          "search": {
+            "type": "string",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "maxLength": 200
+          },
+          "memo": {
+            "type": "string",
+            "description": "회계·지급 handoff snapshot 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsCostPlanAccountingPaymentExecutionDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "회계·지급 실행 모드. 기본값은 BMS demo evidence 생성이며, external-api는 provider 환경 설정 시 외부 ERP/API로 전송한다.",
+            "enum": [
+              "demo",
+              "external-api"
+            ],
+            "default": "demo"
+          },
+          "memo": {
+            "type": "string",
+            "description": "회계·지급 실행 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "BmsCostPlanAccountingPaymentExecutionEvidenceStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "외부 회계·지급 실행 evidence 단계",
+            "enum": [
+              "accounting-voucher",
+              "payment-request",
+              "payment-execution",
+              "external-system-sync"
+            ]
+          },
+          "evidencePath": {
+            "type": "string",
+            "description": "외부 회계·지급 시스템 산출물 경로 또는 참조 키",
+            "maxLength": 500
+          },
+          "evidenceLabel": {
+            "type": "string",
+            "description": "evidence 표시명",
+            "maxLength": 120
+          },
+          "note": {
+            "type": "string",
+            "description": "evidence 메모",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "key",
+          "evidencePath"
+        ]
+      },
+      "BmsCostPlanAccountingPaymentExecutionEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "description": "외부 회계·지급 시스템에서 완료한 실행 evidence 목록",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsCostPlanAccountingPaymentExecutionEvidenceStepDto"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "회계·지급 실행 evidence 수신 메모",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "BmsCostPlanInternalMonthlyInputDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "입력 대상 사업년도",
+            "minimum": 2000
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 100
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 80
+          },
+          "monthlyPlanAmounts": {
+            "description": "12개월 내부원가 계획 입력 금액",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyActualAmounts": {
+            "description": "12개월 내부원가 실적 입력 금액",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "메모",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "targetYear",
+          "businessType",
+          "industryLine",
+          "ownerName",
+          "region",
+          "monthlyPlanAmounts",
+          "monthlyActualAmounts"
+        ]
+      },
+      "BmsCostPlanInternalSourceItemInputDto": {
+        "type": "object",
+        "properties": {
+          "itemCode": {
+            "type": "string",
+            "description": "원본 내부원가 고정 항목 코드",
+            "enum": [
+              "labor",
+              "other",
+              "dept_adj",
+              "svc",
+              "dept_common"
+            ]
+          },
+          "monthlyPlanAmounts": {
+            "description": "12개월 내부원가 항목 계획 금액(음수 허용)",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyActualAmounts": {
+            "description": "12개월 내부원가 항목 실적 금액(음수 허용)",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "itemCode",
+          "monthlyPlanAmounts",
+          "monthlyActualAmounts"
+        ]
+      },
+      "BmsCostPlanInternalSourceGridDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "입력 대상 사업년도",
+            "minimum": 2000
+          },
+          "items": {
+            "description": "원본 고정 순서의 내부원가 5개 항목",
+            "minItems": 5,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsCostPlanInternalSourceItemInputDto"
+            }
+          }
+        },
+        "required": [
+          "targetYear",
+          "items"
+        ]
+      },
+      "BmsCostPlanAmsSourceVendorCreateDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "공급업체 대상 사업년도",
+            "minimum": 2000
+          },
+          "vendorName": {
+            "type": "string",
+            "description": "공급업체명",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "targetYear",
+          "vendorName"
+        ]
+      },
+      "BmsCostPlanAmsSourceVendorWbsDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "공급업체 대상 사업년도",
+            "minimum": 2000
+          },
+          "wbsCodes": {
+            "description": "확정 AMS 계약 WBS 코드 목록",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "targetYear",
+          "wbsCodes"
+        ]
+      },
+      "BmsCostPlanAmsSourceExternalCostRowDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "description": "AMS 공급업체 ID"
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 80
+          },
+          "monthlyPlanAmounts": {
+            "description": "12개월 계획 금액(음수 허용)",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyActualAmounts": {
+            "description": "12개월 실적 금액(음수 허용)",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "vendorId",
+          "wbsCode",
+          "monthlyPlanAmounts",
+          "monthlyActualAmounts"
+        ]
+      },
+      "BmsCostPlanAmsSourceExternalCostDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "외부원가 대상 사업년도",
+            "minimum": 2000
+          },
+          "rows": {
+            "description": "현재 업체-WBS 매핑 전체의 외부원가 행",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BmsCostPlanAmsSourceExternalCostRowDto"
+            }
+          }
+        },
+        "required": [
+          "targetYear",
+          "rows"
+        ]
+      },
+      "BmsCostPlanAmsVendorWbsMappingDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "매핑 대상 사업년도",
+            "minimum": 2000
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 100
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 80
+          },
+          "vendorName": {
+            "type": "string",
+            "description": "AMS 업체명",
+            "maxLength": 200
+          },
+          "vendorContractNo": {
+            "type": "string",
+            "description": "업체 계약/발주 번호",
+            "maxLength": 120
+          },
+          "memo": {
+            "type": "string",
+            "description": "메모",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "targetYear",
+          "businessType",
+          "industryLine",
+          "ownerName",
+          "region",
+          "wbsCode",
+          "vendorName"
+        ]
+      },
+      "BmsCostPlanAmsExternalMonthlyInputDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "업무 조직 ID",
+            "maxLength": 19
+          },
+          "targetYear": {
+            "type": "number",
+            "description": "입력 대상 사업년도",
+            "minimum": 2000
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 구분",
+            "maxLength": 120
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "담당자",
+            "maxLength": 100
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외",
+            "enum": [
+              "domestic",
+              "overseas",
+              "unspecified"
+            ]
+          },
+          "wbsCode": {
+            "type": "string",
+            "description": "WBS 코드",
+            "maxLength": 80
+          },
+          "vendorName": {
+            "type": "string",
+            "description": "AMS 업체명",
+            "maxLength": 200
+          },
+          "vendorContractNo": {
+            "type": "string",
+            "description": "업체 계약/발주 번호",
+            "maxLength": 120
+          },
+          "monthlyPlanAmounts": {
+            "description": "12개월 AMS 외부원가 계획 입력 금액",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "monthlyActualAmounts": {
+            "description": "12개월 AMS 외부원가 실적 입력 금액",
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memo": {
+            "type": "string",
+            "description": "메모",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "targetYear",
+          "businessType",
+          "industryLine",
+          "ownerName",
+          "region",
+          "wbsCode",
+          "vendorName",
+          "monthlyPlanAmounts",
+          "monthlyActualAmounts"
+        ]
+      },
+      "UpdateBmsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "마지막으로 조회한 설정 revision"
+          },
+          "quoteTemplateKey": {
+            "type": "string",
+            "description": "DMS 견적 DOCX 템플릿 key",
+            "example": "bms-quote-v1"
+          },
+          "contractTemplateKey": {
+            "type": "string",
+            "description": "DMS 계약 DOCX 템플릿 key",
+            "example": "bms-contract-v1"
+          },
+          "dmsHandoffEnabled": {
+            "type": "boolean"
+          },
+          "pmsHandoffEnabled": {
+            "type": "boolean"
+          },
+          "accountingHandoffEnabled": {
+            "type": "boolean"
+          },
+          "accountingProviderMode": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "external-api"
+            ]
+          },
+          "stalledAfterMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "attemptRetentionDays": {
+            "type": "number",
+            "minimum": 7,
+            "maximum": 3650
+          },
+          "memo": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "quoteTemplateKey",
+          "contractTemplateKey",
+          "dmsHandoffEnabled",
+          "pmsHandoffEnabled",
+          "accountingHandoffEnabled",
+          "accountingProviderMode",
+          "stalledAfterMinutes",
+          "attemptRetentionDays"
+        ]
+      },
+      "BmsReportsConfirmDto": {
+        "type": "object",
+        "properties": {
+          "ownerOrganizationId": {
+            "type": "string",
+            "description": "보고 업무 조직 ID",
+            "maxLength": 19
+          },
+          "year": {
+            "type": "number",
+            "description": "조회 사업년도",
+            "example": 2026,
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "businessType": {
+            "type": "string",
+            "description": "사업구분 필터",
+            "maxLength": 120
+          },
+          "industryLine": {
+            "type": "string",
+            "description": "계열/산업 필터",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "description": "국내/해외 필터",
+            "enum": [
+              "all",
+              "domestic",
+              "overseas",
+              "unspecified"
+            ],
+            "default": "all"
+          },
+          "search": {
+            "type": "string",
+            "description": "고객/건명/담당자/WBS 검색어",
+            "maxLength": 200
+          },
+          "memo": {
+            "type": "string",
+            "description": "보고 확정 메모",
+            "maxLength": 1000
+          }
+        }
+      },
+      "CreateOnboardingRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "organization",
+              "service"
+            ]
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "parentOrganizationId": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string",
+            "enum": [
+              "bms",
+              "pms",
+              "dms",
+              "sns"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message"
+        ]
+      },
+      "DecideOnboardingRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "manager"
+            ]
+          }
+        },
+        "required": [
+          "decision",
+          "message"
+        ]
+      },
+      "SetApprovalAuthorityDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "authorityKind": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "service"
+            ]
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string",
+            "enum": [
+              "bms",
+              "pms",
+              "dms",
+              "sns"
+            ]
+          },
+          "maxRoleCode": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "user",
+              "manager"
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "userId",
+          "authorityKind",
+          "maxRoleCode"
+        ]
+      },
+      "ParticipationRevisionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt"
+        ]
+      },
+      "InitialSetupDto": {
+        "type": "object",
+        "properties": {
+          "loginId": {
+            "type": "string",
+            "description": "로그인 ID",
+            "example": "john.doe"
+          },
+          "password": {
+            "type": "string",
+            "description": "비밀번호",
+            "example": "Password1!"
+          },
+          "userName": {
+            "type": "string",
+            "description": "사용자명",
+            "example": "홍길동"
+          },
+          "email": {
+            "type": "string",
+            "description": "이메일",
+            "example": "john@example.com"
+          },
+          "setupCode": {
+            "type": "string",
+            "description": "설치 담당자가 준비한 최초 설정 코드"
+          }
+        },
+        "required": [
+          "loginId",
+          "password",
+          "userName",
+          "email",
+          "setupCode"
+        ]
+      },
+      "CreateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "userId",
+          "organizationId"
+        ]
+      },
+      "UpdateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "expectedUpdatedAt"
+        ]
+      },
+      "TransferMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt",
+          "organizationId"
+        ]
+      },
+      "CreateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "userId",
+          "organizationId",
+          "serviceCode"
+        ]
+      },
+      "UpdateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "expectedUpdatedAt"
+        ]
+      },
+      "NavigationRoleChangeDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "accessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "expectedAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "menuId",
+          "accessType",
+          "expectedAccessType"
+        ]
+      },
+      "NavigationRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavigationRoleChangeDto"
+            }
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "NavigationFavoriteDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "menuId"
+        ]
+      },
+      "CreateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "menuCode",
+          "menuName",
+          "reason"
+        ]
+      },
+      "UpdateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "NavigationActiveDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "active",
+          "reason",
+          "expectedRevision"
+        ]
+      },
+      "UpdateRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string",
+            "description": "조회한 역할 권한의 revision"
+          },
+          "permissionCodes": {
+            "description": "역할에 활성화할 전체 permission code 집합",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "expectedRevision",
+          "permissionCodes"
+        ]
+      },
+      "CreateAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "reason"
+        ]
+      },
+      "SaveAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissionCodes",
+          "expectedRevision",
+          "reason"
+        ]
+      },
+      "SaveAccessAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "principalKind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "organization"
+            ]
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roleId",
+          "principalKind",
+          "principalId",
+          "scope",
+          "active",
+          "reason"
+        ]
+      },
+      "CreateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "orgCode": {
+            "type": "string",
+            "example": "PLATFORM-DEV"
+          },
+          "orgName": {
+            "type": "string",
+            "example": "플랫폼개발팀"
+          },
+          "orgType": {
+            "type": "string",
+            "enum": [
+              "company",
+              "division",
+              "department",
+              "team",
+              "external"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external"
+            ],
+            "default": "internal"
+          },
+          "levelType": {
+            "type": "string"
+          },
+          "parentOrgId": {
+            "type": "object",
+            "description": "상위 조직 ID"
+          },
+          "memo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgCode",
+          "orgName",
+          "orgType"
+        ]
+      },
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "orgName": {
+            "type": "string"
+          },
+          "orgType": {
+            "type": "string",
+            "enum": [
+              "company",
+              "division",
+              "department",
+              "team",
+              "external"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external"
+            ]
+          },
+          "levelType": {
+            "type": "string"
+          },
+          "parentOrgId": {
+            "type": "object",
+            "description": "상위 조직 ID. null이면 최상위로 이동"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommonPermissionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect"
+        ]
+      },
+      "CommonPermissionUpdateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect",
+          "expectedUpdatedAt"
+        ]
+      }
+    }
+  }
+}

@@ -171,6 +171,16 @@ export class AccessService {
     return post;
   }
 
+  // Only authorizes an ID-only deletion signal; normal post reads remain active-only.
+  async canReadDeletedPostReference(user: TokenPayload, postId: bigint): Promise<boolean> {
+    const visibilityWhere = await this.buildVisiblePostWhere(user);
+    const post = await this.db.client.snsPost.findFirst({
+      where: { AND: [{ id: postId }, { ...visibilityWhere, isActive: false }] },
+      select: { id: true },
+    });
+    return Boolean(post);
+  }
+
   async assertWritablePost(user: TokenPayload, postId: bigint): Promise<void> {
     const post = await this.assertReadablePost(user, postId);
     if (post.authorUserId === BigInt(user.userId) || await this.hasSystemOverride(user)) return;

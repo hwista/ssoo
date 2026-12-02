@@ -28,8 +28,8 @@ export class MemberController {
   @ApiUnauthorizedResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
   @ApiInternalServerErrorResponse({ type: ApiError, description: '서버 오류' })
-  async findByProject(@Param('projectId') projectId: string) {
-    const data = await this.memberService.findByProject(BigInt(projectId));
+  async findByProject(@Param('projectId') projectId: string, @Query('includeInactive') includeInactive?: string) {
+    const data = await this.memberService.findByProject(BigInt(projectId), includeInactive === 'true');
     return success(data.map((m) => serializeBigInt(m)));
   }
 

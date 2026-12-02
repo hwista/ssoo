@@ -1,8 +1,9 @@
 'use client';
 
+import { SsooWorkspaceSection, SsooWorkspaceDisclosure, SsooProgramLink, SsooContextHelp } from '@ssoo/web-shell';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ArrowUpRight, CheckCircle2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Badge, Button } from '@ssoo/web-ui';
 import type { LaunchReadinessSnapshot, LaunchReadinessStatus } from '@ssoo/types/common';
 import { useAuthStore } from '@/stores/auth.store';
@@ -22,7 +23,7 @@ interface BackendEnvelope<T> {
   error?: { message?: string };
 }
 
-const CRM_APP_URL = process.env.NEXT_PUBLIC_CRM_APP_URL?.replace(/\/$/, '') || 'http://localhost:3001';
+const BMS_APP_URL = (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL)?.replace(/\/$/, '') || 'http://localhost:3001';
 const DMS_APP_URL = process.env.NEXT_PUBLIC_DMS_APP_URL?.replace(/\/$/, '') || 'http://localhost:3003';
 
 const statusLabel: Record<LaunchReadinessStatus, string> = {
@@ -77,28 +78,28 @@ export function LaunchReadinessPanel() {
   }, []);
 
   return (
-    <section className="rounded-lg border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">동시 런칭 운영 상태</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Admin은 상태를 요약하고 CRM·DMS의 소유 운영 화면으로 연결합니다.</p>
+    <SsooWorkspaceSection surface="panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h2 className="text-base font-semibold text-foreground">서비스 운영 상태</h2>
+          <SsooContextHelp label="서비스 운영 상태 도움말">BMS·DMS가 제공한 최신 점검 결과입니다. 상세 점검과 복구는 각 앱의 운영 화면에서 처리합니다.</SsooContextHelp>
         </div>
         <Button variant="outline" size="sm" type="button" onClick={() => void load()} disabled={!accessToken || isLoading}>
           <RefreshCw className="h-4 w-4" /> {isLoading ? '확인 중' : '새로고침'}
         </Button>
       </div>
       {error ? <SsooErrorNotice className="gap-2 px-5 py-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</SsooErrorNotice> : null}
-      {isLoading && !data ? <div className="px-5 py-6 text-sm text-muted-foreground">CRM·DMS live readiness를 확인하는 중입니다.</div> : null}
+      {isLoading && !data ? <div className="px-5 py-6 text-sm text-muted-foreground">BMS·DMS 운영 상태를 확인하는 중입니다.</div> : null}
       {data ? (
-        <div className="grid gap-4 p-5 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {data.services.map((service) => {
-            const appUrl = service.owner === 'crm' ? CRM_APP_URL : DMS_APP_URL;
+            const appUrl = service.owner === 'bms' ? BMS_APP_URL : DMS_APP_URL;
             const stale = service.expiresAt !== null && Date.parse(service.expiresAt) <= now;
             const status: LaunchReadinessStatus = stale ? 'unknown' : service.status;
             const blockerCount = stale ? null : service.blockerCount;
             const degradedCount = stale ? null : service.degradedCount;
             return (
-              <article key={service.owner} className="rounded-md border bg-muted/30 p-4">
+              <SsooWorkspaceSection key={service.owner} surface="panel" as="article">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
                     {status === 'ready' ? <CheckCircle2 className="h-5 w-5 text-ssoo-success" /> : <AlertCircle className="h-5 w-5 text-ssoo-danger" />}
@@ -106,21 +107,18 @@ export function LaunchReadinessPanel() {
                   </div>
                   <Badge variant={status === 'ready' ? 'default' : status === 'blocked' || status === 'unknown' ? 'destructive' : 'secondary'}>{statusLabel[status]}</Badge>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-md border bg-card px-3 py-2"><div className="text-xs text-muted-foreground">차단</div><div className="mt-1 text-lg font-semibold text-foreground">{blockerCount ?? '—'}</div></div>
-                  <div className="rounded-md border bg-card px-3 py-2"><div className="text-xs text-muted-foreground">주의</div><div className="mt-1 text-lg font-semibold text-foreground">{degradedCount ?? '—'}</div></div>
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">{stale ? '스냅샷 유효 시간이 지났습니다. 새로고침하세요.' : service.reason}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{formatDateTime(service.checkedAt)}</p>
-                <p className="mt-1 break-all text-xs text-muted-foreground">snapshot {service.snapshotId ?? '없음'} · {service.source}</p>
-                <Button asChild variant="outline" size="sm" className="mt-4 w-full">
-                  <a href={`${appUrl}${service.ownerHref}`}>{service.label} 운영 화면 열기 <ArrowUpRight className="h-4 w-4" /></a>
-                </Button>
-              </article>
+                <p className="text-sm">{stale ? '점검 결과의 유효 시간이 지났습니다. 새로고침하세요.' : service.reason}</p>
+                <SsooProgramLink href={`${appUrl}${service.ownerHref}`} external>{service.label} 운영 화면 열기</SsooProgramLink>
+                <SsooWorkspaceDisclosure summary="점검 건수·시각·기술 정보">
+                  <p className="text-sm">차단 {blockerCount ?? '확인 불가'} · 주의 {degradedCount ?? '확인 불가'}</p>
+                  <p className="text-xs text-muted-foreground">{formatDateTime(service.checkedAt)}</p>
+                  <p className="break-all text-xs text-muted-foreground">snapshot {service.snapshotId ?? '없음'} · {service.source}</p>
+                </SsooWorkspaceDisclosure>
+              </SsooWorkspaceSection>
             );
           })}
         </div>
       ) : null}
-    </section>
+    </SsooWorkspaceSection>
   );
 }

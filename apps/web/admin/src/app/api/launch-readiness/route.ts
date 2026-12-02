@@ -31,14 +31,14 @@ async function readUpstream<T>(req: Request, path: string): Promise<{ ok: true; 
 }
 
 export async function GET(req: Request) {
-  const [crmResult, dmsResult] = await Promise.all([
-    readUpstream<LaunchReadinessSnapshot>(req, '/crm/operations/launch-readiness'),
+  const [bmsResult, dmsResult] = await Promise.all([
+    readUpstream<LaunchReadinessSnapshot>(req, '/bms/operations/launch-readiness'),
     readUpstream<LaunchReadinessSnapshot>(req, '/dms/settings/readiness'),
   ]);
   const now = Date.now();
-  const crm = crmResult.ok
-    ? normalizeOwnerSnapshot('crm', crmResult.data, now)
-    : unavailableReadiness('crm', crmResult.message);
+  const bms = bmsResult.ok
+    ? normalizeOwnerSnapshot('bms', bmsResult.data, now)
+    : unavailableReadiness('bms', bmsResult.message);
   const dms = dmsResult.ok
     ? normalizeOwnerSnapshot('dms', dmsResult.data, now)
     : unavailableReadiness('dms', dmsResult.message);
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     data: {
       generatedAt: new Date(now).toISOString(),
       services: [
-        { ...crm, label: 'CRM' },
+        { ...bms, label: 'BMS' },
         { ...dms, label: 'DMS' },
       ],
     },

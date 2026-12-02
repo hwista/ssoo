@@ -39,20 +39,20 @@
 PMS의 핵심 끊김은 구현 부족보다는 baseline close 부족입니다.
 
 - reconciliation wave 중 런칭 API가 직접 의존하는 PMS core project/member/org/relation/handoff/planning/control/report 테이블과 history 테이블은 formal migration / protected db-init 적용 단위로 1차 고정됨
-- PMS 실행 자산 기준정보와 공유 반입 프로필 schema 변화도 formal migration / protected db-init 적용 단위로 고정됨. 다만 기존 202602 초기 스키마 전체를 재작성하는 통합 cleanup 과 CRM/Admin/공용 Organization cutover 는 별도 잔여
+- PMS 실행 자산 기준정보와 공유 반입 프로필 schema 변화도 formal migration / protected db-init 적용 단위로 고정됨. 다만 기존 202602 초기 스키마 전체를 재작성하는 통합 cleanup 과 BMS/Admin/공용 Organization cutover 는 별도 잔여
 - backlog / roadmap / execution 기준선이 최신 구현 상태를 완전히 반영하지 않음
 - 런칭 전 PMS 단독 실행 제품으로 닫기 위한 PM 지휘판/상세 closeout surface 와 인증 후 런타임 smoke 는 1차 보강됨
 - `/settings` 직접 진입은 공용 PMS 셸로 수렴해 설정 MDI 탭을 열며, 설정 화면 ContentArea 매핑과 헤더 브레드크럼은 `verify:pms-launch` 소스 검증에 포함됨
 - 코드 관리, 메뉴 관리, 기준정보, 템플릿 관리 화면의 destructive action 과 오류/검증 피드백은 브라우저 기본 `alert`/`confirm` 이 아니라 PMS 전역 확인 다이얼로그와 토스트로 수렴했고, 관리자 화면의 기본 브라우저 대화상자 회귀는 `verify:pms-launch` 소스 검증에 포함됨
-- 인수인계 탭의 CRM 인계 상태와 셸 fallback 은 `미구현`, `페이지 준비 중` 같은 미완성형 문구를 사용자 표면에 노출하지 않고, `인계 미구성` 또는 등록되지 않은 화면 경로 같은 운영 가능한 상태 표현을 사용하도록 `verify:pms-launch` 소스 검증에 포함됨
+- 인수인계 탭의 BMS 인계 상태와 셸 fallback 은 `미구현`, `페이지 준비 중` 같은 미완성형 문구를 사용자 표면에 노출하지 않고, `인계 미구성` 또는 등록되지 않은 화면 경로 같은 운영 가능한 상태 표현을 사용하도록 `verify:pms-launch` 소스 검증에 포함됨
 - PMS AI/RAG project/task/member/status projection 의 검색 본문은 고객·플랜트·시스템·담당자·조직 내부 ID 라벨을 노출하지 않고, 가능한 사용자/조직 라벨만 본문에 포함한다. 구조 식별자는 권한 ACL/metadata 에 유지하며, 본문 회귀는 `verify:pms-launch` 소스 검증과 adapter 단위 테스트에 포함됨
 - Docker 재빌드와 런타임 smoke 는 기능 구현 상태와 별개로 host 디스크와 Docker/WSL 상태에 의존하므로, `verify:pms-launch-host` 로 Windows host/Docker host 여유 공간과 Docker CLI/Compose 응답을 먼저 확인한다. 이 사전 점검은 재빌드 가능성 판별이며, PMS 런타임 통과나 provider-ready 증빙을 대체하지 않음
-- handoff / contract / payment 는 프로젝트 상세 인수인계 탭에서 1차 노출됐고, 계약/대금은 CRM 정본 읽기용 스냅샷으로 제한됨. `verify:pms-launch` 는 PMS 웹의 CRM 후보/preview 접근이 읽기 전용인지, 준비 완료 CRM preview 만 PMS 계약/대금/accepted handoff 스냅샷으로 반영되는지 Docker 런타임에서 확인함
+- handoff / contract / payment 는 프로젝트 상세 인수인계 탭에서 1차 노출됐고, 계약/대금은 BMS 정본 읽기용 스냅샷으로 제한됨. `verify:pms-launch` 는 PMS 웹의 BMS 후보/preview 접근이 읽기 전용인지, 준비 완료 BMS preview 만 PMS 계약/대금/accepted handoff 스냅샷으로 반영되는지 Docker 런타임에서 확인함
 - planning / task execution surface 는 목표/WBS/작업/마일스톤을 데스크톱 표와 모바일 카드 목록으로 확인·상태 변경할 수 있게 보강됐고, 작업별 예상/실제 공수 입력, 일일 공수 기록, 작업 실제 공수 자동 합산을 제공하며, 등록 다이얼로그는 작은 화면에서 스크롤 가능하게 제한됨
 - output / closeout / control / reporting / review 는 프로젝트 상세 closeout 패널, 산출물·종료조건 처리 큐, 통제/리뷰/피드백 탭 바로가기, 프로젝트 통제 요약 패널을 제공한다. 작업 탭은 작업별 예상/실제 공수 입력, 일일 공수 기록, 작업 실제 공수 자동 합산과 합계·소진율·차이·미기입 요약을 제공한다. 산출물/종료조건 템플릿, 승인선, 통제 객체, 기존 `Issue` cleanup 인박스, 리뷰/피드백 등록·해결, PMR/PRR 준비도·초안·발행 원장·반복 예약·rollover·승인자/알림 정책도 1차 제공한다. 전사 결재 엔진과 DMS 파일 검토 연동, 전사 타임시트·노무비/회계 연동, 기존 PMS 전체 PMO/경영 대시보드는 후속 범위로 남김
 - 프로젝트 멤버 역할 선택은 `PROJECT_MEMBER_ROLE` 코드 그룹 기반으로 전환됐고, 화면의 정적 역할 fallback 은 제거됨. 멤버 추가 대상자는 숫자 사용자 ID 입력이 아니라 활성 공용 사용자 lookup 결과에서 선택하며, 요청/제안/전환 상세 담당자는 현재 프로젝트 멤버 중에서 선택함. 인수인계 배정 역할도 텍스트 코드 입력이 아니라 활성 프로젝트 멤버 역할 코드에서 선택함. PMS는 사용자 원장을 생성/수정하지 않음
 - PMS 런칭 화면의 날짜/일시/숫자/금액/건수 표시는 PMS 전용 공통 포맷 유틸로 정리됐고, 전환 목록 운영 담당자는 숫자 사용자 ID 대신 지정 여부로 표시함. `verify:pms-launch` 는 주요 런칭 화면의 직접 브라우저 로케일 포맷 호출 회귀와 전환 목록 담당자 숫자 ID 재노출을 차단함
-- `Plant/Site`, `System Catalog`, `System Instance`, `Integration` 은 PMS 실행 자산 기준정보로 1차 스키마/API/시드/관리 조회 화면, 관리자 생성·수정·비활성화 표면, JSON 기반 dry-run/apply 반입·기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 선택 검증 1차까지 구현됨. PMS 고객사 원장 쓰기 표면은 제거되어 읽기 조회만 남았고, 공용 조직 앵커 메타데이터 응답/검색/선택지 표기 1차와 요청 등록·프로젝트 기본정보·기준정보 관리 고객사 선택지의 조직명/코드 우선 표시 통일, 상태별 목록 고객 필터의 읽기용 고객 조회 선택 1차, 프로젝트 조직 supplier/partner 연결의 공용 조직 lookup 선택 1차, 프로젝트 간 직접 관계 추가와 실행 상세 후속 프로젝트의 프로젝트 검색 선택 1차, 고객/조직/실행 자산/프로젝트 관계/담당자 fallback 의 내부 ID 비노출 1차는 구현됨. 고객사 원장 편집과 CRM/공용 Organization full cutover 는 아직 미구현
+- `Plant/Site`, `System Catalog`, `System Instance`, `Integration` 은 PMS 실행 자산 기준정보로 1차 스키마/API/시드/관리 조회 화면, 관리자 생성·수정·비활성화 표면, JSON 기반 dry-run/apply 반입·기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 선택 검증 1차까지 구현됨. PMS 고객사 원장 쓰기 표면은 제거되어 읽기 조회만 남았고, 공용 조직 앵커 메타데이터 응답/검색/선택지 표기 1차와 요청 등록·프로젝트 기본정보·기준정보 관리 고객사 선택지의 조직명/코드 우선 표시 통일, 상태별 목록 고객 필터의 읽기용 고객 조회 선택 1차, 프로젝트 조직 supplier/partner 연결의 공용 조직 lookup 선택 1차, 프로젝트 간 직접 관계 추가와 실행 상세 후속 프로젝트의 프로젝트 검색 선택 1차, 고객/조직/실행 자산/프로젝트 관계/담당자 fallback 의 내부 ID 비노출 1차는 구현됨. 고객사 원장 편집과 BMS/공용 Organization full cutover 는 아직 미구현
 
 즉 PMS는 “설계 초기”가 아니라 **foundation 구현 후 baseline 미확정 상태**로 봅니다.
 
@@ -117,16 +117,16 @@ PMS의 핵심 끊김은 구현 부족보다는 baseline close 부족입니다.
 2. schema 변화 대비 formal migration bundle
 - 2026-07-06 기준 `Plant/Site`, `System Catalog`, `System Instance`, `Integration`, `PmsMasterImportProfile` 은 formal migration 파일과 db-init protected baseline 적용 경로가 연결됨
 - 2026-07-06 기준 PMS core reconciliation foundation(`ProjectMember`, `ProjectOrg`, `ProjectRelation`, `ProjectRolePermission`, `Handoff`, `Contract`, `ContractPayment`, `Objective`, `WBS`, `Task`, `Milestone`, `Issue`, `ProjectIssue`, `Requirement`, `Risk`, `ChangeRequest`, `ProjectEvent` 및 history table)도 formal migration 파일과 db-init protected baseline 적용 경로가 연결됨
-- `verify:pms-launch` 가 migration 파일 내용, CRM ledger 비소유 경계, db-init protected migration coverage 를 소스 기준으로 확인함
+- `verify:pms-launch` 가 migration 파일 내용, BMS ledger 비소유 경계, db-init protected migration coverage 를 소스 기준으로 확인함
 - PMS AI/RAG 는 project/task/member/status runtime evidence gate 로 backfill/job 큐잉·실행, 공용 AI object/chunk/ACL/index state/retrieval audit 확인 경로가 추가됐고, Docker 재현용 데모 프로젝트 상태 상세 시드 기준선, provider-unavailable JSON/Markdown evidence 산출, provider-ready report verifier/template/self-test 게이트, provider env precheck → live evidence → report verification → evidence recording 완료 runner까지 연결됨
-- 단, CRM/Admin/공용 Organization cutover, AI/RAG provider-ready live report artifact, legacy Issue 물리 테이블 제거는 이 migration 완료 범위가 아니다. legacy Issue 숨김 cleanup 의 보존 아카이브 스냅샷과 이력 정책, 서버 기준 cleanup 요약 지표, 완료 행 일괄 숨김 운영 액션, 열린 행 일괄 정식 전환 액션, fresh seed 의 활성 legacy Issue 재생성 차단과 전체 프로젝트 cleanup 활성 0건 런타임 검증은 별도 protected/검증 기준으로 고정됐다
+- 단, BMS/Admin/공용 Organization cutover, AI/RAG provider-ready live report artifact, legacy Issue 물리 테이블 제거는 이 migration 완료 범위가 아니다. legacy Issue 숨김 cleanup 의 보존 아카이브 스냅샷과 이력 정책, 서버 기준 cleanup 요약 지표, 완료 행 일괄 숨김 운영 액션, 열린 행 일괄 정식 전환 액션, fresh seed 의 활성 legacy Issue 재생성 차단과 전체 프로젝트 cleanup 활성 0건 런타임 검증은 별도 protected/검증 기준으로 고정됐다
 
 3. PMS 전용 verification script 확장
 현재 고정된 검증 축:
 - PM 홈 운영 포커스 surface 존재
 - 프로젝트 상세 closeout surface 존재
 - project access snapshot endpoint / hook / API surface 존재
-- project dashboard summary endpoint / hook / 상세 패널 / CRM 계약 스냅샷 경계 문구 존재
+- project dashboard summary endpoint / hook / 상세 패널 / BMS 계약 스냅샷 경계 문구 존재
 - org / relation compatibility API / hook surface 존재
 - objective / WBS, control domain, deliverable / close-condition API surface 존재
 - 목표/WBS/작업/마일스톤 모바일 카드 목록과 작은 화면 등록 다이얼로그 회귀 차단
@@ -169,7 +169,7 @@ PMS의 핵심 끊김은 구현 부족보다는 baseline close 부족입니다.
 - handoff / contract snapshot runtime smoke
 - `PROJECT_MEMBER_ROLE` 코드 그룹 runtime smoke 및 멤버 역할 선택 화면의 하드코딩 fallback 회귀 차단
 
-4. backend/type/schema 대비 handoff/contract/payment web surface 는 1차 화면 노출 완료. 단, 계약/청구/매출/원가 편집은 PMS 범위가 아니므로 CRM 정본 스냅샷 조회로 제한한다.
+4. backend/type/schema 대비 handoff/contract/payment web surface 는 1차 화면 노출 완료. 단, 계약/청구/매출/원가 편집은 PMS 범위가 아니므로 BMS 정본 스냅샷 조회로 제한한다.
 
 5. planning/task execution 은 프로젝트 상세 목표/WBS/작업/마일스톤에서 모바일 카드 목록, 상태 변경, 연결 선택, 진척률 변경, 작은 화면 등록 다이얼로그, 작업별 예상/실제 공수 입력, 일일 공수 기록, 작업 실제 공수 자동 합산을 제공한다.
 
@@ -185,7 +185,7 @@ PMS baseline close 는 아래가 맞아야 닫습니다.
 - backlog / roadmap / changelog 가 현재 구현 상태를 반영
 - PMS-owned file groups 가 review 가능한 묶음으로 분해됨
 - trigger installer coverage, PMS 실행 자산 formal migration bundle, PMS core reconciliation foundation formal migration bundle 이 검증으로 고정됨
-- 남은 CRM/Admin/공용 Organization cutover, AI/RAG provider-ready live report artifact, legacy Issue 물리 테이블 제거 조건이 명시됨. legacy Issue 보존 아카이브 정책은 숨김 cleanup 단계에서 스냅샷과 이력을 남기는 방식으로 고정됐고, fresh seed 는 활성 legacy Issue demo 행을 만들지 않는 기준으로 전환됨
+- 남은 BMS/Admin/공용 Organization cutover, AI/RAG provider-ready live report artifact, legacy Issue 물리 테이블 제거 조건이 명시됨. legacy Issue 보존 아카이브 정책은 숨김 cleanup 단계에서 스냅샷과 이력을 남기는 방식으로 고정됐고, fresh seed 는 활성 legacy Issue demo 행을 만들지 않는 기준으로 전환됨
 - AI/RAG는 project/task/member/status evidence gate, provider-ready report verifier/template, provider-ready completion runner/evidence recorder, provider-ready evidence bundle, live provider-ready report artifact 잔여가 분리되어 명시됨
 - Docker 재빌드 전 `verify:pms-launch-host` 로 host 디스크와 Docker/Compose 상태를 확인하고, 실패 시 runtime smoke 이전에 host 상태를 복구해야 함이 명시됨
 - foundation build / type validation 기준이 정해짐

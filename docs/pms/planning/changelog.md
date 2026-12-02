@@ -1,8 +1,31 @@
 # SSOO 변경 이력 (Changelog) - 인덱스
 
+> 2026-11-23 최신: 서버42/PMS49 반영 및 기능별 실화면 재검증 완료. [최종 대조표](2026-11-23-ralph-acceptance.md)에서36개 업무·10개 횡단/기반 단위의 처리 결과, 사용성 관찰, 검수 제외 범위를 확인한다. 아래 진행 기록은 당시 상태다. 최종 필수 검사·정리 감사 완료.
+
+> 2026-11-23 후속 검수: 공통 계정/SNS 권한 분리, 모바일 검색·설정 색인·오류 표시, 검색어 복원, 로그인 복구 문맥을 실제 화면으로 검증했다. 완료 프로젝트의 미처리 승인·발행 노출 보완과 전체 인수·검수 자료 정리를 계속 진행한다. [최신 실행 기록](2026-11-20-ralph-execution.md).
+
+> 2026-11-20 진행 중: 사용자 승인에 따라 전체 보완 대장을 구현하고 [실화면 Ralph 실행 기록](2026-11-20-ralph-execution.md)으로 재현·수정·재검증을 추적한다. 전체 인수는 아직 미완료다.
+
+> 2026-11-20 전체 재정리: [전체 보완 대장](2026-11-20-full-remediation-register.md)과 [정적 전수 부록](2026-11-20-full-remediation-inventory.md)을 작성하고 기능·화면·편집 책임·미검증 상태를 구분했다. 메뉴 34개 외에 홈·과거 이슈, 공통 기능과 서버 전용 경로를 포함한다. 이번 변경은 문서/조사 산출물이며 구현·배포·새 사용성 검수 완료가 아니다.
+
+> 2026-11-20 메뉴 분류 완료: 기존 34개 기능을 4개 업무 영역·10개 묶음의 3뎁스로 배치하고 로컬 배포했다. ID·권한·즐겨찾기를 보존하며 PC/모바일 각 34개 기능 진입, 검색·재선택·직접 주소 및 필수 검사를 통과했다. [분류·검증 결과](2026-11-20-menu-hierarchy.md).
+
+> 2026-11-20 보완·검증: 19개 정식 기능 메뉴, 기본 등록·검색·내용 편집·삭제를 연결하고 프로젝트 복귀·탭 한도·멤버 표·BMS 권한 조회를 수정해 로컬 배포했다. 일반 메뉴부터 시작한 PC/모바일·권한·저장·복귀·실패 복구와 필수 검사는 [기능 발견 가능성 적용·검증 결과](2026-11-20-function-discoverability.md)를 따른다. 이전 전체 완료 판정은 복원하지 않으며 이번에 검증한 범위를 명시한다.
+
+> 2026-11-20 재작업: 기본 기능과 정식 진입점이 요약 화면·하위 탭·프로필 안에 숨은 문제로 전체 완료 판정을 철회했다. [기능 목록·진입점 전수 대조](2026-11-20-function-discoverability.md)를 기준으로 메뉴부터 시작하는 검증을 다시 수행한다.
+
+> 2026-11-19 구현·검수: 승인한 시나리오와 프로그램 설계에 따라 PMS 본문 분리, 편집 소유권·문맥 이동, 단계 판단, 승인 반려/재요청, 일정 결과, 템플릿과 관리 복구를 구현하고 로컬 배포했다. 실제 처리 및 오류 복구 증거는 [구현·검증 결과](2026-11-19-implementation-acceptance.md)에 연결한다. 아래 계획/정정 기록은 당시 상태이며 현재 결과는 새 검증 문서를 따른다.
+
+> 2026-11-19 설계 구체화: PMS 실제 소스와 대조해 [화면·기능 분할 및 구현 계획](2026-11-19-program-design.md)을 작성했다. 개요의 판단/기본정보/이력, 리뷰 3개 업무, 통제와 리뷰의 중복 편집 소유권, 조회 실패 격리와 목적지·복귀 계약, 구현 순서·회귀 범위를 정했다. 이번 변경은 문서만이며 앱 코드·배포·사용성 인수 완료를 뜻하지 않는다.
+
+> 2026-11-19 판정 정정: 사용자 지적 후 어드민 개정 문서와 PMS 화면 증거를 대조했다. 기능 검증을 사용성 합격으로 확대했던 P01–P14 전체 완료 선언을 철회하고, [운영 시나리오 재검토](2026-11-19-operator-scenario-reassessment.md)와 미충족 기준을 작성했다. UI 수정과 새 시나리오 인수는 아직 수행하지 않았다.
+
+> 2026-11-19 기능 보완 기록: 공수·승인·오류/초안·목록 복귀·BMS 경계·관리 모바일·직접 주소의 개별 검증을 수행했다. 템플릿 선택 유지, 제안 선택 버전 저장, 기준정보 비활성 범위 변환을 수정했다. 서버 123개 스위트·924개 테스트와 개별 브라우저 처리, 검증 프로젝트 105건 정리는 [실행 대장](2026-11-18-program-boundary-acceptance.md)에 보존한다. 전체 사용성 완료 근거로 사용하지 않는다.
+
+
 > 전체 변경 이력 요약 및 영역별 문서 링크
 
-**마지막 업데이트**: 2026-10-01
+**마지막 업데이트**: 2026-11-20
 
 ---
 
@@ -37,7 +60,7 @@
 ### 2026-10-01
 
 - 공용 온보딩의 PMS 이용권과 조직별 역할을 기본 프로젝트 등록·목록·상세·검색에 연결했다. 요청 등록에서 승인된 업무 조직을 선택하고 서버에서도 검증한다. 생성자는 기본 담당자로 기록하며 담당자 변경은 업무 조직을 변경하지 않는다. 다른 조직의 manager 역할이 viewer 조직에 적용되지 않는다.
-- 기존 테스트 자료는 사용자 확인에 따라 그대로 보존한다. CRM 인계 등 별도 생성 경로와 생성 문서 자동 공유는 [온보딩 구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md)의 잔여 범위다. 실제 Docker에는 적용하지 않았다.
+- 기존 테스트 자료는 사용자 확인에 따라 그대로 보존한다. BMS 인계 등 별도 생성 경로와 생성 문서 자동 공유는 [온보딩 구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md)의 잔여 범위다. 실제 Docker에는 적용하지 않았다.
 
 ### 2026-09-21
 
@@ -53,12 +76,12 @@
 |------|------|------|----------|
 | - | - | PMS 프로젝트 상세/일일 공수 | **EFFORT-02 일일 공수 원장 추가**: 작업별 작업일·유형·요약·실제 공수를 기록하는 PMS 공수 원장 DB/API/UI와 이력 트리거를 추가하고, 활성 기록 합계를 작업 실제 공수로 자동 반영하며 `verify:pms-launch` 정적·런타임 검증에 포함. 전사 타임시트·노무비/회계 연동은 후속 |
 | - | - | PMS 프로젝트 상세/작업 공수 | **EFFORT-01 작업 단위 공수 관리 표면 추가**: 작업 탭에 예상/실제 공수 합계, 소진율, 차이, 미기입 건수 요약과 작업별 예상/실제 공수 인라인 입력을 추가하고, 프로젝트 통제 요약 성과 카드와 `verify:pms-launch` 검증에 공수 필드를 포함 |
-| - | - | PMS 프로젝트 상세/통제 요약 | **DASH-03 프로젝트 통제 요약 추가**: 프로젝트 상세에 비용(CRM 계약 스냅샷)·일정·성과·통제/피드백 요약 패널과 `/dashboard/summary` API를 추가하고, CRM 계약 원장 경계 문구와 관리 탭 바로가기를 `verify:pms-launch` 정적·런타임 검증에 포함. 기존 PMS 전체 PMO/경영 대시보드는 후속 범위로 유지 |
+| - | - | PMS 프로젝트 상세/통제 요약 | **DASH-03 프로젝트 통제 요약 추가**: 프로젝트 상세에 비용(BMS 계약 스냅샷)·일정·성과·통제/피드백 요약 패널과 `/dashboard/summary` API를 추가하고, BMS 계약 원장 경계 문구와 관리 탭 바로가기를 `verify:pms-launch` 정적·런타임 검증에 포함. 기존 PMS 전체 PMO/경영 대시보드는 후속 범위로 유지 |
 | - | - | PMS 홈/런칭 피드백 | **HOME-04 런칭 피드백 홈 큐 추가**: 홈 요약 API가 접힌 대표 신호와 별도로 열린 launch feedback 신호 목록을 내려주고, PMS 홈이 `런칭 피드백 큐` 패널에서 여러 프로젝트의 피드백을 바로 리뷰 탭으로 열 수 있게 보강 |
 | - | - | PMS 런칭/운영 검증 | **LAUNCH-HOST-01 Docker 호스트 사전 점검 추가**: PMS 런칭 재빌드 전 Windows host/Docker host 여유 공간과 Docker CLI/Compose 응답을 수치로 확인하는 `verify:pms-launch-host`를 추가하고, `verify:pms-launch` 소스 검증과 PMS 계획 문서에 연결. 현재 실제 Docker 재빌드는 host 디스크 부족 및 Docker/WSL I/O 오류가 해소되어야 진행 가능 |
 | - | - | PMS AI/RAG | **AI-RAG-08B provider-ready 증빙 번들 추가**: Azure-backed PMS AI/RAG provider-ready report 를 받기 위한 PMS 전용 evidence bundle 생성기와 최종 번들 검증기를 추가. 번들은 env template, required-input request packet, draft report template, completion runner 명령을 한 디렉터리에 모으고, draft report/placeholder summary 는 최종 검증에서 실패하도록 고정. 실제 Azure-backed provider-ready report artifact 는 별도 잔여 |
 | - | - | PMS 런칭 UX/AI/RAG | **LAUNCH-QA-10 AI/RAG 본문 내부 식별자 표현 제거**: PMS project/task/member/status AI/RAG projection 의 검색 본문에서 고객·플랜트·시스템·담당자·조직 내부 ID 라벨을 제거하고, 가능한 사용자/조직 라벨만 본문에 포함하도록 정리. ACL/metadata 식별자는 유지하며 `verify:pms-launch`와 adapter 단위 테스트가 본문 회귀를 차단 |
-| - | - | PMS 런칭 UX/검증 | **LAUNCH-QA-09 미완성형 화면 문구 제거**: PMS 인수인계 탭의 CRM 인계 상태 `not-implemented` 표시를 사용자-facing `인계 미구성`으로 바꾸고, 알 수 없는 셸 경로 fallback 이 `페이지 준비 중` 대신 등록되지 않은 화면 경로로 안내하도록 변경. `verify:pms-launch`가 두 문구 회귀를 차단 |
+| - | - | PMS 런칭 UX/검증 | **LAUNCH-QA-09 미완성형 화면 문구 제거**: PMS 인수인계 탭의 BMS 인계 상태 `not-implemented` 표시를 사용자-facing `인계 미구성`으로 바꾸고, 알 수 없는 셸 경로 fallback 이 `페이지 준비 중` 대신 등록되지 않은 화면 경로로 안내하도록 변경. `verify:pms-launch`가 두 문구 회귀를 차단 |
 | - | - | PMS 런칭 UX/검증 | **LAUNCH-QA-08 관리자 기본 대화상자 제거**: 코드 관리, 메뉴 관리, 기준정보, 템플릿 관리 화면의 브라우저 기본 `alert`/`confirm` 표면을 PMS 전역 확인 다이얼로그와 토스트로 교체하고, `verify:pms-launch` 소스 검증이 관리자 화면의 기본 브라우저 대화상자 회귀를 차단하도록 보강 |
 | - | - | PMS 레이아웃 | **LAY-03 설정 화면 셸 경로 계약 보강**: `/settings` 직접 진입도 PMS 공용 셸로 들어와 설정 MDI 탭을 열도록 연결하고, ContentArea 설정 화면 매핑과 헤더 브레드크럼, `verify:pms-launch` 소스 검증을 추가 |
 | - | - | PMS AI/RAG | **AI-RAG-08B provider-ready evidence recorder 추가**: PMS provider-ready runtime report 검증 이후 digest-bound evidence block artifact 와 PMS planning 문서 기록 dry-run/record 경로를 실행하는 recorder를 추가하고 `complete:pms-ai-rag-provider-ready`에 연결. 실제 Azure-backed provider-ready report artifact 는 별도 잔여 |
@@ -87,7 +110,7 @@
 | - | - | PMS 산출물/종료조건 | **CLOSE-TPL-02 템플릿 그룹 선택·저장 1차**: 산출물·종료조건 탭에서 저장된 템플릿 그룹을 선택 적용하고 현재 목록을 새 그룹으로 저장하는 UX와 API를 추가. 종료조건 그룹 항목은 산출물 필요 여부를 정식 컬럼으로 보존하며, `verify:pms-launch`가 그룹 저장·목록 조회·선택 적용을 Docker 런타임에서 확인 |
 | - | - | PMS 산출물/종료조건 | **CLOSE-TPL-01 기본 템플릿 적용 1차**: 산출물·종료조건 탭에서 현재 단계 기본 템플릿을 적용하는 버튼과 API를 추가. 서버는 그룹 마스터가 있으면 우선 사용하고, 없으면 상태별 기본 세트를 append 방식으로 생성한다. 템플릿 선택·저장과 전용 관리 화면은 같은 날짜 후속 항목에서 보강됨 |
 | - | - | PMS 런칭 QA/PMR·PRR | **LAUNCH-QA-07 PMR/PRR 화면 갱신 안정화**: 이벤트 생성·상태 변경 mutation 성공 응답을 활성 이벤트 목록 캐시와 PMR/PRR 활성 행 상태에 즉시 반영해, 누적 데이터 Docker 환경에서도 같은 예약 행의 승인 요청·승인·발행 완료 상태 전환이 화면과 브라우저 QA에 바로 표시되도록 보강 |
-| - | - | PMS/CRM 경계 검증 | **BOUND-18 CRM 인계 경계 런칭 검증 보강**: `verify:pms-launch`가 PMS 웹의 CRM 계약 후보·PMS 인계 preview 접근이 읽기 전용인지 정적으로 확인하고, Docker 런타임에서는 준비 완료 CRM preview만 PMS 계약/대금/accepted handoff 스냅샷으로 반영되는지 확인. CRM 계약/청구 원장 쓰기와 PMS 신규 프로젝트 자동 생성은 제외 |
+| - | - | PMS/BMS 경계 검증 | **BOUND-18 BMS 인계 경계 런칭 검증 보강**: `verify:pms-launch`가 PMS 웹의 BMS 계약 후보·PMS 인계 preview 접근이 읽기 전용인지 정적으로 확인하고, Docker 런타임에서는 준비 완료 BMS preview만 PMS 계약/대금/accepted handoff 스냅샷으로 반영되는지 확인. BMS 계약/청구 원장 쓰기와 PMS 신규 프로젝트 자동 생성은 제외 |
 | - | - | PMS 런칭 QA/PMR·PRR | **LAUNCH-QA-06 PMR/PRR 상태 전환 QA 안정화**: PMR/PRR 발행·승인 원장 행에 안정 이벤트 ID와 상태 코드 식별자를 추가하고, 브라우저 QA가 누적 원장 환경에서도 같은 예약 행의 승인 요청·승인·발행 완료 전환을 상태 코드 기준으로 확인하도록 보강 |
 | - | - | PMS AI/RAG | **AI-RAG-08B evidence summary 추가**: PMS project/task/member/status 런타임 evidence verifier가 공용 AI object, chunk, ACL snapshot, index state, retrieval audit 결과를 JSON report 와 Markdown summary 로 함께 산출하도록 보강. 현재 Docker 런타임은 provider-unavailable 증빙이며 provider-ready vector/RAG artifact 는 계속 잔여 |
 | - | - | PMS 리뷰/피드백/QA | **REPORT-14 리뷰 탭 최근 항목 렌더링 안정화**: PMR/PRR 원장, 수집된 런칭 피드백, 보고/리뷰 이벤트를 최근 20건 중심으로 표시하고 전체 건수는 유지. 브라우저 QA는 제한된 원장에서도 기대 상태와 전환 액션을 확인하도록 보정 |
@@ -104,16 +127,16 @@
 | - | - | PMS 리뷰/피드백 | **REPORT-09 PMR/PRR 발행·승인 워크플로우 1차 추가**: 프로젝트 상세 리뷰/피드백 탭에서 주간/월간 발행 건을 예약하고 승인 요청·승인·반려·발행 완료 상태를 프로젝트 이벤트로 전환 |
 | - | - | PMS 리뷰/피드백 | **REPORT-08 PMR/PRR 발행 원장 1차 추가**: 프로젝트 상세 리뷰/피드백 탭에서 현재 PMR/PRR 준비도 판정을 프로젝트 이벤트 기반 발행 원장으로 기록하고 이력을 모바일 카드와 데스크톱 표로 확인 |
 | - | - | PMS 리뷰/피드백 | **REPORT-07 PMR/PRR 준비도 화면 추가**: 프로젝트 상세 리뷰/피드백 탭에서 산출물, 종료조건, 일반 통제 이슈, 리스크, 변경요청, 인수인계, launch feedback 의 충족/확인 필요 상태를 화면에서 바로 판정 |
-| - | - | PMS/CRM 경계 | **BOUND-16 CRM 계약 인계 스냅샷 수용**: 프로젝트 상세 인수인계 탭에서 준비 완료 CRM 계약 preview를 `/api/projects/:id/contracts/crm-handoff-snapshot`으로 기존 프로젝트 계약/대금/accepted handoff 스냅샷에 반영. CRM 계약 원장 소유권, PMS 신규 프로젝트 자동 생성, 계약/청구 직접 편집은 제외 |
+| - | - | PMS/BMS 경계 | **BOUND-16 BMS 계약 인계 스냅샷 수용**: 프로젝트 상세 인수인계 탭에서 준비 완료 BMS 계약 preview를 `/api/projects/:id/contracts/bms-handoff-snapshot`으로 기존 프로젝트 계약/대금/accepted handoff 스냅샷에 반영. BMS 계약 원장 소유권, PMS 신규 프로젝트 자동 생성, 계약/청구 직접 편집은 제외 |
 | - | - | PMS 리뷰/피드백 | **REPORT-06 PMR/PRR 초안 다운로드 추가**: 프로젝트 상세 리뷰/피드백 탭에서 현재 PMS 실행 데이터 기준 PMR/PRR Markdown 초안을 다운로드. 산출물, 종료조건, 통제 이슈, 리스크, 변경요청, 인수인계, launch feedback 상태를 묶음 |
 | - | - | PMS 리뷰/피드백 | **REPORT-05 launch feedback 공유 스냅샷 추가**: 프로젝트 상세 리뷰/피드백 탭에서 현재 보고/리뷰 이벤트, 수집된 launch feedback 이슈, 확인 필요 신호를 Markdown 스냅샷으로 다운로드. 이 파일은 런칭 피드백 공유용이며 PMR/PRR 자동 보고서나 기존 PMS 전체 보고 자동화 완료로는 주장하지 않음 |
-| - | - | PMS/CRM 경계 | **MVP0-01 고객사 선택지 조직 앵커 표시 통일**: 요청 등록, 프로젝트 기본정보, 기준정보 관리의 고객사 선택지가 공통 포매터로 고객사 코드와 공용 조직명/코드를 표시하도록 정리. 조직 식별자만 있을 때는 숫자 ID 대신 정보 조회 필요 상태로 표시하며, 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
+| - | - | PMS/BMS 경계 | **MVP0-01 고객사 선택지 조직 앵커 표시 통일**: 요청 등록, 프로젝트 기본정보, 기준정보 관리의 고객사 선택지가 공통 포매터로 고객사 코드와 공용 조직명/코드를 표시하도록 정리. 조직 식별자만 있을 때는 숫자 ID 대신 정보 조회 필요 상태로 표시하며, 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
 | - | - | PMS 유틸리티/경계 | **UTL-01 표시 포맷 유틸 정리**: PMS 런칭 화면의 날짜/일시/숫자/금액/건수 표시를 공통 포맷 유틸로 통일하고, 전환 목록 운영 담당자 숫자 ID 노출을 지정 여부 표시로 차단. `verify:pms-launch`가 주요 화면의 직접 로케일 포맷 회귀와 담당자 숫자 ID 재노출을 확인 |
 | - | - | PMS AI/RAG | **AI-RAG-08B demo status seed 추가**: PMS projectStatus runtime evidence 가 새 Docker 환경에서도 검증 대상을 확보하도록 데모 프로젝트 상태 상세 시드를 추가하고 apply_all_seeds, db-seed, 런칭 검증 게이트에 연결 |
 | - | - | PMS AI/RAG | **AI-RAG-08B member/status projection 추가**: PMS project member/status 를 독립 AI index entity 로 투영하고, runtime evidence gate 가 project/task/member/status 공용 AI 객체, 청크, ACL snapshot, index state, retrieval audit 를 모두 검증하도록 확장. provider-ready 실증 artifact 는 잔여 |
 | - | - | 전역 UI 표준 | **STYLE-GATE-02 최종 페이지 내부 확장**: `verify:ui-style-boundary`를 app globals, 모든 웹 앱 `components/pages/**` 최종 페이지와 주요 App Router page/error surface까지 확장하고, PMS 최종 페이지의 raw Tailwind 색상/arbitrary typography 및 raw `white`/`black` token을 semantic SSOO token으로 정리 |
 | - | - | PMS AI/RAG | **AI-RAG-08B evidence gate 추가**: PMS project/task backfill 을 런타임에서 큐잉·실행하고 공용 AI 객체, 청크, ACL snapshot, index state, retrieval audit 를 검증하는 evidence gate 를 추가. 이 시점의 member/status projection 잔여는 이후 같은 날짜 member/status projection 항목에서 해소 |
-| - | - | PMS API | **API-01 PMS API 오류 코드 정규화**: PMS 런칭 API 경로의 전역 오류 응답을 `PMS_*` 상세 코드, 실패 경로, HTTP 상태 메타데이터로 정리. 대표 프로젝트 식별자 오류는 `PMS_INVALID_IDENTIFIER` 런타임 검증에 포함했으며, CRM/Admin/공용 원장 오류 소유권 확장으로 주장하지 않음 |
+| - | - | PMS API | **API-01 PMS API 오류 코드 정규화**: PMS 런칭 API 경로의 전역 오류 응답을 `PMS_*` 상세 코드, 실패 경로, HTTP 상태 메타데이터로 정리. 대표 프로젝트 식별자 오류는 `PMS_INVALID_IDENTIFIER` 런타임 검증에 포함했으며, BMS/Admin/공용 원장 오류 소유권 확장으로 주장하지 않음 |
 
 ### 2026-07-07
 
@@ -127,7 +150,7 @@
 | - | - | PMS 런칭 QA/통제 전환 | **LAUNCH-QA-04 legacy Issue 전환 클릭 리허설 추가**: 당시 브라우저 QA는 프로젝트 상세 컨트롤 탭에 QA 전용 기존 `Issue` 행을 만들고 화면의 정식 전환 버튼을 실제 클릭해 정식 이슈 생성과 기존 행 종료 상태를 확인했다. 이후 2026-07-10 `CONTROL-LEGACY-01`에서 신규 생성 차단 확인 방식으로 대체 |
 | - | - | PMS/Admin 공용 UI | **DATA-UI-02 데이터 워크스페이스 헤더 통합**: `SsooDataWorkspacePage`의 action/filter controls 를 별도 toolbar card 가 아니라 full-width page header chrome 내부에 배치하도록 전환. 본문 `contentWidth` 제한은 grid/main content 에만 적용하고 header 폭은 플랫폼 page chrome 기준을 유지 |
 | - | - | PMS 통제 | **CONTROL-UI-03 legacy Issue 수동 전환**: 프로젝트 상세 컨트롤 탭의 기존 `Issue` 호환성 인박스에서 유형에 따라 정식 이슈, 리스크, 변경요청을 생성하고 기존 행을 종료 처리하는 1차 cleanup 동선을 추가. `verify:pms-launch`가 전환 액션과 정식 mutation 의존성을 확인 |
-| - | - | PMS/CRM 경계 | **BOUND-16 CRM 계약 인계 preview 소비**: 프로젝트 상세 인수인계 탭에서 CRM 계약 후보를 검색하고 선택 계약의 PMS 인계 preview를 읽기 전용으로 조회하도록 추가. PMS 프로젝트 생성, 계약/청구 편집, CRM 원장 소유권 확장은 제외 |
+| - | - | PMS/BMS 경계 | **BOUND-16 BMS 계약 인계 preview 소비**: 프로젝트 상세 인수인계 탭에서 BMS 계약 후보를 검색하고 선택 계약의 PMS 인계 preview를 읽기 전용으로 조회하도록 추가. PMS 프로젝트 생성, 계약/청구 편집, BMS 원장 소유권 확장은 제외 |
 | - | - | PMS 상세 closeout | **CLOSE-03 closeout 처리 큐**: 프로젝트 상세 closeout 패널에 현재 단계의 미해결 산출물과 종료조건을 읽기용 처리 큐로 노출하고, 각 큐 항목에서 산출물/종료조건/리뷰 관리 탭으로 이동하도록 보강. 브라우저 QA와 `verify:pms-launch`가 처리 큐와 탭 이동 회귀를 확인 |
 | - | - | PMS 상세 closeout | **CLOSE-02 closeout 조치 바로가기**: 프로젝트 상세 closeout 패널에서 산출물, 종료조건, 리뷰/피드백 탭으로 바로 전환하고 해당 관리 영역으로 스크롤되는 조치 동선을 추가. 브라우저 QA와 `verify:pms-launch`가 바로가기 회귀를 확인 |
 | - | - | PMS 런칭 QA/피드백 저장 | **LAUNCH-QA-03 리뷰 탭 저장 리허설 추가**: 브라우저 QA가 프로젝트 리뷰 탭에서 피드백 이슈와 리뷰 이벤트를 실제 등록하고, 저장 후 피드백 큐와 보고/리뷰 이벤트 목록에 표시되는지 desktop/mobile 기준으로 확인 |
@@ -152,17 +175,17 @@
 | - | - | PMS 단계 상세 | **BOUND-10 단계별 담당자 프로젝트 멤버 선택 전환**: 요청/제안/전환 상세 담당자 화면이 숫자 사용자 ID 직접 입력 대신 현재 프로젝트 멤버를 선택하도록 전환. 사용자 원장 생성/수정은 PMS 범위 밖으로 유지하며, `verify:pms-launch` 정적 검증에서 확인 |
 | - | - | PMS 프로젝트 관계 | **BOUND-09 프로젝트 관계 lookup 선택 전환**: PMS 프로젝트 직접 관계 추가 화면이 숫자 프로젝트 ID 직접 입력 대신 프로젝트명/번호 검색 결과를 선택하도록 전환. 프로젝트 간 관계 관리는 PMS 실행 프로젝트 책임으로 유지하며, `verify:pms-launch` 정적/런타임 검증에서 확인 |
 | - | - | PMS 멤버/경계 | **BOUND-08 프로젝트 멤버 사용자 lookup 선택 전환**: PMS 프로젝트 멤버 추가 화면이 숫자 사용자 ID 직접 입력 대신 프로젝트 문맥의 활성 공용 사용자 lookup 결과를 선택하도록 전환. PMS는 사용자 원장을 생성/수정하지 않으며, 선택 사용자의 1차 소속 조직 앵커를 멤버 배정에 전달하고 `verify:pms-launch` 정적/런타임 검증에서 확인 |
-| - | - | PMS/CRM 경계 | **BOUND-07 프로젝트 연결 조직 lookup 선택 전환**: PMS 프로젝트 조직 supplier/partner 추가 화면이 숫자 조직 ID 직접 입력 대신 프로젝트 문맥의 읽기 전용 공용 조직 lookup 결과를 선택하도록 전환. PMS는 조직 원장을 생성/수정하지 않으며, `verify:pms-launch` 정적/런타임 검증에서 확인 |
+| - | - | PMS/BMS 경계 | **BOUND-07 프로젝트 연결 조직 lookup 선택 전환**: PMS 프로젝트 조직 supplier/partner 추가 화면이 숫자 조직 ID 직접 입력 대신 프로젝트 문맥의 읽기 전용 공용 조직 lookup 결과를 선택하도록 전환. PMS는 조직 원장을 생성/수정하지 않으며, `verify:pms-launch` 정적/런타임 검증에서 확인 |
 | - | - | PMS 프로젝트 | **MVP0-01 프로젝트 실행 자산 앵커 표시 정리**: PMS 프로젝트 목록/상세/생성/수정 응답이 plant/site와 system instance 이름·코드를 읽기 전용으로 반환하고, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면 및 `verify:pms-launch` 런타임 검증에서 확인 |
-| - | - | PMS/CRM 경계 | **MVP0-01 프로젝트 고객 공용 조직 앵커 투영**: PMS 프로젝트 목록/상세/생성 응답이 고객명과 공용 조직 앵커 메타데이터를 읽기 전용으로 반환하고, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면 및 `verify:pms-launch` 런타임 검증에서 확인. 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
+| - | - | PMS/BMS 경계 | **MVP0-01 프로젝트 고객 공용 조직 앵커 투영**: PMS 프로젝트 목록/상세/생성 응답이 고객명과 공용 조직 앵커 메타데이터를 읽기 전용으로 반환하고, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면 및 `verify:pms-launch` 런타임 검증에서 확인. 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
 | - | - | PMS 문서/검증 | **DOC-REF-01 TypeDoc reference 현행화**: PMS 서버/웹 TypeDoc reference 를 최신 소스로 재생성해 제거된 고객사 쓰기 DTO, 고객사 mutation hook, 고객사 관리 화면 문서를 삭제하고, `verify:pms-launch` 가 stale reference 회귀를 차단하도록 보강 |
 | - | - | PMS 런칭 UI | **UI-LAUNCH-02 가짜 삭제 액션 제거**: 요청/제안/수행/전환 legacy 목록에서 실제 동작 없는 삭제 alert 버튼을 제거하고, 노출 PMS 메뉴 경로가 실제 화면 컴포넌트에 매핑되는지 `verify:pms-launch` 에서 고정 |
-| - | - | PMS/CRM 경계 | **MVP0-01 고객사 공용 조직 앵커 1차 투영**: PMS 고객사 읽기 조회가 공용 조직 앵커 메타데이터를 반환하고, 공용 조직 코드/명 검색과 프로젝트/요청/기준정보 선택지 연결 표기 및 `verify:pms-launch` 런타임 검증을 추가. 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
-| - | - | DB/검증 | **MIG-02 PMS core reconciliation protected baseline 고정**: 프로젝트 멤버·조직·관계, 인수인계, 계약 읽기 스냅샷, 목표/WBS/작업, 이슈·요구사항·리스크·변경·이벤트 및 history table formal migration 을 db-init protected baseline 적용 경로에 묶고, `verify:pms-launch` 가 migration 내용·CRM 원장 비소유 경계·db-init coverage 를 소스 기준으로 확인 |
-| - | - | DB/검증 | **MIG-01 formal migration protected baseline 고정**: PMS 실행 자산 기준정보와 공유 반입 프로필 formal migration 을 db-init protected baseline 적용 경로에 묶고, `verify:pms-launch` 가 migration 내용·CRM 원장 비소유 경계·db-init coverage 를 소스 기준으로 확인 |
+| - | - | PMS/BMS 경계 | **MVP0-01 고객사 공용 조직 앵커 1차 투영**: PMS 고객사 읽기 조회가 공용 조직 앵커 메타데이터를 반환하고, 공용 조직 코드/명 검색과 프로젝트/요청/기준정보 선택지 연결 표기 및 `verify:pms-launch` 런타임 검증을 추가. 고객사 원장 편집과 공용 조직 full cutover 는 계속 잔여 |
+| - | - | DB/검증 | **MIG-02 PMS core reconciliation protected baseline 고정**: 프로젝트 멤버·조직·관계, 인수인계, 계약 읽기 스냅샷, 목표/WBS/작업, 이슈·요구사항·리스크·변경·이벤트 및 history table formal migration 을 db-init protected baseline 적용 경로에 묶고, `verify:pms-launch` 가 migration 내용·BMS 원장 비소유 경계·db-init coverage 를 소스 기준으로 확인 |
+| - | - | DB/검증 | **MIG-01 formal migration protected baseline 고정**: PMS 실행 자산 기준정보와 공유 반입 프로필 formal migration 을 db-init protected baseline 적용 경로에 묶고, `verify:pms-launch` 가 migration 내용·BMS 원장 비소유 경계·db-init coverage 를 소스 기준으로 확인 |
 | - | - | PMS 홈 | **HOME-02 launch feedback 진입 동선 추가**: 홈 요약의 권한 기반 액션에 `리뷰/피드백`을 추가하고, 바로 이동에서 프로젝트 리뷰 탭으로 직접 진입하도록 연결. `verify:pms-launch` 런타임 smoke 가 홈 요약 응답의 review feedback action 을 확인 |
 | - | - | PMS 상세 | **REPORT-02 launch feedback 수집 표면 추가**: 프로젝트 상세 리뷰 탭에서 피드백 이슈와 리뷰 이벤트를 직접 등록해 사용자 확인 사항을 기존 정식 이슈/프로젝트 이벤트 API로 저장. `verify:pms-launch` 런타임 smoke 가 실제 생성·조회·정리 흐름을 확인 |
-| - | - | PMS/CRM 경계 | **MVP0-01 고객사 쓰기 표면 제거**: PMS 관리자 고객사 CRUD 화면, 고객사 생성/수정/비활성화 API, 웹 mutation, PMS 고객사 쓰기 DTO export 를 제거하고 프로젝트 생성·기준정보 선택용 읽기 조회만 유지. 고객사 원장 편집은 CRM/Admin/공용 조직 책임이며 공용 Organization cutover 는 계속 잔여 |
+| - | - | PMS/BMS 경계 | **MVP0-01 고객사 쓰기 표면 제거**: PMS 관리자 고객사 CRUD 화면, 고객사 생성/수정/비활성화 API, 웹 mutation, PMS 고객사 쓰기 DTO export 를 제거하고 프로젝트 생성·기준정보 선택용 읽기 조회만 유지. 고객사 원장 편집은 BMS/Admin/공용 조직 책임이며 공용 Organization cutover 는 계속 잔여 |
 
 ### 2026-07-03
 
@@ -181,8 +204,8 @@
 | - | - | PMS 멤버 | **멤버 역할 코드 테이블 전환 완료**: 프로젝트 멤버 추가 화면의 역할 선택을 `PROJECT_MEMBER_ROLE` 활성 코드 기반으로 고정하고 정적 fallback 역할 목록을 제거. `verify:pms-launch` 가 코드 시드, 화면 의존성, 런타임 코드 API 조회를 함께 확인 |
 | - | - | PMS 상세 | **보고/리뷰 이벤트 요약 1차 화면 추가**: 프로젝트 상세 관리 탭에 리뷰를 추가해 보고/리뷰/회의/인계 이벤트, 연결 산출물·종료조건 readiness, 열린 이슈·리스크·변경·인계 대기 피드백 큐를 읽기용으로 노출. 기존 PMS 전체 보고/PMO/PMR/PRR 자동화는 계속 미완성 범위로 구분 |
 | - | - | 검증 | **PMS 런타임 검증 확장 완료**: `verify:pms-launch` 가 관리자 로그인 후 프로젝트 상세, access/readiness, 조직/관계, objective/WBS, 작업, control 객체, 산출물, 종료조건, 인수인계, 계약 스냅샷 API smoke 를 실제 런타임에서 확인 |
-| - | - | PMS/CRM 경계 | **런칭 책임 경계 재고정**: 기존 PMS 구축 자료의 영업/계약/청구/매출 범위를 CRM 정본으로 분리하고, PMS는 실행 프로젝트 관리와 CRM 읽기용 스냅샷 소비로 제한 |
-| - | - | PMS 상세 | **계약/청구 표시 정책 정리**: 실행 상세의 계약/청구 값은 PMS 편집 대상이 아니라 CRM 정본에서 동기화되는 스냅샷으로 취급 |
+| - | - | PMS/BMS 경계 | **런칭 책임 경계 재고정**: 기존 PMS 구축 자료의 영업/계약/청구/매출 범위를 BMS 정본으로 분리하고, PMS는 실행 프로젝트 관리와 BMS 읽기용 스냅샷 소비로 제한 |
+| - | - | PMS 상세 | **계약/청구 표시 정책 정리**: 실행 상세의 계약/청구 값은 PMS 편집 대상이 아니라 BMS 정본에서 동기화되는 스냅샷으로 취급 |
 | - | - | PMS 상세 | **실행 상세 편집 범위 축소**: 납품 방식, 후속 프로젝트, 메모만 PMS에서 편집하고 계약 체결일/금액/청구 유형은 읽기 전용으로 표시 |
 | - | - | PMS 상세 | **인수인계 1차 화면 추가**: 프로젝트 상세 관리 탭에 인수인계를 추가해 인계 목록, 신규 인계 등록, 대기 인계 수락/반려/취소를 처리하고 계약/대금은 읽기용 스냅샷으로 노출 |
 

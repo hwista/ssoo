@@ -1,0 +1,468 @@
+{
+  "real": [
+    {
+      "id": "pms-my-projects",
+      "port": 3002,
+      "route": "/my-projects",
+      "pms": true
+    },
+    {
+      "id": "pms-request",
+      "port": 3002,
+      "route": "/request",
+      "pms": true
+    },
+    {
+      "id": "pms-proposal",
+      "port": 3002,
+      "route": "/proposal",
+      "pms": true
+    },
+    {
+      "id": "pms-execution",
+      "port": 3002,
+      "route": "/execution",
+      "pms": true
+    },
+    {
+      "id": "pms-transition",
+      "port": 3002,
+      "route": "/transition",
+      "pms": true
+    },
+    {
+      "id": "pms-codes",
+      "port": 3002,
+      "route": "/admin/code?codeGroup=PROJECT_MEMBER_ROLE",
+      "pms": true
+    },
+    {
+      "id": "pms-sites",
+      "port": 3002,
+      "route": "/admin/master",
+      "reveal": "플랜트/사이트",
+      "pms": true
+    },
+    {
+      "id": "pms-catalogs",
+      "port": 3002,
+      "route": "/admin/master",
+      "reveal": "시스템 종류",
+      "pms": true
+    },
+    {
+      "id": "pms-instances",
+      "port": 3002,
+      "route": "/admin/master",
+      "reveal": "시스템 인스턴스",
+      "pms": true
+    },
+    {
+      "id": "pms-integrations",
+      "port": 3002,
+      "route": "/admin/master",
+      "reveal": "인터페이스",
+      "pms": true
+    },
+    {
+      "id": "pms-templates-deliverables",
+      "port": 3002,
+      "route": "/admin/templates",
+      "reveal": "산출물",
+      "pms": true
+    },
+    {
+      "id": "pms-templates-conditions",
+      "port": 3002,
+      "route": "/admin/templates",
+      "reveal": "종료조건",
+      "pms": true
+    },
+    {
+      "id": "pms-menu",
+      "port": 3002,
+      "route": "/admin/menu",
+      "pms": true
+    },
+    {
+      "id": "pms-roles",
+      "port": 3002,
+      "route": "/admin/role",
+      "pms": true
+    }
+  ],
+  "fixture": [
+    {
+      "id": "pms-request-fixture",
+      "path": "/request",
+      "fixture": true
+    },
+    {
+      "id": "pms-proposal-fixture",
+      "path": "/proposal",
+      "fixture": true
+    },
+    {
+      "id": "pms-execution-fixture",
+      "path": "/execution",
+      "fixture": true
+    },
+    {
+      "id": "pms-transition-fixture",
+      "path": "/transition",
+      "fixture": true
+    },
+    {
+      "id": "pms-request-detail-fixture",
+      "path": "/request",
+      "fixture": true
+    },
+    {
+      "id": "pms-my-projects-fixture",
+      "path": "/my-projects",
+      "fixture": true
+    },
+    {
+      "id": "pms-members-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "members"
+      },
+      "fixture": true
+    },
+    {
+      "id": "pms-tasks-tasks-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "tasks"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "작업 업무 선택",
+          "label": "^작업 "
+        }
+      ],
+      "expectedTexts": [
+        "QA-TASK-1.1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-tasks-wbs-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "tasks"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "작업 업무 선택",
+          "label": "^WBS 계획 "
+        }
+      ],
+      "expectedTexts": [
+        "QA-WBS-1.1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-tasks-effort-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "tasks"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "작업 업무 선택",
+          "label": "^공수 기록 "
+        }
+      ],
+      "expectedTexts": [
+        "QA 표시 전용 공수 기록"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-milestones-milestones-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "milestones"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "목표·일정 업무 선택",
+          "label": "^마일스톤 "
+        }
+      ],
+      "expectedTexts": [
+        "QA-MS-1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-milestones-objectives-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "milestones"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "목표·일정 업무 선택",
+          "label": "^목표 관리$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-OBJ-1.1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-controls-issue-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^현재 통제 업무$"
+        },
+        {
+          "nav": "통제 종류",
+          "label": "^이슈$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-ISSUE-1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-controls-requirement-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^현재 통제 업무$"
+        },
+        {
+          "nav": "통제 종류",
+          "label": "^요구사항$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-REQ-1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-controls-risk-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^현재 통제 업무$"
+        },
+        {
+          "nav": "통제 종류",
+          "label": "^리스크$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-RISK-1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-controls-change-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^현재 통제 업무$"
+        },
+        {
+          "nav": "통제 종류",
+          "label": "^변경요청$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-CHANGE-1"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-controls-event-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^현재 통제 업무$"
+        },
+        {
+          "nav": "통제 종류",
+          "label": "^이벤트$"
+        }
+      ],
+      "expectedTexts": [
+        "QA-EVENT-1",
+        "승인 요청",
+        "승인 완료",
+        "반려",
+        "qa_unknown"
+      ],
+      "ownerTables": 1,
+      "allRecords": "기록 범위"
+    },
+    {
+      "id": "pms-controls-legacy-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "controls"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "통제 기록 선택",
+          "label": "^이전 이슈 전환·보존"
+        }
+      ],
+      "expectedTexts": [
+        "QA-LEGACY-1",
+        "QA 표시 전용 보존 이슈"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-deliverables-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "deliverables"
+      },
+      "fixture": true
+    },
+    {
+      "id": "pms-review-feedback-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "review"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "리뷰 업무 선택",
+          "label": "^피드백 처리$"
+        }
+      ],
+      "expectedTexts": [
+        "QA 표시 전용 런칭 피드백"
+      ],
+      "ownerTables": 2
+    },
+    {
+      "id": "pms-review-reports-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "review"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "리뷰 업무 선택",
+          "label": "^보고 발행·승인$"
+        }
+      ],
+      "expectedTexts": [
+        "QA 표시 전용 PMR/PRR approval_requested"
+      ],
+      "ownerTables": 1,
+      "reviewApprovals": true,
+      "allRecords": "발행·승인 범위"
+    },
+    {
+      "id": "pms-review-events-fixture",
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "review"
+      },
+      "fixture": true,
+      "sections": [
+        {
+          "nav": "리뷰 업무 선택",
+          "label": "^리뷰 일정·결과$"
+        }
+      ],
+      "expectedTexts": [
+        "QA 표시 전용 리뷰 이벤트"
+      ],
+      "ownerTables": 1
+    },
+    {
+      "id": "pms-templates-deliverables-fixture",
+      "path": "/admin/templates",
+      "reveal": "산출물",
+      "fixture": true
+    },
+    {
+      "id": "pms-templates-conditions-fixture",
+      "path": "/admin/templates",
+      "reveal": "종료조건",
+      "fixture": true
+    },
+    {
+      "id": "pms-import-file-fixture",
+      "path": "/admin/master",
+      "fixture": true
+    },
+    {
+      "id": "pms-import-result-fixture",
+      "path": "/admin/master",
+      "fixture": true
+    }
+  ],
+  "widths": [
+    1440,
+    390
+  ],
+  "counts": {
+    "real": 14,
+    "fixture": 26
+  }
+}

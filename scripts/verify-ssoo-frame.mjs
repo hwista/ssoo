@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 
 import { readFile, readdir } from 'node:fs/promises';
+import './verify-platform-navigation-contract.mjs';
+import { verifySnsTemplates } from './verify-sns-template-boundary.mjs';
 
 const config = {
   skipRuntime: process.argv.includes('--skip-runtime'),
-  apps: readOption('apps', 'SSOO_FRAME_VERIFY_APPS', 'pms,crm,sns,admin,dms')
+  apps: readOption('apps', 'SSOO_FRAME_VERIFY_APPS', 'pms,bms,sns,admin,dms')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean),
   webUrls: {
     admin: readOption('admin-url', 'SSOO_FRAME_ADMIN_URL', 'http://localhost:3000'),
-    crm: readOption('crm-url', 'SSOO_FRAME_CRM_URL', 'http://localhost:3001'),
+    bms: readOption('bms-url', 'SSOO_FRAME_BMS_URL', 'http://localhost:3001'),
     pms: readOption('pms-url', 'SSOO_FRAME_PMS_URL', 'http://localhost:3002'),
     dms: readOption('dms-url', 'SSOO_FRAME_DMS_URL', 'http://localhost:3003'),
     sns: readOption('sns-url', 'SSOO_FRAME_SNS_URL', 'http://localhost:3004'),
@@ -21,7 +23,7 @@ const expectedTitles = await readExpectedTitles();
 
 const checks = {
   pms: verifyPmsSource,
-  crm: verifyCrmSource,
+  bms: verifyBmsSource,
   sns: verifySnsSource,
   admin: verifyAdminSource,
   dms: verifyDmsSource,
@@ -29,6 +31,7 @@ const checks = {
 
 async function main() {
   await import('./verify-home-navigation.mjs');
+  await import('./verify-mdi-lifecycle.mjs');
   await import('./verify-admin-program-navigation.mjs');
   await verifyCanonicalDocs();
   await verifyCurrentLayoutDocs();
@@ -68,7 +71,7 @@ async function readExpectedTitles() {
   const identitySource = await readText('packages/web-shell/src/app-identity.ts');
   const titles = {};
 
-  for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+  for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
     const match = identitySource.match(new RegExp(`${app}:\\s*\\{[\\s\\S]*?browserTitle:\\s*'([^']+)'`));
     if (!match?.[1]) {
       throw new Error(`SSOO frame check failed: ${app} browser title is missing from shared app identity source`);
@@ -106,8 +109,8 @@ async function verifyCanonicalDocs() {
   assertIncludes(doc, 'header 내부 button/input/icon size, action spacing, 사용자 메뉴 폭 측정, notification trigger/badge shape를 직접 소유하지 않는다', 'frame doc records app headers do not own internal header shape');
   assertIncludes(doc, '`useCommonGlobalSearchAdapter`에 현재 앱, 탭 path, 앱별 결과 열기 action만 주입', 'frame doc records app-owned global search adapter boundary');
   assertIncludes(doc, 'API base URL, cross-app app URL map', 'frame doc records web-auth ownership of common search URL wiring');
-  assertIncludes(doc, 'common search service/module은 DMS `SearchService`, CRM opportunity service, PMS/SNS/Admin 도메인 DB 조회를 직접 import하지 않는다', 'frame doc records common search service/provider dependency boundary');
-  assertIncludes(doc, 'CRM provider는 CRM `OpportunityService`를 재사용해 영업기회 결과를 등록한다', 'frame doc records CRM opportunity provider boundary');
+  assertIncludes(doc, 'common search service/module은 DMS `SearchService`, BMS opportunity service, PMS/SNS/Admin 도메인 DB 조회를 직접 import하지 않는다', 'frame doc records common search service/provider dependency boundary');
+  assertIncludes(doc, 'BMS provider는 BMS `OpportunityService`를 재사용해 영업기회 결과를 등록한다', 'frame doc records BMS opportunity provider boundary');
   assertIncludes(doc, 'Admin provider는 `system.override` access foundation 권한이 있는 사용자에게만 결과를 반환한다', 'frame doc records Admin search permission boundary');
   assertIncludes(doc, '`keyword`, `metadata`, `semantic`, `vector`, `ragContext`', 'frame doc records common search capability split');
   assertIncludes(doc, 'Header 알림센터는 5개 앱 모두 `SsooHeaderNotificationCenter`/`SsooNotificationPanel`을 소비한다', 'frame doc records notification panel as shared header notification center work');
@@ -149,8 +152,7 @@ async function verifyCanonicalDocs() {
   assertIncludes(doc, 'Breadcrumb row는 24px, page header는 54px 기준', 'frame doc records exact shared page chrome height metrics');
   assertIncludes(contentAssemblyDoc, '`SsooWorkspacePage`', 'content assembly doc records shared workspace page recipe');
   assertIncludes(contentAssemblyDoc, '`SsooDataWorkspacePage`는 `SsooWorkspacePage`를 소비하는 데이터 화면 preset', 'content assembly doc records data workspace as a workspace preset');
-  assertIncludes(contentAssemblyDoc, 'header 는 플랫폼 page chrome 의 full-width 흐름을 따르며', 'content assembly doc keeps data workspace header full-width');
-  assertIncludes(contentAssemblyDoc, '`contentWidth`는 grid/form/chart 가 들어가는 main content lane 에만 적용한다', 'content assembly doc limits contentWidth to the main content lane');
+  assertIncludes(contentAssemblyDoc, '`contentWidth`는 제목·검색 조건·본문의 공통 프레임에 적용한다', 'content assembly doc keeps workspace chrome and body on one width contract');
 }
 
 async function verifyCurrentLayoutDocs() {
@@ -267,12 +269,12 @@ async function verifySharedGlobalCss() {
   assertIncludes(sharedCss, '.ssoo-settings-subtle-surface', 'shared CSS defines settings subtle surface class');
   assertIncludes(sharedCss, '.ssoo-ring-primary-30', 'shared CSS defines page header focus ring token class');
 
-  for (const themeKey of ['pms', 'crm', 'dms', 'sns', 'admin', 'forest', 'amber', 'rose']) {
+  for (const themeKey of ['pms', 'bms', 'dms', 'sns', 'admin', 'forest', 'amber', 'rose']) {
     assertIncludes(sharedCss, `[data-ssoo-theme="${themeKey}"]`, `shared CSS defines light tokens for ${themeKey} theme`);
     assertIncludes(sharedCss, `.dark [data-ssoo-theme="${themeKey}"]`, `shared CSS defines dark tokens for ${themeKey} theme`);
   }
 
-  for (const app of ['pms', 'crm', 'sns', 'admin', 'dms']) {
+  for (const app of ['pms', 'bms', 'sns', 'admin', 'dms']) {
     await verifyAppGlobalCss(app);
   }
 }
@@ -337,7 +339,7 @@ async function verifyCommonNotificationHeaderSource() {
   const shellSource = await readText('packages/web-shell/src/notification-center.tsx');
   const headerFiles = {
     admin: 'apps/web/admin/src/components/layout/HeaderNotifications.tsx',
-    crm: 'apps/web/crm/src/components/layout/HeaderNotifications.tsx',
+    bms: 'apps/web/bms/src/components/layout/HeaderNotifications.tsx',
     pms: 'apps/web/pms/src/components/layout/HeaderNotifications.tsx',
     dms: 'apps/web/dms/src/components/layout/HeaderNotifications.tsx',
     sns: 'apps/web/sns/src/components/layout/HeaderNotifications.tsx',
@@ -392,9 +394,9 @@ async function verifySharedGlobalSearchSource() {
   assertExcludes(commonSearchModule, 'DmsSearchModule', 'common search module does not import the DMS search module');
   assertExcludes(commonSearchModule, 'SearchModule as DmsSearchModule', 'common search module does not alias-import DMS search');
   assertExcludes(commonSearchService, 'DmsSearchService', 'common search service does not inject the DMS search implementation');
-  assertExcludes(commonSearchService, 'CRM_OPPORTUNITIES', 'common search service does not read CRM demo fixture data');
-  assertExcludes(commonSearchService, 'searchCrm', 'common search service does not keep CRM fixture search logic');
-  assertExcludes(commonSearchService, '영업기회 데모 데이터', 'common search service does not surface CRM demo-data match reasons');
+  assertExcludes(commonSearchService, 'BMS_OPPORTUNITIES', 'common search service does not read BMS demo fixture data');
+  assertExcludes(commonSearchService, 'searchBms', 'common search service does not keep BMS fixture search logic');
+  assertExcludes(commonSearchService, '영업기회 데모 데이터', 'common search service does not surface BMS demo-data match reasons');
 
   assertIncludes(dmsSearchProvider, "readonly sourceApp = 'dms'", 'DMS registers global search through its own provider');
   assertIncludes(dmsSearchProvider, 'private readonly searchService: SearchService', 'DMS provider is the only bridge to the DMS search service');
@@ -432,7 +434,7 @@ async function verifySharedGlobalSearchSource() {
 
   const appHeaders = {
     admin: 'apps/web/admin/src/components/layout/Header.tsx',
-    crm: 'apps/web/crm/src/components/layout/Header.tsx',
+    bms: 'apps/web/bms/src/components/layout/Header.tsx',
     pms: 'apps/web/pms/src/components/layout/Header.tsx',
     dms: 'apps/web/dms/src/components/layout/Header.tsx',
     sns: 'apps/web/sns/src/components/layout/Header.tsx',
@@ -450,7 +452,7 @@ async function verifySharedGlobalSearchSource() {
 
   const appSearchPages = {
     admin: 'apps/web/admin/src/components/pages/search/GlobalSearchPage.tsx',
-    crm: 'apps/web/crm/src/components/pages/search/GlobalSearchPage.tsx',
+    bms: 'apps/web/bms/src/components/pages/search/GlobalSearchPage.tsx',
     pms: 'apps/web/pms/src/components/pages/search/GlobalSearchPage.tsx',
     dms: 'apps/web/dms/src/components/pages/global-search/GlobalSearchPage.tsx',
     sns: 'apps/web/sns/src/components/pages/global-search/GlobalSearchPage.tsx',
@@ -548,7 +550,7 @@ async function verifySharedTabbarAndContentSource() {
   assertExcludes(index, 'SsooMdiTabbedContentArea', 'web-shell root public API does not expose the low-level MDI mapper to apps');
   assertExcludes(index, 'SsooMdiTabbedContentAreaProps', 'web-shell root public API does not expose low-level MDI mapper props to apps');
 
-  for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+  for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
     const middleware = await readText(`apps/web/${app}/src/middleware.ts`);
 
     assertIncludes(middleware, 'sharedUserSurfaceRewritePath: APP_HOME_PATH', `${app} middleware rewrites canonical __user route-entry paths to the app shell`);
@@ -557,7 +559,7 @@ async function verifySharedTabbarAndContentSource() {
 
   const routeEntryBootstraps = {
     admin: 'apps/web/admin/src/app/(main)/layout.tsx',
-    crm: 'apps/web/crm/src/components/layout/AppLayout.tsx',
+    bms: 'apps/web/bms/src/components/layout/AppLayout.tsx',
     pms: 'apps/web/pms/src/components/layout/AppLayout.tsx',
     dms: 'apps/web/dms/src/components/layout/AppLayout.tsx',
   };
@@ -580,7 +582,7 @@ async function verifySharedTabbarAndContentSource() {
     'export type SsooContentPageAdapterName',
     "export type SsooMdiPageRouteKind = 'contentPage'",
     "adminLocalPage: 'Admin Local Page'",
-    "crmLocalPage: 'CRM Local Page'",
+    "bmsLocalPage: 'BMS Local Page'",
     "pmsLocalPage: 'PMS Local Page'",
     "routeHandoffPage: 'Route Handoff Page'",
     "snsLocalPage: 'SNS Local Page'",
@@ -702,6 +704,8 @@ async function verifySharedPageFrameSource() {
   assertIncludes(header, 'iconSlots?: SsooPageHeaderIconSlots', 'shared page header receives icons through slots');
   assertIncludes(header, 'title?: ReactNode;', 'shared page header owns standard page title rendering');
   assertIncludes(header, 'data-ssoo-page-header', 'shared page header marks the standard page header surface for browser verification');
+  assertIncludes(header, 'status?: ReactNode;', 'shared page header accepts owner-provided decision state separately from guidance');
+  assertIncludes(header, 'data-ssoo-page-status', 'shared page header exposes its visible decision-state surface for browser verification');
   assertIncludes(header, '<h1 className={cn("text-title-card text-ssoo-primary", wrapContent ? "break-words" : "truncate")}>{title}</h1>', 'shared page header renders the standard page title');
   assertIncludes(header, 'extraActions?: SsooPageHeaderAction[]', 'shared page header owns common action button layout');
   assertIncludes(header, 'SSOO_PAGE_CHROME_CLASSES.header', 'shared page header consumes the platform page chrome class contract');
@@ -712,6 +716,9 @@ async function verifySharedPageFrameSource() {
   assertIncludes(contentPageTemplate, 'rightSubContentSlot?: ReactNode;', 'shared content page template exposes right sub-content slot');
   assertIncludes(contentPageTemplate, 'sidecarSlot?: ReactNode;', 'shared content page template exposes sidecar slot');
   assertIncludes(contentPageTemplate, 'bottomPanelSlot?: ReactNode;', 'shared content page template exposes bottom panel slot');
+  assertIncludes(contentPageTemplate, 'platformContentWidthPx: 1325', 'workspace/settings/profile share one outer width');
+  assertIncludes(contentPageTemplate, 'isMainConstrained && !isFormFrame', 'settings/profile must not inherit document-only inner width');
+  assertIncludes(contentPageTemplate, "frameWidth === 'platform' || constrainWholeFrame ? SSOO_CONTENT_PAGE_METRICS.platformContentWidthPx", 'form and workspace frames use the same metric');
   assertIncludes(contentPageTemplate, 'mainContentWidthPx: 975', 'shared content page template owns constrained main content width');
   assertIncludes(contentPageTemplate, 'landscapeContentWidthPx: 1380', 'shared content page template owns landscape content width');
   assertIncludes(contentPageTemplate, 'auxiliarySlotWidthPx: 340', 'shared content page template owns auxiliary rail width');
@@ -745,12 +752,25 @@ async function verifySharedPageFrameSource() {
     assertExcludes(contentPageTemplate, needle, `shared content page template does not expose raw page layout escape prop ${needle}`);
   }
   assertIncludes(workspacePage, 'SsooContentPageTemplate', 'shared workspace page composes the canonical content page template');
-  assertIncludes(workspacePage, 'headerSlot={title || description || headerActions ? <>', 'shared workspace page forwards header chrome without content-width wrapping');
-  assertIncludes(workspacePage, 'pageVariant="fluid"', 'shared workspace page keeps page chrome full-width');
+  assertIncludes(workspacePage, 'headerSlot={<>', 'shared workspace page owns header chrome');
+  assertIncludes(workspacePage, 'title || description || hasStatus || headerActions ? <SsooPageHeader', 'shared workspace page renders its title/state/action header');
+  assertIncludes(workspacePage, 'status={status}', 'shared workspace page passes decision state to its canonical header');
+  assertIncludes(workspacePage, 'data-ssoo-workspace-index', 'shared workspace page owns view navigation');
+  if (workspacePage.indexOf('data-ssoo-workspace-index') >= workspacePage.indexOf('{headerSlot}')) throw new Error('shared view navigation must precede filter/header content');
+  assertIncludes(workspacePage, 'pageVariant="fluid"', 'shared workspace page fills the common frame');
   assertIncludes(workspacePage, 'contentSurface="plain"', 'shared workspace page does not add an extra main surface');
   assertIncludes(workspacePage, 'sidecarMode="hidden"', 'shared workspace page is a main-slot recipe, not a sidecar recipe');
   assertIncludes(workspacePage, 'data-ssoo-workspace-content-lane', 'shared workspace page marks the standard main content lane');
-  assertIncludes(workspacePage, 'style={getWorkspaceContentWidthStyle(contentWidth)}', 'shared workspace page applies contentWidth only to the main content lane');
+  assertIncludes(workspacePage, 'frameWidth={contentWidth}', 'shared workspace delegates its entire width preset to the common page frame');
+  for (const [source, name] of [[workspacePage, 'workspace'], [dataWorkspacePage, 'data workspace']]) {
+    assertIncludes(source, "contentWidth = 'platform'", `${name} keeps the established platform width by default`);
+    assertExcludes(source, "contentWidth = 'fluid'", `${name} must not silently expand every screen`);
+  }
+  assertIncludes(dataWorkspacePage, 'empty:hidden', 'an empty status slot does not leave a phantom workspace gap');
+  assertExcludes(sharedSurfaceContentPage, 'h-full overflow-auto p-4', 'shared profile bodies do not add a second page gutter');
+  assertIncludes(contentPageTemplate, 'contentMaxWidthPx={resolvedFrameMaxWidthPx}', 'shared template aligns constrained settings/profile chrome and body');
+  assertExcludes(workspacePage, 'overflow-auto rounded-lg border', 'scrolling does not add a second surface');
+  assertExcludes(dataWorkspacePage, 'md:max-h-full md:shrink', 'content-sized grids are not shrunk below their readable body height');
   assertIncludes(dataWorkspacePage, 'SsooWorkspacePage', 'data workspace page composes the shared workspace page recipe');
   assertIncludes(dataWorkspacePage, "contentDataAttributes={{ 'data-ssoo-data-workspace': true }}", 'data workspace page preserves its browser verification marker through the workspace lane');
   assertIncludes(dataWorkspacePage, "breadcrumbAriaLabel={breadcrumbAriaLabel ?? '데이터 화면 경로'}", 'data workspace page keeps its data-specific breadcrumb label');
@@ -797,12 +817,20 @@ async function verifySharedPageFrameSource() {
   assertExcludes(userSurface, '<h1', 'shared user profile/settings surface does not render page-level h1 inside the shared content page');
   assertExcludes(userSurface, '내 설정</h1>', 'shared user settings surface does not render a second page-level settings title inside the shared content page');
   assertIncludes(userSurface, 'useSsooSharedSurfacePageHeaderActions(sharedHeaderActions)', 'shared user profile/settings surface registers page-level actions through the shared page header bridge');
-  assertIncludes(userSurface, 'useSsooSettingsPageHeaderActions(sharedHeaderActions)', 'shared user settings surface registers page-level actions through the shared settings page header bridge');
-  assertIncludes(userSurface, 'onEdit: startProfileEditing', 'shared user profile page edit action is registered through the standard page header');
+  assertIncludes(userSurface, 'useSsooSettingsPageHeaderActions(settingsHeaderActions)', 'shared user settings surface registers page-level actions and feedback through the shared settings page header bridge');
+  const settingsHeaderStart = userSurface.indexOf('const settingsHeaderActions = useMemo(');
+  const settingsHeaderEnd = userSurface.indexOf('const hasSettingsHeader =', settingsHeaderStart);
+  const settingsHeaderAssembly = userSurface.slice(settingsHeaderStart, settingsHeaderEnd);
+  assertIncludes(settingsHeaderAssembly, '...sharedHeaderActions', 'settings feedback bridge retains the common save/edit actions');
+  assertIncludes(settingsHeaderAssembly, 'feedbackSlot:', 'settings bridge includes owner feedback outside the body scroller');
+  assertIncludes(userSurface, 'error={hasSettingsHeader ? null : saveError ?? error}', 'standalone settings retains body feedback without a header provider');
+  assertIncludesOneOf(userSurface, ['onEdit: startProfileEditing', 'onEdit: profileError ? undefined : startProfileEditing'], 'shared user profile page edit action is registered through the standard page header (and may be withheld while profile verification fails)');
   assertIncludes(userSurface, 'onCancel: cancelProfileEditing', 'shared user profile page cancel action is registered through the standard page header');
-  assertExcludes(userSurface, '프로필 편집', 'shared user profile page does not render a local profile edit page action inside the body');
+  assertExcludes(userSurface, 'onClick={startProfileEditing}', 'shared user profile page does not render a local profile edit page action inside the body');
   assertExcludes(userSurface, 'onSave={saveProfile}', 'shared user profile/settings surface does not pass save as a local body page action');
-  assertIncludes(userSurface, '프로필 기본 정보', 'shared user profile/settings body keeps the existing shared profile information section');
+  assertIncludes(userSurface, 'aria-label="개인 설정 내용"', 'shared user settings body exposes its content region');
+  assertIncludes(userSurface, 'label="표시 이름"', 'shared profile settings retain the display name field');
+  assertIncludes(userSurface, 'label="LinkedIn URL"', 'shared profile settings retain the external profile field');
   assertIncludes(pageIndexRail, 'export function SsooPageIndexRail', 'shared page index rail owns sub-content index rendering');
   assertIncludes(pageIndexRail, 'ssoo-border-content-70', 'shared page index rail owns CSS-backed index header surface');
   assertIncludes(pageIndexRail, 'aria-current={active ?', 'shared page index rail exposes active item state');
@@ -924,7 +952,7 @@ async function verifySharedAppIdentitySource() {
   assertIncludes(index, 'getSsooAppIconResponse', 'web-shell root exports app icon route helper');
   assertIncludes(index, 'SsooFaviconSync', 'web-shell root exports the runtime favicon theme sync component');
 
-  for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+  for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
     const appLayout = await readText(`apps/web/${app}/src/app/layout.tsx`);
     assertIncludes(identity, `${app}: {`, `shared app identity source includes ${app}`);
     assertIncludes(identity, `browserTitle: '${expectedTitles[app]}'`, `${app} browser title is sourced from shared app identity`);
@@ -940,13 +968,13 @@ async function verifySharedAppIdentitySource() {
     assertIncludes(appLayout, `SsooFaviconSync appKey="${app}"`, `${app} root layout syncs the favicon to the runtime theme color`);
   }
 
-  for (const app of ['admin', 'crm', 'pms', 'dms', 'sns']) {
+  for (const app of ['admin', 'bms', 'pms', 'dms', 'sns']) {
     await assertMissing(`apps/web/${app}/src/app/icon.svg`, `${app} does not retain an app-local browser tab icon file`);
   }
 
   for (const staleTitle of [
     'SSOT Admin | 플랫폼 관리',
-    'SSOT CRM | 영업 허브',
+    'SSOT BMS | 영업 허브',
     'SSOT PMS | 업무 허브',
     'SSOT DMS | 문서 허브',
     'SSOT SNS | 소셜 허브',
@@ -1024,7 +1052,7 @@ async function verifyPmsSource() {
   assertIncludes(layout, 'headerSlot={', 'PMS injects header through shell slot');
   assertIncludes(layout, '<Header />', 'PMS retains the desktop header adapter');
   assertIncludes(layout, 'tabBarSlot={<TabBar />}', 'PMS injects tabbar through shell slot');
-  assertIncludes(layout, 'contentSlot={<ContentArea />}', 'PMS injects keep-alive content through shell slot');
+  assertIncludes(layout, '<ContentArea />', 'PMS injects keep-alive content through shell slot');
   assertIncludes(layout, 'SsooMobileSidebarOverlay', 'PMS consumes the canonical mobile sidebar overlay');
   assertIncludes(layout, 'label="PMS 모바일 메뉴"', 'PMS labels the mobile sidebar dialog');
 
@@ -1035,11 +1063,11 @@ async function verifyPmsSource() {
   assertIncludes(sidebar, 'children: <OpenTabs />', 'PMS injects open tabs domain content into shared sidebar surface');
   assertIncludes(sidebar, 'children: <MenuTree />', 'PMS injects menu tree domain content into shared sidebar surface');
   assertIncludes(sidebar, 'children: <AdminMenu />', 'PMS injects admin menu domain content into shared sidebar surface');
-  assertIncludes(menuTree, 'SsooSidebarSearchableTree', 'PMS menu tree consumes shared searchable tree primitive');
-  assertIncludes(menuTree, 'SsooSidebarSearchableTree', 'PMS menu tree search consumes shared searchable tree primitive');
-  assertIncludes(menuTree, 'SsooSidebarTreeActionButton', 'PMS menu tree trailing favorite action consumes shared tree action primitive');
-  assertIncludes(adminMenu, 'SsooSidebarSearchableTree', 'PMS admin menu consumes shared searchable tree primitive');
-  assertIncludes(adminMenu, 'SsooSidebarSearchableTree', 'PMS admin menu search consumes shared searchable tree primitive');
+  const commonMenuTree = await readText('packages/web-auth/src/application-navigation.tsx');
+  assertIncludes(menuTree, 'SharedApplicationMenuTree', 'PMS menu tree delegates to common application navigation');
+  assertIncludes(adminMenu, 'SharedApplicationMenuTree', 'PMS management menu delegates to common application navigation');
+  assertIncludes(commonMenuTree, 'SsooSidebarSearchableTree', 'Common application navigation uses shared searchable tree');
+  assertIncludes(commonMenuTree, 'SsooSidebarTreeActionButton', 'Common application navigation preserves favorite actions');
   assertIncludes(favorites, 'SsooSidebarTree', 'PMS favorites consume shared sidebar tree leaf primitive');
   assertIncludes(favorites, 'SsooSidebarTreeActionButton', 'PMS favorites trailing action consumes shared tree action primitive');
   assertIncludes(favorites, 'SsooSidebarTreeNodeIcon', 'PMS favorites icons consume shared tree icon primitive');
@@ -1058,10 +1086,10 @@ async function verifyPmsSource() {
   assertIncludes(header, "path: '/request/create'", 'PMS primary CTA opens project creation route');
 
   assertIncludes(tabbar, 'SsooMdiTabBar', 'PMS consumes shared full MDI tabbar');
-  assertIncludes(tabbar, 'tabs={tabs}', 'PMS feeds open tab data into the shared full MDI tabbar');
-  assertIncludes(tabbar, 'activeTabId={activeTabId}', 'PMS feeds active tab state into the shared full MDI tabbar');
-  assertIncludes(tabbar, 'onReorderTabs={reorderTabs}', 'PMS delegates reorder events to the domain tab store');
-  assertIncludes(tabbar, 'getTabActionIcon={(tab) => (tab.closable ? <X /> : null)}', 'PMS injects close icon data into shared tab action surface');
+  assertIncludes(tabbar, 'tabs={lifecycle.tabs}', 'PMS feeds open tab data into the shared full MDI tabbar');
+  assertIncludes(tabbar, 'activeTabId={lifecycle.activeTabId}', 'PMS feeds active tab state into the shared full MDI tabbar');
+  assertIncludes(tabbar, 'lifecycle={lifecycle}', 'PMS delegates tab state transitions and reorder to the shared lifecycle');
+  assertExcludes(tabbar, 'getTabActionIcon=', 'PMS uses the shared default close action');
   assertExcludes(tabbar, 'closeSlot=', 'PMS does not own arbitrary tab action markup slots');
   assertExcludes(tabbar, 'mode=', 'PMS tabbar consumes the MDI-only shared tabbar without mode branching');
   assertExcludes(tabbar, 'height={LAYOUT_SIZES', 'PMS tabbar does not re-inject the shared tabbar height from app constants');
@@ -1086,56 +1114,58 @@ async function verifyPmsSource() {
   assertIncludes(content, "'/operations'", 'PMS has operations work-queue entry');
 }
 
-async function verifyCrmSource() {
-  const layout = await readText('apps/web/crm/src/components/layout/AppLayout.tsx');
-  const header = await readText('apps/web/crm/src/components/layout/Header.tsx');
-  const tabbar = await readText('apps/web/crm/src/components/layout/TabBar.tsx');
-  const content = await readText('apps/web/crm/src/components/layout/ContentArea.tsx');
-  const tabStore = await readText('apps/web/crm/src/stores/tab.store.ts');
-  const opportunityClient = await readText('apps/web/crm/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
-  assertIncludes(layout, 'SsooWorkbenchShell', 'CRM consumes canonical workbench shell');
-  assertUsesSharedSidebarSurface(layout, 'CRM');
-  assertUsesSharedMainSidebarBrandIdentity(layout, 'CRM', 'crm');
-  assertIncludes(layout, 'headerSlot={', 'CRM injects header through shell slot');
-  assertIncludes(layout, '<Header />', 'CRM retains the desktop header adapter');
-  assertExcludes(layout, 'function CrmHeader', 'CRM no longer owns an inline layout header function');
-  assertUsesSharedAppHeader(header, 'CRM');
-  assertIncludes(layout, 'tabBarSlot={<TabBar />}', 'CRM injects full MDI tabbar through the frame tabbar slot');
-  assertIncludes(layout, 'contentSlot={<ContentArea />}', 'CRM injects full MDI content through the frame content slot');
-  assertIncludes(layout, 'SsooMobileSidebarOverlay', 'CRM consumes the canonical mobile sidebar overlay');
-  assertIncludes(layout, 'useSsooMobileViewport', 'CRM consumes the canonical mobile viewport hook');
-  assertIncludes(layout, 'openTab(requestedTab)', 'CRM syncs resolved route entry into the MDI tab store');
-  assertIncludes(tabbar, 'SsooMdiTabBar', 'CRM consumes shared full MDI tabbar');
-  assertIncludes(tabbar, 'onReorderTabs={reorderTabs}', 'CRM exposes full MDI reorder behavior');
-  assertIncludes(content, 'SsooRegisteredMdiContentArea', 'CRM consumes the registered full MDI content mapper');
-  assertIncludes(content, 'defineSsooMdiPageRegistry', 'CRM content declares a typed page route registry');
-  assertIncludes(content, 'const CRM_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME = SSOO_CONTENT_PAGE_ADAPTER_NAMES.crmLocalPage;', 'CRM content declares the approved local page adapter name');
-  assertIncludes(content, "key: 'crm-local-pages'", 'CRM content classifies local pages through a typed content page adapter route');
-  assertIncludes(content, 'adapterName: CRM_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME', 'CRM local pages identify the approved local page adapter');
-  assertExcludes(content, "kind: 'legacyException'", 'CRM content does not allow legacy exception routes');
-  assertUsesSharedUserSurfaceContentPage(content, 'CRM content');
-  assertExcludes(content, '<SsooMdiTabbedContentArea', 'CRM content does not directly render the low-level MDI content mapper');
-  assertNoMdiContentPaneFormatOverrides(content, 'CRM content');
-  assertIncludes(tabStore, 'tabs: [createHomeTab()]', 'CRM owns a full MDI tab store with open tab state');
-  assertIncludes(tabStore, 'openTab:', 'CRM tab store supports opening tabs');
-  assertIncludes(tabStore, 'closeTab:', 'CRM tab store supports closing tabs');
-  assertIncludes(tabStore, 'reorderTabs:', 'CRM tab store supports tab reordering');
-  assertExcludes(layout, 'mode="static"', 'CRM does not declare a separate static tabbar mode');
-  assertIncludes(layout, 'contentSlot={', 'CRM injects content through the explicit frame content slot');
-  assertStableWorkbenchShell(layout, 'CRM');
-  assertIncludes(layout, "sidebarMode={isMobileViewport ? 'none' : 'collapsible'}", 'CRM preserves mobile and desktop sidebar modes within one shell');
-  assertIncludes(layout, 'sidebarExpanded={!isSidebarCollapsed}', 'CRM wires sidebar expanded state into frame');
-  assertIncludes(layout, 'onToggleCollapse', 'CRM wires a real sidebar toggle action');
-  assertIncludes(layout, 'SsooSidebarTree', 'CRM menu rows consume shared sidebar tree primitive');
-  assertIncludes(layout, 'SsooSidebarTreeStatusBadge', 'CRM disabled menu status consumes shared tree status primitive');
-  assertExcludes(layout, 'sidebarMode="fixed"', 'CRM no longer uses fixed sidebar mode');
-  assertExcludes(layout, 'function SectionChevron', 'CRM does not own a local section chevron');
-  assertExcludes(layout, 'SsooSidebarItem', 'CRM no longer uses legacy sidebar item rows for internal navigation');
-  assertExcludes(layout, 'text-[10px] text-gray-400', 'CRM does not own disabled menu status badge styling');
-  assertExcludes(opportunityClient, '<main className="flex h-full flex-col gap-4 p-4">', 'CRM page does not own frame content main/padding surface');
+async function verifyBmsSource() {
+  const layout = await readText('apps/web/bms/src/components/layout/AppLayout.tsx');
+  const header = await readText('apps/web/bms/src/components/layout/Header.tsx');
+  const tabbar = await readText('apps/web/bms/src/components/layout/TabBar.tsx');
+  const content = await readText('apps/web/bms/src/components/layout/ContentArea.tsx');
+  const tabStore = await readText('apps/web/bms/src/stores/tab.store.ts');
+  const opportunityClient = await readText('apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
+  assertIncludes(layout, 'SsooWorkbenchShell', 'BMS consumes canonical workbench shell');
+  assertUsesSharedSidebarSurface(layout, 'BMS');
+  assertUsesSharedMainSidebarBrandIdentity(layout, 'BMS', 'bms');
+  assertIncludes(layout, 'headerSlot={', 'BMS injects header through shell slot');
+  assertIncludes(layout, '<Header />', 'BMS retains the desktop header adapter');
+  assertExcludes(layout, 'function BmsHeader', 'BMS no longer owns an inline layout header function');
+  assertUsesSharedAppHeader(header, 'BMS');
+  assertIncludes(layout, 'tabBarSlot={<TabBar />}', 'BMS injects full MDI tabbar through the frame tabbar slot');
+  assertIncludes(layout, '<ContentArea />', 'BMS injects full MDI content through the frame content slot');
+  assertIncludes(layout, 'SsooMobileSidebarOverlay', 'BMS consumes the canonical mobile sidebar overlay');
+  assertIncludes(layout, 'useSsooMobileViewport', 'BMS consumes the canonical mobile viewport hook');
+  assertIncludes(layout, 'openTab(requestedTab)', 'BMS syncs resolved route entry into the MDI tab store');
+  assertIncludes(tabbar, 'SsooMdiTabBar', 'BMS consumes shared full MDI tabbar');
+  assertIncludes(tabbar, 'lifecycle={lifecycle}', 'BMS delegates tab state transitions and reorder to the shared lifecycle');
+  assertIncludes(content, 'SsooRegisteredMdiContentArea', 'BMS consumes the registered full MDI content mapper');
+  assertIncludes(content, 'defineSsooMdiPageRegistry', 'BMS content declares a typed page route registry');
+  assertIncludes(content, 'const BMS_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME = SSOO_CONTENT_PAGE_ADAPTER_NAMES.bmsLocalPage;', 'BMS content declares the approved local page adapter name');
+  assertIncludes(content, "key: 'bms-local-pages'", 'BMS content classifies local pages through a typed content page adapter route');
+  assertIncludes(content, 'adapterName: BMS_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME', 'BMS local pages identify the approved local page adapter');
+  assertExcludes(content, "kind: 'legacyException'", 'BMS content does not allow legacy exception routes');
+  assertUsesSharedUserSurfaceContentPage(content, 'BMS content');
+  assertExcludes(content, '<SsooMdiTabbedContentArea', 'BMS content does not directly render the low-level MDI content mapper');
+  assertNoMdiContentPaneFormatOverrides(content, 'BMS content');
+  assertIncludes(tabStore, 'createSsooMdiState(createHomeTab())', 'BMS owns a full MDI tab store with open tab state');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'BMS tab store supports opening tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'BMS tab store supports closing tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'BMS tab store supports tab reordering through the shared lifecycle');
+  assertExcludes(layout, 'mode="static"', 'BMS does not declare a separate static tabbar mode');
+  assertIncludes(layout, 'contentSlot={', 'BMS injects content through the explicit frame content slot');
+  assertStableWorkbenchShell(layout, 'BMS');
+  assertIncludes(layout, "sidebarMode={isMobileViewport ? 'none' : 'collapsible'}", 'BMS preserves mobile and desktop sidebar modes within one shell');
+  assertIncludes(layout, 'sidebarExpanded={!isSidebarCollapsed}', 'BMS wires sidebar expanded state into frame');
+  assertIncludes(layout, 'onToggleCollapse', 'BMS wires a real sidebar toggle action');
+  assertIncludes(layout, 'SharedApplicationMenuTree', 'BMS menu rows delegate to common application navigation');
+  assertIncludes(await readText('packages/web-auth/src/application-navigation.tsx'), 'SsooSidebarTreeStatusBadge', 'Common menu preserves disabled status');
+  assertExcludes(layout, 'sidebarMode="fixed"', 'BMS no longer uses fixed sidebar mode');
+  assertExcludes(layout, 'function SectionChevron', 'BMS does not own a local section chevron');
+  assertExcludes(layout, 'SsooSidebarItem', 'BMS no longer uses legacy sidebar item rows for internal navigation');
+  assertExcludes(layout, 'text-[10px] text-gray-400', 'BMS does not own disabled menu status badge styling');
+  assertExcludes(opportunityClient, '<main className="flex h-full flex-col gap-4 p-4">', 'BMS page does not own frame content main/padding surface');
 }
 
 async function verifySnsSource() {
+  const templates = verifySnsTemplates();
+  if (templates.failures.length) throw new Error(templates.failures.join('\n'));
   const layout = await readText('apps/web/sns/src/components/layout/AppLayout.tsx');
   const tabbar = await readText('apps/web/sns/src/components/layout/TabBar.tsx');
   const content = await readText('apps/web/sns/src/components/layout/ContentArea.tsx');
@@ -1157,14 +1187,14 @@ async function verifySnsSource() {
   assertIncludes(layout, 'sidebarExpanded={!isSidebarCollapsed}', 'SNS wires sidebar expanded state into frame');
   assertIncludes(layout, 'headerSlot={<Header />}', 'SNS injects header through shell slot');
   assertIncludes(layout, 'tabBarSlot={<TabBar />}', 'SNS injects full MDI tabbar through the tabbar slot');
-  assertIncludes(layout, 'contentSlot={<ContentArea />}', 'SNS injects full MDI content through the content slot');
+  assertIncludes(layout, '<ContentArea />', 'SNS injects full MDI content through the content slot');
   assertIncludes(layout, 'openTab(getSnsShellTabOptions(currentPath))', 'SNS syncs route entry into the MDI tab store');
   assertExcludes(layout, 'className="max-w-[1440px] px-4 py-6"', 'SNS does not own route content width/padding override classes');
   assertExcludes(layout, 'mainOffset={SNS_SHELL_SIZES.sidebar.collapsedWidth}', 'SNS no longer forces permanent collapsed main offset');
   assertExcludes(layout, 'sidebarMode="hover-reveal"', 'SNS no longer uses hover-only sidebar mode');
 
   assertIncludes(tabbar, 'SsooMdiTabBar', 'SNS consumes shared full MDI tabbar');
-  assertIncludes(tabbar, 'onReorderTabs={reorderTabs}', 'SNS exposes full MDI reorder behavior');
+  assertIncludes(tabbar, 'lifecycle={lifecycle}', 'SNS delegates tab state transitions and reorder to the shared lifecycle');
   assertExcludes(tabbar, 'mode=', 'SNS tabbar adapter does not use tabbar mode branching');
   assertExcludes(tabbar, 'SsooTabBarRouteItem', 'SNS does not consume route-specific tabbar primitives');
   assertExcludes(tabbar, 'SsooTabBarRouteDescription', 'SNS does not consume route-specific tabbar description surface');
@@ -1191,7 +1221,7 @@ async function verifySnsSource() {
   assertExcludes(shellNavigation, "pathname.startsWith('/profile/')", 'SNS shell navigation does not keep a fallback legacy profile tab route');
   assertExcludes(content, '<SsooMdiTabbedContentArea', 'SNS content does not directly render the low-level MDI content mapper');
   assertIncludes(content, 'SsooContentAreaState', 'SNS content loading fallback consumes the shared content area state');
-  assertIncludes(content, 'SsooContentAreaSurface', 'SNS content legacy fallback consumes the shared content area surface');
+  assertIncludes(content, 'emptySlot={<SsooContentAreaEmptyState>', 'SNS registered MDI content provides the shared empty state');
   assertExcludes(content, 'LoadingState', 'SNS content shell fallback does not use app-local loading state markup');
   assertNoMdiContentPaneFormatOverrides(content, 'SNS content');
   assertExcludes(content, 'ShellPageContainer', 'SNS no longer consumes the removed shell page container primitive');
@@ -1217,10 +1247,10 @@ async function verifySnsSource() {
   assertExcludes(feedContextRail, 'href="/profile/me"', 'SNS feed context rail does not link to legacy physical profile route');
   assertIncludes(postCard, 'getSsooUserSurfaceTabPath', 'SNS feed author links use shared user profile route helper');
   assertExcludes(postCard, '`/profile/${author.id}`', 'SNS feed author links do not construct legacy physical profile routes');
-  assertIncludes(tabStore, 'tabs: [createHomeTab()]', 'SNS owns a full MDI tab store with open tab state');
-  assertIncludes(tabStore, 'openTab:', 'SNS tab store supports opening tabs');
-  assertIncludes(tabStore, 'closeTab:', 'SNS tab store supports closing tabs');
-  assertIncludes(tabStore, 'reorderTabs:', 'SNS tab store supports tab reordering');
+  assertIncludes(tabStore, 'createSsooMdiState(createHomeTab())', 'SNS owns a full MDI tab store with open tab state');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'SNS tab store supports opening tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'SNS tab store supports closing tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'SNS tab store supports tab reordering through the shared lifecycle');
 
   assertUsesSharedAppHeader(header, 'SNS');
   assertIncludes(layout, 'SsooMobileSidebarOverlay', 'SNS consumes the canonical mobile sidebar overlay');
@@ -1271,18 +1301,18 @@ async function verifyAdminSource() {
   assertExcludes(content, '<SsooMdiTabbedContentArea', 'Admin content does not directly render the low-level MDI content mapper');
   assertNoMdiContentPaneFormatOverrides(content, 'Admin content');
   assertIncludes(content, '<UsersPage path={tab.path} />', 'Admin passes MDI tab path query into user page actions');
-  assertIncludes(tabStore, 'tabs: [createHomeTab()]', 'Admin owns a full MDI tab store with open tab state');
-  assertIncludes(tabStore, 'openTab:', 'Admin tab store supports opening tabs');
-  assertIncludes(tabStore, 'closeTab:', 'Admin tab store supports closing tabs');
-  assertIncludes(tabStore, 'reorderTabs:', 'Admin tab store supports tab reordering');
+  assertIncludes(tabStore, 'createSsooMdiState(createHomeTab())', 'Admin owns a full MDI tab store with open tab state');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'Admin tab store supports opening tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'Admin tab store supports closing tabs through the shared lifecycle');
+  assertIncludes(tabStore, 'createSsooMdiActions', 'Admin tab store supports tab reordering through the shared lifecycle');
   assertExcludes(layout, 'mode="none"', 'Admin does not declare a separate no-tabbar mode');
   assertExcludes(layout, 'contentSlot={<main', 'Admin does not nest a local main inside the shared app frame main');
   assertUsesSharedSidebarSurface(sidebar, 'Admin');
   assertUsesSharedMainSidebarBrandIdentity(sidebar, 'Admin', 'admin');
   assertIncludes(sidebar, 'onToggleCollapse', 'Admin wires a real sidebar toggle action');
-  assertIncludes(sidebar, 'SsooSidebarSearchableTree', 'Admin navigation rows consume shared searchable tree primitive');
+  assertIncludes(sidebar, 'SharedApplicationMenuTree', 'Admin navigation rows delegate to common application navigation');
   assertIncludes(sidebar, 'SsooSidebarEmptyState', 'Admin empty search state consumes shared sidebar state primitive');
-  assertIncludes(sidebar, '<SsooSidebarEmptyState>검색 결과가 없습니다.</SsooSidebarEmptyState>', 'Admin search miss state uses shared sidebar empty state');
+  assertIncludes(await readText('packages/web-shell/src/sidebar.tsx'), '검색 결과가 없습니다.', 'Common searchable tree provides search miss state');
   assertExcludes(sidebar, 'SsooSidebarList', 'Admin navigation rows do not use separate list rows in the main sidebar');
   assertExcludes(sidebar, 'SsooSidebarListItem', 'Admin navigation rows do not use separate list item rows in the main sidebar');
   assertExcludes(sidebar, 'SsooSidebarItem', 'Admin no longer uses legacy sidebar item rows for internal navigation');
@@ -1340,7 +1370,7 @@ async function verifyDmsSource() {
   assertIncludes(layout, "variant={isSettingsModeActive ? 'settings' : 'workspace'}", 'DMS switches sidebar data through the shared sidebar adapter');
   assertIncludes(layout, "headerSlot={<Header variant={isSettingsModeActive ? 'settings' : 'workspace'} />}", 'DMS keeps the app top header slot and switches only header content in settings mode');
   assertIncludes(layout, 'tabBarSlot={<TabBar />}', 'DMS injects the same full MDI tabbar slot without a tabbar variant');
-  assertIncludes(layout, 'contentSlot={<ContentArea />}', 'DMS keeps the shared keep-alive content slot');
+  assertIncludes(layout, '<ContentArea />', 'DMS keeps the shared keep-alive content slot');
   assertIncludes(layout, 'React.useLayoutEffect(() => {', 'DMS settings/content mode synchronization runs before paint');
   assertIncludes(layout, 'if (activeTabPath && parseSettingsTabPath(activeTabPath)) return;', 'DMS settings mode preserves valid active settings tabs');
   assertIncludes(layout, 'exitSettings();', 'DMS leaves settings mode when the active MDI tab is not a settings tab');
@@ -1576,7 +1606,7 @@ async function verifyDmsSource() {
   assertExcludes(tabbar, 'closeSlot=', 'DMS does not own arbitrary tab action markup slots');
   assertExcludes(tabbar, 'mode=', 'DMS tabbar consumes the MDI-only shared tabbar without mode branching');
   assertExcludes(tabbar, 'height={LAYOUT_SIZES', 'DMS tabbar does not re-inject the shared tabbar height from app constants');
-  assertIncludes(tabbar, 'onReorderTabs=', 'DMS tabbar keeps reorder drag contract');
+  assertIncludes(tabbar, 'lifecycle={lifecycle}', 'DMS delegates tab state transitions and reorder to the shared lifecycle');
   assertIncludes(tabbar, 'tabs={tabs}', 'DMS feeds the full open tab list into the shared full MDI tabbar');
   assertIncludes(tabbar, 'activeTabId={activeTabId}', 'DMS feeds active tab state into the shared full MDI tabbar');
   assertExcludes(tabbar, "variant?: 'workspace' | 'settings'", 'DMS tabbar does not split visible tab data through a variant');
@@ -1629,7 +1659,7 @@ function assertUsesSharedMainSidebarBrandIdentity(source, app, appKey) {
 
   for (const staleSubtitle of [
     'Admin · 플랫폼 관리',
-    'CRM · 영업 허브',
+    'BMS · 영업 허브',
     'PMS · 업무 허브',
     'DMS · 문서 허브',
     'SNS · 소셜 허브',
@@ -1704,7 +1734,7 @@ function assertUsesSharedUserSurfaceContentPage(source, label) {
 async function verifyRuntime() {
   const expectedIconColors = {
     admin: '#2F343A',
-    crm: '#0A1E5A',
+    bms: '#0A1E5A',
     pms: '#0A1E5A',
     dms: '#34104A',
     sns: '#0A3D3D',

@@ -11,7 +11,7 @@ const config = { services: Object.fromEntries(SERVICES.map((s) => [s, { build: {
 config.services.postgres = { image: 'pgvector/pgvector:pg17', volumes: ['production:/var/lib/postgresql/data'] };
 config.services.server.depends_on = { postgres: { condition: 'service_healthy' }, 'db-init': { condition: 'service_completed_successfully' } };
 config.services.server.volumes = ['/production/documents:/var/lib/ssoo/documents'];
-const base = { sha, pipeline: '10', files: [{ path: 'apps/web/crm/page.tsx', hash: 'one' }], config, key: 'local-key', baseImages: ['base-digest'] };
+const base = { sha, pipeline: '10', files: [{ path: 'apps/web/bms/page.tsx', hash: 'one' }], config, key: 'local-key', baseImages: ['base-digest'] };
 function sealed(plan = planRelease(base)) {
   for (const [i, service] of SERVICES.entries()) plan.services[service].imageId = `sha256:${String(i).repeat(64)}`;
   return plan;
@@ -25,13 +25,13 @@ test('unchanged sources preserve source identity across deployment SHAs', () => 
   const previous = sealed();
   const plan = planRelease({ ...base, sha: 'b'.repeat(40), pipeline: '11', previous, incremental: true });
   assert.equal(Object.values(plan.services).filter((x) => x.action === 'reuse').length, 7);
-  assert.equal(plan.services.crm.sourceCommit, sha);
+  assert.equal(plan.services.bms.sourceCommit, sha);
   assert.equal(plan.database.changed, false);
 });
-test('CRM source changes rebuild and deploy CRM alone', () => {
-  const plan = planRelease({ ...base, sha: 'b'.repeat(40), previous: sealed(), incremental: true, files: [{ path: 'apps/web/crm/page.tsx', hash: 'two' }] });
-  assert.deepEqual(Object.keys(plan.services).filter((s) => plan.services[s].action === 'build'), ['crm']);
-  assert.deepEqual(Object.keys(plan.services).filter((s) => plan.services[s].deploy), ['crm']);
+test('BMS source changes rebuild and deploy BMS alone', () => {
+  const plan = planRelease({ ...base, sha: 'b'.repeat(40), previous: sealed(), incremental: true, files: [{ path: 'apps/web/bms/page.tsx', hash: 'two' }] });
+  assert.deepEqual(Object.keys(plan.services).filter((s) => plan.services[s].action === 'build'), ['bms']);
+  assert.deepEqual(Object.keys(plan.services).filter((s) => plan.services[s].deploy), ['bms']);
 });
 test('shared browser packages affect all five apps; lockfile and unknown files fail safe', () => {
   assert.deepEqual(affected('packages/web-ui/src/button.tsx'), APPS);
@@ -40,16 +40,16 @@ test('shared browser packages affect all five apps; lockfile and unknown files f
   assert.deepEqual(affected('docs/common/guide.md'), []);
 });
 test('runtime secret changes redeploy without rebaking', () => {
-  const next = structuredClone(config); next.services.crm.environment.PASSWORD = 'new';
+  const next = structuredClone(config); next.services.bms.environment.PASSWORD = 'new';
   const plan = planRelease({ ...base, config: next, previous: sealed(), incremental: true });
-  assert.equal(plan.services.crm.action, 'reuse'); assert.equal(plan.services.crm.deploy, true);
+  assert.equal(plan.services.bms.action, 'reuse'); assert.equal(plan.services.bms.deploy, true);
   assert.equal(plan.services.pms.deploy, false);
   assert.ok(!JSON.stringify(plan).includes('new'));
 });
 test('public build arg and base digest changes rebuild', () => {
-  const next = structuredClone(config); next.services.crm.build.args.NEXT_PUBLIC_API_URL = 'https://new/api';
+  const next = structuredClone(config); next.services.bms.build.args.NEXT_PUBLIC_API_URL = 'https://new/api';
   const plan = planRelease({ ...base, config: next, previous: sealed(), incremental: true });
-  assert.equal(plan.services.crm.action, 'build');
+  assert.equal(plan.services.bms.action, 'build');
   const baseChanged = planRelease({ ...base, previous: sealed(), incremental: true, baseImages: ['changed'] });
   assert.ok(Object.values(baseChanged.services).every((s) => s.action === 'build'));
 });
@@ -58,14 +58,14 @@ test('stale plans, missing services, wrong image ownership and mutable reference
   assert.throws(() => assertCurrent(manifest, { releaseId: 'newer' }), /Stale/);
   const missing = structuredClone(manifest); delete missing.services.sns;
   assert.throws(() => validateManifest(missing), /seven/);
-  manifest.services.crm.imageRef = 'app-pms:latest';
+  manifest.services.bms.imageRef = 'app-pms:latest';
   assert.throws(() => validateManifest(manifest), /provenance/);
 });
 test('runtime compose fixes image IDs, preserves dollar secrets, and never replays db-init', () => {
   const runtime = runtimeCompose(config, sealed());
-  assert.equal(runtime.services.crm.image, `sha256:${'3'.repeat(64)}`);
-  assert.equal(runtime.services.crm.build, undefined);
-  assert.equal(runtime.services.crm.environment.PASSWORD, 'p$$a');
+  assert.equal(runtime.services.bms.image, `sha256:${'3'.repeat(64)}`);
+  assert.equal(runtime.services.bms.build, undefined);
+  assert.equal(runtime.services.bms.environment.PASSWORD, 'p$$a');
   assert.equal(runtime.services.server.depends_on['db-init'], undefined);
   assert.deepEqual(runtime.services['db-init'].profiles, ['operations']);
 });
@@ -113,12 +113,12 @@ test('release gate covers every web/auth proxy and domain read', async () => {
   for (const app of APPS) assert.ok(requests.some(([url, init]) => url === `http://${app}/api/auth/me` && init.method === 'POST' && init.headers.Origin === `http://${app}`));
   assert.ok(!JSON.stringify(report).includes(smoke.token));
 });
-test('CRM deployment exercises authenticated domain access without requiring business launch readiness', async () => {
+test('BMS deployment exercises authenticated domain access without requiring business launch readiness', async () => {
   const requests = [];
   const request = async (url, init) => {
     requests.push(url);
-    if (url.includes('/crm/operations/launch-readiness')) throw new Error('Business setup is incomplete');
-    if (url.endsWith('/crm/opportunities')) {
+    if (url.includes('/bms/operations/launch-readiness')) throw new Error('Business setup is incomplete');
+    if (url.endsWith('/bms/opportunities')) {
       assert.equal(init.headers.Authorization, `Bearer ${smoke.token}`);
       assert.equal(init.method, 'GET');
       return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], summary: {} } }) };
@@ -126,13 +126,13 @@ test('CRM deployment exercises authenticated domain access without requiring bus
     return requestFixture()(url, init);
   };
   assert.equal((await verifyPlatform({ ...smoke, request })).status, 'passed');
-  assert.ok(requests.includes('http://server/api/crm/opportunities'));
+  assert.ok(requests.includes('http://server/api/bms/opportunities'));
   assert.ok(requests.every((url) => !url.includes('launch-readiness')));
 });
-for (const status of [401, 403, 500]) test(`CRM domain HTTP ${status} still blocks deployment`, async () => {
-  const request = async (url, init) => url.endsWith('/crm/opportunities')
+for (const status of [401, 403, 500]) test(`BMS domain HTTP ${status} still blocks deployment`, async () => {
+  const request = async (url, init) => url.endsWith('/bms/opportunities')
     ? { ok: false, status, json: async () => ({ success: false }) } : requestFixture()(url, init);
-  await assert.rejects(verifyPlatform({ ...smoke, request }), /crm domain read failed/);
+  await assert.rejects(verifyPlatform({ ...smoke, request }), /bms domain read failed/);
 });
 for (const app of APPS) test(`${app} runtime readiness failure blocks release`, async () => {
   await assert.rejects(verifyPlatform({ ...smoke, request: requestFixture((url) => url === `http://server/api/health/apps/${app}`) }), /runtime readiness failed/);
@@ -142,23 +142,23 @@ for (const app of APPS) test(`${app} web failure blocks release`, async () => {
 });
 test('missing account and old source image block release', async () => {
   await assert.rejects(verifyPlatform({ ...smoke, token: '' }), /account/);
-  const request = async (url, init) => { const r = await requestFixture()(url, init); if (url === 'http://crm/api/health') r.json = async () => ({ success: true, data: { service: 'crm', status: 'ready', releaseSha: 'old' } }); return r; };
+  const request = async (url, init) => { const r = await requestFixture()(url, init); if (url === 'http://bms/api/health') r.json = async () => ({ success: true, data: { service: 'bms', status: 'ready', releaseSha: 'old' } }); return r; };
   await assert.rejects(verifyPlatform({ ...smoke, request }), /identity mismatch/);
 });
 
 test('secret file contents invalidate only their build/runtime consumers', () => {
   const next = structuredClone(config);
-  next.services.crm.secrets = [{ source: 'runtime' }];
+  next.services.bms.secrets = [{ source: 'runtime' }];
   next.services.server.build.secrets = [{ source: 'ca' }];
   const before = { ...base, config: next, secretHashes: { runtime: 'old', ca: 'old' } };
   const previous = sealed(planRelease(before));
   const runtime = planRelease({ ...before, previous, incremental: true, secretHashes: { runtime: 'new', ca: 'old' } });
-  assert.equal(runtime.services.crm.action, 'reuse');
-  assert.equal(runtime.services.crm.deploy, true);
+  assert.equal(runtime.services.bms.action, 'reuse');
+  assert.equal(runtime.services.bms.deploy, true);
   assert.equal(runtime.services.pms.deploy, false);
   const build = planRelease({ ...before, previous, incremental: true, secretHashes: { runtime: 'old', ca: 'new' } });
   assert.equal(build.services.server.action, 'build');
-  assert.equal(build.services.crm.action, 'reuse');
+  assert.equal(build.services.bms.action, 'reuse');
   assert.throws(() => planRelease({ ...before, secretHashes: {} }), /fingerprint/);
 });
 test('retention protects retained releases, containers, and recent images', () => {
@@ -230,7 +230,7 @@ test('CLI rejects unproved commit, stale environment/rehearsal, wrong backup sou
 
 test('an auth proxy error or different principal cannot pass as a successful session', async () => {
   for (const body of [{ error: 'denied' }, { userId: 'different' }]) {
-    const request = async (url, init) => url === 'http://crm/api/auth/me'
+    const request = async (url, init) => url === 'http://bms/api/auth/me'
       ? { ok: true, status: 200, json: async () => body } : requestFixture()(url, init);
     await assert.rejects(verifyPlatform({ ...smoke, request }), /session/);
   }

@@ -2,16 +2,16 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { Heart, MessageCircle, Bookmark, MoreHorizontal } from 'lucide-react';
+import { SsooErrorNotice, SsooWorkspaceSection } from '@ssoo/web-shell';
+import { Heart, MessageCircle, Bookmark } from 'lucide-react';
 import type { SnsVisibilityScopeCode } from '@ssoo/types/sns';
 import { getSsooUserSurfaceTabPath } from '@ssoo/web-auth';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { useToggleReaction, useToggleBookmark } from '@/hooks/queries/usePosts';
+import { useToggleReaction, useToggleBookmark, usePostDeletionState } from '@/hooks/queries/usePosts';
 import { useAccessStore } from '@/stores';
 import type { FeedItem } from '@/lib/api/endpoints/posts';
 import { PostComments } from './PostComments';
@@ -21,6 +21,9 @@ import { SharePostButton } from './SharePostButton';
 
 interface PostCardProps {
   item: FeedItem;
+  detail?: boolean;
+  surface?: 'plain' | 'panel';
+  returnTo?: string;
 }
 
 const VISIBILITY_BADGE_LABELS: Partial<Record<SnsVisibilityScopeCode, string>> = {
@@ -29,13 +32,15 @@ const VISIBILITY_BADGE_LABELS: Partial<Record<SnsVisibilityScopeCode, string>> =
   self: '나만 보기',
 };
 
-export function PostCard({ item }: PostCardProps) {
+export function PostCard({ item, detail = false, surface = 'panel', returnTo = '/' }: PostCardProps) {
   const { post, author, reactionCount, commentCount, isLiked, isBookmarked, tags } = item;
   const accessSnapshot = useAccessStore((state) => state.snapshot);
   const [showComments, setShowComments] = useState(false);
   const commentsId = useId();
+  const deletion = usePostDeletionState(post.id);
   const toggleReaction = useToggleReaction();
   const toggleBookmark = useToggleBookmark();
+  const blocked = deletion.pending || deletion.deleted;
   const canReact = accessSnapshot?.features.canReact ?? false;
   const canComment = accessSnapshot?.features.canComment ?? false;
   const canReadFeed = accessSnapshot?.features.canReadFeed ?? false;
@@ -45,8 +50,7 @@ export function PostCard({ item }: PostCardProps) {
   const authorProfilePath = getSsooUserSurfaceTabPath('user-profile', author.id);
 
   return (
-    <Card>
-      <CardContent className="p-4">
+    <SsooWorkspaceSection as="article" surface={surface}>
         {/* Author Header */}
         <div className="flex items-start gap-3 mb-3">
           <Link href={authorProfilePath} className="shrink-0 rounded-full outline-none focus:ring-2 focus:ring-ssoo-primary">
@@ -79,9 +83,7 @@ export function PostCard({ item }: PostCardProps) {
               )}
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
+          {!detail ? <Button asChild variant="outline" size="sm"><Link href={`/post/${post.id}?from=${encodeURIComponent(returnTo)}`} aria-label="게시물 상세 보기">게시물 보기</Link></Button> : null}
         </div>
 
         {/* Content */}
@@ -106,7 +108,7 @@ export function PostCard({ item }: PostCardProps) {
             {reactionCount > 0 && <span>좋아요 {reactionCount}</span>}
             {commentCount > 0 && (
               <Button variant="plain" size="plain" className="hover:underline" onClick={() => setShowComments(!showComments)}
-                aria-expanded={showComments} aria-controls={commentsId} disabled={!canReadFeed}>
+                aria-expanded={showComments} aria-controls={commentsId} disabled={!canReadFeed || blocked}>
                 댓글 {commentCount}
               </Button>
             )}
@@ -116,7 +118,7 @@ export function PostCard({ item }: PostCardProps) {
         <Separator className="my-2" />
 
         {/* Action Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -127,7 +129,7 @@ export function PostCard({ item }: PostCardProps) {
               }
               toggleReaction.mutate({ postId: post.id, isLiked });
             }}
-            disabled={!canReact || toggleReaction.isPending}
+            disabled={!canReact || toggleReaction.isPending || blocked}
           >
             <Heart className={cn('h-4 w-4', isLiked && 'fill-current')} />
             좋아요
@@ -137,27 +139,29 @@ export function PostCard({ item }: PostCardProps) {
             size="sm"
             className="gap-1"
             onClick={() => setShowComments(!showComments)}
-            disabled={!canReadFeed}
+            disabled={!canReadFeed || blocked}
             aria-expanded={showComments}
             aria-controls={commentsId}
           >
             <MessageCircle className="h-4 w-4" />
             댓글
           </Button>
-          <SharePostButton postId={post.id} />
+          <SharePostButton postId={post.id} disabled={blocked} />
           <Button
             variant="ghost"
             size="sm"
             className={cn('gap-1', isBookmarked && 'text-ssoo-primary')}
+            disabled={!canReadFeed || toggleBookmark.isPending || blocked}
             onClick={() => toggleBookmark.mutate({ postId: post.id, isBookmarked })}
           >
             <Bookmark className={cn('h-4 w-4', isBookmarked && 'fill-current')} />
             저장
           </Button>
         </div>
+        {toggleReaction.error ? <SsooErrorNotice error={toggleReaction.error} actions={[{ label: '좋아요 다시 시도', disabled: toggleReaction.isPending || blocked, onClick: () => toggleReaction.mutate({ postId: post.id, isLiked }) }]} /> : null}
+        {toggleBookmark.error ? <SsooErrorNotice error={toggleBookmark.error} actions={[{ label: '저장 다시 시도', disabled: toggleBookmark.isPending || blocked, onClick: () => toggleBookmark.mutate({ postId: post.id, isBookmarked }) }]} /> : null}
         {canReadFeed && <PostComments id={commentsId} postId={post.id} open={showComments} canWrite={canComment} />}
-      </CardContent>
-    </Card>
+    </SsooWorkspaceSection>
   );
 }
 

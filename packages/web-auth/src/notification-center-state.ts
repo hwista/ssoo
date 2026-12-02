@@ -75,7 +75,7 @@ const DEFAULT_NOTIFICATION_PAGE_SIZE = 20;
 const ALL_SOURCE_FILTER_KEY = 'all';
 const DEFAULT_NOTIFICATION_SOURCE_FILTER_APPS: CommonNotificationSourceApp[] = [
   'admin',
-  'crm',
+  'bms',
   'pms',
   'dms',
   'sns',

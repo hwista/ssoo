@@ -1,0 +1,173 @@
+[
+  {
+    "id": "tasks",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "tasks"
+    },
+    "actions": [
+      {
+        "label": "태스크 추가"
+      },
+      {
+        "label": "공수 기록 추가"
+      },
+      {
+        "label": "WBS 추가"
+      }
+    ]
+  },
+  {
+    "id": "milestones",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "milestones"
+    },
+    "actions": [
+      {
+        "label": "마일스톤 추가"
+      },
+      {
+        "label": "목표 추가"
+      }
+    ]
+  },
+  {
+    "id": "controls",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "controls"
+    },
+    "actions": [
+      {
+        "label": "이슈 등록"
+      },
+      {
+        "label": "요구사항 등록"
+      },
+      {
+        "label": "리스크 등록"
+      },
+      {
+        "label": "변경요청 등록"
+      },
+      {
+        "label": "이벤트 등록"
+      }
+    ]
+  },
+  {
+    "id": "deliverables",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "deliverables"
+    },
+    "actions": [
+      {
+        "label": "산출물 추가"
+      },
+      {
+        "label": "승인선 설정"
+      },
+      {
+        "label": "템플릿 선택"
+      }
+    ]
+  },
+  {
+    "id": "members",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "members"
+    },
+    "actions": [
+      {
+        "label": "멤버 추가"
+      }
+    ]
+  },
+  {
+    "id": "review",
+    "path": "/project/detail",
+    "params": {
+      "id": "99001303",
+      "managementTab": "review"
+    },
+    "actions": [
+      {
+        "testid": "pms-review-pmr-prr-workflow-action"
+      },
+      {
+        "testid": "pms-review-feedback-issue-action"
+      },
+      {
+        "testid": "pms-review-event-action"
+      }
+    ]
+  },
+  {
+    "id": "codes",
+    "path": "/admin/code?codeGroup=PROJECT_MEMBER_ROLE",
+    "reveal": null,
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  },
+  {
+    "id": "menu",
+    "path": "/admin/menu",
+    "reveal": null,
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  },
+  {
+    "id": "sites",
+    "path": "/admin/master",
+    "reveal": "플랜트/사이트",
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  },
+  {
+    "id": "catalogs",
+    "path": "/admin/master",
+    "reveal": "시스템 종류",
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  },
+  {
+    "id": "instances",
+    "path": "/admin/master",
+    "reveal": "시스템 인스턴스",
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  },
+  {
+    "id": "integrations",
+    "path": "/admin/master",
+    "reveal": "인터페이스",
+    "actions": [
+      {
+        "label": "편집"
+      }
+    ]
+  }
+]

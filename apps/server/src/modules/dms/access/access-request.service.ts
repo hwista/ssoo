@@ -362,6 +362,25 @@ export class AccessRequestService {
     const rootDir = configService.getDocDir();
     const documentPaths = listMarkdownFiles(rootDir)
       .sort((left, right) => left.localeCompare(right));
+    const relativePaths = documentPaths.map((absolutePath) =>
+      this.normalizeRelativePath(path.relative(rootDir, absolutePath)));
+    // The repository sync owns metadata/projection writes. Reusing its records
+    // avoids rewriting every document (and racing projection replacement) on GET.
+    const records = await this.db.client.dmsDocument.findMany({
+      where: { relativePath: { in: relativePaths } },
+      select: {
+        documentId: true,
+        relativePath: true,
+        visibilityScope: true,
+        targetOrgId: true,
+        ownerUserId: true,
+        syncStatusCode: true,
+        metadataJson: true,
+        documentStatusCode: true,
+        isActive: true,
+      },
+    }).catch(() => []); // Preserve per-document recovery and repository-owner fallback.
+    const recordsByPath = new Map(records.map((record) => [record.relativePath, record]));
 
     const syncedDocuments: Array<{
       document: Awaited<ReturnType<DocumentRecordService['ensureDocumentRecord']>>;
@@ -373,7 +392,19 @@ export class AccessRequestService {
     for (const absolutePath of documentPaths) {
       const relativePath = this.normalizeRelativePath(path.relative(rootDir, absolutePath));
       try {
-        const document = await this.documentRecordService.ensureDocumentRecord(relativePath);
+        if (!fs.existsSync(absolutePath)) {
+          throw new NotFoundException('문서를 찾을 수 없습니다.');
+        }
+        const record = recordsByPath.get(relativePath);
+        const document = record?.isActive
+          && record.documentStatusCode === 'active'
+          && record.syncStatusCode === 'synced'
+          && isRecord(record.metadataJson)
+          && record.metadataJson['ownerId'] === record.ownerUserId.toString()
+          && extractVisibilityScope(record.metadataJson) === record.visibilityScope
+          && extractTargetOrgId(record.metadataJson) === record.targetOrgId
+          ? record
+          : await this.documentRecordService.ensureDocumentRecord(relativePath);
         if (document.ownerUserId.toString() !== user.userId) {
           continue;
         }

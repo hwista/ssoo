@@ -2,7 +2,7 @@ import type { SsooAppKey } from './app-identity';
 
 export type SsooThemePresetKey =
   | 'pms'
-  | 'crm'
+  | 'bms'
   | 'dms'
   | 'sns'
   | 'admin'
@@ -70,10 +70,10 @@ export const SSOO_THEME_PRESETS: Record<SsooThemePresetKey, SsooThemePreset> = {
     light: PMS_LIGHT,
     dark: PMS_DARK,
   },
-  crm: {
-    key: 'crm',
-    label: 'Sales Blue',
-    description: 'CRM 확정 전 임시 영업 허브 테마',
+  bms: {
+    key: 'bms',
+    label: 'Business Blue',
+    description: '사업관리 시스템 기본 테마',
     light: {
       background: '220 20% 98%',
       foreground: '224 48% 16%',
@@ -415,7 +415,7 @@ export const SSOO_THEME_PRESETS: Record<SsooThemePresetKey, SsooThemePreset> = {
 
 export const SSOO_APP_DEFAULT_THEME_KEYS: Record<SsooAppKey, SsooThemePresetKey> = {
   admin: 'admin',
-  crm: 'crm',
+  bms: 'bms',
   pms: 'pms',
   dms: 'dms',
   sns: 'sns',

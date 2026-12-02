@@ -30,7 +30,7 @@ pnpm db:setup
 접속:
 
 - Admin: `http://localhost:3000`
-- CRM: `http://localhost:3001`
+- BMS: `http://localhost:3001`
 - PMS: `http://localhost:3002`
 - DMS: `http://localhost:3003`
 - SNS: `http://localhost:3004`
@@ -208,7 +208,7 @@ pnpm run codex:workspace-publish
 
 관련 문서:
 
-- [GitLab issue operator mode](./gitlab-issue-operator-mode.md)
+- [GitLab issue operator mode](gitlab-issue-operator-mode.md)
 - [DMS automation surface index](../../../automation/README.md)
 
 ---

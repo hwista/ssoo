@@ -17,7 +17,7 @@ export function FeedContextRail() {
     { enabled: accessSnapshot?.features.canComment ?? false, label: '댓글 참여' },
     { enabled: accessSnapshot?.features.canReact ?? false, label: '반응 남기기' },
     { enabled: accessSnapshot?.features.canManageBoards ?? false, label: '게시판 관리' },
-    { enabled: accessSnapshot?.features.canManageSkills ?? false, label: '스킬 관리' },
+    { enabled: accessSnapshot?.features.canManageSkills ?? false, label: '기술 관리' },
   ].filter((feature) => feature.enabled);
 
   return (
@@ -82,9 +82,7 @@ export function FeedContextRail() {
         <CardContent className="flex flex-wrap gap-2">
           {enabledFeatures.length > 0 ? (
             enabledFeatures.map((feature) => (
-              <Badge key={feature.label} variant="secondary" className="text-xs">
-                {feature.label}
-              </Badge>
+              <Badge key={feature.label} variant="secondary" className="text-xs">{feature.label === '기술 관리' ? <Link href="/skills">{feature.label}</Link> : feature.label === '게시판 관리' ? <Link href="/board">{feature.label}</Link> : feature.label}</Badge>
             ))
           ) : (
             <p className="text-xs text-muted-foreground">현재 계정에서 활성화된 SNS 기능이 없습니다.</p>

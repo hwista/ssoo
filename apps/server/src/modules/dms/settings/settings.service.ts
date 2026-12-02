@@ -457,8 +457,9 @@ export class SettingsService {
       reason: status === 'unknown'
         ? `DMS readiness probe를 제한 시간 안에 완료하지 못했습니다: ${probeFailureReason}`
         : status === 'ready'
-        ? 'DMS DB, 설정, Git, control-plane, runtime path live probe가 모두 준비 상태입니다.'
-        : `DMS live probe에서 차단 ${blockerCount}건, 주의 ${degradedCount}건을 확인했습니다.`,
+        ? '문서 저장소·설정·Git 연결 점검을 통과했습니다.'
+        : checks.filter(check => check.status === 'blocked' || check.status === 'degraded').slice(0, 3)
+          .map(check => `${check.label}: ${check.reason}`).join(' · '),
       blockerCount: status === 'unknown' ? null : blockerCount,
       degradedCount: status === 'unknown' ? null : degradedCount,
       totalCount: status === 'unknown' ? null : checks.length,

@@ -114,7 +114,7 @@ if docker inspect "$postgres_container" >/dev/null 2>&1; then
   docker exec "$postgres_container" sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "
     SELECT '\''schema'\'', table_schema, COUNT(*)
       FROM information_schema.tables
-     WHERE table_schema IN ('\''public'\'', '\''common'\'', '\''pms'\'', '\''dms'\'', '\''sns'\'', '\''crm'\'')
+     WHERE table_schema IN ('\''public'\'', '\''common'\'', '\''pms'\'', '\''dms'\'', '\''sns'\'', '\''bms'\'')
      GROUP BY table_schema
      ORDER BY table_schema;
   "' 2>&1 | redact
@@ -132,7 +132,7 @@ echo "[ci-diagnose] ===== platform readiness"
 if docker inspect "$server_container" --format '{{.State.Running}}' 2>/dev/null | grep -qx true; then
   docker exec "$server_container" node -e '
     (async () => {
-      for (const route of ["core-readiness", "readiness", ...["admin","crm","pms","dms","sns"].map(a=>"apps/"+a)]) {
+      for (const route of ["core-readiness", "readiness", ...["admin","bms","pms","dms","sns"].map(a=>"apps/"+a)]) {
         try {
           const r=await fetch("http://127.0.0.1:4000/api/health/"+route,{signal:AbortSignal.timeout(15000)});
           const b=await r.json();

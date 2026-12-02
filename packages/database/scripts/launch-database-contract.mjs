@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const applicationSchemas = ['common', 'crm', 'dms', 'pms', 'sns'];
+const applicationSchemas = ['common', 'bms', 'dms', 'pms', 'sns'];
 
 function readMigrationContract(packageRoot) {
   const migrationDirectory = path.join(packageRoot, 'prisma', 'launch-migrations');
@@ -78,7 +78,11 @@ function readTriggerContract(packageRoot, migrations = readMigrationContract(pac
 
   for (const migration of migrations) {
     for (const trigger of extractCreateTriggerContracts(fs.readFileSync(migration.sqlPath, 'utf8'))) {
-      addTrigger(trigger, migration.name);
+      // Historical migrations create CRM objects; the identity migration renames their OIDs.
+      const renamed = migrations.some(entry => entry.name === '20261125090000_bms_product_identity')
+        ? Object.fromEntries(Object.entries(trigger).map(([key, value]) => [key, typeof value === 'string' ? value.replaceAll('crm', 'bms') : value]))
+        : trigger;
+      addTrigger(renamed, migration.name);
     }
   }
 
@@ -91,8 +95,11 @@ function readTriggerContract(packageRoot, migrations = readMigrationContract(pac
 function assertMigrationHistory(expectedMigrations, actualRows) {
   const expectedByName = new Map(expectedMigrations.map((migration) => [migration.name, migration]));
   const actualByName = new Map();
+  // A resolved failed attempt remains in Prisma's audit history after a successful retry.
+  // Only non-rolled-back attempts can establish the currently applied migration state.
+  const appliedRows = actualRows.filter((row) => !row.rolled_back_at);
 
-  for (const row of actualRows) {
+  for (const row of appliedRows) {
     if (actualByName.has(row.migration_name)) {
       throw new Error(`Duplicate launch migration history: ${row.migration_name}`);
     }
@@ -105,10 +112,10 @@ function assertMigrationHistory(expectedMigrations, actualRows) {
   const unexpected = actualRows
     .filter((row) => !expectedByName.has(row.migration_name))
     .map((row) => row.migration_name);
-  const incomplete = actualRows
-    .filter((row) => !row.finished_at || row.rolled_back_at)
+  const incomplete = appliedRows
+    .filter((row) => !row.finished_at)
     .map((row) => row.migration_name);
-  const checksumMismatches = actualRows
+  const checksumMismatches = appliedRows
     .filter((row) => {
       const expected = expectedByName.get(row.migration_name);
       return expected && expected.checksum !== row.checksum;

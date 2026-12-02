@@ -18,7 +18,7 @@ export interface FeedItem {
 export interface FeedQueryDto {
   cursor?: string;
   limit?: number;
-  feedType?: 'all' | 'following' | 'board';
+  feedType?: 'all' | 'following' | 'board' | 'bookmarked';
   boardId?: string;
   authorUserId?: string;
 }

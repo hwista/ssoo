@@ -4,21 +4,21 @@ import { GlobalHttpExceptionFilter } from './http-exception.filter.js';
 
 describe('GlobalHttpExceptionFilter secret masking', () => {
   it('redacts exception messages and sensitive query values from the response', () => {
-    const marker = 'crm-s10-secret-marker';
+    const marker = 'bms-s10-secret-marker';
     const json = jest.fn();
     const status = jest.fn(() => ({ json }));
     const host = {
       switchToHttp: () => ({
         getResponse: () => ({ status }),
         getRequest: () => ({
-          path: '/api/crm/operations/attempts/invalid',
-          url: `/api/crm/operations/attempts/invalid?access_token=${marker}`,
+          path: '/api/bms/operations/attempts/invalid',
+          url: `/api/bms/operations/attempts/invalid?access_token=${marker}`,
         }),
       }),
     } as unknown as ArgumentsHost;
 
     new GlobalHttpExceptionFilter().catch(
-      new BadRequestException(`postgresql://operator:${marker}@db.internal/crm`),
+      new BadRequestException(`postgresql://operator:${marker}@db.internal/bms`),
       host,
     );
 

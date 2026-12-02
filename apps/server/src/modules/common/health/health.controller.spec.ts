@@ -49,10 +49,10 @@ describe('PlatformReadinessService', () => {
     expect(report.apps.map((entry) => entry.status)).toEqual(Array(5).fill('ready'));
     expect(query).toHaveBeenCalledWith('SELECT project_id FROM pms.pr_project_m LIMIT 0');
     expect(query).toHaveBeenCalledWith('SELECT post_id FROM sns.sns_post_m LIMIT 0');
-    expect(query).toHaveBeenCalledWith('SELECT opportunity_id FROM crm.crm_opportunity_m LIMIT 0');
+    expect(query).toHaveBeenCalledWith('SELECT opportunity_id FROM bms.bms_opportunity_m LIMIT 0');
     expect(dms).toHaveBeenCalledTimes(1);
   });
-  it('serves CRM and aggregate readiness without business launch services or setup data', async () => {
+  it('serves BMS and aggregate readiness without business launch services or setup data', async () => {
     const { query, dms } = service();
     const module = await Test.createTestingModule({
       controllers: [HealthController],
@@ -64,25 +64,25 @@ describe('PlatformReadinessService', () => {
     }).compile();
     try {
       const controller = module.get(HealthController);
-      await expect(controller.checkAppReadiness('crm')).resolves.toMatchObject({ success: true, data: { status: 'ready' } });
+      await expect(controller.checkAppReadiness('bms')).resolves.toMatchObject({ success: true, data: { status: 'ready' } });
       await expect(controller.checkReadiness()).resolves.toMatchObject({ success: true });
     } finally { await module.close(); }
   });
-  it('blocks CRM and aggregate readiness on a CRM schema failure while core remains ready', async () => {
+  it('blocks BMS and aggregate readiness on a BMS schema failure while core remains ready', async () => {
     const { instance, query } = service();
     query.mockImplementation(async (sql) => {
-      if (sql.includes('crm.crm_opportunity_m')) throw new Error('missing relation or denied access');
+      if (sql.includes('bms.bms_opportunity_m')) throw new Error('missing relation or denied access');
       return [];
     });
     const controller = new HealthController(instance);
     await expect(controller.checkCoreReadiness()).resolves.toMatchObject({ success: true });
-    await expect(controller.checkAppReadiness('crm')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(controller.checkAppReadiness('bms')).rejects.toBeInstanceOf(ServiceUnavailableException);
     await expect(controller.checkReadiness()).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
   it('continues blocking deployment for DMS storage or Git runtime failure', async () => {
     const { instance, dms } = service();
     dms.mockResolvedValue({ ...ready('dms'), status: 'blocked' });
-    expect((await instance.app('crm')).status).toBe('ready');
+    expect((await instance.app('bms')).status).toBe('ready');
     await expect(new HealthController(instance).checkReadiness()).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
   it('rejects stale owner evidence', async () => {

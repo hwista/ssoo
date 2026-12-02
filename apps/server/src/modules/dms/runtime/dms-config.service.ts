@@ -12,12 +12,12 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
-  DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY,
-  DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY,
+  DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY,
+  DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY,
 } from '@ssoo/types';
 import type {
-  DmsCrmContractApprovalRoutePolicy,
-  DmsCrmContractExportPolicy,
+  DmsBmsContractApprovalRoutePolicy,
+  DmsBmsContractExportPolicy,
 } from '@ssoo/types/dms';
 import { createDmsLogger } from './dms-logger.js';
 import { gitRemoteIdentitiesMatch } from './git-remote-identity.util.js';
@@ -157,8 +157,8 @@ export interface DmsConfig {
   uploads: UploadConfig;
   search: SearchConfig;
   docAssist: DocAssistConfig;
-  crmContractApprovalRoute: DmsCrmContractApprovalRoutePolicy;
-  crmContractExportPolicy: DmsCrmContractExportPolicy;
+  bmsContractApprovalRoute: DmsBmsContractApprovalRoutePolicy;
+  bmsContractExportPolicy: DmsBmsContractExportPolicy;
   m365: M365Config;
 }
 
@@ -656,12 +656,12 @@ class ConfigService {
         maxSummaryFileChars: 2000,
         maxImagesPerRequest: 5,
       },
-      crmContractApprovalRoute: {
-        ...DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY,
-        requiredRoles: [...DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY.requiredRoles],
+      bmsContractApprovalRoute: {
+        ...DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY,
+        requiredRoles: [...DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY.requiredRoles],
       },
-      crmContractExportPolicy: {
-        ...DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY,
+      bmsContractExportPolicy: {
+        ...DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY,
       },
       m365: {
         teams: {

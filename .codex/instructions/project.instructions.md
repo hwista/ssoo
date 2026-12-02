@@ -13,14 +13,14 @@ applyTo: "**"
 | 프로젝트명 | SSOO (삼삼오오) |
 | 목적 | SI/SM 조직의 Opportunity-Project-System 통합 업무 허브 |
 | 구조 | pnpm workspace + Turborepo |
-| 아키텍처 | 모듈러 모놀리스 (도메인별 모듈/앱 분리: common/pms/dms/sns/crm/admin) |
+| 아키텍처 | 모듈러 모놀리스 (도메인별 모듈/앱 분리: common/pms/dms/sns/bms/admin) |
 
 ## 기술 스택
 
 | 영역 | 기술 | 버전 |
 |------|------|------|
 | 백엔드 | NestJS, Prisma, PostgreSQL | 11.x, 6.x, 15+ |
-| Admin/CRM/PMS/SNS 프론트 | Next.js (App Router), React, shadcn/ui/Radix, Zustand, TanStack Query/Table | 15.x, 19.x, 5.x |
+| Admin/BMS/PMS/SNS 프론트 | Next.js (App Router), React, shadcn/ui/Radix, Zustand, TanStack Query/Table | 15.x, 19.x, 5.x |
 | DMS 프론트 | Next.js, React, Tailwind CSS, Radix UI, Zustand, CodeMirror | 15.x, 19.x, 3.x, 1.x, 5.x, 6.x |
 | 공통 | TypeScript, Tailwind CSS | 5.x, 3.x |
 
@@ -30,7 +30,7 @@ applyTo: "**"
 apps/server ──→ packages/database
      ↓                 ↓
 apps/web/admin ─→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
-apps/web/crm ───→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
+apps/web/bms ───→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/pms ──→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/sns ──→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, packages/web-ui
@@ -53,6 +53,9 @@ apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, pa
 
 ## UI 공용화 강제 기준
 
+- BMS의 업무 페이지 외곽은 기존 Workspace/DataWorkspace/Settings recipe가 소유하며, 공용 recipe의 폭·여백·표면·검색 필드·팝업 크기를 앱에서 재정의하지 않는다. `scripts/qa/bms-body-contracts.json`에 route/보기별 필수 본문과 소유 파일을 등록하고 `verify:bms-template`로 검사한다. 독립 그리드는 fill, 보조 이력은 content/bounded를 구분한다. 월별 입력·차수·문서 본문 데이터와 처리는 BMS에 유지하며 원본 인쇄 예외는 기존 source-fidelity 계약을 따른다. 정적 검사와 표시용 fixture를 실제 저장·재조회 및 사용성 통과로 확대하지 않는다.
+- Admin의 페이지 폭·외곽 여백·구역 표면은 공용 recipe가 소유한다. 화면에서 `className/contentClassName/style/contentWidth/frameWidth`와 JSX spread로 프레임·구역·목록 recipe를 재정의하지 않는다. 카드형 목록의 조건·빈 상태·건수·페이지 이동은 `SsooWorkspaceCollection`, 표형 목록은 `SsooDataGrid`, 구역/접힘 패널은 `SsooWorkspaceSection`/`SsooWorkspaceDisclosure`를 소비한다. `verify:admin-template`가 루트·Admin 개별/Docker build와 frame/preflight/push 검사에서 이 경계를 검사하며, 필드 배치·데이터·권한·변경 처리는 화면이 소유한다. 정적 검사 통과를 실제 화면 사용성 전수 통과로 해석하지 않는다. 검색 조건은 `SsooWorkspaceFilters`/`SsooWorkspaceFilterField` 또는 선언형 filters, 보기 전환은 page index, 후보 선택은 `SsooWorkspacePicker`, 업무 팝업은 `SsooWorkspaceDialogContent`의 목적별 크기를 사용한다. 검색 필드의 개별 width와 원자 팝업의 폭·높이·스크롤 재정의를 추가하지 않는다. 헤더 compact와 본문 높이를 결합하지 않는다. 독립 목록은 DataWorkspace 또는 Section workspace/Results, 카드 목록은 Collection workspace가 남은 높이와 스크롤을 소유한다. 빈 결과·소량 결과·창 높이 변경에서 목록 하단과 페이지 이동 접근성을 검증한다.
+- Admin 본문 경계·높이·스크롤은 목록의 `workspace`, 폼의 `SsooWorkspaceSection layout="scroll"`이 소유한다. Collection의 viewport를 명시하고, 보기 전환 wrapper도 공용 Section으로 높이를 전달한다. `scripts/qa/admin-body-contracts.json`에 메뉴와 보기를 등록하며 필수 본문 부재는 실패로 처리한다. overview/search 예외는 사유를 기록하고, 폼 내부 스크롤 전후 외곽 고정과 빈 목록·낮은 창에서 하단 접근을 실제 브라우저로 검증한다.
 - `@ssoo/web-ui`는 기본 UI primitive의 variant, size, typography, radius, focus ring, control height를 소유한다.
 - 원자 UI inventory 정본은 `packages/web-ui/primitive-inventory.json`이다. inventory에 등록된 모든 원자는 `platform` 상태여야 하며, `@ssoo/web-ui`만 구현할 수 있다.
 - 앱 `components/ui/*`는 기존 import 호환을 위한 thin re-export adapter만 허용한다.
@@ -62,8 +65,8 @@ apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, pa
 - 각 웹 앱의 `components/ui/*`는 앱별 Button/Badge/Card/Input/Table/Dialog/Select 등 primitive recipe를 새로 정의하지 않는다.
 - `apps/web`, `packages/web-shell`, `packages/web-auth`의 TSX surface는 원시 `button/input/textarea/select/table/thead/tbody/tfoot/tr/th/td`를 직접 렌더링하지 않고 `@ssoo/web-ui` primitive 또는 앱 thin adapter를 소비한다.
 - `@ssoo/web-ui`의 `Input`은 목적 중립 원자다. 검색·필터·lookup 입력은 `@ssoo/web-shell`의 `SsooSearchInput`으로 `id/name/ariaLabel/intent`를 선언하고, query state·URL·API·선택 로직은 화면 소유로 유지한다. 로그인·재설정·비밀번호 변경·관리 대상 사용자·비자격증명 secret은 각 목적에 맞는 `name/id/autocomplete`와 `data-ssoo-input-intent`를 명시한다.
-- header/sidebar/독립 검색 페이지처럼 구조상 검색 시설인 표면만 고유 이름의 `role="search"` landmark를 사용한다. 화면 내부 조건·lookup마다 form/landmark를 추가하거나 기존 submit/DOM 경계를 바꾸지 않는다. 이 계약과 42개 입력 inventory는 `pnpm run verify:input-intent`가 build/preflight/push guard/PR validation에서 검사한다.
-- 입력 의도 회귀 계약의 앱 범위는 Admin/CRM/PMS/DMS/SNS 고정 5앱이며 앱 선택·제외 분기를 두지 않는다. 비의도 autofill 차단은 `admin` 같은 값의 내용이나 앱 이름을 판별하지 않고, 앱 소유값과의 불일치·브라우저 native autofill 상태·최근 실제 입력 의도만으로 결정한다.
+- header/sidebar/독립 검색 페이지처럼 구조상 검색 시설인 표면만 고유 이름의 `role="search"` landmark를 사용한다. 화면 내부 조건·lookup마다 form/landmark를 추가하거나 기존 submit/DOM 경계를 바꾸지 않는다. 이 계약과 49개 입력 inventory는 `pnpm run verify:input-intent`가 build/preflight/push guard/PR validation에서 검사한다.
+- 입력 의도 회귀 계약의 앱 범위는 Admin/BMS/PMS/DMS/SNS 고정 5앱이며 앱 선택·제외 분기를 두지 않는다. 비의도 autofill 차단은 `admin` 같은 값의 내용이나 앱 이름을 판별하지 않고, 앱 소유값과의 불일치·브라우저 native autofill 상태·최근 실제 입력 의도만으로 결정한다.
 - 정적 intrinsic 태그에 `role=button/tab/checkbox/...`, `onClick+tabIndex`, `onClick+onKeyDown`을 붙여 interactive primitive처럼 쓰는 pseudo-control은 금지한다.
 - `@ssoo/web-ui` 원자 컴포넌트 사용처의 `className`에는 배치/간격 같은 문맥 override만 허용한다. Button/Input/NativeSelect/SelectTrigger/Textarea/Checkbox의 색상, 높이, radius, border, typography, focus recipe를 다시 조합하면 `pnpm run verify:ui-consumption`에서 실패한다.
 - `@ssoo/web-ui`의 `cn()`은 SSOO 커스텀 typography token과 color token을 동시에 보존하는 class merge 정본이다. 앱/공용 패키지 로컬 utils는 이 구현을 재사용해야 하며, 단순 `twMerge(clsx(...))`로 되돌리면 `pnpm run verify:ui-style-boundary`에서 실패한다.
@@ -72,10 +75,12 @@ apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, pa
 - 전역 디자인 표준은 공유 패키지의 원자 UI/페이지 템플릿/auth surface와 도메인 앱의 `components/templates`, `components/common/{page,datagrid,form}`, DMS settings surface 같은 재사용 surface뿐 아니라 `apps/web/*/src/components/pages/**` 최종 페이지 내부와 주요 App Router page/error surface까지 적용된다. 앱 `globals.css`, 앱 Tailwind theme recipe, 공용/도메인 재사용 surface와 최종 페이지 내부의 font/theme/raw Tailwind 색상(arbitrary/hex 및 `white`/`black` 포함) visual token 재정의는 `pnpm run verify:ui-style-boundary`에서 실패한다.
 - `verify:ui-style-boundary`는 `build`, `codex:preflight`, `codex:push-guard`에 묶이며, 제어 가능한 third-party/editor/export renderer도 `--font-sans`/`--font-mono` 같은 플랫폼 token을 사용해야 한다.
 - 외부 원본의 시각·인쇄 계약을 그대로 재현해야 하는 final-page 문서 renderer만 `design/source-fidelity-override:start ref=<reference-id> evidence=<test-id>`와 대응 end marker로 감싼 블록에서 원본 visual token을 유지할 수 있다. 이 예외는 source reference와 fresh visual evidence가 모두 있을 때만 허용되며 shell, 공용 primitive, 일반 업무 화면을 감싸면 안 된다. `verify:ui-style-boundary`는 경로·metadata·중첩·종료 marker를 fail closed로 검증한다.
+- MDI 탭 열기·재선택·닫기·순서·한도·교체 확인은 `packages/web-shell/src/mdi-lifecycle.ts`의 `createSsooMdiActions`가 5앱 공통으로 소유한다. 앱은 화면 식별/경로/메타데이터와 미저장 상태만 연결하며 한도 분기·자동 퇴출·별도 확인창·스크롤 구현을 복제하지 않는다. `verify:ssoo-frame`은 5개 실제 저장소의 공통 수명주기 회귀도 실행한다.
+- 열린 화면 검색·전체 제목·일괄 정리·고정·최근 닫은 화면·키보드 조작은 공용 `SsooMdiTabBar`/`mdi-tools`와 `mdi-lifecycle`만 구현한다. 앱은 업무 대상/접근 범위/편집 상태/데이터 갱신 연결만 제공한다. 고정/최근 기록 저장은 `persistSsooMdiState`를 사용하고, 새로고침은 미저장 확인 후 현재 pane만 재생성한다. 편집 소유자는 `useSsooUnsavedChanges(dirty, busy)`로 미저장과 처리 중 상태를 구분한다. 처리 중인 선택 대상의 닫기·새로고침·대상 교체·본문 보기 교체는 공용 계층이 차단하고 실행 직전 재검사하며, 닫기를 저장 요청 취소로 표현하지 않는다. 앱별 도구 UI·닫기 정책 복제는 허용하지 않는다.
 - 내부 페이지 recipe는 `@ssoo/web-shell`의 `SsooRegisteredMdiContentArea`와 `defineSsooMdiPageRegistry`를 통해 `contentPage` 단일 route contract로 조립한다.
 - 앱 TS/TSX 소스는 저수준 `SsooMdiContentArea`, `SsooMdiContentPane`, `SsooMdiTabbedContentArea`를 직접 소비하지 않는다.
 - `legacyException`, `shellPage`, app-local page recipe clone, 저수준 MDI content primitive 우회는 `pnpm run verify:ssoo-frame`에서 실패 처리되며, `codex:preflight`, `codex:push-guard`, PR validation에 묶인다.
-- `codex:push-guard`는 `packages/types`, `packages/web-auth`, `packages/web-shell`, `packages/web-ui` 변경을 5개 Next 앱(Admin/CRM/PMS/DMS/SNS) 전체의 production build 영향으로 계산한다. 공용 브라우저 패키지 변경을 일부 앱 빌드만으로 통과시키지 않는다.
+- `codex:push-guard`는 `packages/types`, `packages/web-auth`, `packages/web-shell`, `packages/web-ui` 변경을 5개 Next 앱(Admin/BMS/PMS/DMS/SNS) 전체의 production build 영향으로 계산한다. 공용 브라우저 패키지 변경을 일부 앱 빌드만으로 통과시키지 않는다.
 
 ## 백엔드 모듈 구조
 
@@ -134,7 +139,7 @@ modules/
 |------|-------------------|-------------------|
 | `apps/server/**` | `server.instructions.md` | `server.instructions.md` |
 | `apps/web/admin/**` | `project.instructions.md` | `pms.instructions.md` shell/API/store 패턴 준용 |
-| `apps/web/crm/**` | `project.instructions.md` | `project.instructions.md` + frame system 기준 |
+| `apps/web/bms/**` | `project.instructions.md` | `project.instructions.md` + frame system 기준 |
 | `apps/web/pms/**` | `pms.instructions.md` | `pms.instructions.md` |
 | `apps/web/sns/**` | `project.instructions.md` | `sns.instructions.md` |
 | `apps/web/dms/**` | `dms.instructions.md` | `dms.instructions.md` |
@@ -167,6 +172,7 @@ modules/
 
 | 날짜 | 변경 내용 |
 |------|-----------|
+| 2026-11-27 | 고객/활동 담당자 entity-lookup 1개 추가에 맞춰 입력 inventory49개와 정본 검사 수를 동기화 |
 | 2026-09-30 | 공용 오류 처리 경계와 `verify:error-routing` 강제 검사 추가 |
 | 2026-11-09 | 사용자 승인 보안 패치: sharp 0.35.5/libvips 8.18.7 기준으로 갱신, 기존 5앱 빌드·네이티브 변환 검증 유지 |
 | 2026-09-11 | 사용자 승인 보안 수정: sharp 0.35.4/libvips 8.18.6, 스타일 선택자 6.1.4 기준과 실제 hover·캐시 없는 웹 빌드 검증 추가 |

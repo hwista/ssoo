@@ -2,7 +2,7 @@
 
 > **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task.
 
-**Goal:** Make Admin, CRM, PMS, DMS, and SNS behave as one shared SSOO user lifecycle for login, logout, session revocation, profile ownership, access refresh, and user-scoped cleanup.
+**Goal:** Make Admin, BMS, PMS, DMS, and SNS behave as one shared SSOO user lifecycle for login, logout, session revocation, profile ownership, access refresh, and user-scoped cleanup.
 
 **Architecture:** Server session state is the source of truth. Browser access tokens are cache only. SNS owns user-facing profile/account-experience surfaces, Admin owns platform/operator account/org/permission controls, and domain apps own domain-specific access plus user-scoped cleanup.
 
@@ -14,9 +14,9 @@
 
 The next implementation slice is not complete until this manual and automated scenario passes:
 
-1. Open Admin `:3000`, CRM `:3001`, PMS `:3002`, DMS `:3003`, SNS `:3004` authenticated as the same user.
+1. Open Admin `:3000`, BMS `:3001`, PMS `:3002`, DMS `:3003`, SNS `:3004` authenticated as the same user.
 2. Log out from PMS.
-3. Refresh Admin, CRM, DMS, and SNS.
+3. Refresh Admin, BMS, DMS, and SNS.
 4. Every refreshed app must route to `/login`.
 5. Any protected API call with the old access token must return 401.
 
@@ -120,7 +120,7 @@ Target behavior:
 5. Run `pnpm --filter @ssoo/web-auth build`.
 6. Run five web focused builds if touched package consumers require it:
    - `pnpm --filter web-admin build`
-   - `pnpm --filter web-crm build`
+   - `pnpm --filter web-bms build`
    - `pnpm --filter web-pms build`
    - `pnpm --filter web-dms build`
    - `pnpm --filter web-sns build`
@@ -135,7 +135,7 @@ Target behavior:
 - Modify: `packages/web-auth/src/store.ts` or add a lifecycle callback option
 - Modify app auth store wrappers as needed:
   - `apps/web/admin/src/stores/auth.store.ts`
-  - `apps/web/crm/src/stores/auth.store.ts`
+  - `apps/web/bms/src/stores/auth.store.ts`
   - `apps/web/pms/src/stores/auth.store.ts`
   - `apps/web/dms/src/stores/auth.store.ts`
   - `apps/web/sns/src/stores/auth.store.ts`
@@ -159,7 +159,7 @@ Reasons to distinguish:
 2. Wire PMS cleanup for tabs/access/project user state.
 3. Wire SNS cleanup for access/feed/profile/notification user state.
 4. Wire DMS cleanup carefully: reset file/access/session/socket user state without deleting unsaved drafts blindly unless the existing DMS product rule allows it.
-5. Wire Admin/CRM minimal cleanup for stale operation/detail caches.
+5. Wire Admin/BMS minimal cleanup for stale operation/detail caches.
 6. Build affected apps.
 
 **Expected:** logout or 401 clears both auth and user-scoped domain state.
@@ -173,7 +173,7 @@ Reasons to distinguish:
 **Files:**
 - Inspect app API clients under:
   - `apps/web/admin/src/lib/**`
-  - `apps/web/crm/src/lib/**`
+  - `apps/web/bms/src/lib/**`
   - `apps/web/pms/src/lib/**`
   - `apps/web/dms/src/lib/**`
   - `apps/web/sns/src/lib/**`
@@ -194,7 +194,7 @@ Target:
 
 1. Identify each app’s fetch/Axios wrapper.
 2. Add or reuse a shared `handleUnauthorizedAuthFailure()` helper.
-3. Apply to PMS/SNS/DMS first, then Admin/CRM.
+3. Apply to PMS/SNS/DMS first, then Admin/BMS.
 4. Add focused smoke scripts or tests for at least one representative API per app.
 
 ---
@@ -283,8 +283,8 @@ pnpm run verify:access-smoke
 pnpm run verify:access-admin
 pnpm run verify:auth-lifecycle
 mkdir -p /tmp/ssoo-docker-config
-DOCKER_CONFIG=/tmp/ssoo-docker-config docker compose build server admin crm pms dms sns
-DOCKER_CONFIG=/tmp/ssoo-docker-config docker compose up -d --no-build server admin crm pms dms sns
+DOCKER_CONFIG=/tmp/ssoo-docker-config docker compose build server admin bms pms dms sns
+DOCKER_CONFIG=/tmp/ssoo-docker-config docker compose up -d --no-build server admin bms pms dms sns
 pnpm run verify:auth-lifecycle
 ```
 

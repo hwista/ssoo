@@ -203,7 +203,9 @@ const useFeedStore = create<FeedStoreState & FeedStoreActions>()(
 |--------|------|------|
 | 홈/피드 | `/` | 피드 타임라인 |
 | 게시판 | `/board` | 게시판 목록 |
-| 게시판 상세 | `/board/:id` | 게시판 게시물 목록 |
+| 게시판 상세 | `/board/:id` | 해당 게시판 작성·커서 목록·게시물 상세 복귀 |
+| 저장한 게시물 | `/bookmarks` | 현재 열람 가능한 본인 저장 목록 |
+| 기술 관리 | `/skills` | SNS 기술 목록·등록. 개인 기술·경력 편집은 공용 프로필 |
 | 전문가 검색 | `/search` | 스킬 기반 검색 |
 | 프로필 | `/__user/profile/me`, `/__user/profile/:userId` | `@ssoo/web-auth` 공용 사용자 표면. SNS는 profile/feed/follow API 소유자일 뿐 물리 `ProfilePage`를 렌더링하지 않는다. |
 | 설정 | `/__user/settings` | `@ssoo/web-auth` 공용 사용자 설정 표면. SNS 물리 `SettingsPage`를 두지 않는다. |

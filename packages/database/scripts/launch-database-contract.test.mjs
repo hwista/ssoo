@@ -21,12 +21,12 @@ const expectedMigrations = [
   { name: '0_launch_baseline', checksum: 'baseline-checksum' },
   { name: '20260720010000_add_launch_native_constraints', checksum: 'native-checksum' },
   { name: '20260722090000_remove_sharepoint_storage_provider', checksum: 'storage-checksum' },
-  { name: '20260813090000_add_crm_launch_operations', checksum: 'crm-operations-checksum' },
-  { name: '20260813100000_add_crm_business_plan_source_parity', checksum: 'crm-business-plan-parity-checksum' },
-  { name: '20260813110000_add_crm_internal_cost_source_grid', checksum: 'crm-internal-cost-source-checksum' },
-  { name: '20260813120000_add_crm_ams_source_workspace', checksum: 'crm-ams-source-checksum' },
-  { name: '20260814090000_add_crm_contract_party_identity', checksum: 'crm-contract-party-checksum' },
-  { name: '20260814100000_add_crm_opportunity_contract_document', checksum: 'crm-opportunity-contract-document-checksum' },
+  { name: '20260813090000_add_crm_launch_operations', checksum: 'bms-operations-checksum' },
+  { name: '20260813100000_add_crm_business_plan_source_parity', checksum: 'bms-business-plan-parity-checksum' },
+  { name: '20260813110000_add_crm_internal_cost_source_grid', checksum: 'bms-internal-cost-source-checksum' },
+  { name: '20260813120000_add_crm_ams_source_workspace', checksum: 'bms-ams-source-checksum' },
+  { name: '20260814090000_add_crm_contract_party_identity', checksum: 'bms-contract-party-checksum' },
+  { name: '20260814100000_add_crm_opportunity_contract_document', checksum: 'bms-opportunity-contract-document-checksum' },
 ];
 const validHistory = expectedMigrations.map((migration) => ({
   migration_name: migration.name,
@@ -37,6 +37,18 @@ const validHistory = expectedMigrations.map((migration) => ({
 
 test('TC-DB-01: accepts the exact completed launch migration history', () => {
   assert.doesNotThrow(() => assertMigrationHistory(expectedMigrations, validHistory));
+});
+
+test('TC-DB-10: resolved retries preserve audit history without accepting missing or duplicate applied migrations', () => {
+  const rolledBack = {
+    ...validHistory[0], checksum: 'failed-attempt-checksum', finished_at: null,
+    rolled_back_at: new Date('2026-11-20T00:00:00Z'),
+  };
+  assert.doesNotThrow(() => assertMigrationHistory(expectedMigrations, [rolledBack, ...validHistory]));
+  assert.throws(() => assertMigrationHistory(expectedMigrations, [rolledBack, ...validHistory.slice(1)]), /missing=0_launch_baseline/u);
+  assert.throws(() => assertMigrationHistory(expectedMigrations, [validHistory[0], ...validHistory]), /Duplicate launch migration history/u);
+  assert.throws(() => assertMigrationHistory(expectedMigrations, [{ ...rolledBack, rolled_back_at: null }, ...validHistory.slice(1)]), /incomplete=0_launch_baseline/u);
+  assert.throws(() => assertMigrationHistory(expectedMigrations, [{ ...rolledBack, migration_name: 'unexpected' }, ...validHistory]), /unexpected=unexpected/u);
 });
 
 test('TC-DB-02: rejects missing, unexpected, incomplete, and changed migrations', () => {
@@ -131,17 +143,26 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261001120000_crm_planning_organization',
       '20261002090000_sns_post_access_requests',
       '20261105090000_runtime_integrations',
+      '20261120090000_restore_pms_function_entries',
+      '20261120120000_group_pms_navigation',
+      '20261123090000_pms_report_approval_workflow',
+      '20261123150000_platform_scoped_access',
+      '20261123160000_platform_navigation',
+      '20261124020000_navigation_search_keywords',
+      '20261125090000_bms_product_identity',
+      '20261125173000_retire_pms_legacy_menu_permission',
     ],
   );
-  assert.equal(triggers.length, 91);
+  assert.equal(triggers.length, 92);
+  assert.ok(triggers.some(trigger => trigger.name === 'trg_cm_access_role_assignment_h'));
   assert.deepEqual(triggers.find((trigger) => trigger.name === 'trg_cm_code_h'), {
     name: 'trg_cm_code_h', schema: 'common', table: 'cm_code_m',
   });
-  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_business_year_m_h_record'));
-  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_contract_m_h_record'));
-  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_contract_approval_m_h_record'));
-  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_config_m_h_record'));
-  assert.ok(triggers.some((trigger) => trigger.name === 'trg_crm_operation_attempt_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_business_year_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_contract_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_contract_approval_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_config_m_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_operation_attempt_m_h_record'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_dm_user_document_activity_h'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_cm_integration_setting_h'));
 });

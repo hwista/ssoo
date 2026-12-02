@@ -1,9 +1,10 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@ssoo/web-ui';
 import { useComments, useCreateComment } from '@/hooks/queries/useComments';
+import { usePostDeletionState } from '@/hooks/queries/usePosts';
 import { useUserProfile } from '@/hooks/queries/useProfiles';
 
 interface PostCommentsProps {
@@ -28,16 +29,19 @@ function CommentAuthor({ userId }: { userId: string }) {
 export function PostComments({ id, postId, open, canWrite }: PostCommentsProps) {
   const comments = useComments(postId, open);
   const create = useCreateComment();
+  const deletion = usePostDeletionState(postId);
+  const busy = create.isPending || deletion.pending || deletion.deleted;
   const submitting = useRef(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  useSsooUnsavedChanges(Boolean(draft.trim()), busy);
   const items = comments.data ?? [];
   const byId = new Map(items.map((comment) => [comment.id, comment]));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !canWrite) return;
+    if (submitting.current || !canWrite || !deletion.canQuery()) return;
     setError(null);
     setSaved(false);
     const content = draft.trim();
@@ -61,7 +65,7 @@ export function PostComments({ id, postId, open, canWrite }: PostCommentsProps) 
       {comments.isError ? (
         <div className="space-y-2">
           <SsooErrorNotice as="p" compact error={saved ? '등록은 완료됐지만 댓글 목록을 불러오지 못했습니다.' : '댓글을 불러오지 못했습니다.'} />
-          <Button variant="outline" size="sm" disabled={comments.isFetching} onClick={() => void comments.refetch()}>댓글 다시 불러오기</Button>
+          <Button variant="outline" size="sm" disabled={comments.isFetching || busy} onClick={() => void comments.refetch()}>댓글 다시 불러오기</Button>
         </div>
       ) : comments.isSuccess && (items.length === 0 ? (
         <p className="text-body-sm text-muted-foreground">아직 댓글이 없습니다.</p>
@@ -78,13 +82,13 @@ export function PostComments({ id, postId, open, canWrite }: PostCommentsProps) 
         </ol>
       ))}
       {canWrite ? (
-        <form onSubmit={submit} className="space-y-2" aria-busy={create.isPending}>
+        <form onSubmit={submit} className="space-y-2" aria-busy={busy}>
           <label htmlFor={`${id}-content`} className="text-body-sm">댓글 내용</label>
-          <Textarea id={`${id}-content`} value={draft} required disabled={create.isPending}
+          <Textarea id={`${id}-content`} value={draft} required disabled={busy}
             aria-describedby={error ? `${id}-error` : undefined}
             onChange={(event) => setDraft(event.target.value)} />
           {error && <SsooErrorNotice as="p" compact id={`${id}-error`} error={error} />}
-          <Button type="submit" size="sm" disabled={create.isPending}>{create.isPending ? '등록 중...' : '댓글 등록'}</Button>
+          <Button type="submit" size="sm" disabled={busy}>{create.isPending ? '등록 중...' : '댓글 등록'}</Button>
         </form>
       ) : <SsooErrorNotice as="p" compact className="text-body-sm text-muted-foreground">댓글 작성 권한이 없습니다.</SsooErrorNotice>}
     </section>

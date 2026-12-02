@@ -1,13 +1,8 @@
 import { apiClient } from '../client';
 import type { ApiResponse } from '../types';
 
-/**
- * 코드 그룹
- */
-export interface CodeGroup {
-  codeGroup: string;
-  count: number;
-}
+import type { CodeGroup } from '@ssoo/types/common';
+export type { CodeGroup } from '@ssoo/types/common';
 
 /**
  * 코드 아이템
@@ -43,10 +38,10 @@ export interface CreateCodeRequest {
  * 코드 수정 요청
  */
 export interface UpdateCodeRequest {
-  parentCode?: string;
+  parentCode?: string | null;
   displayNameKo?: string;
-  displayNameEn?: string;
-  description?: string;
+  displayNameEn?: string | null;
+  description?: string | null;
   sortOrder?: number;
   isActive?: boolean;
 }

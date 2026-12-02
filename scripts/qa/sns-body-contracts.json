@@ -1,0 +1,13 @@
+[
+  { "id": "sns-feed", "route": "/", "bodyKind": "activity", "primary": "article", "owner": "feed/FeedPage.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-boards", "route": "/board", "bodyKind": "collection", "primary": "[data-ssoo-collection-viewport=\"workspace\"]", "owner": "board/BoardListPage.tsx", "scrollOwner": "collection", "dataRequired": true },
+  { "id": "sns-board", "route": "/board/779", "bodyKind": "activity", "primary": "[data-ssoo-collection]", "owner": "board/BoardDetailPage.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-post", "route": "/post/900003?from=%2Fboard%2F779", "bodyKind": "activity", "primary": "article", "owner": "feed/PostDetailPage.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-bookmarks", "route": "/bookmarks", "bodyKind": "activity", "primary": "[data-ssoo-collection]", "owner": "bookmarks/BookmarksPage.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-experts", "route": "/search?q=Dev", "bodyKind": "collection", "primary": "[aria-label=\"전문가 검색 결과\"]", "owner": "search/SearchPage.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-skills", "route": "/skills", "bodyKind": "collection", "primary": "[data-ssoo-collection-viewport=\"workspace\"]", "owner": "skills/SkillsPage.tsx", "scrollOwner": "collection", "dataRequired": true },
+  { "id": "sns-global-search", "route": "/ssoo/search?q=RAG", "bodyKind": "search", "primary": "[data-ssoo-workspace-content-lane]", "owner": "global-search/GlobalSearchPage.tsx", "scrollOwner": "search", "dataRequired": true },
+  { "id": "sns-profile-posts", "route": "/__user/profile/3?profileView=posts", "bodyKind": "activity", "primary": "[data-ssoo-shared-surface-content]", "owner": "packages/web-auth/src/user-surface.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-profile-about", "route": "/__user/profile/me?profileView=about", "bodyKind": "overview", "primary": "[data-ssoo-shared-surface-content]", "owner": "packages/web-auth/src/user-surface.tsx", "scrollOwner": "page", "dataRequired": true },
+  { "id": "sns-settings", "route": "/__user/settings", "bodyKind": "form", "primary": "[data-ssoo-settings-content]", "owner": "packages/web-auth/src/user-surface.tsx", "scrollOwner": "settings", "dataRequired": true }
+]

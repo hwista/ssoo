@@ -61,9 +61,9 @@
 
 검증용 계약과 문서·생성 파일을 정리하고 승인·철회·반려의 감사 이력은 보존했다. 기존 문서 관리 화면, 기존 요청·응답 계약, 역할별 자동 기록과 생성 상태값은 변경하지 않았다. 데이터 구조 문서 도구는 고객관리 영역 분리와 잘못된 교차 참조를 보완했고 고객관리 문서만 내보냈다. 다른 서비스의 기존 다이어그램은 변경하지 않았다.
 
-- [사용 방법](../../../crm/guides/contract-internal-approval.md)
-- [고객관리 인터페이스 문서](../../../crm/reference/api/index.html)
-- [고객관리 데이터 구조](../../../crm/reference/db/schema.dbml)
+- [사용 방법](../../../bms/guides/contract-internal-approval.md)
+- [고객관리 인터페이스 문서](../../../bms/reference/api/index.html)
+- [고객관리 데이터 구조](../../../bms/reference/db/schema.dbml)
 
 ## 완료 판정과 남은 범위
 

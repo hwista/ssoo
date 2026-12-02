@@ -1,5 +1,7 @@
 'use client';
 
+import { useSsooWorkspaceQueryUpdate } from './workspace-view-state';
+
 import {
   useCallback,
   useEffect,
@@ -131,7 +133,7 @@ interface SsooGlobalSearchAiResult extends SsooAiSearchResultItem {
 
 const SOURCE_LABELS: Record<SsooGlobalSearchSourceApp, string> = {
   admin: 'ADMIN',
-  crm: 'CRM',
+  bms: 'BMS',
   pms: 'PMS',
   dms: 'DMS',
   sns: 'SNS',
@@ -143,6 +145,7 @@ const ENTITY_LABELS: Record<SsooGlobalSearchEntityType, string> = {
   post: '게시물',
   project: '프로젝트',
   task: '작업',
+  projectIssue: '이슈·피드백',
   projectMember: '프로젝트 멤버',
   projectStatus: '프로젝트 상태',
   customer: '고객',
@@ -304,7 +307,7 @@ export function SsooGlobalSearchPage({
   onSourceQueryChange,
   onAttachSearchResultsToAssistant,
   renderResult,
-  description,
+  description = '접근 권한이 있는 앱의 업무 자료와 문서를 검색합니다.',
   history = [],
   suggestions = [],
   frequentSearches = [],
@@ -316,6 +319,7 @@ export function SsooGlobalSearchPage({
   sidecarNarrowBehavior,
   breadcrumbLastSegmentLabel,
 }: SsooGlobalSearchPageProps) {
+  const updateWorkspaceQuery = useSsooWorkspaceQueryUpdate();
   const [selectedSourceApp, setSelectedSourceApp] = useState<SsooGlobalSearchSourceApp | undefined>(initialSourceApp);
 
   useEffect(() => {
@@ -340,8 +344,9 @@ export function SsooGlobalSearchPage({
   }, [onOpenResult]);
 
   const handleSourceQueryChange = useCallback((query: string) => {
+    updateWorkspaceQuery({ q: query, sourceApp: selectedSourceApp });
     onSourceQueryChange?.(query, selectedSourceApp ? { sourceApp: selectedSourceApp } : {});
-  }, [onSourceQueryChange, selectedSourceApp]);
+  }, [onSourceQueryChange, selectedSourceApp, updateWorkspaceQuery]);
 
   const handleAttachSearchResultsToAssistant = useCallback((
     items: SsooGlobalSearchAiResult[],
@@ -398,6 +403,7 @@ export function SsooGlobalSearchPage({
             onSelect={(filter) => {
               const nextSourceApp = filter.key === 'all' ? undefined : filter.key as SsooGlobalSearchSourceApp;
               setSelectedSourceApp(nextSourceApp);
+              updateWorkspaceQuery({ q: sourceQuery, sourceApp: nextSourceApp });
               onSourceFilterChange?.(nextSourceApp, { sourceQuery });
             }}
           />

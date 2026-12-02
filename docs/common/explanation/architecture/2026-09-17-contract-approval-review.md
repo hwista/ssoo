@@ -67,12 +67,12 @@
 
 아래는 후속 구현자가 확인할 소스 위치다. 사용자가 검토할 업무 범위는 위 표와 두 처리안이다.
 
-- [역할별 자동 승인 기록과 생성 흐름](../../../../apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.service.ts): `execute`, `toApprovalActors`, `renderApprovalRecord`, `renderApprovalWorkflowRecord`, `toEvidenceSteps`.
-- [계약 문서 생성 진입 권한](../../../../apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.controller.ts): 문서 쓰기 기능 권한, 생성 요청.
-- [설정 및 역할 계약](../../../../packages/types/src/dms/crm-contract-lifecycle.ts): 기본 역할, 역할 목록, 실행자 기록.
+- [역할별 자동 승인 기록과 생성 흐름](../../../../apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.ts): `execute`, `toApprovalActors`, `renderApprovalRecord`, `renderApprovalWorkflowRecord`, `toEvidenceSteps`.
+- [계약 문서 생성 진입 권한](../../../../apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.controller.ts): 문서 쓰기 기능 권한, 생성 요청.
+- [설정 및 역할 계약](../../../../packages/types/src/dms/bms-contract-lifecycle.ts): 기본 역할, 역할 목록, 실행자 기록.
 - [결재선 설정 화면](../../../../apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx): 정책 편집 필드와 역할 추가·삭제.
-- [계약 화면](../../../../apps/web/crm/src/components/pages/contracts/ContractWorkspaceClient.tsx): 생성 결과의 역할별 상태와 동기화 기록 표시.
-- [계약 원장과 기록 수신](../../../../apps/server/src/modules/crm/contract/contract.service.ts): 생성 호출, 증거 수신 시 완료 저장, 별도 계약 확정 조건.
+- [계약 화면](../../../../apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx): 생성 결과의 역할별 상태와 동기화 기록 표시.
+- [계약 원장과 기록 수신](../../../../apps/server/src/modules/bms/contract/contract.service.ts): 생성 호출, 증거 수신 시 완료 저장, 별도 계약 확정 조건.
 
 ## Backlog
 

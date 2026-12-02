@@ -1,4 +1,5 @@
 export { SharedAppRecovery } from './app-recovery';
+export { SharedApplicationAccess, SharedAccessChoice } from './application-access';
 export type { SharedAppRecoveryProps } from './app-recovery';
 export { loadAccessibleSsooServices } from './service-access';
 export type { AccessibleSsooService, SsooServiceAccessResult, SsooRecoveryApp } from './service-access';
@@ -302,3 +303,8 @@ export { SharedPlatformAccessBoundary, usePlatformAccess } from './platform-acce
 export { PLATFORM_ACCESS_PATHS, getPlatformAccessHref } from './platform-access-routing';
 export { ServiceOrganizationSelect } from './service-organization-select';
 export type { SharedPlatformAccessBoundaryProps } from './platform-access';
+
+export { SharedApplicationMenuTree, useApplicationNavigation, notifyApplicationAccessChanged, SSOO_ACCESS_CHANGED_EVENT } from './application-navigation';
+export { SharedApplicationNavigationManagement } from './application-navigation-management';
+export { SharedApplicationMenuRoles } from './application-menu-roles';
+export { SharedApplicationAccessDecisions } from './application-access-decisions';

@@ -57,6 +57,7 @@ function renderAdminPage(tab: AdminTabItem, canManage: boolean) {
   if (pathname === '/my-organizations' || (pathname === '/' && !canManage)) return <MyOrganizationsPage />;
   if (pathname === '/my-services') return <MyServicesPage />;
   if (pathname === '/approvals') return <ApprovalsPage path={path} />;
+  if (pathname === '/roles' && new URLSearchParams(path.split('?')[1]).get('tab') === 'application-access') return <RolesPage path={path} section="application-access" />;
   if (!canManage) return <SsooErrorPanel kind="forbidden" title="관리 권한이 필요합니다" description="내 업무 메뉴에서 소속과 서비스 이용을 관리할 수 있습니다." />;
   if (pathname === '/') return <DashboardPage />;
   if (pathname === '/users') return <UsersPage path={tab.path} />;
@@ -147,6 +148,12 @@ export function AdminContentArea() {
 
   return (
     <SsooRegisteredMdiContentArea
+      registerModifiedTabs={useTabStore.getState().registerModifiedTabs}
+      registerBusyTabs={useTabStore.getState().registerBusyTabs}
+      isTabModified={useTabStore.getState().isTabModified}
+      isTabBusy={useTabStore.getState().isTabBusy}
+      getTabPath={tab => tab.path}
+      onTabPathChange={(id, path) => useTabStore.getState().updateTab(id, { path })}
       tabs={tabs}
       activeTabId={activeTabId}
       getTabId={(tab) => tab.id}

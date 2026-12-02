@@ -10,7 +10,7 @@ import { PostService } from './post.service.js';
 interface DomainEventCall {
   sourceApp: string;
   eventType: string;
-  payload: Record<string, string>;
+  payload: Record<string, string | boolean>;
 }
 
 interface PostServiceFixture {
@@ -139,7 +139,7 @@ function createPostServiceFixture(): PostServiceFixture {
     },
   } as unknown as AccessService;
   const notificationService = {
-    publishDomainEvent: (sourceApp: string, eventType: string, payload: Record<string, string>) => {
+    publishDomainEvent: (sourceApp: string, eventType: string, payload: Record<string, string | boolean>) => {
       calls.domainEvents.push({ sourceApp, eventType, payload });
     },
   } as unknown as CommonNotificationService;
@@ -278,6 +278,11 @@ describe('PostService AI index queue hooks', () => {
       where: { id: 303n },
       data: { isActive: false },
     });
+    expect(fixture.calls.domainEvents).toEqual([{
+      sourceApp: 'sns',
+      eventType: 'sns.feed.changed',
+      payload: { postId: '303', deleted: true },
+    }]);
     expect(fixture.calls.aiQueue[0]).toMatchObject({
       sourceApp: 'sns',
       entityType: 'post',
@@ -290,6 +295,14 @@ describe('PostService AI index queue hooks', () => {
         actorUserId: '501',
       },
     });
+  });
+
+  it('does not publish deletion when the target is missing', async () => {
+    const fixture = createPostServiceFixture();
+    fixture.setExistingPost(null);
+    await expect(fixture.service.softDelete(303n, currentUser)).rejects.toThrow('Post 303 not found');
+    expect(fixture.calls.postUpdate).toHaveLength(0);
+    expect(fixture.calls.domainEvents).toHaveLength(0);
   });
 
   it('does not queue SNS AI index job when post update target is missing', async () => {

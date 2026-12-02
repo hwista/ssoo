@@ -1,5 +1,6 @@
 import { PmsWorkNotificationService } from '../settings/work-notification.service.js';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { ExtendedPrismaClient } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import type {
   CreateTaskEffortLogDto,
@@ -92,32 +93,38 @@ export class TaskService {
   }
 
   async createEffortLog(projectId: bigint, dto: CreateTaskEffortLogDto) {
-    const task = await this.resolveTaskForEffortLog(projectId, dto.taskId);
-    const userId = await this.resolveEffortLogUserId(dto.userId);
-    const actualHours = this.normalizeEffortHours(dto.actualHours);
+    const log = await this.db.client.$transaction(async (tx) => {
+      const task = await this.resolveTaskForEffortLog(projectId, dto.taskId, tx);
+      await this.lockEffortTasks(tx, projectId, [task.id]);
+      await this.preserveManualEffort(tx, projectId, task.id, dto.carryForwardManualHours);
+      if (dto.workTypeCode === 'opening_balance') throw new BadRequestException('이전 누적 공수는 직접 입력 보존 절차로만 생성할 수 있습니다.');
+      const userId = await this.resolveEffortLogUserId(dto.userId);
+      const actualHours = this.normalizeEffortHours(dto.actualHours);
 
-    const log = await this.db.client.taskEffortLog.create({
-      data: {
-        projectId,
-        taskId: task.id,
-        userId,
-        workDate: this.normalizeEffortWorkDate(dto.workDate),
-        actualHours,
-        workTypeCode: this.normalizeEffortWorkTypeCode(dto.workTypeCode),
-        summary: this.normalizeOptionalText(dto.summary),
-        memo: this.normalizeOptionalText(dto.memo),
-        lastSource: TASK_EFFORT_LOG_SOURCE,
-        lastActivity: 'task_effort_log_created',
-      },
-      include: TASK_EFFORT_LOG_INCLUDE,
+      const log = await tx.taskEffortLog.create({
+        data: {
+          projectId,
+          taskId: task.id,
+          userId,
+          workDate: this.normalizeEffortWorkDate(dto.workDate),
+          actualHours,
+          workTypeCode: this.normalizeEffortWorkTypeCode(dto.workTypeCode),
+          summary: this.normalizeOptionalText(dto.summary),
+          memo: this.normalizeOptionalText(dto.memo),
+          lastSource: TASK_EFFORT_LOG_SOURCE,
+          lastActivity: 'task_effort_log_created',
+        },
+        include: TASK_EFFORT_LOG_INCLUDE,
+      });
+
+      await this.refreshTaskActualHours(task.id, tx);
+      return log;
     });
-
-    await this.refreshTaskActualHours(task.id);
-    await this.queueTaskAiIndexJob(task.id, 'upsert', 'task_effort_log_created', projectId, {
+    await this.queueTaskAiIndexJob(log.taskId, 'upsert', 'task_effort_log_created', projectId, {
       payload: {
         effortLogId: log.effortLogId.toString(),
         workDate: log.workDate.toISOString(),
-        actualHours,
+        actualHours: Number(log.actualHours),
       },
     });
 
@@ -125,41 +132,50 @@ export class TaskService {
   }
 
   async updateEffortLog(projectId: bigint, effortLogId: bigint, dto: UpdateTaskEffortLogDto) {
-    const existing = await this.db.client.taskEffortLog.findUnique({ where: { effortLogId } });
-    if (!existing || existing.projectId !== projectId) {
-      throw new NotFoundException(`Task effort log ${effortLogId} not found`);
-    }
+    const log = await this.db.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT effort_log_id FROM pms.pr_task_effort_log_m WHERE effort_log_id = ${effortLogId} AND project_id = ${projectId} FOR UPDATE`;
+      const existing = await tx.taskEffortLog.findUnique({ where: { effortLogId } });
+      if (!existing || existing.projectId !== projectId) {
+        throw new NotFoundException(`Task effort log ${effortLogId} not found`);
+      }
 
-    const nextTask =
-      dto.taskId !== undefined
-        ? await this.resolveTaskForEffortLog(projectId, dto.taskId)
-        : null;
-    const nextUserId =
-      dto.userId !== undefined ? await this.resolveEffortLogUserId(dto.userId) : undefined;
-    const nextActualHours =
-      dto.actualHours !== undefined ? this.normalizeEffortHours(dto.actualHours) : undefined;
+      const nextTask =
+        dto.taskId !== undefined
+          ? await this.resolveTaskForEffortLog(projectId, dto.taskId, tx)
+          : null;
+      const nextUserId =
+        dto.userId !== undefined ? await this.resolveEffortLogUserId(dto.userId) : undefined;
+      if (existing.workTypeCode === 'opening_balance' && dto.workTypeCode !== undefined && dto.workTypeCode !== existing.workTypeCode) throw new BadRequestException('이전 누적 공수의 유형은 변경할 수 없습니다.');
+      const nextActualHours =
+        dto.actualHours !== undefined ? this.normalizeEffortHours(dto.actualHours, existing.workTypeCode === 'opening_balance') : undefined;
 
-    const log = await this.db.client.taskEffortLog.update({
-      where: { effortLogId },
-      data: {
-        ...(nextTask && { taskId: nextTask.id }),
-        ...(nextUserId !== undefined && { userId: nextUserId }),
-        ...(dto.workDate !== undefined && { workDate: this.normalizeEffortWorkDate(dto.workDate) }),
-        ...(nextActualHours !== undefined && { actualHours: nextActualHours }),
-        ...(dto.workTypeCode !== undefined && { workTypeCode: this.normalizeEffortWorkTypeCode(dto.workTypeCode) }),
-        ...(dto.summary !== undefined && { summary: this.normalizeOptionalText(dto.summary) }),
-        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        ...(dto.memo !== undefined && { memo: this.normalizeOptionalText(dto.memo) }),
-        lastSource: TASK_EFFORT_LOG_SOURCE,
-        lastActivity: 'task_effort_log_updated',
-      },
-      include: TASK_EFFORT_LOG_INCLUDE,
+      await this.lockEffortTasks(tx, projectId, [existing.taskId, ...(nextTask ? [nextTask.id] : [])]);
+      if ((dto.isActive ?? existing.isActive) && ((!existing.isActive) || (nextTask && nextTask.id !== existing.taskId))) {
+        await this.preserveManualEffort(tx, projectId, nextTask?.id ?? existing.taskId);
+      }
+      const log = await tx.taskEffortLog.update({
+        where: { effortLogId },
+        data: {
+          ...(nextTask && { taskId: nextTask.id }),
+          ...(nextUserId !== undefined && { userId: nextUserId }),
+          ...(dto.workDate !== undefined && { workDate: this.normalizeEffortWorkDate(dto.workDate) }),
+          ...(nextActualHours !== undefined && { actualHours: nextActualHours }),
+          ...(dto.workTypeCode !== undefined && { workTypeCode: this.normalizeEffortWorkTypeCode(dto.workTypeCode) }),
+          ...(dto.summary !== undefined && { summary: this.normalizeOptionalText(dto.summary) }),
+          ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+          ...(dto.memo !== undefined && { memo: this.normalizeOptionalText(dto.memo) }),
+          lastSource: TASK_EFFORT_LOG_SOURCE,
+          lastActivity: 'task_effort_log_updated',
+        },
+        include: TASK_EFFORT_LOG_INCLUDE,
+      });
+
+      if (existing.isActive) await this.refreshTaskActualHours(existing.taskId, tx);
+      if (log.isActive && (!existing.isActive || log.taskId !== existing.taskId)) {
+        await this.refreshTaskActualHours(log.taskId, tx);
+      }
+      return log;
     });
-
-    await this.refreshTaskActualHours(existing.taskId);
-    if (log.taskId !== existing.taskId) {
-      await this.refreshTaskActualHours(log.taskId);
-    }
     await this.queueTaskAiIndexJob(log.taskId, 'upsert', 'task_effort_log_updated', projectId, {
       payload: {
         effortLogId: log.effortLogId.toString(),
@@ -171,23 +187,29 @@ export class TaskService {
   }
 
   async removeEffortLog(projectId: bigint, effortLogId: bigint) {
-    const existing = await this.db.client.taskEffortLog.findUnique({ where: { effortLogId } });
-    if (!existing || existing.projectId !== projectId) {
-      throw new NotFoundException(`Task effort log ${effortLogId} not found`);
-    }
+    const log = await this.db.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT effort_log_id FROM pms.pr_task_effort_log_m WHERE effort_log_id = ${effortLogId} AND project_id = ${projectId} FOR UPDATE`;
+      const existing = await tx.taskEffortLog.findUnique({ where: { effortLogId } });
+      if (!existing || existing.projectId !== projectId) {
+        throw new NotFoundException(`Task effort log ${effortLogId} not found`);
+      }
 
-    const log = await this.db.client.taskEffortLog.update({
-      where: { effortLogId },
-      data: {
-        isActive: false,
-        lastSource: TASK_EFFORT_LOG_SOURCE,
-        lastActivity: 'task_effort_log_deleted',
-      },
-      include: TASK_EFFORT_LOG_INCLUDE,
+      if (!existing.isActive) return existing;
+      await this.lockEffortTasks(tx, projectId, [existing.taskId]);
+      const log = await tx.taskEffortLog.update({
+        where: { effortLogId },
+        data: {
+          isActive: false,
+          lastSource: TASK_EFFORT_LOG_SOURCE,
+          lastActivity: 'task_effort_log_deleted',
+        },
+        include: TASK_EFFORT_LOG_INCLUDE,
+      });
+
+      await this.refreshTaskActualHours(existing.taskId, tx);
+      return log;
     });
-
-    await this.refreshTaskActualHours(existing.taskId);
-    await this.queueTaskAiIndexJob(existing.taskId, 'upsert', 'task_effort_log_deleted', projectId, {
+    await this.queueTaskAiIndexJob(log.taskId, 'upsert', 'task_effort_log_deleted', projectId, {
       payload: {
         effortLogId: log.effortLogId.toString(),
         active: false,
@@ -268,6 +290,8 @@ export class TaskService {
   }
 
   async create(projectId: bigint, dto: CreateTaskDto, actorUserId: bigint) {
+    if (dto.statusCode !== undefined && !['not_started', 'in_progress', 'completed', 'on_hold', 'cancelled'].includes(dto.statusCode)) throw new BadRequestException('작업 상태가 올바르지 않습니다.');
+    if (dto.progressRate !== undefined && (!Number.isFinite(dto.progressRate) || dto.progressRate < 0 || dto.progressRate > 100)) throw new BadRequestException('진척률은 0부터 100 사이여야 합니다.');
     const wbsId = await this.resolveWbsId(projectId, dto.wbsId);
 
     const { task, notifications } = await this.db.client.$transaction(async (tx) => {
@@ -280,6 +304,8 @@ export class TaskService {
           parentTaskId: dto.parentTaskId ? BigInt(dto.parentTaskId) : null,
           taskCode: dto.taskCode,
           taskName: dto.taskName,
+          statusCode: dto.statusCode ?? 'not_started',
+          progressRate: dto.progressRate ?? 0,
           description: dto.description,
           taskTypeCode: dto.taskTypeCode,
           priorityCode: dto.priorityCode ?? 'normal',
@@ -319,6 +345,10 @@ export class TaskService {
       const existing = await tx.task.findUnique({ where: { id } });
       if (!existing || existing.projectId !== projectId) throw new NotFoundException(`Task ${id} not found`);
 
+      if (dto.actualHours != null && (!Number.isFinite(dto.actualHours) || dto.actualHours < 0)) throw new BadRequestException('실제 공수는 0 이상의 숫자여야 합니다.');
+      if (dto.actualHours !== undefined && await tx.taskEffortLog.count({ where: { taskId: id, isActive: true } }) > 0) {
+        throw new ConflictException('일일 공수가 있는 작업입니다. 실제 공수는 공수 기록을 수정해 주세요.');
+      }
       const wbsId =
         dto.wbsId !== undefined
           ? await this.resolveWbsId(existing.projectId, dto.wbsId)
@@ -484,12 +514,12 @@ export class TaskService {
     return resolved.id;
   }
 
-  private async resolveTaskForEffortLog(projectId: bigint, taskId: string | undefined) {
+  private async resolveTaskForEffortLog(projectId: bigint, taskId: string | undefined, tx: Pick<ExtendedPrismaClient, 'task'> = this.db.client) {
     if (!taskId || !/^\d+$/.test(taskId.trim())) {
       throw new BadRequestException('유효한 태스크 식별자가 필요합니다.');
     }
 
-    const resolved = await this.db.client.task.findFirst({
+    const resolved = await tx.task.findFirst({
       where: { id: BigInt(taskId), projectId, isActive: true },
       select: { id: true, projectId: true },
     });
@@ -531,7 +561,9 @@ export class TaskService {
     const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmedValue);
     if (dateOnlyMatch) {
       const [, year, month, day] = dateOnlyMatch;
-      return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+      const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+      if (date.toISOString().slice(0, 10) !== trimmedValue) throw new BadRequestException('존재하지 않는 작업일입니다.');
+      return date;
     }
 
     const date = new Date(trimmedValue);
@@ -542,9 +574,9 @@ export class TaskService {
     return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   }
 
-  private normalizeEffortHours(value: number) {
-    const hours = Number(value);
-    if (!Number.isFinite(hours) || hours <= 0 || hours > 24) {
+  private normalizeEffortHours(value: number, isOpeningBalance = false) {
+    const hours = Math.round(Number(value) * 10) / 10;
+    if (!Number.isFinite(hours) || hours <= 0 || (!isOpeningBalance && hours > 24)) {
       throw new BadRequestException('공수는 0보다 크고 24 이하의 숫자여야 합니다.');
     }
 
@@ -569,8 +601,29 @@ export class TaskService {
     return trimmedValue.length > 0 ? trimmedValue : null;
   }
 
-  private async refreshTaskActualHours(taskId: bigint) {
-    const aggregate = await this.db.client.taskEffortLog.aggregate({
+  private async lockEffortTasks(tx: Pick<ExtendedPrismaClient, '$queryRaw'>, projectId: bigint, ids: bigint[]) {
+    for (const id of [...new Set(ids)].sort((a, b) => a < b ? -1 : 1)) {
+      await tx.$queryRaw`SELECT task_id FROM pms.pr_task_m WHERE task_id = ${id} AND project_id = ${projectId} FOR UPDATE`;
+    }
+  }
+
+  private async preserveManualEffort(tx: Pick<ExtendedPrismaClient, 'task' | 'taskEffortLog'>, projectId: bigint, taskId: bigint, confirmedHours?: number) {
+    const task = await tx.task.findUnique({ where: { id: taskId } });
+    if (!task?.isActive || task.projectId !== projectId) throw new NotFoundException('작업을 찾을 수 없습니다.');
+    if (await tx.taskEffortLog.count({ where: { taskId, isActive: true } }) > 0) return;
+    const manualHours = Number(task.actualHours ?? 0);
+    if (manualHours <= 0) return;
+    if (confirmedHours !== manualHours) throw new ConflictException(`기존 직접 입력 공수 ${manualHours}h를 확인해 주세요. 공수 기록에서 이전 입력 보존을 선택한 뒤 다시 저장하세요.`);
+    await tx.taskEffortLog.create({ data: {
+      projectId, taskId, userId: null, workDate: task.updatedAt, actualHours: manualHours,
+      workTypeCode: 'opening_balance', summary: '이전 직접 입력 공수 (작업일별 배분 전)',
+      memo: '일일 공수 전환 시 보존한 누적값입니다. 날짜는 이전 작업 수정일이며 특정 일자의 작업량이 아닙니다.',
+      lastSource: TASK_EFFORT_LOG_SOURCE, lastActivity: 'manual_effort_preserved',
+    } });
+  }
+
+  private async refreshTaskActualHours(taskId: bigint, tx: Pick<ExtendedPrismaClient, 'task' | 'taskEffortLog'>) {
+    const aggregate = await tx.taskEffortLog.aggregate({
       where: { taskId, isActive: true },
       _sum: { actualHours: true },
     });
@@ -578,7 +631,7 @@ export class TaskService {
       ? null
       : Math.round(Number(aggregate._sum.actualHours) * 10) / 10;
 
-    return this.db.client.task.update({
+    return tx.task.update({
       where: { id: taskId },
       data: {
         actualHours,

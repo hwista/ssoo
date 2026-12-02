@@ -2,9 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsInt, IsBoolean, MaxLength, IsISO8601, Matches } from 'class-validator';
 
 export class CodeMutationDto {
+  @ApiPropertyOptional({ description: '변경 사유', maxLength: 2000 })
   @IsOptional() @IsString() @Matches(/\S/) @MaxLength(2000)
   reason?: string;
 
+  @ApiPropertyOptional({ description: '조회 시점의 수정 시각', format: 'date-time' })
   @IsOptional() @IsISO8601({ strict: true })
   expectedUpdatedAt?: string;
 }

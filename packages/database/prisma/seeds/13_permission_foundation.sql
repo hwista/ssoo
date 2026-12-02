@@ -35,7 +35,7 @@ set role_name = excluded.role_name,
 
 update common.cm_permission_m
 set is_active = false,
-    memo = 'Retired: PMS customer master editing belongs to CRM/Admin/common organization surfaces',
+    memo = 'Retired: PMS customer master editing belongs to BMS/Admin/common organization surfaces',
     last_source = 'permission-foundation-seed',
     last_activity = 'seed.permission-foundation',
     updated_at = current_timestamp
@@ -51,7 +51,7 @@ values
   ('common.user.manage', '사용자 관리', 'common', 'action', '공통 사용자 및 계정 관리 권한', 20, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
   ('pms.code.manage', 'PMS 코드 관리', 'pms', 'action', 'PMS 코드 마스터 관리 권한', 100, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
   ('pms.customer.read', 'PMS 고객사 조회', 'pms', 'action', 'PMS 프로젝트 실행 선택용 고객사 읽기 조회 권한', 110, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
-  ('pms.menu.manage', 'PMS 메뉴 권한 관리', 'pms', 'action', 'PMS 메뉴/역할 권한 관리 권한', 120, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
+  ('pms.menu.manage', 'PMS 이전 메뉴 권한', 'pms', 'action', '공용 앱 메뉴·역할 관리로 전환되어 사용 종료된 권한', 120, false, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
   ('sns.board.manage', 'SNS 게시판 관리', 'sns', 'action', 'SNS 게시판 관리 권한', 200, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp),
   ('sns.skill.manage', 'SNS 스킬 관리', 'sns', 'action', 'SNS 스킬 관리 권한', 210, true, 'Permission foundation seed', 'permission-foundation-seed', 'seed.permission-foundation', current_timestamp)
 on conflict (permission_code) do update
@@ -64,7 +64,10 @@ set permission_name = excluded.permission_name,
     memo = excluded.memo,
     last_source = excluded.last_source,
     last_activity = excluded.last_activity,
-    updated_at = current_timestamp;
+    updated_at = current_timestamp
+-- Existing legacy permissions are retired only by the guarded migration.
+-- Fresh databases insert them inactive; reseeding must never reactivate them.
+where excluded.permission_code <> 'pms.menu.manage';
 
 insert into common.cm_role_permission_r (
   role_id, permission_id, is_active, memo, last_source, last_activity, updated_at
@@ -84,7 +87,6 @@ join common.cm_permission_m p
     'common.user.manage',
     'pms.code.manage',
     'pms.customer.read',
-    'pms.menu.manage',
     'sns.board.manage',
     'sns.skill.manage'
   )

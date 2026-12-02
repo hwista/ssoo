@@ -64,7 +64,7 @@ export class AuthRegistrationService {
 
   async listAssignableRoles(): Promise<AuthAssignableRole[]> {
     const roles = await this.db.client.role.findMany({
-      where: { isActive: true },
+      where: { isActive: true, applicationCode: null },
       orderBy: [
         { sortOrder: 'asc' },
         { roleCode: 'asc' },
@@ -88,10 +88,10 @@ export class AuthRegistrationService {
   private async assertActiveRole(roleCode: string, tx: OnboardingTransaction): Promise<void> {
     const role = await tx.role.findUnique({
       where: { roleCode },
-      select: { isActive: true },
+      select: { isActive: true, applicationCode: true },
     });
 
-    if (!role?.isActive) {
+    if (!role?.isActive || role.applicationCode != null) {
       throw new BadRequestException('활성 역할 코드가 아닙니다.');
     }
   }
@@ -119,10 +119,11 @@ export class AuthRegistrationService {
     page: number;
     limit: number;
     statusCode?: string;
+    requestId?: string;
   }): Promise<AuthRegistrationRequestListResult> {
     const page = Number.isFinite(params.page) && params.page > 0 ? params.page : 1;
     const limit = Number.isFinite(params.limit) && params.limit > 0 ? Math.min(params.limit, 100) : 20;
-    const where = params.statusCode ? { statusCode: params.statusCode } : {};
+    const where = params.requestId ? { registrationRequestId: params.requestId } : params.statusCode ? { statusCode: params.statusCode } : {};
 
     const [data, total] = await Promise.all([
       this.db.client.userRegistrationRequest.findMany({

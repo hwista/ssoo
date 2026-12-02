@@ -46,6 +46,18 @@ describe('PMS work notification recipient policy', () => {
     expect(await f.service.create(f.client, { ...f.input, kind: 'issue-update' })).toHaveLength(1);
   });
 
+  it('keeps project and item targets in task and feedback notification addresses', async () => {
+    const f = fixture();
+    await f.service.create(f.client, f.input);
+    expect(f.notifications.createInTransaction).toHaveBeenLastCalledWith(f.client, expect.objectContaining({
+      reference: expect.objectContaining({ path: '/work?program=tasks&projectId=42&work=tasks&section=tasks&itemId=10' }),
+    }));
+    await f.service.create(f.client, { ...f.input, kind: 'issue-update', feedback: true });
+    expect(f.notifications.createInTransaction).toHaveBeenLastCalledWith(f.client, expect.objectContaining({
+      action: expect.objectContaining({ payload: expect.objectContaining({ section: 'feedback', path: '/work?program=feedback&projectId=42&work=review&section=feedback&itemId=10' }) }),
+    }));
+  });
+
   it('excludes inactive accounts and recipients whose project access was revoked', async () => {
     const f = fixture();
     f.tx.user.findFirst.mockResolvedValueOnce(null);

@@ -1,7 +1,7 @@
 /**
  * PMS customer lookup projection.
  *
- * Customer/account master editing is owned by CRM/Admin/common organization
+ * Customer/account master editing is owned by BMS/Admin/common organization
  * surfaces. PMS keeps this read-only shape for project execution selection and
  * compatibility lookups only.
  */

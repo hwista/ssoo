@@ -31,9 +31,9 @@ async function entryHashes(buffer: Buffer): Promise<Record<string, string>> {
 describe('DOCX template renderer', () => {
   it('replaces source-style single braces and SSOO double braces in the actual template binary', async () => {
     const template = await createDocxTemplateFromText('계약번호 {계약번호}\n고객사 {{customerName}}');
-    const rendered = await renderDocxTemplate(template, { 계약번호: 'CRM-CT-001', customerName: 'LS MnM' });
+    const rendered = await renderDocxTemplate(template, { 계약번호: 'BMS-CT-001', customerName: 'LS MnM' });
     const xml = await readDocumentXml(rendered);
-    expect(xml).toContain('CRM-CT-001');
+    expect(xml).toContain('BMS-CT-001');
     expect(xml).toContain('LS MnM');
     expect(xml).not.toContain('{계약번호}');
     expect(xml).not.toContain('{{customerName}}');

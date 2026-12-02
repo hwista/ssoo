@@ -4,7 +4,7 @@ import { FeedService } from './feed.service.js';
 import type { DatabaseService } from '../../../database/database.service.js';
 import type { AccessService } from '../access/access.service.js';
 import type { CommonNotificationService } from '../../common/notification/notification.service.js';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('feed comment count', () => {
   it.each([undefined, '7'])('counts only visible comments while preserving post visibility and author filter %s', async (authorUserId) => {
@@ -15,11 +15,11 @@ describe('feed comment count', () => {
     } as unknown as DatabaseService;
     const access = { buildVisiblePostWhere: async () => visibility } as unknown as AccessService;
     const service = new FeedService(db, access, {} as CommonNotificationService);
-    expect(await service.getTimeline({ userId: '3', loginId: 'reader' }, { authorUserId, cursor: '42', limit: 10 }))
+    expect(await service.getTimeline({ userId: '3', loginId: 'reader' }, { authorUserId, cursor: 'v1:2026-11-26T00:00:00.000Z:42', limit: 10 }))
       .toEqual({ items: [], nextCursor: null, hasMore: false });
     expect(calls).toEqual([{
-      where: { AND: [visibility, { id: { lt: 42n }, ...(authorUserId ? { authorUserId: 7n } : {}) }] },
-      take: 11, orderBy: { createdAt: 'desc' },
+      where: { AND: [visibility, { ...(authorUserId ? { authorUserId: 7n } : {}) }, { OR: [{ createdAt: { lt: new Date('2026-11-26T00:00:00.000Z') } }, { createdAt: new Date('2026-11-26T00:00:00.000Z'), id: { lt: 42n } }] }] },
+      take: 11, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: { postTags: { include: { tag: true } }, attachments: { select: { id: true, fileName: true, mimeType: true, fileSize: true }, orderBy: { sortOrder: 'asc' } }, _count: { select: {
         comments: { where: { isActive: true } }, reactions: true, bookmarks: true,
       } } },
@@ -74,5 +74,34 @@ describe('shared post card', () => {
     await expect(s.service.getPost(user, id)).rejects.toBeInstanceOf(NotFoundException);
     expect(s.policy).not.toHaveBeenCalled();
     expect(s.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('SNS saved and board timelines', () => {
+  it('resolves legacy anchors only within the current visibility and filters', async () => {
+    const visible = { isActive: true, visibilityScopeCode: 'public' };
+    const findFirst = jest.fn(async () => null);
+    const findMany = jest.fn(async () => []);
+    const db = { client: { snsPost: { findFirst, findMany } } } as unknown as DatabaseService;
+    const service = new FeedService(db, { buildVisiblePostWhere: async () => visible } as unknown as AccessService, {} as CommonNotificationService);
+    await expect(service.getTimeline({ userId: '3', loginId: 'reader' }, { authorUserId: '7', feedType: 'bookmarked', cursor: '42' })).rejects.toThrow(BadRequestException);
+    expect(findFirst).toHaveBeenCalledWith({ where: { AND: [visible, { authorUserId: 7n, bookmarks: { some: { userId: 3n } } }, { id: 42n }] }, select: { id: true, createdAt: true } });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+  it('intersects the current user bookmark and active board with visibility and cursor', async () => {
+    const visible = { isActive: true, visibilityScopeCode: 'self', authorUserId: 3n };
+    const findMany = jest.fn(async () => []);
+    const db = { client: { snsPost: { findMany }, snsBoard: { findFirst: async () => ({ id: 5n }) } } } as unknown as DatabaseService;
+    const service = new FeedService(db, { buildVisiblePostWhere: async () => visible } as unknown as AccessService, {} as CommonNotificationService);
+    await service.getTimeline({ userId: '3', loginId: 'reader' }, { boardId: '5', feedType: 'bookmarked', cursor: 'v1:2026-11-26T00:00:00.000Z:40', limit: 20 });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { AND: [visible, { boardId: 5n, bookmarks: { some: { userId: 3n } } }, { OR: [{ createdAt: { lt: new Date('2026-11-26T00:00:00.000Z') } }, { createdAt: new Date('2026-11-26T00:00:00.000Z'), id: { lt: 40n } }] }] }, take: 21 }));
+  });
+  it('does not read posts when a requested board is inactive or absent', async () => {
+    const findMany = jest.fn();
+    const db = { client: { snsPost: { findMany }, snsBoard: { findFirst: async () => null } } } as unknown as DatabaseService;
+    const service = new FeedService(db, { buildVisiblePostWhere: async () => ({}) } as unknown as AccessService, {} as CommonNotificationService);
+    await expect(service.getTimeline({ userId: '3', loginId: 'reader' }, { boardId: '5' })).rejects.toThrow(NotFoundException);
+    expect(findMany).not.toHaveBeenCalled();
   });
 });

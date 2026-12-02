@@ -14,8 +14,8 @@ import type { AiIndexSourceApp } from '@ssoo/types/common';
 import { EmbeddingReindexService } from './embedding-reindex.service.js';
 
 class ReindexEmbeddingDto {
-  @ApiProperty({ enum: ['admin', 'crm', 'pms', 'dms', 'sns'] })
-  @IsIn(['admin', 'crm', 'pms', 'dms', 'sns']) sourceApp!: AiIndexSourceApp;
+  @ApiProperty({ enum: ['admin', 'bms', 'pms', 'dms', 'sns'] })
+  @IsIn(['admin', 'bms', 'pms', 'dms', 'sns']) sourceApp!: AiIndexSourceApp;
   @ApiProperty({ description: '재색인 사유' }) @IsString() @MinLength(1) @MaxLength(500) reason!: string;
 }
 

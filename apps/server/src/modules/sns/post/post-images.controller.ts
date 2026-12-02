@@ -25,10 +25,11 @@ export class PostImagesController {
 
   @Post('with-images')
   @RequireSnsFeature('canCreatePost')
-  @UseInterceptors(FilesInterceptor('images', 4, { limits: { fileSize: POST_IMAGE_MAX_BYTES, files: 4, fields: 3, fieldSize: 80_000, parts: 7 } }))
+  @UseInterceptors(FilesInterceptor('images', 4, { limits: { fileSize: POST_IMAGE_MAX_BYTES, files: 4, fields: 5, fieldSize: 80_000, parts: 9 } }))
   @ApiOperation({ summary: '사진과 본문 함께 게시 (동일 요청 재시도 중복 방지)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', required: ['submissionId', 'content', 'images'], properties: {
+    boardId: { type: 'string', pattern: '^[1-9][0-9]{0,18}$' }, targetOrgId: { type: 'string', maxLength: 19 },
     submissionId: { type: 'string', format: 'uuid' }, content: { type: 'string', maxLength: 20000 }, visibilityScopeCode: { type: 'string', enum: ['public', 'organization', 'followers', 'self'] },
     images: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', format: 'binary' } },
   } } })

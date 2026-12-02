@@ -16,6 +16,7 @@ export function middleware(request: NextRequest) {
     fallbackPath: '/not-found',
     mode: 'rewrite',
     legacyPaths: ['/home', '/my-projects', '/action-required', '/closeout', '/operations', '/request', '/request/create', '/proposal', '/execution', '/transition', '/project/detail', '/admin/code', '/admin/role', '/admin/menu', '/admin/master', '/admin/templates'],
+    legacyPrefixes: ['/profile'],
     legacyRedirectPath: APP_HOME_PATH,
     sharedUserSurfaceRewritePath: APP_HOME_PATH,
   });
@@ -29,7 +30,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL(decision.path, request.url));
   }
 
-  return NextResponse.redirect(new URL(decision.path, request.url));
+  const destination = new URL(decision.path, request.url);
+  destination.search = request.nextUrl.search;
+  destination.searchParams.set('entry', request.nextUrl.pathname);
+  return NextResponse.redirect(destination);
 }
 
 export const config = {

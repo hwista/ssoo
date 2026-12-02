@@ -8,6 +8,7 @@ import {
   isReservedSsooCredentialFieldSignature,
   shouldRejectSsooUnexpectedAutofill,
 } from '../packages/web-shell/src/search-input-autofill.ts';
+import { subscribeSsooSearchAutofillInteraction } from '../packages/web-shell/src/search-input-autofill-observer.ts';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const isSelfTest = process.argv.includes('--self-test');
@@ -21,32 +22,40 @@ const allowedSearchIntents = new Set([
 ]);
 
 const expectedSearchInventory = new Map(Object.entries({
+  'packages/web-shell/src/mdi-tools.tsx': 1,
+  'packages/web-shell/src/searchable-select.tsx': 1,
+  'packages/web-shell/src/ai-search/AiSearchPage.tsx': 1,
+  'packages/web-auth/src/application-access.tsx': 1,
   'apps/web/admin/src/components/pages/access/ParticipationTargets.tsx': 2,
   'apps/web/admin/src/components/pages/access/MembershipManagementPanel.tsx': 1,
   'apps/web/admin/src/components/pages/access/ServiceGrantManagementPanel.tsx': 1,
   'apps/web/admin/src/components/pages/roles/ApprovalAuthoritiesTab.tsx': 1,
   'packages/web-shell/src/header.tsx': 1,
   'packages/web-shell/src/sidebar.tsx': 1,
-  'packages/web-shell/src/data-workspace-page.tsx': 2,
+  'packages/web-shell/src/data-workspace-page.tsx': 1,
+  'packages/web-shell/src/data-grid/grid.tsx': 1,
   'packages/web-shell/src/ai-search/toolbar/SearchControls.tsx': 1,
   'apps/web/admin/src/components/pages/roles/AccessManagementPage.tsx': 3,
   'apps/web/admin/src/components/pages/users/UserManagementPage.tsx': 1,
-  'apps/web/crm/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx': 1,
-  'apps/web/crm/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx': 1,
-  'apps/web/crm/src/components/pages/contracts/ContractPerformanceWorkspaceClient.tsx': 2,
-  'apps/web/crm/src/components/pages/contracts/ContractWorkspaceClient.tsx': 3,
-  'apps/web/crm/src/components/pages/contracts/ContractUpsertPanel.tsx': 1,
-  'apps/web/crm/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx': 1,
-  'apps/web/crm/src/components/pages/customers/CustomerWorkspaceClient.tsx': 1,
-  'apps/web/crm/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx': 1,
-  'apps/web/crm/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx': 1,
-  'apps/web/crm/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx': 4,
+  'apps/web/bms/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx': 1,
+  'apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx': 1,
+  'apps/web/bms/src/components/pages/contracts/ContractPerformanceWorkspaceClient.tsx': 2,
+  'apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx': 3,
+  'apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx': 1,
+  'apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx': 1,
+  'apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx': 1,
+  'apps/web/bms/src/components/pages/customers/CustomerOwnerField.tsx': 1,
+  'apps/web/bms/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx': 1,
+  'apps/web/bms/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx': 1,
+  'apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx': 4,
   'apps/web/dms/src/components/common/assistant/reference/Picker.tsx': 1,
   'apps/web/dms/src/components/common/picker-tree/PickerTree.tsx': 1,
   'apps/web/dms/src/components/pages/markdown/_components/editor/LinkInsertDialog.tsx': 1,
-  'apps/web/pms/src/components/common/datagrid/Toolbar.tsx': 1,
+  'apps/web/pms/src/components/layout/Header.tsx': 1,
   'apps/web/pms/src/components/common/page/FilterBar.tsx': 1,
   'apps/web/pms/src/components/pages/admin/MasterDataPage.tsx': 1,
+  'apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx': 1,
+  'apps/web/pms/src/components/pages/work-queues/WorkQueuePages.tsx': 1,
   'apps/web/pms/src/components/pages/project/sections/OrganizationsSection.tsx': 1,
   'apps/web/pms/src/components/pages/project/sections/RelationsSection.tsx': 1,
   'apps/web/pms/src/components/pages/project/tabs/ExecutionDetailTab.tsx': 1,
@@ -112,6 +121,8 @@ const sharedSearchContractRequirements = new Map(Object.entries({
     'data-lpignore="true"',
     'data-bwignore="true"',
     'ssoo:unexpected-autofill-rejected',
+    'subscribeSsooSearchAutofillInteraction',
+    "event.animationName === 'ssoo-search-autofill'",
   ],
   'packages/web-shell/src/search-input-autofill.ts': [
     'candidateValue !== expectedValue',
@@ -132,16 +143,19 @@ const inventoryCountContracts = new Map(Object.entries({
 const browserEvidenceRequirements = new Map(Object.entries({
   'automation/tests/e2e/input-intent-integrity.spec.ts': [
     "CSS.forcePseudoState",
+    'verifyLateAutofillRejection',
+    "'outside-hover'",
+    "'outside-click'",
     "element.matches(':autofill')",
     "element.matches(':-webkit-autofill')",
     'ssoo:unexpected-autofill-rejected',
     'ssoo-admin-navigation-search-input',
-    'ssoo-crm-navigation-search-input',
+    'ssoo-bms-navigation-search-input',
     'ssoo-pms-desktop-navigation-search-input',
     'ssoo-dms-workspace-navigation-search-input',
     'ssoo-sns-navigation-search-input',
     'admin-user-filter-search-input',
-    'crm-contract-search-input',
+    'bms-contract-search-input',
     'pms-master-data-search-input',
     'ssoo-in-view-search-input',
     'sns-expert-search-input',
@@ -168,10 +182,10 @@ const forbiddenScopeAndValueCoupling = new Map(Object.entries({
     'selectedApps',
     'allAppSurfaces',
     'allDomainInputSurfaces',
-    'if (crmUrl)',
+    'if (bmsUrl)',
   ],
   'package.json': [
-    'test:e2e:input-intent:non-crm',
+    'test:e2e:input-intent:non-bms',
     'SSOO_INPUT_INTENT_APPS=',
   ],
   'packages/web-shell/src/search-input-autofill.ts': [
@@ -329,6 +343,7 @@ function getForbiddenContractErrors(relativePath, sourceText, forbiddenFragments
 }
 
 function runDecisionSelfTest() {
+  runInteractionObserverSelfTest();
   const credentialCandidates = [
     'admin',
     'A0122024330',
@@ -379,6 +394,46 @@ function runDecisionSelfTest() {
   });
   if (!reservedSignatureError?.includes('reserved credential signature')) {
     throw new Error('runtime credential-colliding search signature fixture was not rejected');
+  }
+}
+
+function runInteractionObserverSelfTest() {
+  const target = new EventTarget();
+  const otherTarget = new EventTarget();
+  let first = 0;
+  let second = 0;
+  let other = 0;
+  const stopFirst = subscribeSsooSearchAutofillInteraction(target, () => { first += 1; });
+  const stopSecond = subscribeSsooSearchAutofillInteraction(target, () => { second += 1; });
+  const stopOther = subscribeSsooSearchAutofillInteraction(otherTarget, () => { other += 1; });
+  const originalNow = Date.now;
+  let now = 10_000;
+  Date.now = () => now;
+  try {
+    target.dispatchEvent(new Event('pointermove'));
+    for (let index = 0; index < 100; index += 1) target.dispatchEvent(new Event('pointermove'));
+    assertDecision(first, 1, 'pointer moves are coalesced');
+    assertDecision(second, 1, 'all mounted search inputs receive the same interaction');
+    assertDecision(other, 0, 'documents are isolated');
+    now += 1_000;
+    target.dispatchEvent(new Event('pointermove'));
+    assertDecision(first, 2, 'later hover rechecks autofill');
+    target.dispatchEvent(new Event('pointerdown'));
+    assertDecision(first, 3, 'click rechecks even during hover throttle');
+    stopFirst();
+    target.dispatchEvent(new Event('pointerdown'));
+    assertDecision(first, 3, 'unmounted input is not notified');
+    assertDecision(second, 4, 'remaining mounted input still receives interactions');
+    stopSecond();
+    target.dispatchEvent(new Event('pointerdown'));
+    assertDecision(second, 4, 'last unmount removes the observer');
+    const stopRemounted = subscribeSsooSearchAutofillInteraction(target, () => { first += 1; });
+    target.dispatchEvent(new Event('pointermove'));
+    assertDecision(first, 4, 'remount starts a fresh observer');
+    stopRemounted();
+  } finally {
+    Date.now = originalNow;
+    stopFirst(); stopSecond(); stopOther();
   }
 }
 

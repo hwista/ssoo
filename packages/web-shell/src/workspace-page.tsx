@@ -7,6 +7,7 @@ import { cn } from './cn';
 import { useSsooMobileViewport } from './mobile-shell';
 import { SsooPageHeader, type SsooPageHeaderProps } from './page-header';
 import { SsooPageIndexRail, type SsooPageIndexRailProps } from './page-index-rail';
+import { SsooViewTabs, type SsooViewTabsProps } from './view-tabs';
 import {
   SSOO_CONTENT_PAGE_METRICS,
   SsooContentPageTemplate,
@@ -18,9 +19,7 @@ import {
 } from './page-breadcrumb';
 
 export const SSOO_WORKSPACE_PAGE_CONTENT_WIDTH_PX =
-  SSOO_CONTENT_PAGE_METRICS.subContentWidthPx
-  + SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx
-  + 10;
+  SSOO_CONTENT_PAGE_METRICS.platformContentWidthPx;
 
 export type SsooWorkspaceContentWidth = 'platform' | 'standard' | 'fluid';
 
@@ -36,10 +35,12 @@ export interface SsooWorkspacePageProps {
   title?: React.ReactNode;
   compact?: boolean;
   description?: string;
-  headerActions?: Partial<Omit<SsooPageHeaderProps, 'title' | 'description' | 'className'>>;
+  status?: React.ReactNode;
+  headerActions?: Partial<Omit<SsooPageHeaderProps, 'title' | 'description' | 'status' | 'className'>>;
   headerSlot?: React.ReactNode;
   index?: Omit<SsooPageIndexRailProps, 'className'>;
-  /** Scroll a form/operations body; grids keep their own scrolling. */
+  viewTabs?: SsooViewTabsProps;
+  /** Scroll the body without adding another visual surface. */
   scrollBody?: boolean;
   children?: React.ReactNode;
   contentWidth?: SsooWorkspaceContentWidth;
@@ -81,18 +82,6 @@ function createWorkspaceBreadcrumbSlot({
   );
 }
 
-function getWorkspaceContentWidthStyle(width: SsooWorkspaceContentWidth): React.CSSProperties | undefined {
-  if (width === 'fluid') {
-    return undefined;
-  }
-
-  const maxWidth = width === 'standard'
-    ? SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx
-    : SSOO_WORKSPACE_PAGE_CONTENT_WIDTH_PX;
-
-  return { maxWidth };
-}
-
 export function SsooWorkspacePage({
   breadcrumb,
   breadcrumbItems,
@@ -101,9 +90,11 @@ export function SsooWorkspacePage({
   title,
   compact = false,
   description,
+  status,
   headerActions,
   headerSlot,
   index,
+  viewTabs,
   scrollBody = false,
   children,
   contentWidth = 'platform',
@@ -113,15 +104,18 @@ export function SsooWorkspacePage({
   contentDataAttributes,
 }: SsooWorkspacePageProps) {
   const mobile = useSsooMobileViewport();
+  const panelId = React.useId();
+  const hasStatus = status !== undefined && status !== null && status !== false;
   const mainContentSlot = (
-    <div className={cn('flex h-full min-h-0 justify-center overflow-hidden px-3', className)} data-ssoo-workspace-page>
+    <div className={cn('flex h-full min-h-0 min-w-0 overflow-hidden', className)} data-ssoo-workspace-page>
       <div
         {...contentDataAttributes}
-        className={cn('flex h-full min-h-0 w-full flex-col gap-3', scrollBody ? 'overflow-auto rounded-lg border border-ssoo-content-border bg-card p-4 [&>*]:shrink-0' : 'overflow-hidden', contentClassName)}
-        style={getWorkspaceContentWidthStyle(contentWidth)}
+        className={cn('flex h-full min-h-0 w-full flex-col gap-3', scrollBody ? 'overflow-auto [&>*]:shrink-0' : 'overflow-hidden', contentClassName)}
         data-ssoo-workspace-content-lane
+        id={viewTabs ? panelId : undefined}
+        role={viewTabs ? 'tabpanel' : undefined}
+        aria-label={viewTabs ? String(viewTabs.items.find(item => item.id === viewTabs.activeItemId)?.label ?? '') : undefined}
       >
-        {index && (mobile || compact) ? <SsooPageIndexRail {...index} layout="horizontal" /> : null}
         {children}
       </div>
     </div>
@@ -129,16 +123,20 @@ export function SsooWorkspacePage({
 
   return (
     <SsooContentPageTemplate
+      preserveBodyViewport
+      frameWidth={contentWidth}
       breadcrumbSlot={createWorkspaceBreadcrumbSlot({
         breadcrumb,
         breadcrumbItems,
         breadcrumbRootIconSlot,
         breadcrumbAriaLabel,
       })}
-      headerSlot={title || description || headerActions ? <>
-        <SsooPageHeader mode="viewer" extraActionsPosition="right" {...headerActions} title={title} description={description} wrapContent compact={compact} />
+      headerSlot={<>
+        {title || description || hasStatus || headerActions ? <SsooPageHeader mode="viewer" extraActionsPosition="right" {...headerActions} title={title} description={description} status={status} wrapContent compact={compact} /> : null}
+        {index && (mobile || compact) ? <div data-ssoo-workspace-index><SsooPageIndexRail {...index} layout="horizontal" /></div> : null}
+        {viewTabs ? <SsooViewTabs {...viewTabs} panelId={panelId} /> : null}
         {headerSlot}
-      </> : headerSlot ?? null}
+      </>}
       leftSubContentSlot={index && !mobile && !compact ? <SsooPageIndexRail {...index} /> : null}
       mainContentSlot={mainContentSlot}
       pageTone={pageTone}

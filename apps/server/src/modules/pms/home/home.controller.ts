@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiInternalServerErrorResponse,
@@ -20,6 +20,14 @@ import { HomeService } from './home.service.js';
 @UseGuards(RolesGuard)
 export class HomeController {
   constructor(private readonly homeService: HomeService) {}
+
+  @Get('work-queue')
+  @ApiOperation({ summary: 'PMS 전체 접근 범위의 업무별 판단 큐' })
+  @ApiOkResponse({ description: '현재/완료 범위의 업무 신호와 운영 집계' })
+  async getWorkQueue(@CurrentUser() currentUser: TokenPayload, @Query('recordStatus') recordStatus = 'active') {
+    if (recordStatus !== 'active' && recordStatus !== 'completed' && recordStatus !== 'all') throw new BadRequestException('프로젝트 기록 조건이 올바르지 않습니다.');
+    return success(await this.homeService.getSummary(currentUser, { detailed: true, recordStatus }));
+  }
 
   @Get('summary')
   @ApiOperation({ summary: 'PMS 홈 요약' })

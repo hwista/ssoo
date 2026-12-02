@@ -1,6 +1,6 @@
 # SSOO 모노레포 에이전트 가이드 (AGENTS)
 
-> 최종 업데이트: 2026-06-17  
+> 최종 업데이트: 2026-06-17
 > 범위: SSOO 모노레포 전체 (`sooo/`)
 
 ---
@@ -29,7 +29,7 @@ sooo/
 │   ├── server/              # NestJS 백엔드 API 서버
 │   └── web/
 │       ├── admin/           # Admin 프론트엔드 (Next.js 15)
-│       ├── crm/             # CRM 프론트엔드 (Next.js 15)
+│       ├── bms/             # BMS 프론트엔드 (Next.js 15)
 │       ├── pms/             # PMS 프론트엔드 (Next.js 15)
 │       ├── sns/             # SNS 프론트엔드 (Next.js 15)
 │       └── dms/             # DMS 프론트엔드 (pnpm workspace 앱)
@@ -110,7 +110,7 @@ pnpm build
 # 개별 서비스 실행
 cd apps/server && pnpm dev        # 백엔드 :4000
 pnpm dev:web-admin                # Admin :3000
-pnpm dev:web-crm                  # CRM :3001
+pnpm dev:web-bms                  # BMS :3001
 pnpm dev:web-pms                  # PMS :3002
 pnpm dev:web-dms                  # DMS :3003
 pnpm dev:web-sns                  # SNS :3004
@@ -118,8 +118,8 @@ pnpm dev:web-sns                  # SNS :3004
 
 ### 2. DMS 작업 시 주의
 
-> ⚠️ **Admin/CRM/PMS/SNS/DMS는 공통 `@ssoo/web-auth`, `@ssoo/web-shell`, `@ssoo/web-ui` surface를 사용하고, DMS는 추가로 pnpm workspace 앱 기준을 따릅니다. DMS에서 `@ssoo/database` 직접 import는 금지입니다.**  
-> DMS 작업 시: [docs/dms/AGENTS.md](../../docs/dms/AGENTS.md)
+> ⚠️ **Admin/BMS/PMS/SNS/DMS는 공통 `@ssoo/web-auth`, `@ssoo/web-shell`, `@ssoo/web-ui` surface를 사용하고, DMS는 추가로 pnpm workspace 앱 기준을 따릅니다. DMS에서 `@ssoo/database` 직접 import는 금지입니다.**
+> DMS 작업 시: [docs/dms/AGENTS.md](../dms/AGENTS.md)
 
 ---
 

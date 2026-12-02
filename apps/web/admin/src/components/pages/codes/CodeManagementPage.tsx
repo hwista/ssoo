@@ -1,10 +1,13 @@
 'use client';
+import { SsooProgramLink, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
+import { SsooField, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { useAuthStore } from '@/stores/auth.store';
 
 import { programPath } from '../access/program-context';
 import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
-import { SsooErrorNotice, SsooDataWorkspacePage, SsooDataGrid, type SsooDataGridColumnDef } from '@ssoo/web-shell';
+import { SsooGridActions, SsooErrorNotice, SsooDataWorkspacePage, SsooDataGrid, type SsooDataGridColumnDef } from '@ssoo/web-shell';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -13,7 +16,6 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, Textarea } from '@ssoo/web-ui';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -70,6 +72,7 @@ interface CodeManagementPageProps {
 }
 
 export function CodeManagementPage({ path }: CodeManagementPageProps) {
+  const gridUserId = useAuthStore((state) => state.user?.userId);
   const searchParams = useSearchParams();
   const sourceCompatible = searchParams.get('mode') === 'source-compatible'
     || new URLSearchParams(path?.split('?')[1] ?? '').get('mode') === 'source-compatible';
@@ -79,9 +82,12 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   const [action, setAction] = useState<{ item: CodeItem; kind: 'toggle' | 'remove' } | null>(null);
   const [usageCode, setUsageCode] = useState<CodeItem | null>(null);
   const usage = useCodeUsage(usageCode?.id);
+  const actionUsage = useCodeUsage(action?.item.id);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<CodeItem | null>(null);
   const [form, setForm] = useState<CodeForm>(() => emptyForm(selectedGroup));
+  const [formBaseline, setFormBaseline] = useState(() => JSON.stringify(form));
+  const { confirm, dialog: confirmation } = useSsooWorkspaceConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -138,13 +144,23 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   const groupOwner = groupsQuery.data?.data?.find(group => group.codeGroup === selectedGroup)?.owner;
   const editable = groupOwner === 'platform';
   const blocked = pending || fetching || Boolean(loadError) || !editable;
+  const requiresUnreferenced = Boolean(action && (action.kind === 'remove' || action.item.isActive));
+  const actionBlocked = blocked || actionUsage.isFetching || !actionUsage.data || Boolean(actionUsage.error)
+    || (requiresUnreferenced && actionUsage.data.total > 0) || Boolean(action?.kind === 'remove' && action.item.isActive);
+  const dirty = dialogOpen ? Boolean(reason) || JSON.stringify(form) !== formBaseline : Boolean(action && reason);
+  useSsooUnsavedChanges(dirty, pending);
+  const closeEditor = async () => {
+    if (pending || (dirty && !await confirm({ title: '코드 변경 취소', description: '저장하지 않은 코드 정보와 처리 사유를 버릴까요?', confirmLabel: '변경 버리기', cancelLabel: '계속 편집', destructive: true }))) return;
+    setDialogOpen(false); setAction(null);
+  };
 
   const openCreate = () => {
     if (blocked) return;
     setNotice(null);
     setReason('');
     setEditing(null);
-    setForm(emptyForm(selectedGroup === 'all' ? 'payment_term' : selectedGroup));
+    const initial = emptyForm(selectedGroup === 'all' ? 'payment_term' : selectedGroup);
+    setForm(initial); setFormBaseline(JSON.stringify(initial));
     setError(null);
     setDialogOpen(true);
   };
@@ -154,12 +170,13 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
     setNotice(null);
     setReason('');
     setEditing(item);
-    setForm({
+    const initial = {
       codeGroup: item.codeGroup,
       codeValue: item.codeValue,
       displayNameKo: item.displayNameKo,
       sortOrder: String(item.sortOrder),
-    });
+    };
+    setForm(initial); setFormBaseline(JSON.stringify(initial));
     setError(null);
     setDialogOpen(true);
   };
@@ -202,7 +219,7 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   };
 
   const toggleActive = async (item: CodeItem) => {
-    if (blocked) return;
+    if (actionBlocked || !reason.trim()) return;
     setNotice(null);
     try {
       setError(null);
@@ -219,13 +236,13 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   };
 
   const remove = async (item: CodeItem) => {
-    if (blocked) return;
+    if (actionBlocked || !reason.trim()) return;
     setNotice(null);
     if (item.isActive) {
       setError('활성 코드는 먼저 비활성화해야 삭제할 수 있습니다.');
       return;
     }
-    if (!window.confirm(`“${item.displayNameKo}” 코드를 영구 삭제하시겠습니까?`)) return;
+    if (!await confirm({ title: '코드 영구 삭제', description: `“${item.displayNameKo}” 코드를 영구 삭제합니다. 삭제 후 되돌릴 수 없습니다.`, confirmLabel: '영구 삭제', cancelLabel: '삭제 취소', destructive: true })) return;
     try {
       setError(null);
       await removeMutation.mutateAsync({ id: item.id, data: { reason: reason.trim(), expectedUpdatedAt: item.updatedAt } });
@@ -250,28 +267,26 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   };
 
   const columns: SsooDataGridColumnDef<CodeItem>[] = [
-    { id: 'group', header: sourceCompatible ? '코드유형' : '유형', size: 160, cell: ({ row: { original: item } }) => groups.find(group => group.value === item.codeGroup)?.label ?? item.codeGroup },
+    { id: 'group', accessorFn: item => groups.find(group => group.value === item.codeGroup)?.label ?? item.codeGroup, dataType: 'text', header: sourceCompatible ? '코드유형' : '유형', size: 160, cell: ({ row: { original: item } }) => groups.find(group => group.value === item.codeGroup)?.label ?? item.codeGroup },
     { accessorKey: 'codeValue', header: '코드값', size: 140 },
-    { accessorKey: 'displayNameKo', header: '코드명', size: 180 },
-    { accessorKey: 'sortOrder', header: sourceCompatible ? '순서' : '정렬', size: 70 },
-    { id: 'status', header: '상태', size: 90, cell: ({ row: { original: item } }) => item.isActive ? '활성' : '비활성' },
-    { id: 'actions', header: sourceCompatible ? '작업' : '관리', size: 350, cell: ({ row: { original: item } }) => <div className="flex flex-wrap gap-2" data-testid={`code-row-${item.codeValue}`}>
-      <Button size="sm" variant="outline" onClick={() => setUsageCode(item)}>참조·이력</Button>
-      {editable && <><Button size="sm" variant="outline" onClick={() => openEdit(item)} disabled={blocked}><Pencil className="h-3.5 w-3.5" />수정</Button>
-      <Button size="sm" variant="outline" onClick={() => { setError(null); setReason(''); setAction({ item, kind: 'toggle' }); }} disabled={blocked}>{item.isActive ? '비활성화' : '활성화'}</Button>
-      <Button size="sm" variant="outline" onClick={() => { setError(null); setReason(''); setAction({ item, kind: 'remove' }); }} disabled={blocked}><Trash2 className="h-3.5 w-3.5" />삭제</Button></>}
-    </div> },
+    { accessorKey: 'displayNameKo', header: '코드명', size: 180, minSize: 160, flex: 1, dataType: 'text' },
+    { accessorKey: 'sortOrder', dataType: 'number', header: sourceCompatible ? '순서' : '정렬', size: 70 },
+    { id: 'status', accessorFn: item => item.isActive ? '활성' : '비활성', dataType: 'text', filterValues: [{ label: '활성', value: '활성' }, { label: '비활성', value: '비활성' }], header: '상태', size: 90, cell: ({ row: { original: item } }) => item.isActive ? '활성' : '비활성' },
+    { id: 'actions', actions: 'group', header: sourceCompatible ? '작업' : '관리', cell: ({ row: { original: item } }) => <SsooGridActions data-testid={`code-row-${item.codeValue}`} primary={editable ? <Button size="gridAction" variant="outline" onClick={() => openEdit(item)} disabled={blocked}><Pencil className="h-3.5 w-3.5" />수정</Button> : undefined}>
+      <Button size="gridLink" variant="link" onClick={() => setUsageCode(item)}>참조·이력</Button>
+      {editable && <><Button size="gridLink" variant="link" onClick={() => { setError(null); setReason(''); setAction({ item, kind: 'toggle' }); }} disabled={blocked}>{item.isActive ? '비활성화' : '활성화'}</Button>
+      <Button size="gridLink" variant="link" className="text-destructive" onClick={() => { setError(null); setReason(''); setAction({ item, kind: 'remove' }); }} disabled={blocked}><Trash2 className="h-3.5 w-3.5" />영구 삭제</Button></>}
+    </SsooGridActions> },
   ];
   return <>
-    <SsooDataWorkspacePage compact title={sourceCompatible ? '코드 관리' : '공통코드 관리'} description={sourceCompatible ? '수금조건 등 시스템 코드를 관리합니다.' : '플랫폼 공통 코드를 관리합니다. 앱 소유 코드는 조회 후 담당 앱에서 변경합니다.'}
+    <SsooDataWorkspacePage compact title="공통코드 관리" description="플랫폼 공통 코드를 관리합니다. 앱 소유 코드는 조회 후 담당 앱에서 변경합니다."
       breadcrumbItems={getAdminBreadcrumb('/codes')}
       toolbar={{ filterSummary: `${selectedGroup === 'all' ? '전체 코드유형' : groups.find(group => group.value === selectedGroup)?.label ?? selectedGroup} · ${statusFilter === 'all' ? '전체 상태' : statusFilter === 'active' ? '활성' : '비활성'}`, actions: [
         ...(!sourceCompatible ? [{ label: '새로고침', variant: 'outline' as const, icon: <RefreshCw className="h-4 w-4" />, onClick: refreshCodes, disabled: fetching }] : []),
         ...(editable ? [{ label: '코드 추가', icon: <Plus className="h-4 w-4" />, onClick: openCreate, disabled: blocked }] : []),
       ], filterSlot: (
-      <section className="grid w-full gap-3 sm:grid-cols-2">
-        <div className="grid gap-1.5 text-sm font-medium">
-          <label htmlFor={sourceCompatible ? 'code-filter-type' : 'code-group-filter'}>코드 유형</label>
+      <SsooWorkspaceFilters>
+        <SsooWorkspaceFilterField htmlFor={sourceCompatible ? 'code-filter-type' : 'code-group-filter'} label="코드 유형">
           <NativeSelect
             value={selectedGroup}
             onChange={(event) => setSelectedGroup(event.target.value)}
@@ -281,9 +296,8 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
             {sourceCompatible ? <option value="all">전체 코드유형</option> : null}
             {groups.map((group) => <option key={group.value} value={group.value}>{group.label}{groupsQuery.data?.data?.find(item => item.codeGroup === group.value)?.owner === 'platform' ? '' : ' · 앱 코드'}</option>)}
           </NativeSelect>
-        </div>
-        <div className="grid gap-1.5 text-sm font-medium">
-          <label htmlFor={sourceCompatible ? 'code-filter-status' : 'code-status-filter'}>상태</label>
+        </SsooWorkspaceFilterField>
+        <SsooWorkspaceFilterField htmlFor={sourceCompatible ? 'code-filter-status' : 'code-status-filter'} label="상태">
           <NativeSelect
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
@@ -294,52 +308,52 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
             <option value="active">활성</option>
             <option value="inactive">비활성</option>
           </NativeSelect>
-        </div>
-      </section>
+        </SsooWorkspaceFilterField>
+      </SsooWorkspaceFilters>
       ) }}
       statusSlot={<>
-        {sourceCompatible ? <p className="text-sm text-ssoo-warning">☆ 관리자 전용 페이지입니다. 코드 변경 사항은 즉시 적용됩니다.</p> : null}
-<div className="flex flex-wrap items-center gap-3 text-sm"><span>{editable ? '플랫폼 공통 코드' : '앱 소유 코드 · 조회 전용'}</span>{(groupOwner === 'crm' || selectedGroup === 'all') && <a className="underline" href={resolveCommonSearchResultHref({ sourceApp: 'crm', target: { sourceApp: 'crm', path: programPath('/operations/settings?view=codes', { codeGroup: selectedGroup === 'all' ? undefined : selectedGroup }) } }) || undefined}>CRM 업무 코드 관리 ↗</a>}{groupOwner === 'pms' && <a className="underline" href={resolveCommonSearchResultHref({ sourceApp: 'pms', target: { sourceApp: 'pms', path: '/admin/code' } }) || undefined}>PMS 코드 관리 ↗</a>}{groupOwner === 'unclassified' && <span>소유 앱 확인 필요</span>}</div>
+        {editable ? <p className="text-sm text-muted-foreground">저장한 코드는 참조 중인 공통 기능에 적용됩니다.</p> : <p className="text-sm text-muted-foreground">앱 소유 코드입니다. 참조·이력을 확인하고 담당 앱에서 변경하세요.</p>}
+<div className="flex flex-wrap items-center gap-3 text-sm"><span>{editable ? '플랫폼 공통 코드' : '앱 소유 코드 · 조회 전용'}</span><span className="text-muted-foreground">{codes.length}건 표시 중</span>{(groupOwner === 'bms' || selectedGroup === 'all') && <SsooProgramLink external href={resolveCommonSearchResultHref({ sourceApp: 'bms', target: { sourceApp: 'bms', path: programPath('/operations/settings?view=codes', { codeGroup: selectedGroup === 'all' ? undefined : selectedGroup }) } }) || '/'}>BMS 업무 코드 관리 열기</SsooProgramLink>}{groupOwner === 'pms' && <SsooProgramLink external href={resolveCommonSearchResultHref({ sourceApp: 'pms', target: { sourceApp: 'pms', path: programPath('/admin/code', { codeGroup: selectedGroup }) } }) || '/'}>PMS 코드 관리 열기</SsooProgramLink>}{groupOwner === 'unclassified' && <span>소유 앱 확인 필요</span>}</div>
       {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '다시 조회', onClick: refreshCodes, disabled: fetching }]} /> : null}
       {notice ? <p className="rounded-md border border-ssoo-success-border bg-ssoo-success-bg p-3 text-sm text-ssoo-success">{notice}</p> : null}
       {error ? <SsooErrorNotice as="p" compact className="p-3" error={error} /> : null}
 
       </>}
     >
-      <div className="flex h-full min-h-0 flex-col" data-testid="admin-code-management" data-source-surface={sourceCompatible ? 'codes' : undefined}>
-        <SsooDataGrid columns={columns} data={codes} loading={codesLoading} fitViewport mobileSummaryColumns={['displayNameKo', 'codeValue', 'status', 'actions']} enableSorting={false} emptyState="코드가 없습니다." />
-        <p className="shrink-0 px-4 py-3 text-xs text-muted-foreground">{codes.length}건 표시 중</p>
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="admin-code-management" data-source-surface={sourceCompatible ? 'codes' : undefined}>
+        <SsooDataGrid enableColumnFilters exportOptions={{ fileName: `codes-${selectedGroup}`, columns: [{ id: 'codeValue', label: '코드 값' }, { id: 'displayNameKo', label: '한글명' }, { id: 'sortOrder', label: '순서' }], scopes: ['filtered'] }} gridId="admin.codes" preferenceScope={gridUserId} selectionScopeKey={selectedGroup} getRowId={(row) => row.id} columns={columns} data={codes} loading={codesLoading} heightMode="fill" density="comfortable" mobileSummaryColumns={['displayNameKo', 'codeValue', 'status', 'actions']} emptyState="코드가 없습니다." />
       </div>
     </SsooDataWorkspacePage>
       <Dialog open={!!usageCode} onOpenChange={open => { if (!open) setUsageCode(null); }}>
-        <DialogContent className="grid-cols-1"><DialogHeader><DialogTitle>코드 참조·이력</DialogTitle><DialogDescription>{usageCode?.codeGroup} · {usageCode?.codeValue} · {usageCode?.displayNameKo}</DialogDescription></DialogHeader>
+        <SsooWorkspaceDialogContent><DialogHeader><DialogTitle>코드 참조·이력</DialogTitle><DialogDescription>{usageCode?.codeGroup} · {usageCode?.codeValue} · {usageCode?.displayNameKo}</DialogDescription></DialogHeader>
           {usage.isError ? <SsooErrorNotice error={usage.error} actions={[{ label: '참조 다시 조회', onClick: () => usage.refetch() }]} /> : !usage.data ? <p role="status">참조를 확인하는 중...</p> : <div className="min-w-0 space-y-3 text-sm"><p>소유 범위: {usage.data.owner} · 확인한 직접 참조 {usage.data.total}건</p>{usage.data.references.map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}<p className="text-muted-foreground">{usage.data.coverage}</p><p>참조 중인 코드의 유형·값 변경, 비활성화와 영구 삭제는 제한됩니다. 표시명과 정렬은 수정할 수 있습니다.</p></div>}
           {usageCode && <OperationHistoryButton filter={{ category: 'code', subjectId: usageCode.id }} onNavigate={() => setUsageCode(null)} />}
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
 
-      <Dialog open={!!action} onOpenChange={open => { if (!open && !pending) setAction(null); }}><DialogContent><DialogHeader><DialogTitle>코드 상태 변경</DialogTitle><DialogDescription>{action?.item.displayNameKo} · {action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</DialogDescription></DialogHeader><label className="grid gap-2 text-sm">코드 상태 변경 사유<Textarea maxLength={2000} value={reason} disabled={pending} onChange={event => setReason(event.target.value)} /></label>{error && <SsooErrorNotice error={error} />}<DialogFooter><Button variant="outline" disabled={pending} onClick={() => setAction(null)}>취소</Button><Button disabled={blocked || !reason.trim()} onClick={() => { if (action) void (action.kind === 'remove' ? remove(action.item) : toggleActive(action.item)); }}>변경 적용</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={!!action} onOpenChange={open => { if (!open) void closeEditor(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>{action?.kind === 'remove' ? '코드 영구 삭제' : action?.item.isActive ? '코드 비활성화' : '코드 활성화'}</DialogTitle><DialogDescription>{action?.item.displayNameKo} · {action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</DialogDescription></DialogHeader>{actionUsage.error ? <SsooErrorNotice error={actionUsage.error} actions={[{ label: '참조 다시 조회', onClick: () => actionUsage.refetch() }]} /> : actionUsage.isFetching ? <p role="status">코드 참조를 확인하고 있습니다…</p> : actionUsage.data ? <div className="space-y-2 text-sm"><p>확인한 직접 참조 {actionUsage.data.total}건</p>{actionUsage.data.references.filter(reference => reference.count > 0).map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}{requiresUnreferenced && actionUsage.data.total > 0 ? <p>참조 중인 코드는 비활성화하거나 영구 삭제할 수 없습니다. 표시명과 정렬은 수정할 수 있습니다.</p> : null}<p className="text-xs text-muted-foreground">{actionUsage.data.coverage}</p></div> : null}{action?.kind === 'remove' && action.item.isActive ? <p className="text-sm">활성 코드는 먼저 비활성화해야 영구 삭제할 수 있습니다.</p> : null}<SsooField label="코드 상태 변경 사유" required><Textarea maxLength={2000} value={reason} disabled={pending} onChange={event => setReason(event.target.value)} /></SsooField>{error && <SsooErrorNotice error={error} />}<DialogFooter><Button variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button><Button variant={action?.kind === 'remove' ? 'destructive' : 'default'} disabled={actionBlocked || !reason.trim()} onClick={() => { if (action) void (action.kind === 'remove' ? remove(action.item) : toggleActive(action.item)); }}>{action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</Button></DialogFooter></SsooWorkspaceDialogContent></Dialog>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!pending) setDialogOpen(open); }}>
-        <DialogContent>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) void closeEditor(); }}>
+        <SsooWorkspaceDialogContent>
           <DialogHeader>
             <DialogTitle>{editing ? '코드 수정' : '코드 추가'}</DialogTitle>
             <DialogDescription>코드 유형과 값의 조합은 중복될 수 없습니다.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <label className="grid gap-1.5 text-sm font-medium">코드 유형<Input disabled={pending} value={form.codeGroup} onChange={(event) => setForm((current) => ({ ...current, codeGroup: event.target.value }))} data-testid="code-form-group" /></label>
-            <label className="grid gap-1.5 text-sm font-medium">코드값<Input disabled={pending} value={form.codeValue} onChange={(event) => setForm((current) => ({ ...current, codeValue: event.target.value }))} data-testid="code-form-value" /></label>
-            <label className="grid gap-1.5 text-sm font-medium">코드명<Input disabled={pending} value={form.displayNameKo} onChange={(event) => setForm((current) => ({ ...current, displayNameKo: event.target.value }))} data-testid="code-form-name" /></label>
-            <label className="grid gap-1.5 text-sm font-medium">정렬 순서<Input type="number" disabled={pending} value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} data-testid="code-form-sort" /></label>
-            <label className="grid gap-1.5 text-sm font-medium">코드 변경 사유<Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={pending} /></label>
+            <SsooField label="코드 유형" required><Input disabled={pending} value={form.codeGroup} onChange={(event) => setForm((current) => ({ ...current, codeGroup: event.target.value }))} data-testid="code-form-group" /></SsooField>
+            <SsooField label="코드값" required><Input disabled={pending} value={form.codeValue} onChange={(event) => setForm((current) => ({ ...current, codeValue: event.target.value }))} data-testid="code-form-value" /></SsooField>
+            <SsooField label="코드명" required><Input disabled={pending} value={form.displayNameKo} onChange={(event) => setForm((current) => ({ ...current, displayNameKo: event.target.value }))} data-testid="code-form-name" /></SsooField>
+            <SsooField label="정렬 순서" required><Input type="number" disabled={pending} value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} data-testid="code-form-sort" /></SsooField>
+            <SsooField label="코드 변경 사유" required><Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={pending} /></SsooField>
             {error ? <SsooErrorNotice as="p" compact error={error} /> : null}
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setDialogOpen(false)}>취소</Button>
+            <Button variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button>
             <Button onClick={() => void save()} disabled={blocked || !reason.trim()} data-testid="code-form-save">저장</Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
+      {confirmation}
     </>;
 }
 

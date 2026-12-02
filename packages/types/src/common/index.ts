@@ -51,6 +51,13 @@ export type {
 
 // Access
 export type {
+  AccessPrincipal, AccessScope, AccessRoleDefinition, AccessRoleAssignment,
+  AccessPermissionException, AccessEvaluationContext, AccessEvidenceReason,
+  AccessDecisionEvidence, AccessDecision,
+  ApplicationAccessRole, ApplicationAccessAssignment, ApplicationPermissionCatalog, AccessSubjectOption,
+} from './scoped-access';
+
+export type {
   AccessInspectionObjectSnapshot,
   AccessInspectionResult,
   AccessInspectionSnapshot,
@@ -228,3 +235,5 @@ export type { ManagedAiJob } from './ai-operations';
 export type { IntegrationKind, MailIntegrationConfig, EmbeddingIntegrationConfig, IntegrationConfigMap, IntegrationSettings, UpdateIntegrationSettings, IntegrationProbeResult, LocalMailboxMessage } from './integration-settings.js';
 
 export type { CodeGroup, CodeItem, CodeMutationRequest, CreateCodeRequest, UpdateCodeRequest, CodeUsage } from './codes';
+
+export type { NavigationAccess, ApplicationMenuItem, ApplicationFavorite, ApplicationNavigation } from './navigation';

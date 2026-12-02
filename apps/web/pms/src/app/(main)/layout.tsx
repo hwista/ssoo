@@ -1,7 +1,7 @@
 'use client';
 
-import { SharedSessionRecovery } from '@ssoo/web-auth';
-import { useCallback } from 'react';
+import { SSOO_ACCESS_CHANGED_EVENT, SharedSessionRecovery } from '@ssoo/web-auth';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthLoadingScreen, useProtectedAppBootstrap } from '@ssoo/web-auth';
 import { useAuthStore } from '@/stores/auth.store';
@@ -50,6 +50,14 @@ export default function MainLayout({
     resetAccess,
     onUnauthenticated: redirectToLogin,
   });
+
+  useEffect(() => {
+    if (!isAuthenticated || !accessHasLoaded) return;
+    const refresh = () => { void hydrateAccess(); };
+    window.addEventListener(SSOO_ACCESS_CHANGED_EVENT, refresh);
+    window.addEventListener('focus', refresh);
+    return () => { window.removeEventListener(SSOO_ACCESS_CHANGED_EVENT, refresh); window.removeEventListener('focus', refresh); };
+  }, [isAuthenticated, accessHasLoaded, hydrateAccess]);
 
   // Hydration + access bootstrap 대기
   if (sessionError && (!accessToken || !accessHasLoaded)) return <SharedSessionRecovery authStore={useAuthStore} />;

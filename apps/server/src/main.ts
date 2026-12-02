@@ -1,13 +1,21 @@
 import { NestFactory } from '@nestjs/core';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe, type ArgumentMetadata } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { normalizeLegacyBmsIdentity, normalizeLegacyBmsInput, normalizeLegacyBmsRequestUrl } from './common/compatibility/bms-identity.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
+
+  app.use((request: Request, _response: Response, next: NextFunction) => {
+    request.url = normalizeLegacyBmsRequestUrl(request.url);
+    const issuedApp = request.headers['x-ssoo-app'];
+    if (typeof issuedApp === 'string') request.headers['x-ssoo-app'] = normalizeLegacyBmsIdentity(issuedApp);
+    next();
+  });
 
   app.use(helmet({
     contentSecurityPolicy: false,
@@ -31,6 +39,7 @@ async function bootstrap() {
 
   // Global Validation Pipe
   app.useGlobalPipes(
+    { transform: (value: unknown, metadata: ArgumentMetadata) => normalizeLegacyBmsInput(value, metadata.data) },
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,

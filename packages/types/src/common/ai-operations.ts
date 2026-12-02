@@ -3,6 +3,8 @@ export interface ManagedAiJob {
   sourceApp: string;
   entityType: string;
   entityId: string;
+  /** Title supplied by the owning app to the search projection; not a live domain lookup. */
+  targetTitle?: string | null;
   jobType: string;
   status: string;
   attemptCount: number;

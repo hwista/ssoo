@@ -4,7 +4,7 @@
 
 ## 대상과 보존
 
-현재 `launch/rebaseline-20260721`의 CRM 메뉴 검수, 공용 오류/홈/인증, 온보딩·공유 권한, DB 및 CI 배포 변경을 함께 다룬다. GitHub 대상은 동일 브랜치, GitLab 대상은 기존 `development`다. GitLab의 별도 배포 개선 이력도 통합하며 force push를 사용하지 않는다. 원격 환경의 수동 배포 작업 실행은 이번 로컬 반영과 구분한다.
+현재 `launch/rebaseline-20260721`의 BMS 메뉴 검수, 공용 오류/홈/인증, 온보딩·공유 권한, DB 및 CI 배포 변경을 함께 다룬다. GitHub 대상은 동일 브랜치, GitLab 대상은 기존 `development`다. GitLab의 별도 배포 개선 이력도 통합하며 force push를 사용하지 않는다. 원격 환경의 수동 배포 작업 실행은 이번 로컬 반영과 구분한다.
 
 로컬 `ssoo_dev`는 앞선 온보딩 배포에서 19 migrations/90 triggers 기준으로 이전됐다. 원본 보관 DB를 유지하고 demo seed를 재실행하지 않는다. 이번 시작 시 DB archive, DMS runtime, 기존 이미지와 문서 114개 파일 hash를 `output/local-deploy/20261006-repo-refresh/`에 보존했다. 비밀 설정/백업은 Git 제외 `private/`에 제한 권한으로 저장한다. SSOO 외 프로젝트와 다른 검증 컨테이너는 변경 대상이 아니다.
 
@@ -16,7 +16,7 @@
 
 ## 배포 식별자 보완
 
-로컬 Compose에서 PMS/CRM/SNS의 build args에도 `SSOO_RELEASE_SHA`를 전달하도록 맞췄다. 서버와 다섯 앱의 health 응답에서 검증한 소스 식별자를 대조한다.
+로컬 Compose에서 PMS/BMS/SNS의 build args에도 `SSOO_RELEASE_SHA`를 전달하도록 맞췄다. 서버와 다섯 앱의 health 응답에서 검증한 소스 식별자를 대조한다.
 
 ## 검증과 결과
 

@@ -54,13 +54,13 @@ Admin consumes the shared auth contract. It must not become the place where ever
 
 Admin source-compatible user management loads every page before exposing its directory filters and counters. An incomplete or failed refresh blocks mutations until retry succeeds. Current-account protection uses the authenticated user ID, and account operations provide an explicit retry after a failed status query. Duplicate login/email writes return conflict responses; required account names reject blank/null values.
 
-The shared personal settings renderer locks profile inputs during save and credential inputs during password change. Failed saves keep the draft. SNS profile and account profile remain separate API writes, without an atomic-save guarantee. Existing role authority, enrollment, password policy, session revocation, and reset outbox boundaries remain in effect. Evidence and retained source-demo differences are recorded in the [CRM menu audit](../../../crm/planning/2026-09-30-menu-functional-audit.md).
+The shared personal settings renderer locks profile inputs during save and credential inputs during password change. Failed saves keep the draft. SNS profile and account profile remain separate API writes, without an atomic-save guarantee. Existing role authority, enrollment, password policy, session revocation, and reset outbox boundaries remain in effect. Evidence and retained source-demo differences are recorded in the [BMS menu audit](../../../bms/planning/2026-09-30-menu-functional-audit.md).
 
 ### SNS Profile
 
 SNS Profile is the domain owner for user-facing identity data and social activity.
 
-For the launch slice, the user-facing profile and personal settings UI is a shared frame-tab surface rendered by `@ssoo/web-auth` inside Admin, CRM, PMS, DMS, and SNS. SNS Connect owns the profile/feed/follow API and social rules behind that surface; it is not a physical navigation destination for global `내 프로필` or `내 설정`.
+For the launch slice, the user-facing profile and personal settings UI is a shared frame-tab surface rendered by `@ssoo/web-auth` inside Admin, BMS, PMS, DMS, and SNS. SNS Connect owns the profile/feed/follow API and social rules behind that surface; it is not a physical navigation destination for global `내 프로필` or `내 설정`.
 
 It owns, or will own:
 
@@ -69,13 +69,13 @@ It owns, or will own:
 - biography, headline, skills, interests, and links
 - relationships, follows, and activity surface
 - profile settings that describe the person rather than account security
-- profile links used by DMS, PMS, CRM, Admin, and SNS itself
+- profile links used by DMS, PMS, BMS, Admin, and SNS itself
 
 SNS Profile consumes AuthIdentity only as the minimum account identity. Profile display data must be modeled separately from login credentials/session data, and auth snapshots that need display fields use `AuthIdentityProfileProjection` instead of widening `AuthIdentity`.
 
 ### Domain applications
 
-DMS, PMS, CRM, and SNS domain surfaces own their business workflows.
+DMS, PMS, BMS, and SNS domain surfaces own their business workflows.
 
 They must not reimplement:
 
@@ -89,7 +89,7 @@ They may show people as domain participants, authors, owners, reviewers, PMs, sa
 
 Apps must emit semantic user-surface actions such as `내 프로필`, `사용자 프로필`, and `내 설정`; they should not duplicate route construction for `/profile/*` or `/settings` and must not expose SNS app paths as the product navigation surface. `@ssoo/web-auth` owns the shared tab path helpers and renderer, `@ssoo/web-shell` owns the shared-surface `contentPage` chrome, and SNS remains the profile/follow/feed data owner.
 
-Admin, CRM, PMS, DMS, and SNS must all allow canonical `/__user/profile/:userId` and `/__user/settings` as route-entry paths through the shared route-policy rewrite. These paths do not have App Router page files because raw `__user` is a Next private folder segment; middleware rewrites them to the root app shell while preserving the browser URL. Actual rendering remains in the current app's ContentArea route registry. SNS may keep `/profile/*` and `/settings` only as compatibility route-entry inputs that are immediately normalized to canonical `__user` frame-tab paths. SNS middleware must import the route-only `@ssoo/web-auth/user-surface-routing` subpath and redirect legacy compatibility entries to canonical `/__user/*` before general route-policy/auth bootstrap handling, so direct entry, login `returnTo`, and stale MDI tab state cannot continue on physical SNS routes. The SNS app must not keep local `ProfilePage` or `SettingsPage` renderers for these global user surfaces.
+Admin, BMS, PMS, DMS, and SNS must all allow canonical `/__user/profile/:userId` and `/__user/settings` as route-entry paths through the shared route-policy rewrite. These paths do not have App Router page files because raw `__user` is a Next private folder segment; middleware rewrites them to the root app shell while preserving the browser URL. Actual rendering remains in the current app's ContentArea route registry. SNS may keep `/profile/*` and `/settings` only as compatibility route-entry inputs that are immediately normalized to canonical `__user` frame-tab paths. SNS middleware must import the route-only `@ssoo/web-auth/user-surface-routing` subpath and redirect legacy compatibility entries to canonical `/__user/*` before general route-policy/auth bootstrap handling, so direct entry, login `returnTo`, and stale MDI tab state cannot continue on physical SNS routes. The SNS app must not keep local `ProfilePage` or `SettingsPage` renderers for these global user surfaces.
 
 ## Current implementation target
 
@@ -97,7 +97,7 @@ The current target is not a separate central login page.
 
 The current target is:
 
-- app-local routes remain: `/login` in SNS, DMS, PMS, CRM, and Admin as applicable
+- app-local routes remain: `/login` in SNS, DMS, PMS, BMS, and Admin as applicable
 - each route is a thin wrapper
 - login UI and validation come from `@ssoo/web-auth`
 - session restore and logout use `@ssoo/web-auth`
@@ -153,7 +153,7 @@ The shared `ProfileSummary` projection exists for cross-app person display and p
 
 This projection is now exported from `@ssoo/types/common`. `AuthIdentityProfileProjection` is the narrow auth-session projection for surfaces that need `displayName` and `avatarUrl` next to the minimal auth identity.
 
-CRM is included in the `SsooAppKey` union because it is a first-class SSOO app boundary. CRM now participates in the five-app auth route/proxy/common login contract with Admin, PMS, DMS, and SNS.
+BMS is included in the `SsooAppKey` union because it is a first-class SSOO app boundary. BMS now participates in the five-app auth route/proxy/common login contract with Admin, PMS, DMS, and SNS.
 
 ### Access and organization data
 

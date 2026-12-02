@@ -57,7 +57,7 @@ function config({ failAuth = false, failDb = false } = {}) {
   for (const service of SERVICES) services[service] = {
     image: fixtureTags[0], build: { context: source },
     environment: { DATABASE_URL: dbUrl, FIXTURE_SERVICE: service, PORT: String(service === 'server' ? 4000 : 3000 + APPS.indexOf(service)),
-      ...(service === 'crm' && failAuth ? { FIXTURE_AUTH_FAIL: 'true' } : {}),
+      ...(service === 'bms' && failAuth ? { FIXTURE_AUTH_FAIL: 'true' } : {}),
       ...(service === 'db-init' && failDb ? { FIXTURE_DB_FAIL: 'true' } : {}) },
     ...(service === 'db-init' ? { entrypoint: ['bash', '/fixture/db-init.sh'] } : {}),
   };
@@ -110,7 +110,7 @@ async function sql(query) {
 function passed(name, detail) { report.checks.push({ name, status: 'passed', detail }); console.log(`[release-docker] passed: ${name}`); write(path.join(lab, 'report.json'), report); }
 try {
   for (const [i, tag] of fixtureTags.entries()) await docker(['build', '--pull=false', '--build-arg', `FIXTURE_REVISION=${i + 1}`, '-t', tag, path.join(repo, 'automation/fixtures/release-docker')]);
-  const files = [{ path: 'apps/web/crm/fixture-input', hash: 'one' }, { path: 'packages/database/fixture-input', hash: 'one' }];
+  const files = [{ path: 'apps/web/bms/fixture-input', hash: 'one' }, { path: 'packages/database/fixture-input', hash: 'one' }];
   const first = await candidate(1, files);
   await docker([...compose(first.runtime), 'up', '-d', 'postgres']);
   for (let n = 0; n < 30; n++) {
@@ -123,18 +123,18 @@ try {
   passed('initial deploy', 'actual PostgreSQL apply, six containers, 24 protocol smoke checks, committed pointer');
 
   files[0].hash = 'two'; const second = await candidate(2, files);
-  assert.deepEqual(SERVICES.filter(s => second.manifest.services[s].action === 'build'), ['crm']);
+  assert.deepEqual(SERVICES.filter(s => second.manifest.services[s].action === 'build'), ['bms']);
   const selected = await second.deploy(); assert.equal(selected.code, 0, selected.stderr);
-  const after = await containers(); assert.notEqual(after.crm.id, before.crm.id); assert.notEqual(after.crm.image, before.crm.image);
+  const after = await containers(); assert.notEqual(after.bms.id, before.bms.id); assert.notEqual(after.bms.image, before.bms.image);
   for (const service of ['server', 'admin', 'pms', 'dms', 'sns', 'postgres']) assert.equal(after[service].id, before[service].id);
   assert.equal(await sql('SELECT count(*) FROM deployment_fixture.events'), '1');
-  passed('CRM-only replacement', 'only CRM container/image changed; other five apps and PostgreSQL IDs retained; DB init not replayed');
+  passed('BMS-only replacement', 'only BMS container/image changed; other five apps and PostgreSQL IDs retained; DB init not replayed');
 
   files[0].hash = 'three'; const third = await candidate(3, files, { failAuth: true });
-  assert.notEqual(third.manifest.services.crm.imageId, after.crm.image);
+  assert.notEqual(third.manifest.services.bms.imageId, after.bms.image);
   const rollback = await third.deploy(); assert.notEqual(rollback.code, 0); assert.equal(rollback.status, 'rolled-back');
-  const restored = await containers(); assert.equal(restored.crm.image, after.crm.image);
-  assert.ok(!restored.crm.env.includes('FIXTURE_AUTH_FAIL=true'));
+  const restored = await containers(); assert.equal(restored.bms.image, after.bms.image);
+  assert.ok(!restored.bms.env.includes('FIXTURE_AUTH_FAIL=true'));
   assert.equal(read(path.join(root, 'last-successful.json')).releaseId, second.manifest.releaseId);
   assert.equal(await sql('SELECT count(*) FROM deployment_fixture.events'), '1');
   passed('failed smoke rolls back image and environment', 'failed pipeline; prior success pointer retained; old db-init never replayed');
@@ -142,7 +142,7 @@ try {
   files[1].hash = 'two'; const fourth = await candidate(4, files, { failAuth: true });
   assert.equal(fourth.manifest.database.changed, true);
   const incompatible = await fourth.deploy(); assert.notEqual(incompatible.code, 0); assert.equal(incompatible.status, 'recovery-required');
-  const remaining = await containers(); assert.ok(remaining.crm.env.includes('FIXTURE_AUTH_FAIL=true'));
+  const remaining = await containers(); assert.ok(remaining.bms.env.includes('FIXTURE_AUTH_FAIL=true'));
   assert.equal(await sql('SELECT count(*) FROM deployment_fixture.events'), '2');
   assert.equal(read(path.join(root, 'last-successful.json')).releaseId, second.manifest.releaseId);
   passed('DB changed then app failure forbids rollback', 'new DB event remains; recovery-required; old success pointer unchanged');

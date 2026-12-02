@@ -1,6 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { editCalendarDate, savedCalendarDate } from '@/lib/project-record-edit';
+import { SsooErrorNotice } from '@ssoo/web-shell';
+
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { input } from 'zod';
@@ -28,9 +32,10 @@ interface Props {
 export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const upsertMutation = useUpsertRequestDetail();
-  const { data: accessResponse } = useProjectAccess(projectId);
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
   const { data: membersResponse } = useProjectMembers(projectId);
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
+  const canEditProject = !accessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
 
   const form = useForm<input<typeof upsertRequestDetailSchema>, unknown, UpsertRequestDetailInput>({
     resolver: zodResolver(upsertRequestDetailSchema),
@@ -38,12 +43,25 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
       requestSourceCode: detail?.requestSourceCode ?? '',
       requestChannelCode: detail?.requestChannelCode ?? '',
       requestSummary: detail?.requestSummary ?? '',
-      requestReceivedAt: detail?.requestReceivedAt ?? '',
+      requestReceivedAt: editCalendarDate(detail?.requestReceivedAt),
       requestPriorityCode: detail?.requestPriorityCode ?? '',
       requestOwnerUserId: detail?.requestOwnerUserId ? Number(detail.requestOwnerUserId) : undefined,
       memo: detail?.memo ?? '',
     },
   });
+  const saving = useRef(false);
+  const dirty = isEditing && form.formState.isDirty;
+  useSsooUnsavedChanges(dirty, upsertMutation.isPending);
+  const exit = useSsooEditorExit({ scopeKey: isEditing ? `RequestDetailTab:${projectId}` : null, dirty, busy: upsertMutation.isPending });
+  useEffect(() => { if (!isEditing) form.reset({
+      requestSourceCode: detail?.requestSourceCode ?? '',
+      requestChannelCode: detail?.requestChannelCode ?? '',
+      requestSummary: detail?.requestSummary ?? '',
+      requestReceivedAt: editCalendarDate(detail?.requestReceivedAt),
+      requestPriorityCode: detail?.requestPriorityCode ?? '',
+      requestOwnerUserId: detail?.requestOwnerUserId ? Number(detail.requestOwnerUserId) : undefined,
+      memo: detail?.memo ?? '',
+    }); }, [detail, form, isEditing]);
   const requestOwnerUserId = form.watch('requestOwnerUserId');
   const requestOwnerLabel = formatProjectMemberOwnerLabel(
     membersResponse?.data ?? [],
@@ -51,27 +69,38 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
   );
 
   const handleSave = async (data: UpsertRequestDetailInput) => {
+    if (saving.current || !canEditProject) return;
+    saving.current = true;
     try {
       await upsertMutation.mutateAsync({
         id: projectId,
         data: {
           ...data,
-          requestOwnerUserId: data.requestOwnerUserId ? String(data.requestOwnerUserId) : undefined,
+          memo: data.memo ?? '',
+          requestSummary: data.requestSummary ?? '',
+          requestPriorityCode: data.requestPriorityCode ?? '',
+          requestReceivedAt: savedCalendarDate(data.requestReceivedAt, detail?.requestReceivedAt),
+          requestChannelCode: data.requestChannelCode ?? '',
+          requestSourceCode: data.requestSourceCode ?? '',
+          requestOwnerUserId: data.requestOwnerUserId ? String(data.requestOwnerUserId) : '',
         },
       });
+      form.reset(data);
       setIsEditing(false);
       onSaved();
     } catch {
       // handled by mutation
-    }
+    } finally { saving.current = false; }
   };
 
   if (!isEditing) {
     return (
         <div>
-          <div className="flex justify-end mb-3">
+          {exit.dialog}
+          {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      <div className="flex justify-end mb-3">
             {canEditProject && (
-              <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)}>
+              <Button variant="ghost" size="sm" onClick={() => { if (saving.current || upsertMutation.isPending) return; upsertMutation.reset(); setIsEditing(true); }}>
                 <Pencil className="h-3.5 w-3.5 mr-1" />
                 편집
               </Button>
@@ -122,8 +151,11 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
 
   return (
     <div>
+      {exit.dialog}
+      {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      {upsertMutation.isError && <SsooErrorNotice error={upsertMutation.error} />}
       <div className="flex justify-end gap-2 mb-3">
-        <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
+        <Button variant="ghost" size="sm" onClick={() => { void exit.requestExit(() => setIsEditing(false)); }}>
           <X className="h-3.5 w-3.5 mr-1" />
           취소
         </Button>
@@ -132,21 +164,21 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <FormField label="요청 출처">
-          <Input {...form.register('requestSourceCode')} placeholder="예: RFP, 고객문의" />
+      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <FormField label="요청 출처" error={form.formState.errors.requestSourceCode?.message}>
+          <Input aria-label="요청 출처" {...form.register('requestSourceCode')} placeholder="예: RFP, 고객문의" />
         </FormField>
-        <FormField label="접수 채널">
-          <Input {...form.register('requestChannelCode')} placeholder="예: email, phone" />
+        <FormField label="접수 채널" error={form.formState.errors.requestChannelCode?.message}>
+          <Input aria-label="접수 채널" {...form.register('requestChannelCode')} placeholder="예: email, phone" />
         </FormField>
-        <FormField label="접수일">
-          <Input type="date" {...form.register('requestReceivedAt')} />
+        <FormField label="접수일" error={form.formState.errors.requestReceivedAt?.message}>
+          <Input aria-label="접수일" type="date" {...form.register('requestReceivedAt')} />
         </FormField>
-        <FormField label="우선순위">
-          <Input {...form.register('requestPriorityCode')} placeholder="예: high, normal, low" />
+        <FormField label="우선순위" error={form.formState.errors.requestPriorityCode?.message}>
+          <Input aria-label="우선순위" {...form.register('requestPriorityCode')} placeholder="예: high, normal, low" />
         </FormField>
-        <FormField label="담당자">
-          <ProjectMemberOwnerSelect
+        <FormField group label="담당자">{controlProps => <>
+          <ProjectMemberOwnerSelect controlProps={controlProps}
             projectId={projectId}
             value={requestOwnerUserId}
             disabled={!canEditProject}
@@ -158,18 +190,18 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
               )
             }
           />
-        </FormField>
+        </>}</FormField>
         <div className="col-span-2 lg:col-span-3">
-          <FormField label="요청 요약">
-            <Textarea {...form.register('requestSummary')} rows={3} placeholder="요청 내용을 요약하세요" />
+          <FormField label="요청 요약" error={form.formState.errors.requestSummary?.message}>
+            <Textarea aria-label="요청 요약" {...form.register('requestSummary')} rows={3} placeholder="요청 내용을 요약하세요" />
           </FormField>
         </div>
         <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모">
-            <Textarea {...form.register('memo')} rows={2} />
+          <FormField label="메모" error={form.formState.errors.memo?.message}>
+            <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

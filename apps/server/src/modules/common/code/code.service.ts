@@ -56,7 +56,7 @@ export class CodeService {
   private ownership(group: string) {
     const owner = group.startsWith('USER_') || group === 'UNIT' ? 'platform'
       : /^(PROJECT|TASK|ISSUE|MILESTONE)_/.test(group) ? 'pms'
-        : ['biz_type', 'group_type', 'payment_term', 'biz_year'].includes(group) ? 'crm' : 'unclassified';
+        : ['biz_type', 'group_type', 'payment_term', 'biz_year'].includes(group) ? 'bms' : 'unclassified';
     return { owner };
   }
 
@@ -169,7 +169,7 @@ export class CodeService {
   }
 
   /**
-   * 원본 CRM의 명시적 삭제 동작. 기존 DELETE /codes/:id 비활성화 계약은
+   * 원본 BMS의 명시적 삭제 동작. 기존 DELETE /codes/:id 비활성화 계약은
    * 호환성을 위해 유지하고, 비활성 코드만 별도 경로에서 영구 삭제한다.
    */
   async removePermanently(id: bigint, dto: CodeMutationDto = {}, actor?: bigint) {
@@ -190,7 +190,7 @@ export class CodeService {
   }
 
   private assertSharedGroup(group: string): void {
-    if (group === 'biz_year') throw new BadRequestException('사업연도는 CRM 사업연도 관리에서 변경하세요.');
+    if (group === 'biz_year') throw new BadRequestException('사업연도는 BMS 사업연도 관리에서 변경하세요.');
   }
 
   private requireText(value: string, label: string): string {

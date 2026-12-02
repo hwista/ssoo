@@ -143,7 +143,7 @@ interface SourceStatusRow {
 
 const AI_INDEX_SOURCE_BASELINES: Record<AiIndexSourceApp, { label: string; sourceKind: string }> = {
   admin: { label: 'Admin', sourceKind: 'system' },
-  crm: { label: 'CRM', sourceKind: 'domain' },
+  bms: { label: 'BMS', sourceKind: 'domain' },
   pms: { label: 'PMS', sourceKind: 'domain' },
   dms: { label: 'DMS', sourceKind: 'file' },
   sns: { label: 'SNS', sourceKind: 'domain' },

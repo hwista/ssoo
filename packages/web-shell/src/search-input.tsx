@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  type AnimationEventHandler,
   type ChangeEventHandler,
   type ComponentPropsWithoutRef,
   type CompositionEventHandler,
@@ -20,6 +21,7 @@ import {
   getSsooSearchInputSignatureError,
   shouldRejectSsooUnexpectedAutofill,
 } from './search-input-autofill';
+import { subscribeSsooSearchAutofillInteraction } from './search-input-autofill-observer';
 
 export type SsooSearchInputIntent =
   | 'global-search'
@@ -91,6 +93,7 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
     onPaste,
     onDrop,
     onCompositionStart,
+    onAnimationStart,
     disabled,
     readOnly,
     ...props
@@ -167,6 +170,7 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
     }, [disabled, hasRecentTextEntryIntent, readOnly, restoreExpectedValue]);
 
     const scheduleAutofillReconciliation = useCallback(() => {
+      reconcileUnexpectedAutofill();
       for (const timer of reconcileTimersRef.current) {
         window.clearTimeout(timer);
       }
@@ -183,6 +187,10 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
 
     useEffect(() => {
       scheduleAutofillReconciliation();
+      const unsubscribeInteraction = subscribeSsooSearchAutofillInteraction(
+        inputRef.current?.ownerDocument ?? document,
+        scheduleAutofillReconciliation,
+      );
 
       const handlePageShow = () => scheduleAutofillReconciliation();
       const handleVisibilityChange = () => {
@@ -195,6 +203,7 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
       document.addEventListener('visibilitychange', handleVisibilityChange);
 
       return () => {
+        unsubscribeInteraction();
         window.removeEventListener('pageshow', handlePageShow);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
         for (const timer of reconcileTimersRef.current) {
@@ -228,6 +237,7 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
     };
 
     const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (event) => {
+      if (event.key === 'Enter') reconcileUnexpectedAutofill();
       if (isTextEntryKey(event)) {
         markTextEntryIntent();
       }
@@ -247,6 +257,13 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
     const handleCompositionStart: CompositionEventHandler<HTMLInputElement> = (event) => {
       markTextEntryIntent();
       onCompositionStart?.(event);
+    };
+
+    const handleAnimationStart: AnimationEventHandler<HTMLInputElement> = (event) => {
+      if (event.animationName === 'ssoo-search-autofill') {
+        scheduleAutofillReconciliation();
+      }
+      onAnimationStart?.(event);
     };
 
     return (
@@ -274,6 +291,7 @@ export const SsooSearchInput = forwardRef<HTMLInputElement, SsooSearchInputProps
         onPaste={handlePaste}
         onDrop={handleDrop}
         onCompositionStart={handleCompositionStart}
+        onAnimationStart={handleAnimationStart}
       />
     );
   },

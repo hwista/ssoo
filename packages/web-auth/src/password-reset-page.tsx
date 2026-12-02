@@ -1,6 +1,6 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { getSsooErrorMessage, SsooErrorNotice } from '@ssoo/web-shell';
 import { type FormEvent, useMemo, useState } from 'react';
 import { ArrowLeft, KeyRound, Mail } from 'lucide-react';
 import { AuthPageShell } from './ui';
@@ -9,6 +9,7 @@ import {
   AUTH_PROXY_CSRF_HEADER_VALUE,
 } from './auth-proxy';
 import { Button, Input } from '@ssoo/web-ui';
+import { withAuthReturnPath } from './auth-return-path';
 
 export interface SharedPasswordResetPageProps {
   loginPath?: string;
@@ -32,11 +33,8 @@ async function postJson(basePath: string, action: 'request' | 'confirm', body: u
   });
 
   if (!response.ok) {
-    const payload = await response.json().catch(() => null) as {
-      error?: { message?: string };
-      message?: string;
-    } | null;
-    throw new Error(payload?.error?.message || payload?.message || '요청 처리에 실패했습니다.');
+    const payload: unknown = await response.json().catch(() => null);
+    throw new Error(getSsooErrorMessage({ message: getSsooErrorMessage(payload), status: response.status }, '요청 처리에 실패했습니다.'));
   }
 }
 
@@ -45,6 +43,8 @@ export function SharedPasswordResetPage({
   passwordResetApiBasePath = DEFAULT_PASSWORD_RESET_API_BASE_PATH,
   navigate,
 }: SharedPasswordResetPageProps) {
+  const returnTo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('returnTo');
+  const returnLoginPath = withAuthReturnPath(loginPath, returnTo) ?? loginPath;
   const [step, setStep] = useState<ResetStep>('request');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -211,7 +211,7 @@ export function SharedPasswordResetPage({
         {step === 'done' ? (
           <Button
             type="button"
-            onClick={() => navigate(loginPath)}
+            onClick={() => navigate(returnLoginPath)}
             className="h-11 w-full cursor-pointer"
           >
             <ArrowLeft aria-hidden className="h-4 w-4" />
@@ -219,11 +219,17 @@ export function SharedPasswordResetPage({
           </Button>
         ) : null}
 
+        {step === 'confirm' ? (
+          <Button variant="outline" type="button" disabled={isSubmitting} className="mt-3 h-11 w-full" onClick={() => {
+            setStep('request'); setCode(''); setError(null);
+          }}>코드 다시 요청</Button>
+        ) : null}
+
         {step !== 'done' ? (
           <Button
             variant="outline"
             type="button"
-            onClick={() => navigate(loginPath)}
+            onClick={() => navigate(returnLoginPath)}
             className="mt-5 h-11 w-full cursor-pointer"
           >
             <ArrowLeft aria-hidden className="h-4 w-4" />

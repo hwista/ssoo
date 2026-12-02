@@ -66,7 +66,7 @@ fi
 
 NEED_SERVER=0
 NEED_WEB_ADMIN=0
-NEED_WEB_CRM=0
+NEED_WEB_BMS=0
 NEED_WEB_PMS=0
 NEED_WEB_DMS=0
 NEED_WEB_SNS=0
@@ -80,7 +80,7 @@ NEED_DMS_LAUNCH_CONTRACT=0
 if changed_matches '^package.json$|^pnpm-lock.yaml$|^pnpm-workspace.yaml$|^turbo.json$|^tsconfig\.base\.json$'; then
   NEED_SERVER=1
   NEED_WEB_ADMIN=1
-  NEED_WEB_CRM=1
+  NEED_WEB_BMS=1
   NEED_WEB_PMS=1
   NEED_WEB_DMS=1
   NEED_WEB_SNS=1
@@ -94,7 +94,7 @@ fi
 # Shared browser packages are compiled into every Next.js application.
 if changed_matches '^packages/(types|web-auth|web-shell|web-ui)/'; then
   NEED_WEB_ADMIN=1
-  NEED_WEB_CRM=1
+  NEED_WEB_BMS=1
   NEED_WEB_PMS=1
   NEED_WEB_DMS=1
   NEED_WEB_SNS=1
@@ -104,17 +104,17 @@ if changed_matches '^apps/web/admin/'; then
   NEED_WEB_ADMIN=1
 fi
 
-if changed_matches '^apps/web/crm/'; then
-  NEED_WEB_CRM=1
+if changed_matches '^apps/web/bms/'; then
+  NEED_WEB_BMS=1
 fi
 
 # AI/RAG platform guard. Runtime provider-ready smoke remains a separate
 # live-environment proof because it requires a running server and Azure config.
-if changed_matches '^apps/server/src/modules/common/ai-index/|^apps/server/src/modules/dms/(ask|search)/|^packages/types/src/common/ai(-index|-retrieval)?\.ts$|^packages/database/prisma/(compat/|migrations/20260623053000_add_common_ai_rag_platform/|triggers/6[345]_cm_ai_)|^scripts/(verify-ai-rag-|record-ai-rag-|complete-ai-rag-|db-init-entrypoint\.sh)|^docs/common/(guides/ai-rag-runtime-runbook\.md|explanation/architecture/ai-rag-platform-)|^docs/(crm|dms|pms)/planning/(backlog|roadmap)\.md$|^package\.json$'; then
+if changed_matches '^apps/server/src/modules/common/ai-index/|^apps/server/src/modules/dms/(ask|search)/|^packages/types/src/common/ai(-index|-retrieval)?\.ts$|^packages/database/prisma/(compat/|migrations/20260623053000_add_common_ai_rag_platform/|triggers/6[345]_cm_ai_)|^scripts/(verify-ai-rag-|record-ai-rag-|complete-ai-rag-|db-init-entrypoint\.sh)|^docs/common/(guides/ai-rag-runtime-runbook\.md|explanation/architecture/ai-rag-platform-)|^docs/(bms|dms|pms)/planning/(backlog|roadmap)\.md$|^package\.json$'; then
   NEED_AI_RAG=1
 fi
 
-if changed_matches '^compose(\.local|\.production)?\.yaml$|^\.env\.production\.example$|^scripts/verify-production-compose-env\.mjs$|^apps/web/(admin|crm|pms|dms|sns)/Dockerfile$|^package\.json$'; then
+if changed_matches '^compose(\.local|\.production)?\.yaml$|^\.env\.production\.example$|^scripts/verify-production-compose-env\.mjs$|^apps/web/(admin|bms|pms|dms|sns)/Dockerfile$|^package\.json$'; then
   NEED_PRODUCTION_COMPOSE=1
 fi
 
@@ -122,7 +122,7 @@ if changed_matches '^packages/database/(package\.json|scripts/|prisma/launch-mig
   NEED_DATABASE_CONTRACT=1
 fi
 
-if changed_matches '^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^package\.json$|^apps/web/(admin|crm|pms|dms|sns)/package\.json$|^scripts/verify-sharp-runtime\.mjs$'; then
+if changed_matches '^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^package\.json$|^apps/web/(admin|bms|pms|dms|sns)/package\.json$|^scripts/verify-sharp-runtime\.mjs$'; then
   NEED_SUPPLY_CHAIN_RUNTIME=1
 fi
 
@@ -210,9 +210,9 @@ if [ "$NEED_WEB_ADMIN" -eq 1 ]; then
   pnpm run build:web-admin
 fi
 
-if [ "$NEED_WEB_CRM" -eq 1 ]; then
-  echo "[push-guard] running: pnpm run build:web-crm"
-  pnpm run build:web-crm
+if [ "$NEED_WEB_BMS" -eq 1 ]; then
+  echo "[push-guard] running: pnpm run build:web-bms"
+  pnpm run build:web-bms
 fi
 
 if [ "$NEED_WEB_PMS" -eq 1 ]; then
@@ -232,7 +232,7 @@ if [ "$NEED_WEB_SNS" -eq 1 ]; then
   pnpm run build:web-sns
 fi
 
-if [ "$NEED_SERVER" -eq 0 ] && [ "$NEED_WEB_ADMIN" -eq 0 ] && [ "$NEED_WEB_CRM" -eq 0 ] && [ "$NEED_WEB_PMS" -eq 0 ] && [ "$NEED_WEB_DMS" -eq 0 ] && [ "$NEED_WEB_SNS" -eq 0 ]; then
+if [ "$NEED_SERVER" -eq 0 ] && [ "$NEED_WEB_ADMIN" -eq 0 ] && [ "$NEED_WEB_BMS" -eq 0 ] && [ "$NEED_WEB_PMS" -eq 0 ] && [ "$NEED_WEB_DMS" -eq 0 ] && [ "$NEED_WEB_SNS" -eq 0 ]; then
   echo "[push-guard] no build target affected. skip."
 fi
 

@@ -1,10 +1,10 @@
 'use client';
 
-import { SsooErrorPanel } from '@ssoo/web-shell';
+import { SsooErrorPanel, SsooWorkspacePage, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { getSsooUserSurfaceTabPath } from '@ssoo/web-auth';
 import { SsooSearchInput } from '@ssoo/web-shell';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,13 +15,12 @@ import { EmptyState, LoadingState } from '@/components/common/StateDisplay';
 import { EXPERT_CATEGORIES, useExperts, type ExpertSearch } from '@/hooks/queries/useExperts';
 import { ApiError } from '@/lib/api/client';
 import { useAccessStore, useAuthStore } from '@/stores';
+import { usePageQuery } from '@/hooks/usePageQuery';
 
 function SearchPermissionState() {
   return (
-    <div className="max-w-3xl mx-auto">
       <SsooErrorPanel kind="forbidden" title="전문가 검색 권한이 없습니다" description="현재 계정에는 SNS 검색 화면에 접근할 권한이 없습니다."
           actions={[{ label: '다른 서비스·계정으로 이동', href: '/recovery' }]} />
-    </div>
   );
 }
 
@@ -34,16 +33,22 @@ export function SearchPage() {
 }
 
 function ExpertSearchPage({ userId }: { userId: string }) {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState(0);
-  const [search, setSearch] = useState<ExpertSearch | null>(null);
+  const { params, update } = usePageQuery();
+  const keyword = params.get('q') ?? '';
+  const parsedCategory = Number(params.get('category') ?? 0);
+  const category = Number.isInteger(parsedCategory) && parsedCategory >= 0 && parsedCategory < EXPERT_CATEGORIES.length ? parsedCategory : 0;
+  const requestedPage = Number(params.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const [query, setQuery] = useState(keyword);
+  useEffect(() => setQuery(keyword), [keyword]);
+  const search: ExpertSearch | null = keyword || category ? { keyword, category, page } : null;
   const results = useExperts(userId, search);
   const total = results.data?.meta.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / 20));
 
   function submit(nextCategory = category) {
     const keyword = query.trim();
-    setSearch(keyword || nextCategory ? { keyword, category: nextCategory, page: 1 } : null);
+    update({ q: keyword, category: nextCategory || undefined, page: undefined });
   }
 
   if (results.error instanceof ApiError && results.error.status === 403) {
@@ -51,10 +56,9 @@ function ExpertSearchPage({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <h1 className="text-xl font-bold mb-4">전문가 검색</h1>
-      <div role="search" aria-label="SNS 전문가 검색" className="relative mb-6">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <SsooWorkspacePage title="전문가 검색" breadcrumb={['SNS', '전문가']} scrollBody>
+      <SsooWorkspaceFilters label="SNS 전문가 검색" onSubmit={event => { event.preventDefault(); submit(); }} actions={<Button type="submit">검색</Button>}>
+        <SsooWorkspaceFilterField label="이름·기술 검색" htmlFor="sns-expert-search-input" size="wide">
         <SsooSearchInput
           id="sns-expert-search-input"
           name="sns-expert-search-query"
@@ -63,16 +67,10 @@ function ExpertSearchPage({ userId }: { userId: string }) {
           placeholder="이름, 스킬, 기술 키워드로 검색..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-          className="pl-9"
+          onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }}
         />
-      </div>
-
+        </SsooWorkspaceFilterField>
+      </SsooWorkspaceFilters>
       <div role="group" aria-label="전문가 기술 분류" className="flex flex-wrap gap-2 mb-6">
         {EXPERT_CATEGORIES.map((item, index) => (
           <Button
@@ -80,7 +78,7 @@ function ExpertSearchPage({ userId }: { userId: string }) {
             variant={category === index ? 'default' : 'outline'}
             size="sm"
             aria-pressed={category === index}
-            onClick={() => { setCategory(index); submit(index); }}
+            onClick={() => update({ category: index || undefined, page: undefined })}
           >
             {item.label}
           </Button>
@@ -145,15 +143,15 @@ function ExpertSearchPage({ userId }: { userId: string }) {
             {pageCount > 1 && (
               <nav aria-label="전문가 검색 페이지" className="flex items-center justify-center gap-3 mt-6">
                 <Button variant="outline" size="sm" disabled={search.page <= 1}
-                  onClick={() => setSearch({ ...search, page: search.page - 1 })}>이전</Button>
+                  onClick={() => update({ page: search.page - 1 })}>이전</Button>
                 <span className="text-sm">{search.page} / {pageCount}</span>
                 <Button variant="outline" size="sm" disabled={search.page >= pageCount}
-                  onClick={() => setSearch({ ...search, page: search.page + 1 })}>다음</Button>
+                  onClick={() => update({ page: search.page + 1 })}>다음</Button>
               </nav>
             )}
           </>
         )}
       </div>
-    </div>
+    </SsooWorkspacePage>
   );
 }

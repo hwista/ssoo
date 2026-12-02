@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
-import type { CrmAccessService } from '../../crm/access/access.service.js';
-import type { ContractService } from '../../crm/contract/contract.service.js';
+import type { BmsAccessService } from '../../bms/access/access.service.js';
+import type { ContractService } from '../../bms/contract/contract.service.js';
 import type { ProjectAccessService } from './project-access.service.js';
-import type { CrmContractPmsHandoffPreview } from '@ssoo/types/crm';
+import type { BmsContractPmsHandoffPreview } from '@ssoo/types/bms';
 import type { DatabaseService } from '../../../database/database.service.js';
 import { ProjectHandoffContractService } from './project-handoff-contract.service.js';
 
@@ -35,12 +35,12 @@ function getDataRecord(args: unknown): Record<string, unknown> {
   return asRecord(asRecord(args).data);
 }
 
-function createReadyPreview(): CrmContractPmsHandoffPreview {
+function createReadyPreview(): BmsContractPmsHandoffPreview {
   return {
     contractId: '11',
-    contractCode: 'CRM-CT-2026-001',
+    contractCode: 'BMS-CT-2026-001',
     sourceOpportunityId: '5',
-    sourceOpportunityCode: 'CRM-OPP-2026-001',
+    sourceOpportunityCode: 'BMS-OPP-2026-001',
     customerName: 'LS Electric',
     contractName: 'PMS 실행 인계 계약',
     ownerName: '홍길동',
@@ -49,7 +49,7 @@ function createReadyPreview(): CrmContractPmsHandoffPreview {
     region: 'domestic',
     contractStartDate: '2026-07-01',
     contractEndDate: '2026-12-31',
-    wbsCode: 'WBS-CRM-001',
+    wbsCode: 'WBS-BMS-001',
     confirmed: true,
     readiness: 'ready',
     blockedReasons: [],
@@ -87,7 +87,7 @@ function createReadyPreview(): CrmContractPmsHandoffPreview {
         externalCostAmount: 25000000,
       },
     ],
-    boundaryNotice: 'CRM은 계약 원장을 소유하고 PMS는 실행 스냅샷만 소비합니다.',
+    boundaryNotice: 'BMS은 계약 원장을 소유하고 PMS는 실행 스냅샷만 소비합니다.',
     nextAction: 'PMS 인계 후보 확인',
   };
 }
@@ -114,7 +114,7 @@ function createFixture(): Fixture {
   const contract = {
     contractId: 100n,
     projectId: 42n,
-    contractCode: 'CRM-CT-2026-001',
+    contractCode: 'BMS-CT-2026-001',
     title: 'PMS 실행 인계 계약',
     contractStatusCode: 'signed',
     isPrimary: true,
@@ -186,7 +186,7 @@ function createFixture(): Fixture {
 
   return {
     service: new ProjectHandoffContractService(db,
-      { actorForUser: async () => ({ userId: '9', loginId: 'unit-test' }), assertContractCapability: async () => undefined } as unknown as CrmAccessService,
+      { actorForUser: async () => ({ userId: '9', loginId: 'unit-test' }), assertContractCapability: async () => undefined } as unknown as BmsAccessService,
       { getPmsHandoffPreview: async () => createReadyPreview() } as unknown as ContractService,
       { assertProjectCapability: async () => undefined } as unknown as ProjectAccessService,
     ),
@@ -194,36 +194,36 @@ function createFixture(): Fixture {
   };
 }
 
-describe('ProjectHandoffContractService CRM snapshot integration', () => {
-  it('applies a ready CRM contract handoff preview as a PMS contract, payments, and accepted handoff', async () => {
+describe('ProjectHandoffContractService BMS snapshot integration', () => {
+  it('applies a ready BMS contract handoff preview as a PMS contract, payments, and accepted handoff', async () => {
     const fixture = createFixture();
 
-    const result = await fixture.service.applyCrmContractHandoffSnapshot(
+    const result = await fixture.service.applyBmsContractHandoffSnapshot(
       42n,
       { preview: createReadyPreview(), memo: 'launch migration acceptance' },
       9n,
     );
 
     expect(result).toMatchObject({
-      sourceApp: 'crm',
+      sourceApp: 'bms',
       projectId: 42n,
-      crmContractId: '11',
-      crmContractCode: 'CRM-CT-2026-001',
+      bmsContractId: '11',
+      bmsContractCode: 'BMS-CT-2026-001',
     });
     expect(fixture.calls.projectContractCreate).toHaveLength(1);
     const contractCreateData = getDataRecord(fixture.calls.projectContractCreate[0]);
     expect(contractCreateData).toMatchObject({
       projectId: 42n,
-      contractCode: 'CRM-CT-2026-001',
+      contractCode: 'BMS-CT-2026-001',
       title: 'PMS 실행 인계 계약',
       totalAmount: 120000000n,
       contractStatusCode: 'signed',
-      billingTypeCode: 'crm-billing-plan',
+      billingTypeCode: 'bms-billing-plan',
       deliveryMethodCode: 'domestic',
       isPrimary: true,
       createdBy: 9n,
-      lastSource: 'crm',
-      lastActivity: 'crm-handoff-snapshot',
+      lastSource: 'bms',
+      lastActivity: 'bms-handoff-snapshot',
     });
 
     expect(fixture.calls.contractPaymentCreate).toHaveLength(2);
@@ -254,21 +254,21 @@ describe('ProjectHandoffContractService CRM snapshot integration', () => {
       requestedByUserId: 9n,
       handoffStatusCode: 'accepted',
       respondedByUserId: 9n,
-      lastSource: 'crm',
-      lastActivity: 'crm-handoff-snapshot',
+      lastSource: 'bms',
+      lastActivity: 'bms-handoff-snapshot',
     });
     expect(fixture.calls.projectUpdate).toHaveLength(1);
     expect(fixture.calls.executionDetailUpsert).toHaveLength(1);
   });
 
-  it('rejects a blocked CRM handoff preview before writing PMS snapshots', async () => {
+  it('rejects a blocked BMS handoff preview before writing PMS snapshots', async () => {
     const fixture = createFixture();
     const preview = createReadyPreview();
     preview.readiness = 'blocked';
     preview.blockedReasons = ['WBS 미지정'];
 
     await expect(
-      fixture.service.applyCrmContractHandoffSnapshot(42n, { preview }, 9n),
+      fixture.service.applyBmsContractHandoffSnapshot(42n, { preview }, 9n),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(fixture.calls.projectContractCreate).toHaveLength(0);

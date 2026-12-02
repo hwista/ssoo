@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { Breadcrumb } from '../common/page/Breadcrumb';
-import { FormSection, FormActions, FormActionsProps } from '../common/form';
-import { Card, CardContent } from '@/components/ui/card';
+import { SsooWorkspacePage, SsooWorkspaceSection } from '@ssoo/web-shell';
+import { FormActions, FormActionsProps } from '../common/form';
 import { LoadingState, ErrorState } from '../common/StateDisplay';
 
 /**
@@ -110,61 +109,13 @@ export function FormPageTemplate({
   submitDisabled,
   showDelete,
 }: FormPageTemplateProps) {
-  // 헤더 렌더링 (Breadcrumb + Title)
-  const renderHeader = () => (
-    <div className="space-y-1">
-      {header.breadcrumb && header.breadcrumb.length > 0 && (
-        <Breadcrumb items={header.breadcrumb} />
-      )}
-      <div>
-        <h1 className="heading-1">{header.title}</h1>
-        {header.description && (
-          <p className="text-sm text-muted-foreground mt-1">{header.description}</p>
-        )}
-      </div>
-    </div>
-  );
-
-  // 에러 상태
-  if (error) {
-    return (
-      <div className={cn('p-6 space-y-6', className)}>
-        {renderHeader()}
-        <ErrorState error={error} onRetry={onRetry} />
-      </div>
-    );
-  }
-
-  // 로딩 상태
-  if (loading) {
-    return (
-      <div className={cn('p-6 space-y-6', className)}>
-        {renderHeader()}
-        <LoadingState message="데이터를 불러오는 중..." fullHeight />
-      </div>
-    );
-  }
-
   return (
-    <div className={cn('p-6 space-y-6', className)}>
-      {/* 페이지 헤더 */}
-      {renderHeader()}
-
-      {/* 폼 영역 */}
-      <form onSubmit={onFormSubmit}>
-        <Card className={formClassName}>
-          <CardContent className="pt-6 space-y-8">
-            {/* 섹션들 */}
-            {sections.map((section) => (
-              <FormSection
-                key={section.key}
-                title={section.title}
-                description={section.description}
-              >
-                {section.children}
-              </FormSection>
-            ))}
-
+    <SsooWorkspacePage title={header.title} description={header.description}
+      breadcrumb={header.breadcrumb?.map(item => typeof item === 'string' ? item : { label: item.href ? <a href={item.href}>{item.label}</a> : item.label })}
+      className={className} scrollBody>
+      {error ? <ErrorState error={error} onRetry={onRetry} /> : loading ? <LoadingState message="데이터를 불러오는 중..." fullHeight /> :
+      <form onSubmit={onFormSubmit} className={cn('space-y-4', formClassName)}>
+        {sections.map(section => <SsooWorkspaceSection key={section.key} title={section.title} description={section.description} surface="panel">{section.children}</SsooWorkspaceSection>)}
             {/* 액션 버튼 */}
             <FormActions
               onSubmit={onSubmit}
@@ -178,9 +129,7 @@ export function FormPageTemplate({
               submitDisabled={submitDisabled}
               showDelete={showDelete}
             />
-          </CardContent>
-        </Card>
-      </form>
-    </div>
+      </form>}
+    </SsooWorkspacePage>
   );
 }

@@ -52,14 +52,7 @@ export class OnboardingService {
   }
 
   private async authorities(userId: bigint, tx: OnboardingTransaction) {
-    if ((await this.admission.state(userId, tx)).status !== 'active') return [];
-    const now = new Date();
-    const memberships = await tx.userOrganizationRelation.findMany({ where: activeMembershipWhere(userId, now) });
-    return tx.approvalAuthority.findMany({ where: {
-      userId, isActive: true,
-      AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        { OR: [{ orgId: null }, { orgId: { in: memberships.map((membership) => membership.orgId) } }] }],
-    } });
+    return this.admission.reviewAuthorities(userId, tx);
   }
 
   private async reviewScope(userId: bigint, tx: OnboardingTransaction): Promise<Prisma.OnboardingRequestWhereInput> {
@@ -123,7 +116,8 @@ export class OnboardingService {
   async reviewQueue(userId: bigint, query: ApprovalReviewsQueryDto = new ApprovalReviewsQueryDto()) {
     const limit = 20;
     const where: Prisma.OnboardingRequestWhereInput = {
-      AND: [await this.reviewScope(userId, this.db.client), { statusCode: query.status, ...(query.kind ? { kind: query.kind } : {}) }],
+      AND: [await this.reviewScope(userId, this.db.client), query.requestId ? { id: inputId(query.requestId) }
+        : { statusCode: query.status, ...(query.kind ? { kind: query.kind } : {}) }],
     };
     const [records, total] = await Promise.all([
       this.db.client.onboardingRequest.findMany({ where, include: includeRequest,

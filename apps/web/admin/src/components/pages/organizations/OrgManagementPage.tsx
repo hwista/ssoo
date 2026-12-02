@@ -1,9 +1,11 @@
 'use client';
+import { SsooField, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { useAuthStore } from '@/stores/auth.store';
 import { ProgramContext } from '../access/ProgramContext';
 import { readProgramContext } from '../access/program-context';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
-import { SsooErrorNotice, showSsooErrorAlert } from '@ssoo/web-shell';
+import { useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooGridText, SsooGridActions, SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useMemo, useState } from 'react';
 import { Pencil, Plus, RotateCcw, Trash2, Users } from 'lucide-react';
 import { OrganizationRelationsPanel } from './OrganizationRelationsPanel';
@@ -13,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -22,6 +23,7 @@ import {
 import {
   useCreateOrganization,
   useDeactivateOrganization,
+  useOrganizationImpact,
   useOrganizationList,
   useUpdateOrganization,
 } from '@/hooks/queries/useOrganizations';
@@ -61,18 +63,29 @@ const INITIAL_FORM: OrganizationForm = {
 };
 
 export function OrgManagementPage({ path = '' }: { path?: string }) {
+  const gridUserId = useAuthStore((state) => state.user?.userId);
   const { organizationId } = readProgramContext(path);
   const [search, setSearch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(Boolean(organizationId));
   const [editing, setEditing] = useState<OrganizationItem | null>(null);
   const [membershipOrganization, setMembershipOrganization] = useState<OrganizationItem | null>(null);
+  const [deactivating, setDeactivating] = useState<OrganizationItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<OrganizationForm>(INITIAL_FORM);
+  const [formBaseline, setFormBaseline] = useState(INITIAL_FORM);
+  const dirty = dialogOpen && JSON.stringify(form) !== JSON.stringify(formBaseline);
+  const { confirm, dialog: discardDialog } = useSsooWorkspaceConfirm();
   const [formError, setFormError] = useState<string | null>(null);
   const listQuery = useOrganizationList(includeInactive);
   const createMutation = useCreateOrganization();
   const updateMutation = useUpdateOrganization();
-  const deactivateMutation = useDeactivateOrganization();
+  const saving = createMutation.isPending || updateMutation.isPending;
+  useSsooUnsavedChanges(dirty, saving);
+  const closeEditor = async () => {
+    if (saving) return;
+    if (dirty && !await confirm({ title: '조직 편집 취소', description: '저장하지 않은 조직 정보를 버릴까요?', confirmLabel: '변경 버리기', cancelLabel: '계속 편집', destructive: true })) return;
+    setDialogOpen(false);
+  };
   const organizations = useMemo(() => listQuery.data?.data ?? [], [listQuery.data?.data]);
   const activeOrganizations = useMemo(
     () => organizations.filter((organization) => organization.isActive),
@@ -96,14 +109,15 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
   const openCreate = useCallback((parent?: OrganizationItem) => {
     setEditing(null);
     const type = activeOrganizations.some((organization) => organization.orgType === 'company') ? 'team' : 'company';
-    setForm({ ...INITIAL_FORM, orgType: parent ? 'team' : type, levelType: parent ? 'team' : type, parentOrgId: parent?.orgId ?? ROOT_ORG_VALUE });
+    const draft: OrganizationForm = { ...INITIAL_FORM, orgType: parent ? 'team' : type, levelType: parent ? 'team' : type, parentOrgId: parent?.orgId ?? ROOT_ORG_VALUE };
+    setForm(draft); setFormBaseline(draft);
     setFormError(null);
     setDialogOpen(true);
   }, [activeOrganizations]);
 
   const openEdit = useCallback((organization: OrganizationItem) => {
     setEditing(organization);
-    setForm({
+    const draft: OrganizationForm = {
       orgCode: organization.orgCode,
       orgName: organization.orgName,
       orgType: organization.orgType,
@@ -111,7 +125,8 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
       levelType: organization.levelType ?? '',
       parentOrgId: organization.parentOrgId ?? ROOT_ORG_VALUE,
       memo: organization.memo ?? '',
-    });
+    };
+    setForm(draft); setFormBaseline(draft);
     setFormError(null);
     setDialogOpen(true);
   }, []);
@@ -152,40 +167,9 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
   }, [createMutation, editing, form, updateMutation]);
 
   const columns = useMemo<SsooDataGridColumnDef<OrganizationItem>[]>(() => [
-    { accessorKey: 'orgName', header: '조직 · 관리 작업', size: 240, cell: ({ row }) => <div className="space-y-2 py-1"><p className="font-medium">{row.original.orgName}</p><p className="text-xs text-muted-foreground">{organizationPaths.get(row.original.orgId)}</p><Button variant="outline" size="sm" title="조직 연결 정보" aria-label="조직 연결 정보" onClick={() => setMembershipOrganization(row.original)}><Users className="h-3.5 w-3.5" />연결 정보</Button>{row.original.isActive && <Button variant="outline" size="sm" onClick={() => openCreate(row.original)}>하위 조직 추가</Button>}</div> },
+    { accessorKey: 'orgName', header: '조직', size: 240, minSize: 220, flex: 1, dataType: 'text', cell: ({ row }) => <SsooGridText primary={row.original.orgName} secondary={organizationPaths.get(row.original.orgId)} /> },
     {
-      accessorKey: 'orgCode',
-      header: '조직 코드',
-      size: 140,
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.orgCode}</span>,
-    },
-
-    {
-      accessorKey: 'parent',
-      header: '상위 조직',
-      size: 180,
-      cell: ({ row }) => (row.original.parentOrgId ? organizationPaths.get(row.original.parentOrgId) : null) ?? '최상위',
-    },
-    {
-      accessorKey: 'orgType',
-      header: '유형',
-      size: 110,
-      cell: ({ row }) => ORG_TYPES.find((item) => item.value === row.original.orgType)?.label ?? ({ internal: '내부 조직', external: '외부 조직' }[row.original.orgType] ?? row.original.orgType),
-    },
-    {
-      accessorKey: 'activeMemberCount',
-      header: '소속',
-      size: 80,
-      cell: ({ row }) => `${row.original.activeMemberCount}명`,
-    },
-    {
-      accessorKey: 'activeChildCount',
-      header: '하위',
-      size: 80,
-      cell: ({ row }) => `${row.original.activeChildCount}개`,
-    },
-    {
-      accessorKey: 'isActive',
+      id: 'isActive', accessorFn: org => org.isActive ? '활성' : '비활성', dataType: 'text', filterValues: [{ label: '활성', value: '활성' }, { label: '비활성', value: '비활성' }],
       header: '상태',
       size: 90,
       cell: ({ row }) => (
@@ -195,36 +179,59 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
       ),
     },
     {
-      id: 'actions',
-      header: '정보·상태 변경',
-      size: 150,
-      cell: ({ row }) => (
-        <div className="flex flex-wrap items-center gap-1">
+      accessorKey: 'orgCode',
+      header: '조직 코드',
+      size: 140,
+      cell: ({ row }) => <span className="font-mono text-xs">{row.original.orgCode}</span>,
+    },
 
-          <Button variant="outline" size="sm" title="수정" onClick={() => openEdit(row.original)}>
+    {
+      id: 'parent', accessorFn: org => (org.parentOrgId ? organizationPaths.get(org.parentOrgId) : null) ?? '최상위', dataType: 'text',
+      header: '상위 조직',
+      size: 180,
+      cell: ({ row }) => (row.original.parentOrgId ? organizationPaths.get(row.original.parentOrgId) : null) ?? '최상위',
+    },
+    {
+      id: 'orgType', accessorFn: org => ORG_TYPES.find(item => item.value === org.orgType)?.label ?? ({ internal: '내부 조직', external: '외부 조직' }[org.orgType] ?? org.orgType), dataType: 'text',
+      header: '유형',
+      size: 110,
+      cell: ({ row }) => ORG_TYPES.find((item) => item.value === row.original.orgType)?.label ?? ({ internal: '내부 조직', external: '외부 조직' }[row.original.orgType] ?? row.original.orgType),
+    },
+    {
+      accessorKey: 'activeMemberCount', dataType: 'number',
+      header: '소속',
+      size: 80,
+      cell: ({ row }) => `${row.original.activeMemberCount}명`,
+    },
+    {
+      accessorKey: 'activeChildCount', dataType: 'number',
+      header: '하위',
+      size: 80,
+      cell: ({ row }) => `${row.original.activeChildCount}개`,
+    },
+    {
+      id: 'actions', actions: 'group',
+      header: '작업',
+      cell: ({ row }) => (
+        <SsooGridActions primary={<Button variant="outline" size="gridAction" title="수정" onClick={() => openEdit(row.original)}>
             <Pencil className="h-3.5 w-3.5" />정보 수정
-          </Button>
+          </Button>}>
+          <Button variant="link" size="gridLink" title="조직 연결 정보" aria-label="조직 연결 정보" onClick={() => setMembershipOrganization(row.original)}><Users className="h-3.5 w-3.5" />연결 정보</Button>
+          {row.original.isActive && <Button variant="link" size="gridLink" onClick={() => openCreate(row.original)}>하위 조직 추가</Button>}
           {row.original.isActive ? (
             <Button
               variant="ghost"
-              size="sm"
+              size="gridAction"
               title="비활성화"
-              disabled={deactivateMutation.isPending}
-              onClick={async () => {
-                if (!window.confirm(`${row.original.orgName} 조직을 비활성화하시겠습니까?`)) return;
-                try {
-                  await deactivateMutation.mutateAsync(row.original.orgId);
-                } catch (error) {
-                  showSsooErrorAlert(error instanceof Error ? error.message : '조직 비활성화에 실패했습니다.');
-                }
-              }}
+              disabled={!!deactivating}
+              onClick={() => setDeactivating(row.original)}
             >
               <Trash2 className="h-3.5 w-3.5 text-destructive" />비활성화
             </Button>
           ) : (
             <Button
               variant="ghost"
-              size="sm"
+              size="gridAction"
               title="재활성화"
               disabled={updateMutation.isPending}
               onClick={() => updateMutation.mutate({ id: row.original.orgId, data: { isActive: true } })}
@@ -232,11 +239,11 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
               <RotateCcw className="h-3.5 w-3.5 text-ssoo-success" />재활성화
             </Button>
           )}
-          {!dialogOpen && updateMutation.isError && updateMutation.variables?.id === row.original.orgId && <SsooErrorNotice compact className="basis-full" error={updateMutation.error} />}
-        </div>
+          {!dialogOpen && updateMutation.isError && updateMutation.variables?.id === row.original.orgId && <SsooErrorNotice compact className="col-span-2" error={updateMutation.error} />}
+        </SsooGridActions>
       ),
     },
-  ], [deactivateMutation, dialogOpen, openCreate, openEdit, organizationPaths, updateMutation]);
+  ], [deactivating, dialogOpen, openCreate, openEdit, organizationPaths, updateMutation]);
 
   return (
     <>
@@ -246,7 +253,7 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
         description="회사는 최상위 조직으로, 팀은 소속 회사를 상위 조직으로 지정합니다. 연결 정보에서 영향 범위를 확인하고 소속·이용권·권한 담당 프로그램으로 이동합니다."
         toolbar={{
           actions: [{ label: '조직 추가', icon: <Plus className="h-4 w-4" />, onClick: () => openCreate() }],
-          filters: [{ key: 'search', type: 'text', id: 'admin-org-filter-input', name: 'admin-org-filter-query', ariaLabel: '조직 이름·코드 검색', placeholder: '조직 이름·코드·상위 경로', width: '280px' }, {
+          filters: [{ key: 'search', type: 'text', id: 'admin-org-filter-input', name: 'admin-org-filter-query', ariaLabel: '조직 이름·코드 검색', placeholder: '조직 이름·코드·상위 경로', }, {
             key: 'status',
             type: 'select',
             placeholder: '활성 조직',
@@ -254,15 +261,16 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
               { label: '활성 조직', value: 'active' },
               { label: '비활성 포함', value: 'all' },
             ],
-            width: '160px',
           }],
           filterValues: { search, status: includeInactive ? 'all' : 'active' },
           onFilterValuesChange: (values) => { setIncludeInactive(values.status === 'all'); setSearch(String(values.search ?? '')); },
-          collapsible: false,
+          collapsible: true,
+          filterSummary: `${includeInactive ? '비활성 포함' : '활성 조직'}${search ? ` · ${search}` : ''}`,
         }}
         statusSlot={organizationId ? <ProgramContext context={{ organizationId }} basePath="/organizations" /> : undefined}
         table={{
-          fitViewport: true, mobileSummaryColumns: ['orgName', 'parent', 'isActive', 'actions'],
+          gridId: "admin.organizations", preferenceScope: gridUserId, selectionScopeKey: `${organizationId}:${search}:${includeInactive}`, getRowId: (row) => row.orgId, enableColumnFilters: true,
+          fitViewport: true, heightMode: 'fill' as const, density: 'comfortable' as const, mobileSummaryColumns: ['orgName', 'parent', 'isActive', 'actions'],
           columns,
           data: organizations.filter(org => (!organizationId || org.orgId === organizationId) && (organizationPaths.get(org.orgId) ?? '').toLowerCase().includes(search.trim().toLowerCase())).sort((a, b) => (organizationPaths.get(a.orgId) ?? '').localeCompare(organizationPaths.get(b.orgId) ?? '', 'ko')),
           loading: listQuery.isLoading,
@@ -272,51 +280,42 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
         }}
       />
 
-      <Dialog open={Boolean(membershipOrganization)} onOpenChange={(open) => { if (!open) setMembershipOrganization(null); }}><DialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto sm:max-w-5xl"><DialogHeader><DialogTitle>조직 연결 정보</DialogTitle><DialogDescription>{membershipOrganization?.orgName} · {membershipOrganization?.orgCode}</DialogDescription></DialogHeader>{membershipOrganization ? <OrganizationRelationsPanel key={membershipOrganization.orgId} organizationId={membershipOrganization.orgId} onNavigate={() => setMembershipOrganization(null)} /> : null}</DialogContent></Dialog>
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+      {deactivating ? <OrganizationDeactivateDialog organization={deactivating} onClose={() => setDeactivating(null)} /> : null}
+      <Dialog open={Boolean(membershipOrganization)} onOpenChange={(open) => { if (!open) setMembershipOrganization(null); }}><SsooWorkspaceDialogContent size="workspace"><DialogHeader><DialogTitle>조직 연결 정보</DialogTitle><DialogDescription>{membershipOrganization?.orgName} · {membershipOrganization?.orgCode}</DialogDescription></DialogHeader>{membershipOrganization ? <OrganizationRelationsPanel key={membershipOrganization.orgId} organizationId={membershipOrganization.orgId} onNavigate={() => setMembershipOrganization(null)} /> : null}</SsooWorkspaceDialogContent></Dialog>
+      {discardDialog}<Dialog open={dialogOpen} onOpenChange={open => { if (!open) void closeEditor(); }}>
+        <SsooWorkspaceDialogContent>
           <DialogHeader>
             <DialogTitle>{editing ? '조직 수정' : '조직 추가'}</DialogTitle>
             <DialogDescription>회사와 팀을 등록합니다. 조직 코드는 이름이 같은 조직을 구분하는 고유값이며, 등록 후 변경할 수 없습니다.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-2">
+          <fieldset disabled={saving} className="grid gap-4 py-2">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">
-                조직 코드
-                <Input
+              <SsooField label="조직 코드" required>                <Input
                   value={form.orgCode}
                   disabled={Boolean(editing)}
                   onChange={(event) => updateField('orgCode', event.target.value)}
                   placeholder="PLATFORM-DEV"
                 />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                조직명
-                <Input value={form.orgName} onChange={(event) => updateField('orgName', event.target.value)} />
-              </label>
+              </SsooField>
+              <SsooField label="조직명" required>                <Input value={form.orgName} onChange={(event) => updateField('orgName', event.target.value)} />
+              </SsooField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">
-                조직 유형
-                <NativeSelect value={form.orgType} onChange={(event) => updateField('orgType', event.target.value)}>
+              <SsooField label="조직 유형">                <NativeSelect value={form.orgType} onChange={(event) => updateField('orgType', event.target.value)}>
                   {ORG_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </NativeSelect>
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                범위
-                <NativeSelect
+              </SsooField>
+              <SsooField label="범위">                <NativeSelect
                   value={form.scope}
                   onChange={(event) => updateField('scope', event.target.value as OrganizationForm['scope'])}
                 >
                   <option value="internal">내부</option>
                   <option value="external">외부</option>
                 </NativeSelect>
-              </label>
+              </SsooField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">
-                상위 조직
-                <NativeSelect value={form.parentOrgId} onChange={(event) => updateField('parentOrgId', event.target.value)}>
+              <SsooField label="상위 조직">                <NativeSelect value={form.parentOrgId} onChange={(event) => updateField('parentOrgId', event.target.value)}>
                   <option value={ROOT_ORG_VALUE}>최상위</option>
                   {activeOrganizations
                     .filter((organization) => {
@@ -335,26 +334,40 @@ export function OrgManagementPage({ path = '' }: { path?: string }) {
                       </option>
                     ))}
                 </NativeSelect>
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                조직 분류 코드 (선택)
-                <Input value={form.levelType} onChange={(event) => updateField('levelType', event.target.value)} /><span className="text-xs font-normal text-muted-foreground">조직 유형에 따라 자동 입력됩니다. 별도 운영 기준이 없다면 그대로 두세요.</span>
-              </label>
+              </SsooField>
+              <SsooField label="조직 분류 코드 (선택)">                <Input value={form.levelType} onChange={(event) => updateField('levelType', event.target.value)} /><span className="text-xs font-normal text-muted-foreground">조직 유형에 따라 자동 입력됩니다. 별도 운영 기준이 없다면 그대로 두세요.</span>
+              </SsooField>
             </div>
-            <label className="grid gap-1.5 text-sm font-medium">
-              운영 메모
-              <Input value={form.memo} onChange={(event) => updateField('memo', event.target.value)} />
-            </label>
-          </div>
+            <SsooField label="운영 메모">              <Input value={form.memo} onChange={(event) => updateField('memo', event.target.value)} />
+            </SsooField>
+          </fieldset>
           {formError && <SsooErrorNotice as="p" compact error={formError} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>취소</Button>
+            <Button variant="outline" disabled={saving} onClick={() => { void closeEditor(); }}>취소</Button>
             <Button onClick={() => void handleSubmit()} disabled={createMutation.isPending || updateMutation.isPending}>
               저장
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
     </>
   );
+}
+
+function OrganizationDeactivateDialog({ organization, onClose }: { organization: OrganizationItem; onClose: () => void }) {
+  const impact = useOrganizationImpact(organization.orgId);
+  const mutation = useDeactivateOrganization();
+  useSsooUnsavedChanges(false, mutation.isPending);
+  return <Dialog open onOpenChange={open => { if (!open && !mutation.isPending) onClose(); }}><SsooWorkspaceDialogContent>
+    <DialogHeader><DialogTitle>{organization.orgName} 비활성화</DialogTitle><DialogDescription>이 조직의 연결 관계와 회수할 권한을 확인하세요.</DialogDescription></DialogHeader>
+    {impact.error ? <SsooErrorNotice error={impact.error} actions={[{ label: '영향 다시 조회', onClick: () => impact.refetch() }]} /> : !impact.data ? <p role="status">변경 영향을 확인하고 있습니다…</p> : <>
+      <p>활성 하위 조직 {impact.data.children.length}개 · 종료 전 소속 {impact.data.memberships}건</p>
+      <p>함께 회수: 이용권 {impact.data.grants}건 · 승인 위임 {impact.data.authorities}건 · 조직 권한 {impact.data.permissions}건</p>
+      <p>대기 신청 {impact.data.requests}건은 승인 처리함에서 별도로 검토해야 합니다.</p>
+      <p className="text-sm text-ssoo-warning">조직을 다시 활성화해도 회수한 이용권과 권한은 자동 복원되지 않습니다.</p>
+      {!impact.data.canDeactivate ? <p>활성 하위 조직과 종료 전 소속을 먼저 정리해야 합니다.</p> : null}
+    </>}
+    {mutation.error ? <SsooErrorNotice error={mutation.error} /> : null}
+    <DialogFooter><Button variant="outline" disabled={mutation.isPending} onClick={onClose}>취소</Button><Button variant="destructive" disabled={!impact.data?.canDeactivate || impact.isFetching || !!impact.error || mutation.isPending} onClick={async () => { try { await mutation.mutateAsync(organization.orgId); onClose(); } catch { void impact.refetch(); } }}>조직 비활성화</Button></DialogFooter>
+  </SsooWorkspaceDialogContent></Dialog>;
 }

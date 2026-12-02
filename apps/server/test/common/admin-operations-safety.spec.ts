@@ -8,9 +8,16 @@ function transactionalClient<T extends object>(client: T) {
 }
 
 describe('Admin operations safety', () => {
+  it('rejects application roles in the unscoped user role field before writing', async () => {
+    const update = jest.fn();
+    const tx = { role: { count: async () => 1 }, userAuth: { count: async () => 1 }, user: { update } };
+    const service = new UserService({ client: transactionalClient(tx) } as never, { isPlatformAdmin: async () => true } as never);
+    await expect(service.update(2n, { roleCode: 'pms.project-owner' }, 1n)).rejects.toThrow('범위를 지정해');
+    expect(update).not.toHaveBeenCalled();
+  });
   it.each(['deactivate', 'demote'] as const)('rolls back %s of the last usable administrator inside a Serializable transaction', async operation => {
     const update = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
-    const tx = { user: { update }, userAuth: { count: async () => 1, updateMany: async () => ({ count: 1 }) }, userSession: { updateMany: async () => ({ count: 1 }) } };
+    const tx = { role: { count: async () => 0 }, user: { update }, userAuth: { count: async () => 1, updateMany: async () => ({ count: 1 }) }, userSession: { updateMany: async () => ({ count: 1 }) } };
     const transaction = jest.fn<(fn: (client: typeof tx) => Promise<unknown>, options: unknown) => Promise<unknown>>().mockImplementation(fn => fn(tx));
     const continuity = jest.fn<(client: unknown) => Promise<void>>().mockRejectedValue(new Error('마지막 활성 관리자'));
     const service = new UserService({ client: { $transaction: transaction } } as never, { isPlatformAdmin: async () => true, assertUsableAdministratorRemains: continuity } as never);
@@ -112,7 +119,7 @@ describe('Admin operations safety', () => {
         permission: { findMany: jest.fn() },
         $transaction: transaction,
       },
-    } as never, {} as never, {} as never);
+    } as never, {} as never, {} as never, {} as never);
 
     await expect(service.updateRolePermissions('admin', { permissionCodes: ['common.user.manage'], reason: '관리자 보호 검증', expectedRevision: '0'.repeat(64) }, 99n))
       .rejects.toThrow(/system.override/);

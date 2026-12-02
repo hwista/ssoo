@@ -5,13 +5,15 @@ import { getSsooErrorMessage } from '../error-model';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { Bot, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Input } from '@ssoo/web-ui';
+import { Button, Input } from '@ssoo/web-ui';
+import { SsooSearchInput } from '../search-input';
 import {
   SSOO_CONTENT_PAGE_METRICS,
   SsooContentPageTemplate,
@@ -130,9 +132,11 @@ export function SsooAiSearchPage<T extends SsooAiSearchResultItem = SsooAiSearch
   blockedSourceNoun = '문서',
   breadcrumbLastSegmentLabel,
 }: SsooAiSearchPageProps<T>) {
+  const searchInputId = useId();
   const [searchError, setSearchError] = useState<string | undefined>();
   const [filterQuery, setFilterQuery] = useState('');
   const [sourceQuery, setSourceQuery] = useState('');
+  const [queryDraft, setQueryDraft] = useState(initialQuery ?? '');
   const [allResults, setAllResults] = useState<T[]>([]);
   const [results, setResults] = useState<T[]>([]);
   const [blockedSources, setBlockedSources] = useState<SsooAiSearchBlockedSourceSummary | undefined>();
@@ -155,12 +159,16 @@ export function SsooAiSearchPage<T extends SsooAiSearchResultItem = SsooAiSearch
 
   const performSearch = useCallback(async (inputQuery: string) => {
     const trimmed = inputQuery.trim();
+    autoQueryRef.current = trimmed;
     setSearchError(undefined);
     setHasSearched(true);
     setSourceQuery(trimmed);
+    setQueryDraft(trimmed);
     onSourceQueryChange?.(trimmed);
+    const seq = ++requestSeqRef.current;
 
     if (!trimmed) {
+      setIsSearching(false);
       setAllResults([]);
       setResults([]);
       setBlockedSources(undefined);
@@ -170,8 +178,6 @@ export function SsooAiSearchPage<T extends SsooAiSearchResultItem = SsooAiSearch
       return;
     }
 
-    const seq = requestSeqRef.current + 1;
-    requestSeqRef.current = seq;
     setIsSearching(true);
 
     try {
@@ -314,6 +320,8 @@ export function SsooAiSearchPage<T extends SsooAiSearchResultItem = SsooAiSearch
   const headerSlot = (
     <SsooPageHeader
       mode="viewer"
+      compact
+      title={breadcrumbLastSegmentLabel ?? '통합 검색'}
       description={description}
     />
   );
@@ -338,7 +346,10 @@ export function SsooAiSearchPage<T extends SsooAiSearchResultItem = SsooAiSearch
   return (
     <SsooContentPageTemplate
       breadcrumbSlot={breadcrumbSlot}
-      headerSlot={headerSlot}
+      headerSlot={<>{headerSlot}<form className="flex min-w-0 items-center gap-2 pb-2" onSubmit={event => { event.preventDefault(); setFilterQuery(''); void performSearch(queryDraft); }}>
+        <SsooSearchInput id={`${searchInputId}-query`} name="workspace-global-search-query" ariaLabel="전체 검색어" intent="global-search" value={queryDraft} onChange={event => setQueryDraft(event.target.value)} placeholder="검색어 입력" />
+        <Button type="submit" disabled={isSearching || !queryDraft.trim()}>검색</Button>
+      </form></>}
       mainContentSlot={(
         <SsooSectionedShell
           variant="search_with_toolbar"

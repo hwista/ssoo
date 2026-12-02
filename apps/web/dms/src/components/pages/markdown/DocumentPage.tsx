@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import {
   useTabStore,
   useEditorStore,
@@ -200,6 +200,7 @@ export function DocumentPage() {
     setContentType,
     setTemplateSaveData,
   } = useEditorStore();
+  useSsooUnsavedChanges(false, isSaving);
 
   const activeTab = useMemo(() => tabs.find((tab) => tab.id === tabId), [tabs, tabId]);
   const createEntryType = useMemo<'launcher' | 'doc' | 'template' | 'ai-summary' | null>(() => {
@@ -672,7 +673,7 @@ export function DocumentPage() {
     const fileName = filePath?.split('/').pop() || '';
     const displayTitle = lockedPreviewTitle || docTitle || fileName;
     if (displayTitle) {
-      updateTab(tabId, { title: displayTitle });
+      updateTab(tabId, { title: displayTitle, contextLabel: filePath?.split('/').slice(0, -1).join('/') || undefined });
     }
   }, [tabId, lockedPreview?.title, documentMetadata?.title, filePath, updateTab]);
 
@@ -1731,7 +1732,9 @@ export function DocumentPage() {
   });
 
   const isEditorMode = mode === 'editor' || mode === 'create' || shouldResumeExistingEdit;
-  const collaborationPath = currentDocumentPath || createPath || null;
+  // A new draft has no shared document identity until saving chooses its path.
+  // The suggested create path must not make independent tabs lock each other.
+  const collaborationPath = createEntryType ? null : currentDocumentPath || null;
   const collaborationMode = isEditorMode ? 'edit' : 'view';
   const collaborationSessionScopeKey = useMemo(() => (
     currentUser?.userId ? `${currentUser.userId}:${tabId}` : null

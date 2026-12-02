@@ -1,9 +1,9 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ExtendedPrismaClient, Prisma } from '@ssoo/database';
 import type { AiIndexJobType, AiIndexJsonObject } from '@ssoo/types/common';
 import { DatabaseService } from '../../../database/database.service.js';
+import { isBmsContractSnapshot } from './contract-ownership.js';
 import {
-  COMPLETED_DELIVERABLE_SUBMISSION_STATUSES,
   countCompletedDeliverables,
   isDeliverableSubmissionCompleted,
 } from '../deliverable/deliverable.constants.js';
@@ -47,7 +47,7 @@ const NEXT_STATUS_MAP: Partial<Record<DoneResultCode, ProjectStatusCode>> = {
 
 // 상태별 기본 목표 텍스트
 const DEFAULT_STATUS_GOALS: Record<ProjectStatusCode, string> = {
-  request: '실행 전 접수 또는 CRM 인계 정보를 확인합니다.',
+  request: '실행 전 접수 또는 BMS 인계 정보를 확인합니다.',
   proposal: '실행 착수 전 범위와 인계 스냅샷을 확인합니다.',
   execution: '프로젝트를 수행하고 결과물을 산출합니다.',
   transition: '프로젝트를 종료하고 운영/유지보수로 전환합니다.',
@@ -57,7 +57,7 @@ const DASHBOARD_COMPLETED_OBJECTIVE_STATUSES = new Set(['achieved', 'completed',
 const DASHBOARD_COMPLETED_TASK_STATUSES = new Set(['completed', 'cancelled']);
 const DASHBOARD_COMPLETED_MILESTONE_STATUSES = new Set(['achieved', 'cancelled']);
 const DASHBOARD_OPEN_PROJECT_ISSUE_STATUSES = new Set(['open', 'in_progress']);
-const DASHBOARD_OPEN_RISK_STATUSES = new Set(['identified', 'assessing', 'mitigating', 'open', 'in_progress']);
+const DASHBOARD_OPEN_RISK_STATUSES = new Set(['identified', 'assessing', 'mitigating', 'monitoring', 'open', 'in_progress']);
 const DASHBOARD_ACTIVE_CHANGE_STATUSES = new Set(['requested', 'reviewing', 'approved', 'in_progress']);
 const DASHBOARD_OPEN_REQUIREMENT_STATUSES = new Set(['open', 'in_progress', 'reviewing']);
 const DASHBOARD_HIGH_RISK_CODES = new Set(['high', 'critical']);
@@ -178,6 +178,8 @@ type FindProjectsParams = PaginationParams & {
   stageCode?: string;
   customerId?: string | number;
   search?: string;
+  scope?: 'mine' | 'accessible';
+  recordStatus?: 'active' | 'completed' | 'all';
 };
 
 @Injectable()
@@ -206,7 +208,7 @@ export class ProjectService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: PROJECT_READ_INCLUDE,
       }),
       this.db.project.count({ where }),
@@ -215,10 +217,23 @@ export class ProjectService {
     return { data: await this.attachProjectReadAnchors(data), total };
   }
 
+  async findForOverview(currentUser: TokenPayload, recordStatus: 'active' | 'completed' | 'all' = 'all') {
+    const where = await this.buildProjectListWhere({ recordStatus }, currentUser);
+    return this.attachProjectReadAnchors(await this.db.project.findMany({
+      where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: PROJECT_READ_INCLUDE,
+    }));
+  }
+
   private async buildProjectListWhere(
     params: FindProjectsParams,
     currentUser: TokenPayload,
   ): Promise<Prisma.ProjectWhereInput> {
+    if (params.scope && !['mine', 'accessible'].includes(params.scope)) throw new BadRequestException('프로젝트 조회 범위가 올바르지 않습니다.');
+    if (params.recordStatus && !['active', 'completed', 'all'].includes(params.recordStatus)) throw new BadRequestException('프로젝트 기록 조건이 올바르지 않습니다.');
+    const personalWhere: Prisma.ProjectWhereInput | undefined = params.scope === 'mine' ? { OR: [
+      { currentOwnerUserId: BigInt(currentUser.userId) },
+      { projectMembers: { some: { userId: BigInt(currentUser.userId), isActive: true, assignedAt: { lte: new Date() }, OR: [{ releasedAt: null }, { releasedAt: { gt: new Date() } }] } } },
+    ] } : undefined;
     const search = params.search?.trim();
     const searchWhere: Prisma.ProjectWhereInput | undefined = search
       ? {
@@ -232,9 +247,11 @@ export class ProjectService {
     const customerId = this.parseOptionalBigInt(params.customerId);
     const baseWhere: Prisma.ProjectWhereInput = {
       ...(params.statusCode && { statusCode: params.statusCode }),
-      ...(params.stageCode && { stageCode: params.stageCode }),
+
       ...(customerId !== undefined && { customerId }),
-      ...(searchWhere && { AND: [searchWhere] }),
+      ...(params.recordStatus === 'active' && { stageCode: { not: 'done' } }),
+      ...(params.recordStatus === 'completed' && { stageCode: 'done' }),
+      AND: [...(searchWhere ? [searchWhere] : []), ...(personalWhere ? [personalWhere] : []), ...(params.stageCode ? [{ stageCode: params.stageCode }] : [])],
     };
 
     const actionContext =
@@ -254,6 +271,7 @@ export class ProjectService {
           some: {
             userId,
             isActive: true,
+            assignedAt: { lte: now },
             OR: [{ releasedAt: null }, { releasedAt: { gte: now } }],
           },
         },
@@ -268,7 +286,7 @@ export class ProjectService {
 
     return {
       ...baseWhere,
-      ...(organizationScope !== null && { AND: [...(searchWhere ? [searchWhere] : []), { ownerOrganizationId: { in: organizationScope } }] }),
+      ...(organizationScope !== null && { AND: [...(baseWhere.AND as Prisma.ProjectWhereInput[]), { ownerOrganizationId: { in: organizationScope } }] }),
       OR: accessFilters,
     };
   }
@@ -365,6 +383,14 @@ export class ProjectService {
         },
       });
 
+      const initialStatus = (dto.statusCode || 'request') as ProjectStatusCode;
+      await tx.projectStatus.upsert({
+        where: { pk_pr_project_status_m: { projectId: project.id, statusCode: initialStatus } },
+        create: { projectId: project.id, statusCode: initialStatus, statusGoal: DEFAULT_STATUS_GOALS[initialStatus] },
+        update: {},
+      });
+      await this.initializeDetailForStatus(tx, project.id, initialStatus);
+
       await this.projectOrgService.syncCompatibilityProjectOrgs(project.id, tx, {
         strict: true,
       });
@@ -382,6 +408,7 @@ export class ProjectService {
       where: { id },
       select: {
         id: true,
+        statusCode: true, stageCode: true, doneResultCode: true,
         customerId: true,
         plantId: true,
         systemInstanceId: true,
@@ -390,6 +417,11 @@ export class ProjectService {
 
     if (!existing) {
       return null;
+    }
+    if ((dto.statusCode !== undefined && dto.statusCode !== existing.statusCode)
+      || (dto.stageCode !== undefined && dto.stageCode !== existing.stageCode)
+      || (dto.doneResultCode !== undefined && dto.doneResultCode !== existing.doneResultCode)) {
+      throw new BadRequestException('단계·완료 결과는 프로젝트의 시작·완료 작업에서 변경해 주세요.');
     }
     const assetAnchors = await this.resolveUpdateAssetAnchors(dto, {
       customerId: existing.customerId ?? null,
@@ -503,6 +535,10 @@ export class ProjectService {
 
   async upsertExecutionDetail(projectId: bigint, dto: UpsertExecutionDetailDto) {
     const detail = await this.db.client.$transaction(async (tx) => {
+      const primary = await tx.projectContract.findFirst({ where: { projectId, isPrimary: true, isActive: true } });
+      if (primary && isBmsContractSnapshot(primary) && [dto.contractSignedAt, dto.contractAmount, dto.contractUnitCode, dto.billingTypeCode].some(value => value !== undefined)) {
+        throw new BadRequestException('BMS 계약 정보는 BMS에서 변경한 뒤 인계 내용을 새로 반영해 주세요. 수행 정보에서는 계약 스냅샷을 편집할 수 없습니다.');
+      }
       const detail = await tx.projectExecutionDetail.upsert({
         where: { projectId },
         create: {
@@ -607,37 +643,6 @@ export class ProjectService {
         );
       }
 
-      // 2-a. 산출물 완료 여부 검증 (soft: 등록된 산출물이 있을 때만)
-      const pendingDeliverables = await this.db.client.projectDeliverable.findMany({
-        where: {
-          projectId,
-          statusCode: currentStatus,
-          isActive: true,
-          submissionStatusCode: { notIn: [...COMPLETED_DELIVERABLE_SUBMISSION_STATUSES] },
-        },
-      });
-
-      if (pendingDeliverables.length > 0) {
-        throw new BadRequestException(
-          `미완료 산출물이 ${pendingDeliverables.length}건 있습니다. 모든 산출물을 확정/승인 또는 면제 처리한 뒤 완료할 수 있습니다.`,
-        );
-      }
-
-      // 2-b. 종료조건 충족 여부 검증 (soft: 등록된 조건이 있을 때만)
-      const uncheckedConditions = await this.db.client.projectCloseCondition.findMany({
-        where: {
-          projectId,
-          statusCode: currentStatus,
-          isActive: true,
-          isChecked: false,
-        },
-      });
-
-      if (uncheckedConditions.length > 0) {
-        throw new BadRequestException(
-          `미충족 종료조건이 ${uncheckedConditions.length}건 있습니다. 모든 종료조건을 확인 후 완료할 수 있습니다.`,
-        );
-      }
     }
 
     // 3. 트랜잭션으로 전이 수행
@@ -645,6 +650,25 @@ export class ProjectService {
     let newStatusCode = currentStatus;
 
     await this.db.client.$transaction(async (tx) => {
+      const lockKey = `pms.closeout.project.${projectId}`;
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      const latest = await tx.project.findUnique({ where: { id: projectId } });
+      if (!latest || latest.statusCode !== currentStatus || latest.stageCode !== currentStage) {
+        throw new ConflictException('프로젝트 단계가 변경되었습니다. 다시 조회해 주세요.');
+      }
+      if (targetStage === 'done') {
+        const readiness = await this.getStageReadiness(projectId, currentStatus, tx);
+        if (!readiness.canComplete) {
+          throw new BadRequestException(`미완료 산출물 ${readiness.deliverables.pending}건, 미충족 종료조건 ${readiness.closeConditions.unchecked}건이 있습니다. 지정 승인 결과까지 확인한 뒤 완료해 주세요.`);
+        }
+      }
+      // Repair older projects whose initial phase row was never created.
+      await tx.projectStatus.upsert({
+        where: { pk_pr_project_status_m: { projectId, statusCode: currentStatus } },
+        create: { projectId, statusCode: currentStatus, statusGoal: DEFAULT_STATUS_GOALS[currentStatus] },
+        update: {},
+      });
+      await this.initializeDetailForStatus(tx, projectId, currentStatus);
       // 3-a. 현재 ProjectStatus의 actualEndAt 기록 (done 전이 시)
       if (targetStage === 'done') {
         await tx.projectStatus.updateMany({
@@ -991,14 +1015,14 @@ export class ProjectService {
       projectId: project.id.toString(),
       generatedAt: new Date().toISOString(),
       cost: {
-        source: 'crm_contract_snapshot',
+        source: 'bms_contract_snapshot',
         currencyCode,
         contractCount: contracts.length,
         paymentCount: payments.length,
         contractTotalAmount: contractTotalAmount.toString(),
         scheduledPaymentAmount: scheduledPaymentAmount.toString(),
         paidPaymentAmount: paidPaymentAmount.toString(),
-        boundaryNote: '계약·대금 원장은 CRM 정본이며 PMS는 수락된 실행 스냅샷 합계만 표시합니다.',
+        boundaryNote: '계약·대금 원장은 BMS 정본이며 PMS는 수락된 실행 스냅샷 합계만 표시합니다.',
       },
       schedule: {
         taskTotal: tasks.length,
@@ -1100,21 +1124,24 @@ export class ProjectService {
       throw new NotFoundException(`Project ${projectId} not found`);
     }
 
-    const currentStatus = project.statusCode;
+    return this.getStageReadiness(projectId, project.statusCode, this.db.client);
+  }
 
-    const deliverables = await this.db.client.projectDeliverable.findMany({
-      where: { projectId, statusCode: currentStatus, isActive: true },
-    });
-
-    const closeConditions = await this.db.client.projectCloseCondition.findMany({
-      where: { projectId, statusCode: currentStatus, isActive: true },
-    });
-
+  private async getStageReadiness(projectId: bigint, statusCode: string,
+    client: Pick<ExtendedPrismaClient, 'projectDeliverable' | 'projectCloseCondition' | 'projectCloseoutApprovalStep'>) {
+    const [deliverables, closeConditions, approvals] = await Promise.all([
+      client.projectDeliverable.findMany({ where: { projectId, statusCode, isActive: true } }),
+      client.projectCloseCondition.findMany({ where: { projectId, statusCode, isActive: true } }),
+      client.projectCloseoutApprovalStep.findMany({ where: { projectId, statusCode, isActive: true,
+        approvalStatusCode: { notIn: ['approved', 'skipped'] } } }),
+    ]);
+    const blockedDeliverables = new Set(approvals.filter(a => a.targetTypeCode === 'deliverable').map(a => a.targetCode));
+    const blockedConditions = new Set(approvals.filter(a => a.targetTypeCode === 'close_condition').map(a => a.targetCode));
     const pendingDeliverables = deliverables.filter(
-      (d) => !isDeliverableSubmissionCompleted(d.submissionStatusCode),
+      d => !isDeliverableSubmissionCompleted(d.submissionStatusCode) || blockedDeliverables.has(d.deliverableCode),
     );
-    const completedDeliverables = countCompletedDeliverables(deliverables);
-    const uncheckedConditions = closeConditions.filter((c) => !c.isChecked);
+    const completedDeliverables = deliverables.length - pendingDeliverables.length;
+    const uncheckedConditions = closeConditions.filter(c => !c.isChecked || blockedConditions.has(c.conditionCode));
 
     return {
       canComplete: pendingDeliverables.length === 0 && uncheckedConditions.length === 0,
@@ -1126,7 +1153,7 @@ export class ProjectService {
       },
       closeConditions: {
         total: closeConditions.length,
-        checked: closeConditions.filter((c) => c.isChecked).length,
+        checked: closeConditions.length - uncheckedConditions.length,
         unchecked: uncheckedConditions.length,
       },
     };
@@ -1139,6 +1166,9 @@ export class ProjectService {
     statusCode: ProjectStatusCode,
   ) {
     switch (statusCode) {
+      case 'request':
+        await tx.projectRequestDetail.upsert({ where: { projectId }, create: { projectId }, update: {} });
+        break;
       case 'proposal':
         await tx.projectProposalDetail.upsert({
           where: { projectId },
@@ -1527,6 +1557,8 @@ export class ProjectService {
     if (!hasContractSignal && !existingPrimaryContract) {
       return;
     }
+
+    if (existingPrimaryContract && isBmsContractSnapshot(existingPrimaryContract)) return;
 
     if (existingPrimaryContract) {
       await tx.projectContract.update({

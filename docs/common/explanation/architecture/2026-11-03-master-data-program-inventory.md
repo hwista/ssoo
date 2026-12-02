@@ -1,7 +1,7 @@
 # 플랫폼 운영 마스터·관계·관리 프로그램 목록
 
 > 기준일: 2026-11-03 · 상태: 코드 기반 현황 분석 및 설계 검토안
-> 범위: 공통/Admin, CRM, PMS, DMS, SNS. 현재 작업 트리의 미커밋 변경을 포함한다.
+> 범위: 공통/Admin, BMS, PMS, DMS, SNS. 현재 작업 트리의 미커밋 변경을 포함한다.
 
 2026-11-04 사용자 지시에 따라 첫 적용 범위를 **Admin의 플랫폼 공통 관리**로 한정한다. 현재 적용 경계·우선순위는 [Admin 공통 관리 검토안](2026-11-04-admin-common-management-scope.md)을 따른다. 이 문서의 도메인별 목록과 고객 연결 문제는 전체 조사 자료로 보존하며, 각 앱 특화 관리는 해당 앱의 설정 영역에서 다룬다.
 
@@ -37,24 +37,24 @@
 | P04 | 역할·권한 항목·역할별 권한 / `Role`, `Permission`, `RolePermission` | 사용자 기본 역할, 서비스 역할, 도메인 권한 검사 | 역할 정의, 권한 명세, 역할별 허용 기능 설정, 영향 조회 | Admin `/roles` → `/access/ops/roles`, `/catalog`, `/inspect` 연결 확인. **역할별 권한 편집은 있지만 임의 역할/권한 항목의 일반 CRUD는 해당 API에 없음.** E05 |
 | P05 | 조직별 권한 / `OrganizationPermission` | 조직↔권한, 유효기간 | 부여·회수·기간 변경·영향 조회 | **부분.** 모델 및 해석/조직 비활성화 처리 존재. 범용 조직 권한 편집 화면·API는 확인하지 못함. 운영자가 편집할 대상인지 먼저 결정. E02/E05 |
 | P06 | 사용자 권한 예외 / `UserPermissionException` | 사용자, 권한, 조직/객체 범위, 만료 | 허용·차단 예외, 만료·회수, 사유·감사 | **부분.** Admin `/roles`의 예외 조회 존재. 공통 `/access/ops`는 예외 조회만 제공. 도메인 객체 권한 변경과 공통 예외 직접 편집을 구분해야 함. E05/E11 |
-| P07 | 서비스·앱 목록 / 코드 상수와 앱 경로 설정 | 이용권, 승인 위임, 앱 진입, 메뉴 | 서비스 식별자·노출·URL·사용 정책 관리 책임 정의 | **고정/배포.** 이용 신청 대상은 `crm/pms/dms/sns` 상수. 서비스 등록용 DB 마스터·관리 UI는 확인하지 못함. 고정 5앱 운영이면 코드 관리도 가능하며 동적 CRUD가 필수는 아님. E04 |
+| P07 | 서비스·앱 목록 / 코드 상수와 앱 경로 설정 | 이용권, 승인 위임, 앱 진입, 메뉴 | 서비스 식별자·노출·URL·사용 정책 관리 책임 정의 | **고정/배포.** 이용 신청 대상은 `bms/pms/dms/sns` 상수. 서비스 등록용 DB 마스터·관리 UI는 확인하지 못함. 고정 5앱 운영이면 코드 관리도 가능하며 동적 CRUD가 필수는 아님. E04 |
 | P08 | 플랫폼 참여·서비스 이용권 / `PlatformEnrollment`, `ServiceGrant` | 사용자×조직×서비스×역할, 유효기간 | 조회, 발급, 역할 변경, 기간 변경, 회수·재부여 | **부분.** 본인 조회·서비스 신청·승인 있음. 서버 `DELETE /onboarding/grants/:id`는 있지만 Admin participation adapter/화면에 회수 연결 없음. 운영자 이용권 전체 조회·편집 동선도 별도 확인 필요. E04 |
 | P09 | 승인 권한 위임 / `ApprovalAuthority` | 담당자×조직×신청 종류×서비스, 승인 가능한 최대 역할 | 담당자 지정·변경·회수·범위 확인 | Admin `/roles`의 승인 권한 위임 → `/onboarding/authorities` 연결 확인. 이는 조직·서비스 신청용이며 전사 결재선 마스터가 아님. E04/E05 |
 | P10 | 인증 제공자·가입·복구 정책 / `AuthProviderSetting` 및 배포 설정 | 로그인, 외부 계정 연결, 가입 요청, 메일 발송 | 정책 변경, 제공자 설정, 준비 상태·전송 실패 확인 | Admin `/auth` → `/auth/admin/settings`, 메일 운영 API 연결 확인. 비밀값/배포 설정과 UI 정책의 경계 유지. 모든 인증 기능 구현을 뜻하지 않음. E03 |
-| P11 | 코드 그룹·코드 / `CmCode` | 플랫폼/CRM/PMS 코드 소비처 | 등록, 표시명·순서 변경, 비활성화·복구, 참조 확인 | Admin `/codes`, PMS `/admin/code` → 동일 `/codes`. 저장소는 공통이나 코드 의미의 소유자는 도메인별. 같은 API를 사용하는 기존 두 화면은 중복 검토 대상이지 즉시 삭제 대상은 아님. E06 |
-| P12 | 메뉴·메뉴 표시 권한 / `Menu`, `RoleMenu`, `UserMenu`와 앱별 route 설정 | 역할/사용자↔메뉴 | 메뉴 등록·배치, 표시 권한, 실제 기능 권한과 정합성 | PMS `/admin/menu`, `/admin/role` → `/menus/admin`, `/roles/:roleCode/menus` 존재. **플랫폼 전체 메뉴 마스터는 아님.** Admin/CRM/SNS 등의 정적 메뉴와 별도 체계. E01/E07 |
+| P11 | 코드 그룹·코드 / `CmCode` | 플랫폼/BMS/PMS 코드 소비처 | 등록, 표시명·순서 변경, 비활성화·복구, 참조 확인 | Admin `/codes`, PMS `/admin/code` → 동일 `/codes`. 저장소는 공통이나 코드 의미의 소유자는 도메인별. 같은 API를 사용하는 기존 두 화면은 중복 검토 대상이지 즉시 삭제 대상은 아님. E06 |
+| P12 | 메뉴·메뉴 표시 권한 / `Menu`, `RoleMenu`, `UserMenu`와 앱별 route 설정 | 역할/사용자↔메뉴 | 메뉴 등록·배치, 표시 권한, 실제 기능 권한과 정합성 | PMS `/admin/menu`, `/admin/role` → `/menus/admin`, `/roles/:roleCode/menus` 존재. **플랫폼 전체 메뉴 마스터는 아님.** Admin/BMS/SNS 등의 정적 메뉴와 별도 체계. E01/E07 |
 | P13 | AI 소스·제공자·모델 운영 기준 / `AiSource` 및 배포 설정 | 도메인 adapter, 색인, 검색·AI 기능 | 소스/모델 책임, 준비 상태, 실행 정책 관리 | Admin `/ai-operations` → `/ai-index/*` 운영 상태·작업 실행 연결 확인. 제공자/모델/프롬프트/에이전트 종합 CRUD는 아님. 소스 등록과 비밀값은 코드·배포 경로를 구분. E13 |
 
 ### 2.2 고객·영업·수행 기준
 
 | ID | 관리 대상 / 원본 | 주요 연결 | 필요한 관리 작업 | 현재 프로그램과 판정 |
 |---|---|---|---|---|
-| C01 | 영업 고객 / `CrmCustomer` | 담당 사용자·조직, 원천 영업기회, 고객 활동 | 등록, 수정, 담당 변경, 중복 식별, 종료 | CRM `/customers` → `/crm/customers` 조회·생성·수정 연결 확인. 전용 삭제 API는 없음. PMS 고객과 공통 식별자 계약은 검토 필요. E08 |
-| C02 | 사업연도 / `CrmBusinessYear` | 연도별 계획·실적 | 연도 등록, 표시 순서, 활성/중지 | CRM `/business-years` → `/crm/business-years` 관리 연결 확인. 일반 코드 `biz_year`와 분리된 CRM 정본. E08/E06 |
-| C03 | 견적 공급자 회사정보 / `CrmQuoteSellerProfile` | 견적·계약 출력, CI 자산 | 회사정보·사업자번호·연락처·CI 관리 | CRM `/quote-settings` → `/crm/quote-seller-profile` 조회·저장·CI 업로드 연결 확인. 공통 조직과 별도 모델이며 회사정보 자동 동기화로 간주하면 안 됨. E08 |
-| C04 | CRM 문서·수행·회계 연계 정책 / `CrmConfig` | DMS 템플릿 키, 인계 사용 여부, 재처리 기준 | 정책 변경, 버전·이력, 사용처 확인 | CRM `/operations/settings` → `/crm/settings` 조회·저장·이력 연결 확인. 설정 저장 가능과 외부 연계 실제 가동은 별도 검증. E08 |
-| C05 | AMS 원천 업체·WBS 대응 / `CrmCostPlanAmsSourceVendor`, `CrmCostPlanAmsSourceVendorWbs`, `CrmCostPlanAmsVendorWbsMapping` | 원가계획, 계약/WBS, 외부 원천 | 원천 동기화와 수동 매핑의 소유권·변경 책임 정의 | `/cost-plan` 및 cost-plan 모듈에 존재. **검토.** 전사 협력사 마스터와 동일시하지 않으며 세부 관리 동작은 별도 검증 대상. E08 |
-| M01 | 수행 고객 / `Customer` (`pms.cm_customer_m`) | 사업장, 시스템 인스턴스, 프로젝트, legacy 사용자 bridge | 등록, 수정, 병합/연결, 중지 | **부분.** `/customers` API는 목록·상세 조회만. PMS 기준정보 화면에서도 고객은 선택 데이터. `CrmCustomer`와 별도 모델이며 공통 고객 관리 책임 공백을 우선 검토. E07/E14 |
+| C01 | 영업 고객 / `BmsCustomer` | 담당 사용자·조직, 원천 영업기회, 고객 활동 | 등록, 수정, 담당 변경, 중복 식별, 종료 | BMS `/customers` → `/bms/customers` 조회·생성·수정 연결 확인. 전용 삭제 API는 없음. PMS 고객과 공통 식별자 계약은 검토 필요. E08 |
+| C02 | 사업연도 / `BmsBusinessYear` | 연도별 계획·실적 | 연도 등록, 표시 순서, 활성/중지 | BMS `/business-years` → `/bms/business-years` 관리 연결 확인. 일반 코드 `biz_year`와 분리된 BMS 정본. E08/E06 |
+| C03 | 견적 공급자 회사정보 / `BmsQuoteSellerProfile` | 견적·계약 출력, CI 자산 | 회사정보·사업자번호·연락처·CI 관리 | BMS `/quote-settings` → `/bms/quote-seller-profile` 조회·저장·CI 업로드 연결 확인. 공통 조직과 별도 모델이며 회사정보 자동 동기화로 간주하면 안 됨. E08 |
+| C04 | BMS 문서·수행·회계 연계 정책 / `BmsConfig` | DMS 템플릿 키, 인계 사용 여부, 재처리 기준 | 정책 변경, 버전·이력, 사용처 확인 | BMS `/operations/settings` → `/bms/settings` 조회·저장·이력 연결 확인. 설정 저장 가능과 외부 연계 실제 가동은 별도 검증. E08 |
+| C05 | AMS 원천 업체·WBS 대응 / `BmsCostPlanAmsSourceVendor`, `BmsCostPlanAmsSourceVendorWbs`, `BmsCostPlanAmsVendorWbsMapping` | 원가계획, 계약/WBS, 외부 원천 | 원천 동기화와 수동 매핑의 소유권·변경 책임 정의 | `/cost-plan` 및 cost-plan 모듈에 존재. **검토.** 전사 협력사 마스터와 동일시하지 않으며 세부 관리 동작은 별도 검증 대상. E08 |
+| M01 | 수행 고객 / `Customer` (`pms.cm_customer_m`) | 사업장, 시스템 인스턴스, 프로젝트, legacy 사용자 bridge | 등록, 수정, 병합/연결, 중지 | **부분.** `/customers` API는 목록·상세 조회만. PMS 기준정보 화면에서도 고객은 선택 데이터. `BmsCustomer`와 별도 모델이며 공통 고객 관리 책임 공백을 우선 검토. E07/E14 |
 | M02 | 사업장·플랜트 / `PlantSite` | 고객↔사업장↔시스템 인스턴스 | 등록·수정·비활성화, 고객 연결, 일괄 등록 | PMS `/admin/master`의 플랜트/사이트 → `/master/sites` 연결 확인. E07 |
 | M03 | 시스템 종류 / `SystemCatalog` | 상하위 분류↔시스템 인스턴스 | 종류·계층 등록·변경·중지 | 동일 화면의 시스템 종류 → `/master/system-catalogs` 연결 확인. E07 |
 | M04 | 실제 운영 시스템 / `SystemInstance` | 고객, 사업장, 종류, 프로젝트, 인터페이스 | 식별·배치·환경·운영상태 변경·중지 | 동일 화면의 시스템 인스턴스 → `/master/system-instances` 연결 확인. E07 |
@@ -68,9 +68,9 @@
 
 | ID | 관리 대상 / 원본 | 주요 연결 | 필요한 관리 작업 | 현재 프로그램과 판정 |
 |---|---|---|---|---|
-| D01 | 문서 템플릿 / `DmsTemplate` + 문서 저장소 파일 | 생성 문서, CRM 템플릿 키, 범위·소유자 | 등록·갱신·삭제, 검토 확인, 원본 파일 관리 | DMS `/settings/management/templates` → `/dms/templates` 연결 확인. DB 메타데이터와 파일 본문을 함께 관리. E10 |
+| D01 | 문서 템플릿 / `DmsTemplate` + 문서 저장소 파일 | 생성 문서, BMS 템플릿 키, 범위·소유자 | 등록·갱신·삭제, 검토 확인, 원본 파일 관리 | DMS `/settings/management/templates` → `/dms/templates` 연결 확인. DB 메타데이터와 파일 본문을 함께 관리. E10 |
 | D02 | 문서 시스템 정책 / `DmsConfig` + runtime 설정 | 저장소, 수집, 업로드, 검색, AI 보조·추출 | 정책 저장, 적용 상태·오류 확인 | DMS `/settings/system-settings/*` → `/dms/settings`. 저장소/Git 경로 관측은 `/settings/operations/*`로 별도 존재. 모든 runtime 경로가 UI에서 수정되는 것은 아님. E10 |
-| D03 | 계약 문서 결재선·산출 정책 / DMS 설정 | CRM 계약 문서, 승인 역할, 산출 경로 | 정책·버전·조직 범위·역할·산출 경로 관리 | DMS `/settings/management/crmContractApprovalRoute`, `/crmContractExportPolicy` 섹션 연결 확인. CRM 내부 계약 승인 및 P09와 서로 다른 책임. E10 |
+| D03 | 계약 문서 결재선·산출 정책 / DMS 설정 | BMS 계약 문서, 승인 역할, 산출 경로 | 정책·버전·조직 범위·역할·산출 경로 관리 | DMS `/settings/management/bmsContractApprovalRoute`, `/bmsContractExportPolicy` 섹션 연결 확인. BMS 내부 계약 승인 및 P09와 서로 다른 책임. E10 |
 | D04 | 문서 접근 관계 / `DmsDocumentGrant`, 문서 소유·공개범위 | 사용자/조직↔문서 | 직접 부여·요청 승인·회수·소유권 이전 | DMS `/settings/management/documentAccess` 및 문서 권한 패널 → `/dms/access/grants`, `/dms/access/requests` 연결 확인. 접근 신청 자체는 업무 기록. E11 |
 | S01 | 게시판 / `SnsBoard` | 게시판 분류, 게시물 | 생성·수정·중지·정렬 | SNS `/board` 목록·생성 UI와 `/sns/boards` CRUD API 존재. **부분:** 수정·삭제 adapter는 있으나 해당 작업을 호출하는 UI는 검색에서 확인하지 못함. E12 |
 | S02 | 게시판 내 분류 / `SnsBoardCategory` | 게시판↔분류↔게시물 | 분류 등록·수정·정렬·중지 | 모델 존재. board controller에는 분류 CRUD 없음. 운영 관리 경로는 **검토**. E01/E12 |
@@ -110,13 +110,13 @@ flowchart LR
 
 | 연결 | 코드상 현재 형태 | 설계에서 확정할 사항 |
 |---|---|---|
-| 조직 ↔ 고객 ↔ 견적 공급자 | `Organization`, `Customer`, `CrmCustomer`, `CrmQuoteSellerProfile`이 별도 모델 | 법인/조직/거래처/출력용 회사정보의 차이, 동일 법인 식별 방식과 변경 책임. 이름이 같다고 자동 병합하지 않음 |
+| 조직 ↔ 고객 ↔ 견적 공급자 | `Organization`, `Customer`, `BmsCustomer`, `BmsQuoteSellerProfile`이 별도 모델 | 법인/조직/거래처/출력용 회사정보의 차이, 동일 법인 식별 방식과 변경 책임. 이름이 같다고 자동 병합하지 않음 |
 | PMS 고객 → 사업장 → 운영 시스템 | `customerId`, `siteId`, `systemCatalogId`로 연결 | 기준정보 등록 순서, 고객 등록 경로, 부모 중지 시 신규 연결 금지와 기존 이력 유지 |
 | 운영 시스템 → 인터페이스 / 프로젝트 | 인터페이스의 출발·도착 ID, 프로젝트 `systemInstanceId` | 시스템 교체·폐기 시 연결 변경 책임, 과거 프로젝트 참조 보존 |
-| CRM 고객 ↔ 영업기회·계약 | 고객은 원천 기회를 참조 가능. 영업기회·계약은 `customerName`을 저장하며 `CrmCustomer.id` 직접 참조 필드가 없음 | 고객명 snapshot인지 고객 정본 참조인지 구분. 동명이인/동명회사·명칭 변경·병합 시 처리 규칙 |
-| 조직·사용자 → CRM/PMS/DMS 업무 | `ownerOrganizationId`, 담당자·소유자 ID, 프로젝트 조직/구성원, 문서 대상 조직 | 소속 이동·퇴사·조직 폐쇄 시 업무 인계와 권한 회수 범위 |
+| BMS 고객 ↔ 영업기회·계약 | 고객은 원천 기회를 참조 가능. 영업기회·계약은 `customerName`을 저장하며 `BmsCustomer.id` 직접 참조 필드가 없음 | 고객명 snapshot인지 고객 정본 참조인지 구분. 동명이인/동명회사·명칭 변경·병합 시 처리 규칙 |
+| 조직·사용자 → BMS/PMS/DMS 업무 | `ownerOrganizationId`, 담당자·소유자 ID, 프로젝트 조직/구성원, 문서 대상 조직 | 소속 이동·퇴사·조직 폐쇄 시 업무 인계와 권한 회수 범위 |
 | PMS 기준 그룹 → 프로젝트별 항목 | 기준 그룹과 실제 산출물·종료조건 관계가 별도 모델 | 기준 개정이 기존 프로젝트에 소급되는지, 적용본/승인 이력 보존 |
-| CRM 정책 → DMS 템플릿·산출 정책 | template key, 계약 문서 lifecycle 정책으로 연결 | 유효한 템플릿만 선택, 비활성화 영향, 정책 개정과 기존 계약 문서의 재현성 |
+| BMS 정책 → DMS 템플릿·산출 정책 | template key, 계약 문서 lifecycle 정책으로 연결 | 유효한 템플릿만 선택, 비활성화 영향, 정책 개정과 기존 계약 문서의 재현성 |
 | 사용자 → SNS 프로필 → 스킬 | 공통 사용자와 도메인 프로필/스킬 관계 | 계정 상태·공용 표시정보와 본인 경력/스킬 수정의 책임 구분 |
 
 스키마에는 `Project.ownerOrganization`, `DmsDocument.ownerUser` 같은 스키마 간 명시적 관계도 있다. 따라서 기존 지침의 “스키마 간 FK 금지”만 보고 실제 연결을 전부 애플리케이션 조인이라고 기술해서는 안 된다. FK·논리 ID·코드·문자열 snapshot을 상세 데이터 사전에서 구별해야 한다.
@@ -127,10 +127,10 @@ flowchart LR
 |---|---|---|
 | 가입 요청 처리·계정 복구 | 사용자, 인증 정책 | Admin 사용자/인증 운영. `UserRegistrationRequest`, 세션, 복구 challenge, 메일 outbox는 업무/실행 기록 |
 | 소속·조직·서비스 신청 처리 | 조직, 사용자, 이용권, 위임 | 현재 세 메뉴와 `/onboarding`. `OnboardingRequest`는 신청 기록이며 신규 마스터가 아님 |
-| 계약 내부 승인 | CRM 계약, 승인자 | CRM contract-approval. 공통 신청 승인 화면이 전체 계약 승인을 처리하는 구조가 아님 |
+| 계약 내부 승인 | BMS 계약, 승인자 | BMS contract-approval. 공통 신청 승인 화면이 전체 계약 승인을 처리하는 구조가 아님 |
 | 문서·게시물 접근 신청 | 객체, 소유자, 권한 관계 | DMS access, SNS post-access. 동일한 “승인” 명칭만으로 계약/소속 승인과 합치지 않음 |
 | 프로젝트 완료·산출물 승인 | 산출물·종료조건 기준, 구성원 | PMS deliverable/close-condition/closeout-approval. 프로젝트별 적용 결과는 거래 데이터 |
-| 인계·수집·색인·메일 재처리 | 연계 정책, 소스, 인증/문서 정책 | CRM operations, DMS operations, Admin AI/auth. 실패 원인·재시도·중복 방지가 운영 기능 |
+| 인계·수집·색인·메일 재처리 | 연계 정책, 소스, 인증/문서 정책 | BMS operations, DMS operations, Admin AI/auth. 실패 원인·재시도·중복 방지가 운영 기능 |
 | 변경 이력·권한 진단 | 각 마스터 및 관계 | 공통 감사와 도메인 이력. 이력 테이블 존재만으로 사용자용 조회·복원 프로그램이 있다고 판정하지 않음 |
 
 따라서 화면의 정리 기준은 **업무 대상 + 수행 작업 + 담당 권한**이다. 목록/상세/선택/이력 UI는 재사용할 수 있지만 서로 다른 승인 규칙을 하나의 범용 결재 엔진으로 바꾸는 것은 별도 설계 결정이다.
@@ -171,14 +171,14 @@ flowchart LR
 
 | 근거 | 주요 원본 |
 |---|---|
-| E01 | [Prisma 스키마](../../../../packages/database/prisma/schema.prisma), [Admin 메뉴](../../../../apps/web/admin/src/components/layout/navigation.ts), [CRM route](../../../../apps/web/crm/src/lib/constants/routes.ts) |
+| E01 | [Prisma 스키마](../../../../packages/database/prisma/schema.prisma), [Admin 메뉴](../../../../apps/web/admin/src/components/layout/navigation.ts), [BMS route](../../../../apps/web/bms/src/lib/constants/routes.ts) |
 | E02 | [조직 API](../../../../apps/server/src/modules/common/access/organization-operations.controller.ts), [조직 service](../../../../apps/server/src/modules/common/access/organization-operations.service.ts), [조직 화면](../../../../apps/web/admin/src/components/pages/organizations/OrgManagementPage.tsx) |
 | E03 | [사용자 API](../../../../apps/server/src/modules/common/user/user.controller.ts), [사용자 service](../../../../apps/server/src/modules/common/user/user.service.ts), [사용자 관리](../../../../apps/web/admin/src/components/pages/users/UserManagementPage.tsx), [인증 운영 API](../../../../apps/server/src/modules/common/auth/auth-admin.controller.ts) |
 | E04 | [신청·위임·회수 API](../../../../apps/server/src/modules/common/onboarding/onboarding.controller.ts), [승인 service](../../../../apps/server/src/modules/common/onboarding/onboarding.service.ts), [서비스 목록·입장 정책](../../../../apps/server/src/modules/common/onboarding/platform-admission.service.ts), [Admin 연결 API](../../../../apps/web/admin/src/lib/api/endpoints/participation.ts), [본인 서비스 화면](../../../../apps/web/admin/src/components/pages/access/MyServicesPage.tsx) |
 | E05 | [권한 운영 API](../../../../apps/server/src/modules/common/access/access-operations.controller.ts), [역할·권한 화면](../../../../apps/web/admin/src/components/pages/roles/AccessManagementPage.tsx) |
 | E06 | [코드 API](../../../../apps/server/src/modules/common/code/code.controller.ts), [코드 소유권 정본](common-code-ownership.md) |
 | E07 | [PMS 페이지 registry](../../../../apps/web/pms/src/components/layout/ContentArea.tsx), [기준정보 화면](../../../../apps/web/pms/src/components/pages/admin/MasterDataPage.tsx), [기준정보 API](../../../../apps/server/src/modules/pms/master/master.controller.ts), [메뉴 API](../../../../apps/server/src/modules/pms/menu/menu-admin.controller.ts), [역할 메뉴 API](../../../../apps/server/src/modules/pms/menu/role-permission.controller.ts) |
-| E08 | [CRM 고객 API](../../../../apps/server/src/modules/crm/customer/customer.controller.ts), [고객 service](../../../../apps/server/src/modules/crm/customer/customer.service.ts), [고객 화면](../../../../apps/web/crm/src/components/pages/customers/CustomerWorkspace.tsx), [사업연도 API](../../../../apps/server/src/modules/crm/business-year/business-year.controller.ts), [견적 회사정보 API](../../../../apps/server/src/modules/crm/quote-settings/quote-settings.controller.ts), [연계 설정 API](../../../../apps/server/src/modules/crm/operations/settings.controller.ts), [원가계획 API](../../../../apps/server/src/modules/crm/cost-plan/cost-plan.controller.ts) |
+| E08 | [BMS 고객 API](../../../../apps/server/src/modules/bms/customer/customer.controller.ts), [고객 service](../../../../apps/server/src/modules/bms/customer/customer.service.ts), [고객 화면](../../../../apps/web/bms/src/components/pages/customers/CustomerWorkspace.tsx), [사업연도 API](../../../../apps/server/src/modules/bms/business-year/business-year.controller.ts), [견적 회사정보 API](../../../../apps/server/src/modules/bms/quote-settings/quote-settings.controller.ts), [연계 설정 API](../../../../apps/server/src/modules/bms/operations/settings.controller.ts), [원가계획 API](../../../../apps/server/src/modules/bms/cost-plan/cost-plan.controller.ts) |
 | E09 | [PMS 템플릿 화면](../../../../apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx), [템플릿 관리 API](../../../../apps/server/src/modules/pms/deliverable/template-admin.controller.ts) |
 | E10 | [DMS 설정 기능 명세](../../../../apps/web/dms/src/components/pages/settings/_config/settingsPageConfig.ts), [설정 경로 생성](../../../../apps/web/dms/src/components/pages/settings/_utils/settingsNavigation.ts), [설정 API](../../../../apps/server/src/modules/dms/settings/settings.controller.ts), [템플릿 API](../../../../apps/server/src/modules/dms/templates/templates.controller.ts) |
 | E11 | [문서 접근 운영 API](../../../../apps/server/src/modules/dms/access/access-request.controller.ts), [직접 부여 API](../../../../apps/server/src/modules/dms/access/access-grant.controller.ts), [문서 접근 화면](../../../../apps/web/dms/src/components/pages/settings/_components/DocumentAccessSurface.tsx) |

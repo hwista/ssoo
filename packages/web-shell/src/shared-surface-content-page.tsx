@@ -37,6 +37,9 @@ export type SsooSharedSurfacePageHeaderActions = Partial<
     | 'onBack'
     | 'saving'
     | 'saveDisabled'
+    | 'saveLabel'
+    | 'editLabel'
+    | 'cancelLabel'
     | 'isPreview'
     | 'extraActions'
     | 'extraActionsPosition'
@@ -106,6 +109,7 @@ function SsooSharedSurfacePageHeader({
 
   return (
     <SsooPageHeader
+      compact
       mode={actions.mode ?? 'viewer'}
       title={title}
       description={description}
@@ -117,6 +121,9 @@ function SsooSharedSurfacePageHeader({
       onBack={actions.onBack}
       saving={actions.saving}
       saveDisabled={actions.saveDisabled}
+      saveLabel={actions.saveLabel}
+      editLabel={actions.editLabel}
+      cancelLabel={actions.cancelLabel}
       isPreview={actions.isPreview}
       extraActions={actions.extraActions}
       extraActionsPosition={actions.extraActionsPosition}
@@ -169,7 +176,7 @@ export function createSsooSharedSurfaceContentPageElement({
     ),
     mainContentSlot: (
       <SsooSharedSurfacePageHeaderActionProvider store={headerActionStore}>
-        <div className="h-full overflow-auto p-4" data-ssoo-shared-surface-content>
+        <div className="flex h-full min-h-0 flex-col gap-3 overflow-auto [&>*]:shrink-0" data-ssoo-shared-surface-content>
           {children}
         </div>
       </SsooSharedSurfacePageHeaderActionProvider>

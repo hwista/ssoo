@@ -8,6 +8,8 @@ import { useLoginPageBootstrap } from './login-bootstrap';
 import type { AuthIdentity, AuthPublicLoginConfig } from '@ssoo/types/common';
 import type { AuthStore } from './store';
 import { SsooErrorNotice } from '@ssoo/web-shell';
+import { resolveAuthReturnPath, withAuthReturnPath } from './auth-return-path';
+export { resolveAuthReturnPath } from './auth-return-path';
 
 export interface SharedAuthLoginPageProps<TUser extends AuthIdentity = AuthIdentity> {
   appName?: string;
@@ -24,22 +26,6 @@ export interface SharedAuthLoginPageProps<TUser extends AuthIdentity = AuthIdent
   identityProviders?: AuthIdentityProviderAction[];
   rememberLoginIdEnabled?: boolean;
   passwordVisibilityEnabled?: boolean;
-}
-
-function isSafeRelativeReturnPath(value: string | null | undefined): value is string {
-  return Boolean(
-    value
-      && value.startsWith('/')
-      && !value.startsWith('//')
-      && !value.includes('://'),
-  );
-}
-
-export function resolveAuthReturnPath(
-  returnTo: string | null | undefined,
-  fallbackPath: string,
-): string {
-  return isSafeRelativeReturnPath(returnTo) ? returnTo : fallbackPath;
 }
 
 function readPublicHref(value: string | undefined) {
@@ -208,7 +194,7 @@ export function SharedAuthLoginPage<TUser extends AuthIdentity = AuthIdentity>({
       <AuthStandardLoginCard
         isLoading={isLoading || isSubmitting}
         passwordLoginEnabled={resolvedPasswordLoginEnabled}
-        passwordResetHref={resolvedPasswordResetHref}
+        passwordResetHref={withAuthReturnPath(resolvedPasswordResetHref, effectiveReturnTo)}
         registrationLink={resolvedRegistrationLink}
         identityProviders={resolvedIdentityProviders}
         rememberLoginIdEnabled={rememberLoginIdEnabled}

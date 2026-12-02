@@ -3,16 +3,19 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { AuthIdentity, OnboardingSnapshot, OnboardingServiceCode } from '@ssoo/types/common';
-import { Button } from '@ssoo/web-ui';
+import { Button, AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from '@ssoo/web-ui';
 import { SsooErrorNotice, SsooErrorPage } from '@ssoo/web-shell';
 import type { AuthStore } from './store';
 import { createSharedAxiosApiClient } from './axios-api-client';
 import { getCommonSearchApiBaseUrl, resolveCommonSearchResultHref } from './search-routing';
 import { getPlatformAccessHref, PLATFORM_ACCESS_PATHS } from './platform-access-routing';
 
+type PlatformAccessRefreshResult = { ok: true; snapshot: OnboardingSnapshot } | { ok: false; kind: 'unavailable' | 'superseded' };
+
 interface PlatformAccessState {
+  app: 'admin' | OnboardingServiceCode;
   snapshot: OnboardingSnapshot;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<PlatformAccessRefreshResult>;
   refreshing: boolean;
 }
 
@@ -34,20 +37,22 @@ export function SharedPlatformAccessBoundary<TUser extends AuthIdentity = AuthId
   const identity = authStore((state) => state.user?.userId ?? '');
   const logout = authStore((state) => state.logout);
   const [result, setResult] = useState<{ identity: string; snapshot: OnboardingSnapshot } | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ identity: string; cause: unknown } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const generation = useRef(0);
+  const recoveryDialog = useRef<HTMLDivElement>(null);
   const publicSurface = /^\/(login|password-reset|setup|recovery)(\/|$)/.test(pathname) || pathname.startsWith('/auth/');
-  const refresh = useCallback(async () => {
-    if (!authenticated || !accessToken || !identity || publicSurface) return;
+  const refresh = useCallback(async (): Promise<PlatformAccessRefreshResult> => {
+    if (!authenticated || !accessToken || !identity || publicSurface) return { ok: false, kind: 'superseded' };
     const version = ++generation.current;
     setRefreshing(true);
     try {
       const response = await createSharedAxiosApiClient({ baseURL: getCommonSearchApiBaseUrl() })
         .get<{ success: boolean; data: OnboardingSnapshot }>('/onboarding');
       if (!response.data.success) throw new Error('소속·서비스 상태를 확인하지 못했습니다.');
-      if (version === generation.current) { setResult({ identity, snapshot: response.data.data }); setError(null); }
-    } catch (cause) { if (version === generation.current) setError(cause); }
+      if (version === generation.current) { setResult({ identity, snapshot: response.data.data }); setFailure(null); return { ok: true, snapshot: response.data.data }; }
+      return { ok: false, kind: 'superseded' };
+    } catch (cause) { if (version === generation.current) { setFailure({ identity, cause }); return { ok: false, kind: 'unavailable' }; } return { ok: false, kind: 'superseded' }; }
     finally { if (version === generation.current) setRefreshing(false); }
   }, [authenticated, accessToken, identity, publicSurface]);
   useEffect(() => {
@@ -57,21 +62,28 @@ export function SharedPlatformAccessBoundary<TUser extends AuthIdentity = AuthId
     return () => { generation.current++; window.removeEventListener('focus', focus); };
   }, [refresh, pathname]);
   if (publicSurface || !authenticated || !accessToken) return children;
-  if (error) return <SsooErrorPage error={error} title="접근 상태를 확인하지 못했습니다" onRetry={refresh} retrying={refreshing}
+  const error = failure?.identity === identity ? failure.cause : null;
+  if (error && (!result || result.identity !== identity)) return <SsooErrorPage error={error} title="접근 상태를 확인하지 못했습니다" onRetry={refresh} retrying={refreshing}
     actions={[{ label: '로그아웃', onClick: logout, intent: 'exit' }]} />;
   if (!result || result.identity !== identity) return <main className="grid min-h-screen place-items-center"><p role="status">접근 상태를 확인하고 있습니다…</p></main>;
   const { snapshot } = result;
   // Admin owns the personal and review routes as well as management routes.
   // Its layout/registry authorizes each function; server permissions stay authoritative.
   const allowed = app === 'admin' || (snapshot.status === 'active' && snapshot.availableServices.includes(app));
-  return <PlatformAccessContext.Provider value={{ snapshot, refresh, refreshing }}>
-    {allowed ? children : <ServiceAccessRequired app={app} snapshot={snapshot} refresh={refresh} refreshing={refreshing} logout={logout} />}
+  return <PlatformAccessContext.Provider value={{ app, snapshot, refresh, refreshing }}>
+    <div className="contents" inert={Boolean(error)}>{allowed ? children : <ServiceAccessRequired app={app} snapshot={snapshot} refresh={refresh} refreshing={refreshing} logout={logout} />}</div>
+    <AlertDialog open={Boolean(error)}>
+      <AlertDialogContent ref={recoveryDialog} onOpenAutoFocus={event => { event.preventDefault(); recoveryDialog.current?.querySelector<HTMLButtonElement>('button')?.focus(); }} onEscapeKeyDown={event => event.preventDefault()}>
+        <AlertDialogHeader><AlertDialogTitle>접근 상태를 다시 확인해 주세요</AlertDialogTitle><AlertDialogDescription>작성 중인 입력은 유지했습니다. 최신 소속·서비스 상태를 확인할 때까지 화면의 작업을 잠시 중지합니다.</AlertDialogDescription></AlertDialogHeader>
+        <SsooErrorNotice error={error} actions={[{ label: refreshing ? '확인 중…' : '접근 상태 다시 확인', onClick: refresh, disabled: refreshing }, { label: '로그아웃', onClick: logout, intent: 'exit' }]} />
+      </AlertDialogContent>
+    </AlertDialog>
   </PlatformAccessContext.Provider>;
 }
 
 function ServiceAccessRequired({ app, snapshot, refresh, refreshing, logout }: {
   app: 'admin' | OnboardingServiceCode; snapshot: OnboardingSnapshot;
-  refresh: () => Promise<void>; refreshing: boolean; logout: () => Promise<void>;
+  refresh: () => Promise<PlatformAccessRefreshResult>; refreshing: boolean; logout: () => Promise<void>;
 }) {
   const [error, setError] = useState<unknown>(null);
   return <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 px-6 py-8">

@@ -1,8 +1,11 @@
+import type { AccessDecision } from './scoped-access';
+
 export type PermissionExceptionAxis = 'action' | 'object';
 
 export type PermissionEffectType = 'grant' | 'revoke';
 
 export interface PermissionResolutionTrace {
+  scopedDecisions?: Record<string, AccessDecision>;
   hasSystemOverride: boolean;
   grantedPermissionCodes: string[];
   rolePermissionCodes: string[];
@@ -92,7 +95,7 @@ export interface PermissionExceptionListResult {
 }
 
 
-export type PermissionCatalogOwner = 'admin-platform' | 'dms' | 'pms' | 'crm' | 'sns' | 'cms' | 'unknown';
+export type PermissionCatalogOwner = 'admin-platform' | 'dms' | 'pms' | 'bms' | 'sns' | 'cms' | 'unknown';
 
 export type PermissionCatalogStatus = 'launch-active' | 'foundation' | 'planned';
 

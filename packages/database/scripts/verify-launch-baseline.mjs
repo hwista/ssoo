@@ -26,8 +26,8 @@ const expectedMigrationNames = readMigrationContract(packageRoot)
   .map((migration) => migration.name);
 const seedDirectory = path.join(packageRoot, 'prisma', 'seeds');
 const sourceUrl = process.env.DATABASE_URL;
-const bt24EvidencePath = process.env.CRM_BT24_EVIDENCE_PATH
-  ? path.resolve(repoRoot, process.env.CRM_BT24_EVIDENCE_PATH)
+const bt24EvidencePath = process.env.BMS_BT24_EVIDENCE_PATH
+  ? path.resolve(repoRoot, process.env.BMS_BT24_EVIDENCE_PATH)
   : null;
 
 if (!sourceUrl) {
@@ -122,15 +122,15 @@ async function readRestoreSignature(client) {
   const tableResult = await client.query(
     `SELECT tablename
        FROM pg_tables
-      WHERE schemaname = 'crm'
+      WHERE schemaname = 'bms'
       ORDER BY tablename`,
   );
   const tableCounts = {};
   for (const { tablename } of tableResult.rows) {
     if (!/^[a-z0-9_]+$/.test(tablename)) {
-      throw new Error(`Unsafe CRM table name while building restore signature: ${tablename}`);
+      throw new Error(`Unsafe BMS table name while building restore signature: ${tablename}`);
     }
-    const countResult = await client.query(`SELECT COUNT(*)::integer AS count FROM crm."${tablename}"`);
+    const countResult = await client.query(`SELECT COUNT(*)::integer AS count FROM bms."${tablename}"`);
     tableCounts[tablename] = countResult.rows[0].count;
   }
 
@@ -142,7 +142,7 @@ async function readRestoreSignature(client) {
            FROM pg_trigger trigger_contract
            JOIN pg_class table_contract ON table_contract.oid = trigger_contract.tgrelid
            JOIN pg_namespace schema_contract ON schema_contract.oid = table_contract.relnamespace
-          WHERE schema_contract.nspname IN ('common', 'crm', 'dms', 'pms', 'sns')
+          WHERE schema_contract.nspname IN ('common', 'bms', 'dms', 'pms', 'sns')
             AND NOT trigger_contract.tgisinternal
             AND trigger_contract.tgenabled <> 'D'
        ),
@@ -150,13 +150,13 @@ async function readRestoreSignature(client) {
          SELECT md5(COALESCE(string_agg(
            concat_ws('|', opportunity_code, opportunity_group_code, version_no, revenue_total, confirmed, is_active),
            E'\\n' ORDER BY opportunity_code, version_no
-         ), '')) FROM crm.crm_opportunity_m
+         ), '')) FROM bms.bms_opportunity_m
        ),
        'contractLedger', (
          SELECT md5(COALESCE(string_agg(
            concat_ws('|', contract_code, revenue_total, confirmed, is_active),
            E'\\n' ORDER BY contract_code
-         ), '')) FROM crm.crm_contract_m
+         ), '')) FROM bms.bms_contract_m
        ),
        'settingsLedger', (
          SELECT md5(COALESCE(string_agg(
@@ -164,14 +164,14 @@ async function readRestoreSignature(client) {
              dms_handoff_enabled, pms_handoff_enabled, accounting_handoff_enabled,
              accounting_provider_mode_code, stalled_after_minutes, attempt_retention_days, is_active),
            E'\\n' ORDER BY config_code
-         ), '')) FROM crm.crm_config_m
+         ), '')) FROM bms.bms_config_m
        ),
        'sellerLedger', (
          SELECT md5(COALESCE(string_agg(
            concat_ws('|', profile_code, company_name, ceo_name,
              business_registration_no, ci_status_code, ci_storage_ref, is_active),
            E'\\n' ORDER BY profile_code
-         ), '')) FROM crm.crm_quote_seller_profile_m
+         ), '')) FROM bms.bms_quote_seller_profile_m
        )
      ) AS signature`,
   );
@@ -183,9 +183,9 @@ async function verifyRollbackAndFailedMigration(target) {
   await target.query('BEGIN');
   try {
     await target.query(
-      `UPDATE crm.crm_config_m
+      `UPDATE bms.bms_config_m
           SET revision = revision + 1,
-              memo = 'RALPH_CRM_BT24_ROLLBACK_PROBE'
+              memo = 'RALPH_BMS_BT24_ROLLBACK_PROBE'
         WHERE config_code = 'default'`,
     );
     await target.query('ROLLBACK');
@@ -198,8 +198,8 @@ async function verifyRollbackAndFailedMigration(target) {
   let expectedFailure = false;
   await target.query('BEGIN');
   try {
-    await target.query('CREATE TABLE crm.ralph_crm_bt24_partial_object (id integer PRIMARY KEY)');
-    await target.query('INSERT INTO crm.ralph_crm_bt24_partial_object (id) VALUES (1), (1)');
+    await target.query('CREATE TABLE bms.ralph_bms_bt24_partial_object (id integer PRIMARY KEY)');
+    await target.query('INSERT INTO bms.ralph_bms_bt24_partial_object (id) VALUES (1), (1)');
     await target.query('COMMIT');
   } catch (error) {
     expectedFailure = error?.code === '23505';
@@ -208,7 +208,7 @@ async function verifyRollbackAndFailedMigration(target) {
   }
   assert.equal(expectedFailure, true, 'failed migration probe did not fail at the intended constraint');
   const residue = await target.query(
-    `SELECT to_regclass('crm.ralph_crm_bt24_partial_object') IS NULL AS clean`,
+    `SELECT to_regclass('bms.ralph_bms_bt24_partial_object') IS NULL AS clean`,
   );
   assert.equal(residue.rows[0]?.clean, true, 'failed migration left a partial database object');
   assert.deepEqual(await readRestoreSignature(target), before, 'failed migration changed the populated baseline');
@@ -217,42 +217,42 @@ async function verifyRollbackAndFailedMigration(target) {
 }
 
 async function verifyContractPartyMigration(target) {
-  const contactMarker = 'CRM migration verifier contact';
+  const contactMarker = 'BMS migration verifier contact';
   const fixtureUser = await target.query(
     `INSERT INTO common.cm_user_m (
        user_name, display_name, email, role_code, last_source, last_activity
      ) VALUES (
-       'crm-migration-verifier', 'CRM Migration Verifier',
-       'crm-migration-verifier@example.invalid', 'manager',
+       'bms-migration-verifier', 'BMS Migration Verifier',
+       'bms-migration-verifier@example.invalid', 'manager',
        'db-baseline', 'contract-party-migration'
      )
      RETURNING user_id`,
   );
   const fixtureUserId = fixtureUser.rows[0]?.user_id;
   if (!fixtureUserId) {
-    throw new Error('CRM contract-party migration fixture user was not created.');
+    throw new Error('BMS contract-party migration fixture user was not created.');
   }
 
   const fixtureLink = await target.query(
     `WITH source_opportunity AS (
-       UPDATE crm.crm_opportunity_m
+       UPDATE bms.bms_opportunity_m
           SET owner_user_id = $1,
               quote_client_contact_name = $2
-        WHERE opportunity_code = 'crm-opp-001'
+        WHERE opportunity_code = 'bms-opp-001'
         RETURNING opportunity_id, opportunity_code
      )
-     UPDATE crm.crm_contract_m AS contract
+     UPDATE bms.bms_contract_m AS contract
         SET source_opportunity_id = source_opportunity.opportunity_id,
             source_opportunity_code = source_opportunity.opportunity_code,
             client_contact = NULL,
             owner_user_id = NULL
        FROM source_opportunity
-      WHERE contract.contract_code = 'crm-source-ct-001'
+      WHERE contract.contract_code = 'bms-source-ct-001'
       RETURNING contract.contract_id`,
     [fixtureUserId, contactMarker],
   );
   if (fixtureLink.rowCount !== 1) {
-    throw new Error('CRM contract-party migration fixture contract was not linked.');
+    throw new Error('BMS contract-party migration fixture contract was not linked.');
   }
 
   const migrationSql = fs.readFileSync(
@@ -265,54 +265,55 @@ async function verifyContractPartyMigration(target) {
     ),
     'utf8',
   );
-  await target.query(migrationSql);
+  // Replay the frozen backfill behavior against canonical BMS objects. The migration file/checksum remains unchanged.
+  await target.query(migrationSql.replaceAll('crm', 'bms'));
 
   const backfill = await target.query(
     `SELECT
        contract.client_contact = $1 AS master_contact_backfilled,
        contract.owner_user_id = $2 AS master_owner_backfilled,
        COALESCE(history.all_rows_backfilled, FALSE) AS history_backfilled
-     FROM crm.crm_contract_m AS contract
+     FROM bms.bms_contract_m AS contract
      LEFT JOIN LATERAL (
        SELECT BOOL_AND(
          client_contact = $1
          AND owner_user_id = $2
        ) AS all_rows_backfilled
-       FROM crm.crm_contract_h
+       FROM bms.bms_contract_h
        WHERE contract_id = contract.contract_id
      ) AS history ON TRUE
-     WHERE contract.contract_code = 'crm-source-ct-001'`,
+     WHERE contract.contract_code = 'bms-source-ct-001'`,
     [contactMarker, fixtureUserId],
   );
   if (
     backfill.rowCount !== 1
     || Object.values(backfill.rows[0] ?? {}).some((value) => value !== true)
   ) {
-    throw new Error(`CRM contract-party backfill failed: ${JSON.stringify(backfill.rows)}`);
+    throw new Error(`BMS contract-party backfill failed: ${JSON.stringify(backfill.rows)}`);
   }
 
   let foreignKeyRejected = false;
   try {
     await target.query(
-      `UPDATE crm.crm_contract_m
+      `UPDATE bms.bms_contract_m
           SET owner_user_id = 9223372036854775807
-        WHERE contract_code = 'crm-source-ct-001'`,
+        WHERE contract_code = 'bms-source-ct-001'`,
     );
   } catch (error) {
     foreignKeyRejected = error?.code === '23503';
     if (!foreignKeyRejected) throw error;
   }
   if (!foreignKeyRejected) {
-    throw new Error('CRM contract owner foreign key accepted an unknown common user.');
+    throw new Error('BMS contract owner foreign key accepted an unknown common user.');
   }
 
   const rollbackCompatibleInsert = await target.query(
-    `INSERT INTO crm.crm_contract_m (
+    `INSERT INTO bms.bms_contract_m (
        contract_code, customer_name, contract_name, owner_name,
        business_type, industry_line, contract_start_date, contract_end_date,
        next_action, last_source, last_activity
      ) VALUES (
-       'crm-rollback-compatible-contract', 'Rollback Customer',
+       'bms-rollback-compatible-contract', 'Rollback Customer',
        'Rollback-compatible contract', 'Owner snapshot',
        'external-si', 'verification', CURRENT_DATE, CURRENT_DATE,
        'No action', 'db-baseline', 'contract-party-app-rollback'
@@ -329,19 +330,19 @@ async function verifyContractPartyMigration(target) {
     `SELECT owner_user_id IS NULL AS owner_was_cleared,
             owner_name = '시스템관리자' AS owner_snapshot_preserved,
             client_contact = $1 AS contact_preserved
-       FROM crm.crm_contract_m
-      WHERE contract_code = 'crm-source-ct-001'`,
+       FROM bms.bms_contract_m
+      WHERE contract_code = 'bms-source-ct-001'`,
     [contactMarker],
   );
   if (
     deletePolicy.rowCount !== 1
     || Object.values(deletePolicy.rows[0] ?? {}).some((value) => value !== true)
   ) {
-    throw new Error(`CRM contract owner delete policy failed: ${JSON.stringify(deletePolicy.rows)}`);
+    throw new Error(`BMS contract owner delete policy failed: ${JSON.stringify(deletePolicy.rows)}`);
   }
 
   console.log(
-    '[db-baseline] CRM contract-party migration passed: populated backfill, history, '
+    '[db-baseline] BMS contract-party migration passed: populated backfill, history, '
       + 'FK reject/set-null, previous-app write compatibility',
   );
 }
@@ -389,8 +390,8 @@ try {
     const nativeContractResult = await target.query(
       `SELECT
          to_regclass('dms.dm_chat_session_m') IS NOT NULL AS chat_session_table_exists,
-         to_regclass('crm.crm_business_plan_performance_actual_d') IS NOT NULL AS performance_table_exists,
-         to_regclass('crm.crm_report_confirmation_m') IS NOT NULL AS confirmation_table_exists,
+         to_regclass('bms.bms_business_plan_performance_actual_d') IS NOT NULL AS performance_table_exists,
+         to_regclass('bms.bms_report_confirmation_m') IS NOT NULL AS confirmation_table_exists,
          (
            SELECT COUNT(*) = 6
              FROM pg_constraint
@@ -407,12 +408,12 @@ try {
            SELECT COUNT(*) = 6
              FROM pg_indexes
             WHERE indexname IN (
-              'ux_crm_report_confirmation_m_active_basis',
+              'ux_bms_report_confirmation_m_active_basis',
               'ux_pr_project_closeout_approval_step_m_sequence',
-              'ux_crm_business_plan_m_confirmed_year',
-              'ux_crm_contract_dms_handoff_m_active_contract_template',
-              'ux_crm_quote_dms_handoff_m_active_opportunity_template',
-              'ux_crm_cost_plan_accounting_handoff_m_active_basis'
+              'ux_bms_business_plan_m_confirmed_year',
+              'ux_bms_contract_dms_handoff_m_active_contract_template',
+              'ux_bms_quote_dms_handoff_m_active_opportunity_template',
+              'ux_bms_cost_plan_accounting_handoff_m_active_basis'
             )
          ) AS native_partial_indexes_exist,
          EXISTS (
@@ -420,37 +421,37 @@ try {
              FROM pg_trigger trigger_contract
              JOIN pg_class table_contract ON table_contract.oid = trigger_contract.tgrelid
              JOIN pg_namespace schema_contract ON schema_contract.oid = table_contract.relnamespace
-            WHERE schema_contract.nspname = 'crm'
-              AND table_contract.relname = 'crm_contract_m'
-              AND trigger_contract.tgname = 'trg_crm_contract_m_h_record'
+            WHERE schema_contract.nspname = 'bms'
+              AND table_contract.relname = 'bms_contract_m'
+              AND trigger_contract.tgname = 'trg_bms_contract_m_h_record'
               AND trigger_contract.tgenabled <> 'D'
          ) AS contract_history_trigger_exists,
          EXISTS (
            SELECT 1
              FROM information_schema.columns
-            WHERE table_schema = 'crm'
-              AND table_name = 'crm_cost_plan_accounting_handoff_m'
+            WHERE table_schema = 'bms'
+              AND table_name = 'bms_cost_plan_accounting_handoff_m'
               AND column_name = 'execution_evidence_snapshot'
          ) AS execution_evidence_column_exists,
          (
            SELECT COUNT(*) = 4
              FROM information_schema.columns
-            WHERE table_schema = 'crm'
+            WHERE table_schema = 'bms'
               AND (
-                (table_name = 'crm_contract_m' AND column_name IN ('client_contact', 'owner_user_id'))
-                OR (table_name = 'crm_contract_h' AND column_name IN ('client_contact', 'owner_user_id'))
+                (table_name = 'bms_contract_m' AND column_name IN ('client_contact', 'owner_user_id'))
+                OR (table_name = 'bms_contract_h' AND column_name IN ('client_contact', 'owner_user_id'))
               )
          ) AS contract_party_columns_exist,
          EXISTS (
            SELECT 1
              FROM pg_constraint
-            WHERE conname = 'fk_crm_contract_m_owner_user'
-              AND conrelid = 'crm.crm_contract_m'::regclass
+            WHERE conname = 'fk_bms_contract_m_owner_user'
+              AND conrelid = 'bms.bms_contract_m'::regclass
               AND confrelid = 'common.cm_user_m'::regclass
               AND confdeltype = 'n'
               AND confupdtype = 'c'
          ) AS contract_owner_fk_exists,
-         to_regclass('crm.ix_crm_contract_m_owner_user') IS NOT NULL
+         to_regclass('bms.ix_bms_contract_m_owner_user') IS NOT NULL
            AS contract_owner_index_exists`,
     );
     if (Object.values(nativeContractResult.rows[0] ?? {}).some((value) => value !== true)) {

@@ -1,0 +1,63 @@
+const inspect = async(page,{app,port,key,evidence})=>{
+ const failures=[],errors=[],consoleErrors=[];let stage='boot';
+ page.on('response',r=>{if(r.status()>=400&&r.url().includes('/api/'))failures.push({status:r.status(),url:r.url()});});
+ page.on('requestfailed',r=>{if(r.url().includes('/api/')&&!r.failure()?.errorText.includes('ERR_ABORTED'))failures.push({network:r.failure()?.errorText,url:r.url()});});
+ page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});
+ try{
+ await page.setViewportSize({width:1280,height:800});await page.goto(`http://localhost:${port}/`);await page.getByRole('button',{name:'사용자 메뉴',exact:true}).waitFor();
+ await page.addInitScript(()=>{const k=sessionStorage.getItem('ssoo-tabtools-qa-reset');if(k){sessionStorage.removeItem(k);sessionStorage.removeItem('ssoo-tabtools-qa-reset');}});
+ await page.evaluate(k=>sessionStorage.setItem('ssoo-tabtools-qa-reset',k),key);await page.reload();await page.getByRole('button',{name:'사용자 메뉴',exact:true}).waitFor();
+ const read=()=>page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).state,key);
+ const waitActive=id=>page.waitForFunction(({key,id})=>JSON.parse(sessionStorage.getItem(key)).state.activeTabId===id,{key,id});
+ const button=page.locator('[data-ssoo-mdi-tools]').getByRole('button',{name:/^탭 목록 \d+개$/});
+ const list=page.getByRole('menu',{name:/^탭 목록 \d+개$/}),prompt=page.getByRole('alertdialog');
+ const row=id=>list.locator(`[data-mdi-screen-id=${JSON.stringify(id)}]`);
+ const tab=id=>page.locator(`[role="tab"][data-mdi-tab-id=${JSON.stringify(id)}]`);
+ const find=async()=>{await page.getByRole('menu').waitFor({state:'hidden'});await button.click();await list.waitFor();};
+ const dismiss=async()=>{await page.keyboard.press('Escape');await page.getByRole('menu').waitFor({state:'hidden'});};
+ const select=async id=>{await find();await row(id).click();await list.waitFor({state:'hidden'});};
+ const action=async(id,name,rightClick=false)=>{
+  if(rightClick)await tab(id).click({button:'right'});
+  else{await select(id);await tab(id).locator('..').getByRole('button',{name:/ 탭 작업$/}).click();}
+  await page.getByRole('menu').getByRole('menuitem',{name,exact:true}).click();
+ };
+ const open=async i=>{if(app==='dms')await page.getByRole('button',{name:'새 문서',exact:true}).click();else{const q=page.getByRole('searchbox',{name:'통합 검색',exact:true});await q.fill('탭도구검수'+i);await q.press('Enter');}await page.waitForTimeout(200);};
+ const confirmClose=async()=>{await prompt.waitFor();await prompt.getByRole('button',{name:/^\d+개 화면 닫기$/}).click();await prompt.waitFor({state:'hidden'});};
+ await page.screenshot({animations:'disabled',path:evidence+app+'-zero-tab-bar.png'});
+ const style=await button.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return{height:r.height,border:s.borderTopWidth,svg:el.querySelectorAll('svg').length};});
+ if(style.height<36||parseFloat(style.border)<1||style.svg<2)throw Error('tab-list button has no clear control affordance');
+ await open(1);await page.screenshot({animations:'disabled',path:evidence+app+'-one-tab-bar.png'});for(let i=2;i<=4;i++)await open(i);
+ const initial=await read(),first=initial.tabs[1],third=initial.tabs[3];
+ stage='direct-target-menu';await action(first.id,'탭 고정',true);
+ if(!(await read()).tabs.find(t=>t.id===first.id).pinned||(await read()).activeTabId!==initial.activeTabId)throw Error('right-click menu changed active target or pinned wrong tab');
+ stage='list-search';await find();await page.waitForTimeout(150);
+ const search=list.getByRole('searchbox',{name:'열린 탭 제목·대상 검색'});
+ if(!await search.evaluate(el=>el===document.activeElement))throw Error('list search did not receive focus');
+ await search.fill('없는화면조건');await list.getByText('일치하는 탭이 없습니다.').waitFor();
+ await search.fill(app==='dms'?'새 문서':'탭도구검수3');if(app!=='dms'&&await list.locator('[data-mdi-screen-id]').count()!==1)throw Error('search did not isolate target');
+ await row(third.id).click();await waitActive(third.id);if((await read()).activeTabId!==third.id)throw Error('list picked wrong tab');
+ stage='bulk-cancel';await action(third.id,'다른 탭 닫기');await prompt.waitFor();if(await prompt.locator('li').count()!==2)throw Error('bulk includes pinned/current/home');
+ await prompt.getByRole('button',{name:'현재 화면 유지',exact:true}).click();if((await read()).tabs.length!==5)throw Error('cancel removed tabs');
+ await action(third.id,'다른 탭 닫기');await confirmClose();const compact=await read();if(compact.tabs.length!==3||!compact.tabs.find(t=>t.id===first.id)?.pinned)throw Error('pin protection failed');
+ stage='recent';await find();await list.getByRole('button',{name:/^최근 닫음/}).click();const closed=compact.recentlyClosedTabs[0];await row(closed.id).click();await waitActive(closed.id);if((await read()).activeTabId!==closed.id)throw Error('recent reopen changed identity');
+ stage='refresh';const beforeRefresh=await read();await page.locator('[data-ssoo-mdi-active="true"]').evaluate(el=>el.firstElementChild?.setAttribute('data-mdi-probe','target'));await page.locator('[data-ssoo-mdi-active="false"]').first().evaluate(el=>el.firstElementChild?.setAttribute('data-mdi-probe','other'));
+ await action(closed.id,'이 탭 새로고침');await prompt.getByRole('button',{name:'현재 화면 유지',exact:true}).click();if((await read()).tabs.find(t=>t.id===closed.id).refreshVersion!==beforeRefresh.tabs.find(t=>t.id===closed.id).refreshVersion)throw Error('cancel refreshed tab');
+ await action(closed.id,'이 탭 새로고침');await prompt.getByRole('button',{name:'새로고침',exact:true}).click();await page.waitForTimeout(1200);
+ if(await page.locator('[data-mdi-probe="target"]').count()||!await page.locator('[data-mdi-probe="other"]').count())throw Error('refresh did not preserve other content');
+ stage='keyboard';await tab(closed.id).focus();await page.keyboard.press('Home');await page.waitForTimeout(150);if((await read()).activeTabId!==first.id)throw Error('Home missed first tab');await page.keyboard.press('End');await page.waitForTimeout(150);const order=(await read()).tabs.map(t=>t.id).join();await page.keyboard.press('Control+Shift+ArrowLeft');await page.waitForTimeout(150);if((await read()).tabs.map(t=>t.id).join()===order)throw Error('keyboard reorder failed');
+ await find();await search.fill(app==='dms'?'새 문서':'탭도구검수1');await search.press('ArrowDown');if(!await list.locator('[data-mdi-screen-id]').first().evaluate(el=>el===document.activeElement))throw Error('search ArrowDown missed first item');await dismiss();if(!await button.evaluate(el=>el===document.activeElement))throw Error('Escape did not return focus');
+ await find();await page.getByRole('button',{name:'홈으로',exact:true}).click();await list.waitFor({state:'hidden'});if((await read()).activeTabId!==initial.tabs[0].id)throw Error('outside click did not dismiss list and activate home');await select(first.id);await tab(first.id).focus();await page.keyboard.press('Shift+F10');await page.getByRole('menu').getByRole('menuitem',{name:'고정 해제',exact:true}).waitFor();await dismiss();
+ stage='mobile';await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({animations:'disabled',path:evidence+app+'-mobile-bar.png'});await find();await page.waitForTimeout(200);const bounds=await list.boundingBox();if(!bounds||bounds.x<0||bounds.x+bounds.width>391||bounds.y+bounds.height>845)throw Error('mobile list clipped');await page.screenshot({animations:'disabled',path:evidence+app+'-mobile-tools.png'});await dismiss();
+ stage='reload';const beforeReload=await read();await page.reload();await page.getByRole('button',{name:'사용자 메뉴',exact:true}).waitFor();const afterReload=await read();if(afterReload.tabs.map(t=>t.id).join()!==beforeReload.tabs.map(t=>t.id).join()||!afterReload.tabs.find(t=>t.id===first.id)?.pinned||afterReload.recentlyClosedTabs.length!==beforeReload.recentlyClosedTabs.length)throw Error('reload lost tab state');
+ stage='selected-close';await page.setViewportSize({width:1280,height:800});await find();await list.getByRole('menuitem',{name:'여러 탭 선택하여 닫기',exact:true}).click();const eligible=afterReload.tabs.find(t=>t.closable&&!t.pinned);await row(eligible.id).click();await list.getByRole('button',{name:'선택한 탭 1개 닫기',exact:true}).click();await confirmClose();if((await read()).tabs.some(t=>t.id===eligible.id))throw Error('selection missed target');
+ stage='right-all';await action(first.id,'오른쪽 탭 닫기');await confirmClose();if((await read()).tabs.length!==2)throw Error('right close removed pin or left other targets');await action(first.id,'고정 해제');await action(first.id,'고정 제외 모두 닫기');await confirmClose();if((await read()).tabs.length!==1)throw Error('all close removed home or left targets');
+ await find();await list.getByRole('button',{name:/^최근 닫음/}).click();await list.getByRole('menuitem',{name:'최근 닫은 기록 지우기',exact:true}).click();if((await read()).recentlyClosedTabs.length)throw Error('history clear failed');await dismiss();
+ stage='fifteen';for(let i=1;i<=15;i++)await open(i);const many=await read();if(many.tabs.length!==16)throw Error('15-tab setup failed');await page.screenshot({animations:'disabled',path:evidence+app+'-fifteen-tab-bar.png'});await page.locator('[data-ssoo-mdi-tools]').locator('..').screenshot({animations:'disabled',path:evidence+app+'-tab-bar-detail.png'});await find();if(await list.locator('[data-mdi-screen-id]').count()!==15)throw Error('list omitted tabs');await page.screenshot({animations:'disabled',path:evidence+app+'-fifteen-list.png'});await search.fill(app==='dms'?'새 문서':'탭도구검수15');if(app!=='dms'&&await list.locator('[data-mdi-screen-id]').count()!==1)throw Error('15-tab search did not isolate final target');await row(many.tabs.at(-1).id).click();await waitActive(many.tabs.at(-1).id);
+ for(const t of many.tabs.filter(t=>t.closable))await action(t.id,'탭 고정');
+ await page.setViewportSize({width:390,height:844});await find();const last=many.tabs.at(-1);await row(last.id).scrollIntoViewIfNeeded();await page.waitForTimeout(150);await page.screenshot({animations:'disabled',path:evidence+app+'-fifteen-mobile-list.png'});const lastBox=await row(last.id).boundingBox();if(!lastBox||lastBox.y<0||lastBox.y+lastBox.height>844)throw Error('last tab unreachable');await row(last.id).click();await waitActive(last.id);if((await read()).activeTabId!==last.id)throw Error('last tab selection failed');
+ await page.setViewportSize({width:1280,height:480});await find();await row(last.id).scrollIntoViewIfNeeded();const low=await list.boundingBox();if(!low||low.y<0||low.y+low.height>481)throw Error('short viewport list clipped');await page.screenshot({animations:'disabled',path:evidence+app+'-short-list.png'});await dismiss();
+ await page.setViewportSize({width:1280,height:800});await open(16);await prompt.getByText('열린 화면이 모두 고정되어 있습니다.',{exact:false}).waitFor();if(!await prompt.getByRole('button',{name:'선택한 화면 닫고 열기',exact:true}).isDisabled())throw Error('all pinned replacement enabled');await prompt.getByRole('button',{name:'현재 화면 유지',exact:true}).click();
+ return{app,clearListButton:style,anchoredList:true,directTargetMenu:true,searchFocus:true,keyboardListEntry:true,keyboardTabMenu:true,outsideDismiss:true,escapeFocus:true,bulkCancel:true,pinProtected:true,reopen:true,refreshOnlyTarget:true,refreshCancel:true,keyboardReorder:true,mobileTools:true,reload:true,selectedClose:true,rightClose:true,allClose:true,clearRecent:true,fifteenScreenSearch:true,mobileLastScreen:true,shortViewport:true,allPinnedCapacityProtected:true,failures,errors,consoleErrors};
+ }catch(error){await page.screenshot({animations:'disabled',path:evidence+app+'-failure.png'});return{app,stage,error:String(error),failures,errors,consoleErrors};}
+};
+const apps={admin:[3000,'admin-mdi-tabs'],bms:[3001,'bms-mdi-tabs'],pms:[3002,'ssoo-tabs'],dms:[3003,'dms-tab-store'],sns:[3004,'sns-mdi-tabs']};const app=process.argv[2];if(!apps[app])throw Error('Specify app');const[port,key]=apps[app];process.stdout.write(`async page=>(${inspect.toString()})(page,${JSON.stringify({app,port,key,evidence:process.argv[3]??'output/playwright/shared-tabs-ux-20261124/'})})\n`);

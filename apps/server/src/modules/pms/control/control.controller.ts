@@ -247,6 +247,14 @@ export class ControlController {
     return success(result);
   }
 
+  @Post('events/report-reservations')
+  @RequireProjectFeature('canManageIssues')
+  @ApiOperation({ summary: '보고 반복 예약을 전체 저장하고 동일 재시도 중복 방지' })
+  async createReportReservations(@Param('projectId') projectId: string, @Body() body: { events: CreateProjectEventDto[] }) {
+    const data = await this.controlService.createReportReservations(BigInt(projectId), body?.events);
+    return success(data.map(item => serializeBigInt(item)));
+  }
+
   @Put('events/:eventId')
   @RequireProjectFeature('canManageIssues')
   @ApiOperation({ summary: '프로젝트 이벤트 수정' })

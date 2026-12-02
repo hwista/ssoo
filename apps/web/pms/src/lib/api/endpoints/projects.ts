@@ -1,9 +1,10 @@
+import type { ReportApprovalPolicy, ReportApprovalWorkflow } from '@ssoo/types';
 import { apiClient } from '../client';
 import { ApiResponse, PaginatedResponse, ListParams } from '../types';
 import type {
   ContractPayment as PmsContractPayment,
-  ApplyCrmContractHandoffSnapshotDto,
-  ApplyCrmContractHandoffSnapshotResult,
+  ApplyBmsContractHandoffSnapshotDto,
+  ApplyBmsContractHandoffSnapshotResult,
   CreateProjectHandoffDto,
   ProjectContract as PmsProjectContract,
   ProjectEventRollup,
@@ -197,7 +198,7 @@ export interface UpsertProposalDetailRequest {
   proposalOwnerUserId?: string;
   proposalDueAt?: string;
   proposalSubmittedAt?: string;
-  proposalVersion?: number;
+  proposalVersion?: number | null;
   estimateAmount?: string;
   estimateUnitCode?: string;
   proposalScopeSummary?: string;
@@ -261,8 +262,8 @@ export type CreateProjectHandoffRequest = CreateProjectHandoffDto;
 export type UpdateProjectHandoffRequest = UpdateProjectHandoffDto;
 export type ProjectContract = PmsProjectContract;
 export type ContractPayment = PmsContractPayment;
-export type ApplyCrmContractHandoffSnapshotRequest = ApplyCrmContractHandoffSnapshotDto;
-export type ApplyCrmContractHandoffSnapshotResponse = ApplyCrmContractHandoffSnapshotResult;
+export type ApplyBmsContractHandoffSnapshotRequest = ApplyBmsContractHandoffSnapshotDto;
+export type ApplyBmsContractHandoffSnapshotResponse = ApplyBmsContractHandoffSnapshotResult;
 
 // ─── 프로젝트 멤버 ───
 
@@ -413,6 +414,8 @@ export interface TaskItem {
 }
 
 export interface CreateTaskRequest {
+  statusCode?: string;
+  progressRate?: number;
   wbsId?: string | null;
   parentTaskId?: string | null;
   taskCode: string;
@@ -504,6 +507,7 @@ export interface MilestoneItem {
 }
 
 export interface CreateMilestoneRequest {
+  statusCode?: string;
   objectiveId?: string | null;
   milestoneCode: string;
   milestoneName: string;
@@ -631,6 +635,12 @@ export interface IssueItem {
 export type LegacyIssueCleanupSummary = PmsLegacyIssueCleanupSummary;
 export type LegacyIssueCleanupArchiveResult = PmsLegacyIssueCleanupArchiveResult;
 export type LegacyIssueCleanupCanonicalizeResult = PmsLegacyIssueCleanupCanonicalizeResult;
+
+export interface LegacyIssueArchiveItem {
+  archiveId: string; sourceIssueId: string; projectId: string; issueCode: string; issueTitle: string;
+  description: string | null; resolution: string | null; statusCode: string; issueTypeCode: string;
+  archivedReasonCode: string; archivedAt: string;
+}
 
 export interface UpdateIssueRequest {
   issueTitle?: string;
@@ -843,6 +853,7 @@ export interface ProjectEventItem {
   sortOrder: number;
   isActive: boolean;
   memo?: string | null;
+  approvalWorkflow?: ReportApprovalWorkflow | null;
   rollup?: ProjectEventRollup | null;
 }
 
@@ -858,6 +869,7 @@ export interface CreateProjectEventRequest {
   ownerUserId?: string;
   sortOrder?: number;
   memo?: string;
+  approvalPolicy?: ReportApprovalPolicy;
 }
 
 export interface UpdateProjectEventRequest {
@@ -872,6 +884,7 @@ export interface UpdateProjectEventRequest {
   sortOrder?: number;
   isActive?: boolean;
   memo?: string | null;
+  approvalReason?: string;
 }
 
 // ─── 산출물 ───
@@ -1085,6 +1098,8 @@ export interface ToggleCheckRequest {
  * 프로젝트 필터
  */
 export interface ProjectFilters extends ListParams {
+  scope?: 'mine' | 'accessible';
+  recordStatus?: 'active' | 'completed' | 'all';
   statusCode?: ProjectStatusCode;
   stageCode?: ProjectStageCode;
   customerId?: number | string;
@@ -1264,12 +1279,12 @@ export const projectsApi = {
     return response.data;
   },
 
-  applyCrmContractHandoffSnapshot: async (
+  applyBmsContractHandoffSnapshot: async (
     projectId: number,
-    data: ApplyCrmContractHandoffSnapshotRequest,
-  ): Promise<ApiResponse<ApplyCrmContractHandoffSnapshotResponse>> => {
-    const response = await apiClient.post<ApiResponse<ApplyCrmContractHandoffSnapshotResponse>>(
-      `/projects/${projectId}/contracts/crm-handoff-snapshot`,
+    data: ApplyBmsContractHandoffSnapshotRequest,
+  ): Promise<ApiResponse<ApplyBmsContractHandoffSnapshotResponse>> => {
+    const response = await apiClient.post<ApiResponse<ApplyBmsContractHandoffSnapshotResponse>>(
+      `/projects/${projectId}/contracts/bms-handoff-snapshot`,
       data,
     );
     return response.data;
@@ -1277,8 +1292,8 @@ export const projectsApi = {
 
   // ─── 멤버 ───
 
-  getMembers: async (projectId: number): Promise<ApiResponse<ProjectMember[]>> => {
-    const response = await apiClient.get<ApiResponse<ProjectMember[]>>(`/projects/${projectId}/members`);
+  getMembers: async (projectId: number, includeInactive = false): Promise<ApiResponse<ProjectMember[]>> => {
+    const response = await apiClient.get<ApiResponse<ProjectMember[]>>(`/projects/${projectId}/members`, { params: { includeInactive } });
     return response.data;
   },
 
@@ -1535,6 +1550,11 @@ export const projectsApi = {
 
   // ─── 이슈 ───
 
+  getLegacyIssueArchive: async (projectId: number): Promise<ApiResponse<LegacyIssueArchiveItem[]>> =>
+    (await apiClient.get<ApiResponse<LegacyIssueArchiveItem[]>>(`/projects/${projectId}/issues/archive`)).data,
+  restoreLegacyIssueArchive: async (projectId: number, archiveId: string): Promise<ApiResponse<IssueItem>> =>
+    (await apiClient.post<ApiResponse<IssueItem>>(`/projects/${projectId}/issues/archive/${archiveId}/restore`)).data,
+
   getIssues: async (projectId: number, filters?: { statusCode?: string; issueTypeCode?: string }): Promise<ApiResponse<IssueItem[]>> => {
     const response = await apiClient.get<ApiResponse<IssueItem[]>>(`/projects/${projectId}/issues`, { params: filters });
     return response.data;
@@ -1554,9 +1574,9 @@ export const projectsApi = {
     return response.data;
   },
 
-  canonicalizePendingIssues: async (projectId: number): Promise<ApiResponse<LegacyIssueCleanupCanonicalizeResult>> => {
+  canonicalizePendingIssues: async (projectId: number, issueId?: string): Promise<ApiResponse<LegacyIssueCleanupCanonicalizeResult>> => {
     const response = await apiClient.post<ApiResponse<LegacyIssueCleanupCanonicalizeResult>>(
-      `/projects/${projectId}/issues/cleanup-pending/canonicalize`,
+      issueId ? `/projects/${projectId}/issues/${issueId}/canonicalize` : `/projects/${projectId}/issues/cleanup-pending/canonicalize`,
     );
     return response.data;
   },
@@ -1753,6 +1773,11 @@ export const projectsApi = {
     return response.data;
   },
 
+  createReportReservations: async (projectId: number, events: CreateProjectEventRequest[]): Promise<ApiResponse<ProjectEventItem[]>> => {
+    const response = await apiClient.post<ApiResponse<ProjectEventItem[]>>(`/projects/${projectId}/control/events/report-reservations`, { events });
+    return response.data;
+  },
+
   updateEvent: async (
     projectId: number,
     eventId: string,
@@ -1769,6 +1794,16 @@ export const projectsApi = {
     const response = await apiClient.delete<ApiResponse<null>>(
       `/projects/${projectId}/control/events/${eventId}`,
     );
+    return response.data;
+  },
+
+  updateDeliverableMemo: async (projectId: number, statusCode: string, code: string, data: { memo: string }): Promise<ApiResponse<DeliverableItem>> => {
+    const response = await apiClient.patch<ApiResponse<DeliverableItem>>(`/projects/${projectId}/deliverables/${encodeURIComponent(statusCode)}/${encodeURIComponent(code)}/memo`, data);
+    return response.data;
+  },
+
+  updateCloseConditionDetails: async (projectId: number, statusCode: string, code: string, data: { memo: string; requiresDeliverable: boolean; sortOrder: number }): Promise<ApiResponse<CloseConditionItem>> => {
+    const response = await apiClient.patch<ApiResponse<CloseConditionItem>>(`/projects/${projectId}/close-conditions/${encodeURIComponent(statusCode)}/${encodeURIComponent(code)}/details`, data);
     return response.data;
   },
 

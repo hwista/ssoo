@@ -27,8 +27,14 @@ interface ProjectServiceFixture {
     systemInstanceFindUnique: unknown[];
     requestDetailUpsert: unknown[];
     projectStatusUpdateMany: unknown[];
+    projectStatusUpsert: unknown[];
     projectOrgSync: unknown[];
   };
+  setCloseout: (
+    deliverables: Array<{ deliverableCode: string; submissionStatusCode: string }>,
+    conditions: Array<{ conditionCode: string; isChecked: boolean }>,
+    approvals: Array<{ targetTypeCode: string; targetCode: string; approvalStatusCode: string }>,
+  ) => void;
   setProjectFindUniqueResult: (value: unknown) => void;
   setPlantSiteFindUniqueResult: (value: unknown) => void;
   setSystemInstanceFindUniqueResult: (value: unknown) => void;
@@ -64,6 +70,7 @@ function createProjectServiceFixture(): ProjectServiceFixture {
     systemInstanceFindUnique: [] as unknown[],
     requestDetailUpsert: [] as unknown[],
     projectStatusUpdateMany: [] as unknown[],
+    projectStatusUpsert: [] as unknown[],
     projectOrgSync: [] as unknown[],
   };
   const projectRow = {
@@ -93,8 +100,19 @@ function createProjectServiceFixture(): ProjectServiceFixture {
   let deleteShouldReject = false;
   let nextAiQueueError: Error | undefined;
 
+  let stageDeliverables: Array<{ deliverableCode: string; submissionStatusCode: string }> = [];
+  let stageConditions: Array<{ conditionCode: string; isChecked: boolean }> = [];
+  let stageApprovals: Array<{ targetTypeCode: string; targetCode: string; approvalStatusCode: string }> = [];
+  const closeoutModels = {
+    projectDeliverable: { findMany: async () => stageDeliverables },
+    projectCloseCondition: { findMany: async () => stageConditions },
+    projectCloseoutApprovalStep: { findMany: async () => stageApprovals.filter(a => !['approved', 'skipped'].includes(a.approvalStatusCode)) },
+  };
   const tx = {
+    ...closeoutModels,
+    $queryRaw: async () => [],
     project: {
+      findUnique: async () => projectFindUniqueResult,
       create: async (args: unknown) => {
         calls.projectCreate.push(args);
         return projectRow;
@@ -109,8 +127,9 @@ function createProjectServiceFixture(): ProjectServiceFixture {
         calls.projectStatusUpdateMany.push(args);
         return { count: 1 };
       },
-      upsert: async (args: unknown) => args,
+      upsert: async (args: unknown) => { calls.projectStatusUpsert.push(args); return args; },
     },
+    projectRequestDetail: { upsert: async (args: unknown) => { calls.requestDetailUpsert.push(args); return requestDetailRow; } },
     projectProposalDetail: {
       upsert: async (args: unknown) => args,
     },
@@ -142,12 +161,7 @@ function createProjectServiceFixture(): ProjectServiceFixture {
       projectTransitionDetail: {
         upsert: async (args: unknown) => args,
       },
-      projectDeliverable: {
-        findMany: async () => [],
-      },
-      projectCloseCondition: {
-        findMany: async () => [],
-      },
+      ...closeoutModels,
       userOrganizationRelation: {
         findFirst: async () => null,
       },
@@ -218,6 +232,9 @@ function createProjectServiceFixture(): ProjectServiceFixture {
   return {
     service,
     calls,
+    setCloseout: (deliverables: typeof stageDeliverables, conditions: typeof stageConditions, approvals: typeof stageApprovals) => {
+      stageDeliverables = deliverables; stageConditions = conditions; stageApprovals = approvals;
+    },
     setProjectFindUniqueResult: (value: unknown) => {
       projectFindUniqueResult = value;
     },
@@ -253,6 +270,8 @@ describe('ProjectService AI index queue hooks', () => {
     });
 
     expect(fixture.calls.projectCreate).toHaveLength(1);
+    expect(fixture.calls.projectStatusUpsert).toEqual([expect.objectContaining({ create: expect.objectContaining({ projectId: 42n, statusCode: 'request' }) })]);
+    expect(fixture.calls.requestDetailUpsert).toHaveLength(1);
     expect(fixture.calls.projectOrgSync).toHaveLength(1);
     expect(fixture.calls.aiQueue).toEqual([
       expect.objectContaining({
@@ -585,5 +604,24 @@ describe('ProjectService AI index queue hooks', () => {
         reasonCode: 'stage_advanced',
       },
     });
+  });
+});
+
+
+describe('Project stage completion', () => {
+  it('blocks a rejected approval even when older target completion flags are true', async () => {
+    const f = createProjectServiceFixture();
+    f.setProjectFindUniqueResult({ id: 42n, statusCode: 'request', stageCode: 'in_progress' });
+    f.setCloseout([{ deliverableCode: 'ACCEPT', submissionStatusCode: 'approved' }], [{ conditionCode: 'SIGN', isChecked: true }], [
+      { targetTypeCode: 'deliverable', targetCode: 'ACCEPT', approvalStatusCode: 'rejected' },
+      { targetTypeCode: 'close_condition', targetCode: 'SIGN', approvalStatusCode: 'pending' },
+    ]);
+    await expect(f.service.checkTransitionReadiness(42n)).resolves.toMatchObject({ canComplete: false, deliverables: { pending: 1 }, closeConditions: { unchecked: 1 } });
+    await expect(f.service.advanceStage(42n, { targetStage: 'done', doneResultCode: 'accepted' })).rejects.toThrow('지정 승인 결과');
+    expect(f.calls.projectUpdate).toHaveLength(0);
+    f.setCloseout([{ deliverableCode: 'ACCEPT', submissionStatusCode: 'approved' }], [{ conditionCode: 'SIGN', isChecked: true }], [
+      { targetTypeCode: 'deliverable', targetCode: 'ACCEPT', approvalStatusCode: 'approved' },
+    ]);
+    await expect(f.service.advanceStage(42n, { targetStage: 'done', doneResultCode: 'accepted' })).resolves.toMatchObject({ currentStatusCode: 'proposal' });
   });
 });

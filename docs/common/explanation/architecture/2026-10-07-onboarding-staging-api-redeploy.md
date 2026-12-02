@@ -4,7 +4,7 @@
 
 ## 원인과 범위
 
-운영 주소 `10.125.12.170`의 Admin은 열리지만 CRM/PMS/DMS/SNS는 `소속·서비스 상태를 확인하지 못했습니다`를 표시했다. 공개 JavaScript의 `getCommonSearchApiBaseUrl`을 직접 대조한 결과 Admin만 `http://10.125.12.170:4000/api`였고 다른 네 앱은 `http://localhost:4000/api`였다. 이는 운영 서버 대신 접속자 PC로 온보딩 상태를 요청하게 한다. 모든 앱 origin의 CORS preflight는 정상이며 서버 health 200, 비인증 `/api/onboarding`은 예상된 401을 반환했다. 관리자 계정의 권한을 변경하는 문제로 취급하지 않는다.
+운영 주소 `10.125.12.170`의 Admin은 열리지만 BMS/PMS/DMS/SNS는 `소속·서비스 상태를 확인하지 못했습니다`를 표시했다. 공개 JavaScript의 `getCommonSearchApiBaseUrl`을 직접 대조한 결과 Admin만 `http://10.125.12.170:4000/api`였고 다른 네 앱은 `http://localhost:4000/api`였다. 이는 운영 서버 대신 접속자 PC로 온보딩 상태를 요청하게 한다. 모든 앱 origin의 CORS preflight는 정상이며 서버 health 200, 비인증 `/api/onboarding`은 예상된 401을 반환했다. 관리자 계정의 권한을 변경하는 문제로 취급하지 않는다.
 
 증거는 Git 제외 경로 `output/checkpoints/onboarding-prod-diagnosis-20261007/report.json`이다. 사용자 세션·DB·서버 환경은 진단에서 수정하지 않았다.
 
@@ -21,7 +21,7 @@
 
 ## 수정과 검증 절차
 
-`.gitlab-ci.yml`에 Admin/CRM/PMS/DMS/SNS의 `*_NEXT_PUBLIC_API_URL`을 모두 운영 API로 명시한다. Compose의 각 `build.args.NEXT_PUBLIC_API_URL`에 전달되어 새 Next.js 브라우저 번들에 포함된다. runtime 환경만 변경하거나 재시작하는 것으로는 기존 번들의 localhost 값을 바꿀 수 없다.
+`.gitlab-ci.yml`에 Admin/BMS/PMS/DMS/SNS의 `*_NEXT_PUBLIC_API_URL`을 모두 운영 API로 명시한다. Compose의 각 `build.args.NEXT_PUBLIC_API_URL`에 전달되어 새 Next.js 브라우저 번들에 포함된다. runtime 환경만 변경하거나 재시작하는 것으로는 기존 번들의 localhost 값을 바꿀 수 없다.
 
 기존 pipeline의 verify → AI review → plan → build → db_check → deploy_dev 경로를 사용한다. 로컬 preflight·동기화·platform guard·push guard와 실제 Compose 빌드 입력을 검사한 뒤 게시한다. 배포 후 서버/5앱 identity 및 HTTP, 공개 번들의 실제 API resolver와 CORS를 다시 대조한다. 운영 계정 인증 검증은 실제 확보한 세션 범위에서만 판정하며 비인증 조회를 로그인 성공으로 기록하지 않는다.
 
@@ -42,7 +42,7 @@ preflight, 규칙 동기화, push guard, platform guard를 통과했다. 서버�
 - 코드 커밋: `c6bc9ec5`(API 빌드 주소), `63ddf76e`(중복 태그 정리), `49be7ba96285f2349440179135b8a151cb55532b`(검증 이미지 용량 및 레이어 저장소 검사).
 - [GitLab pipeline #201](http://10.125.31.72:8010/LSITC_WEB/LSWIKI/pipelines/201): verify 481, AI review 482, plan 483, build 484, db_check 485, [deploy_dev 486](http://10.125.31.72:8010/LSITC_WEB/LSWIKI/-/jobs/486) 모두 성공. 실제 배포 완료 로그 시각은 2026-10-07 10:34:55 KST다.
 - 운영 DB 복제본의 compat/upgrade 초기화 2회 성공 및 트리거 90/90 활성. 실제 배포는 DB·DMS 파일 백업 약 50 MB 생성 후 기존 compat 초기화 경로로 성공했다. 백업 위치는 runner의 `$HOME/.local/state/ssoo/releases/201-49be7ba96285f2349440179135b8a151cb55532b/staging-backup/`이다.
-- 서버와 Admin/CRM/PMS/DMS/SNS의 외부 health 모두 HTTP 200이며 source SHA가 `49be7ba9`로 일치한다. 서버 core readiness도 200이다.
+- 서버와 Admin/BMS/PMS/DMS/SNS의 외부 health 모두 HTTP 200이며 source SHA가 `49be7ba9`로 일치한다. 서버 core readiness도 200이다.
 - 5개 앱이 실제 제공하는 `getCommonSearchApiBaseUrl` 모두 `http://10.125.12.170:4000/api`다. 기존 네 앱의 localhost 선택값이 바뀌었다.
 - 실제 Chromium에서 5개 로그인 화면 표시, 운영 `/api/auth/public-config` 200, 세션 조회 200, localhost 요청 0, console warning/error·pageerror·requestfailed 0을 확인했다. 각 앱 origin의 온보딩 CORS preflight는 204와 정확한 origin/credentials 허용을 반환하고, 비인증 온보딩 GET은 예상된 401을 유지한다.
 

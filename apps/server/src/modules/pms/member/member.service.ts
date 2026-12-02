@@ -20,9 +20,10 @@ const USER_SELECT = {
 export class MemberService {
   constructor(private readonly db: DatabaseService) {}
 
-  async findByProject(projectId: bigint) {
+  async findByProject(projectId: bigint, includeInactive = false) {
     return this.db.client.projectMember.findMany({
-      where: { projectId, isActive: true },
+      // Explicit both-state predicate overrides the shared client's active-only default.
+      where: { projectId, ...(includeInactive ? { isActive: {} } : { isActive: true, assignedAt: { lte: new Date() }, OR: [{ releasedAt: null }, { releasedAt: { gte: new Date() } }] }) },
       include: {
         user: { select: USER_SELECT },
       },
@@ -150,6 +151,13 @@ export class MemberService {
 
     if (!existing) {
       throw new NotFoundException('Project member not found');
+    }
+
+    if (dto.releasedAt) {
+      const releasedAt = new Date(dto.releasedAt);
+      if (!Number.isFinite(releasedAt.getTime()) || releasedAt < existing.assignedAt) {
+        throw new BadRequestException('참여 종료일은 배정일 이후로 입력해 주세요.');
+      }
     }
 
     return this.db.client.projectMember.update({

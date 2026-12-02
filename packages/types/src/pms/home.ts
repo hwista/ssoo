@@ -12,6 +12,7 @@ export type PmsHomeActionKind =
   | 'manage-milestones'
   | 'manage-issues'
   | 'review-feedback'
+  | 'review-closeout'
   | 'manage-deliverables'
   | 'manage-close-conditions'
   | 'advance-stage';
@@ -31,6 +32,7 @@ export type PmsHomeSignalKind =
   | 'my-task-due'
   | 'my-deliverable-due'
   | 'my-review-request'
+  | 'my-report-publication'
   | 'project-stale'
   | 'project-unowned'
   | 'project-risk-open'
@@ -53,6 +55,8 @@ export interface PmsHomeAllowedAction {
 }
 
 export interface PmsHomeSignal {
+  targetItemCode?: string;
+  targetStatusCode?: ProjectStatusCode;
   id: string;
   projectId: string;
   projectName: string;
@@ -140,9 +144,9 @@ export interface PmsHomePortfolioDashboard {
   activeProjectCount: number;
   pmOwnedProjectCount: number;
   pmoVisibleProjectCount: number;
-  crmContractSnapshotCount: number;
-  crmContractSnapshotAmount: string;
-  crmContractSnapshotCurrencyCode: string;
+  bmsContractSnapshotCount: number;
+  bmsContractSnapshotAmount: string;
+  bmsContractSnapshotCurrencyCode: string;
   scheduledPaymentSnapshotAmount: string;
   overduePaymentCount: number;
   dueSoonPaymentCount: number;

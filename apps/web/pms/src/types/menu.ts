@@ -55,6 +55,8 @@ export interface MenuItem {
   menuCode: string;
   menuName: string;
   menuNameEn?: string;
+  searchKeywords?: string;
+  description?: string;
   menuType: MenuType;
   menuPath?: string;
   icon?: string;

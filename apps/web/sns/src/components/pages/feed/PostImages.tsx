@@ -1,16 +1,18 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@ssoo/web-ui';
 import { useAuthStore } from '@/stores';
-import { usePostImage } from '@/hooks/queries/usePosts';
+import { usePostImage, usePostDeletionState } from '@/hooks/queries/usePosts';
 import type { PostImage } from '@/lib/api/endpoints/posts';
 
 function ProtectedImage({ postId, image }: { postId: string; image: PostImage }) {
   const query = usePostImage(postId, image.id);
+  const deletion = usePostDeletionState(postId);
+  const blocked = deletion.pending || deletion.deleted;
   const pathname = usePathname();
   const [url, setUrl] = useState('');
   const [open, setOpen] = useState(false);
@@ -25,21 +27,21 @@ function ProtectedImage({ postId, image }: { postId: string; image: PostImage })
   }, [query.data, query.isError]);
   if (query.isError || decodeError) return <div className="space-y-2 rounded-md border p-3 text-body-sm" role="status">
     <SsooErrorNotice as="p" compact>이미지를 불러오지 못했습니다.</SsooErrorNotice>
-    <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => { setDecodeError(false); void query.refetch(); }}>다시 시도</Button>
+    <Button variant="outline" size="sm" disabled={query.isFetching || blocked} onClick={() => { setDecodeError(false); void query.refetch(); }}>다시 시도</Button>
   </div>;
   if (!url) return <p role="status" className="text-body-sm text-muted-foreground">이미지를 불러오는 중입니다.</p>;
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="plain" size="plain" className="w-full overflow-hidden rounded-md" aria-label={`${image.fileName} 확대`}>
+    <DialogTrigger asChild><Button disabled={blocked} variant="plain" size="plain" className="w-full overflow-hidden rounded-md" aria-label={`${image.fileName} 확대`}>
       {/* Authenticated blob URLs must not pass through the public image optimizer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={image.fileName} className="max-h-96 w-full object-contain" onError={() => setDecodeError(true)} />
     </Button></DialogTrigger>
-    <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto">
+    <SsooWorkspaceDialogContent size="workspace">
       <DialogHeader><DialogTitle>이미지 보기</DialogTitle><DialogDescription className="break-all">{image.fileName}</DialogDescription></DialogHeader>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={image.fileName} className="max-h-[70dvh] w-full object-contain" />
       <Button variant="outline" onClick={() => setOpen(false)}>닫기</Button>
-    </DialogContent>
+    </SsooWorkspaceDialogContent>
   </Dialog>;
 }
 

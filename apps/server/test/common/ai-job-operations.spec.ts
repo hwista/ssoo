@@ -8,7 +8,7 @@ describe('AI failed job operations', () => {
     const original = { aiIndexJobId: 5n, aiSourceId: null, aiObjectId: null, sourceAppCode: 'admin', entityTypeCode: 'fixture', entityId: 'owned', jobTypeCode: 'upsert', jobStatusCode: 'failed', priorityNo: 100, attemptCount: 3, maxAttempts: 3, sourceVersion: null, requestedBy: 1n, requestedAt: now, startedAt: now, finishedAt: now, nextRetryAt: null, lastErrorMessage: 'provider unavailable', payloadJson: { secret: 'must-not-be-returned' }, metadataJson: { internal: 'must-not-be-returned' }, isActive: true, memo: 'original', updatedAt: now };
     const create = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({ ...original, aiIndexJobId: 6n, attemptCount: 0, jobStatusCode: 'pending', metadataJson: { manualRetryOfJobId: '5' } });
     const update = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(original);
-    const tx = { aiIndexJob: { findUnique: async () => original, create, update } };
+    const tx = { aiIndexJob: { findUnique: async () => original, create, update }, aiObject: { findFirst: async () => ({ title: '소유 앱이 제공한 업무 대상' }) } };
     const transaction = jest.fn<(fn: (tx: unknown) => Promise<unknown>, options: unknown) => Promise<unknown>>().mockImplementation(fn => fn(tx));
     const service = new AiJobOperationsService({ client: { ...tx, $transaction: transaction } } as never, { isPlatformAdmin: async () => true } as never);
     return { service, original, create, update, transaction };
@@ -17,9 +17,23 @@ describe('AI failed job operations', () => {
   it('returns execution status without exposing payload or internal metadata', async () => {
     const { service } = setup();
     const result = await service.detail('5');
-    expect(result).toMatchObject({ canRetry: true, attemptCount: 3, status: 'failed' });
+    expect(result).toMatchObject({ canRetry: true, attemptCount: 3, status: 'failed', targetTitle: '소유 앱이 제공한 업무 대상' });
     expect(JSON.stringify(result)).not.toContain('must-not-be-returned');
     await expect(service.detail('-1')).rejects.toThrow();
+  });
+
+  it('matches a projected title by owner app and entity type as well as ID', async () => {
+    const { original } = setup();
+    const job = { ...original, sourceAppCode: 'pms', entityTypeCode: 'project', entityId: '42' };
+    const service = new AiJobOperationsService({ client: {
+      aiIndexJob: { findMany: async () => [job], count: async () => 1 },
+      aiObject: { findMany: async () => [
+        { sourceAppCode: 'bms', entityTypeCode: 'project', entityId: '42', title: '다른 앱' },
+        { sourceAppCode: 'pms', entityTypeCode: 'task', entityId: '42', title: '다른 유형' },
+        { sourceAppCode: 'pms', entityTypeCode: 'project', entityId: '42', title: '검수 프로젝트' },
+      ] },
+    } } as never, {} as never);
+    expect((await service.list({ page: 1, pageSize: 20 })).items[0].targetTitle).toBe('검수 프로젝트');
   });
 
   it('preserves the failed execution and creates a linked bounded retry', async () => {

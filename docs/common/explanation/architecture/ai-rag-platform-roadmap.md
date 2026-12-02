@@ -11,7 +11,7 @@ SSOO AI/RAG 공용화의 기준은 앱별 DB를 같은 형태로 바꾸는 것�
 도메인 원본은 계속 각 모듈이 소유한다.
 
 - DMS: 문서, 첨부, 문서 ACL, 문서 메타데이터
-- CRM: 영업기회, 고객, 활동
+- BMS: 영업기회, 고객, 활동
 - PMS: 프로젝트, 태스크, 멤버, 상태
 - SNS: 게시물, 댓글, 보드
 - Admin: 제한된 사용자/시스템 설정 메타데이터
@@ -36,8 +36,8 @@ SSOO AI/RAG 공용화의 기준은 앱별 DB를 같은 형태로 바꾸는 것�
 - 공용 AI/RAG 계층은 도메인 RDB 위에 얹는 projection/index/audit 계층이다. 각 adapter는 원본 row를 직접 넘기지 않고 `AiIndexObjectProjection`과 ACL snapshot만 반환한다.
 - 현재 vector store는 별도 vector DB 제품이 아니라 PostgreSQL `pgvector`를 사용하는 `common.cm_ai_embedding_m`이다. 별도 vector DB 도입은 운영 요구가 확인될 때 재검토한다.
 - embedding provider는 profile 단위로 교체 가능해야 한다. 현재 레포에는 특정 운영 embedding model/deployment가 확정되어 있지 않으므로 provider unavailable 상태와 legacy fallback은 정상 운영 경로로 문서화한다.
-- AI-RAG-10A runtime smoke, DMS reference path, CRM/PMS/SNS/Admin adapter expansion 범위에서는 LangChain/LangGraph를 도입하지 않는다. SSOO는 custom pipeline으로 chunking, embedding, vector search, keyword fallback, ACL pre-filter, context assembly, model gateway, conversation/run audit를 소유한다.
-- 도메인 저장/동기화 지점은 adapter registry와 index job/sync API에 연결한다. 공용 service가 CRM/PMS/DMS/SNS/Admin 도메인 DB를 직접 import하지 않는다.
+- AI-RAG-10A runtime smoke, DMS reference path, BMS/PMS/SNS/Admin adapter expansion 범위에서는 LangChain/LangGraph를 도입하지 않는다. SSOO는 custom pipeline으로 chunking, embedding, vector search, keyword fallback, ACL pre-filter, context assembly, model gateway, conversation/run audit를 소유한다.
+- 도메인 저장/동기화 지점은 adapter registry와 index job/sync API에 연결한다. 공용 service가 BMS/PMS/DMS/SNS/Admin 도메인 DB를 직접 import하지 않는다.
 - 검색 가능성(`searchEligible`)과 RAG context 가능성(`contextEligible`)은 분리한다. 읽기/발견 권한이 있어도 prompt context로 넣을 수 없는 객체는 context 후보에서 제외한다.
 - production-ready 판정은 문서/빌드 통과가 아니라 Docker Postgres runtime에서 DB apply, DMS reindex, retrieval, DMS Ask audit가 한 번에 증명될 때만 가능하다.
 
@@ -80,7 +80,7 @@ Decision: **do not adopt LangChain or LangGraph for the current AI/RAG platform 
 - `CommonAiIndexModule`은 공용 model gateway를 제공하며, DMS AskService의 chat model generation/stream 실행과 provider/model/deployment metadata 기록은 이 gateway 경계를 통과한다.
 - DMS `DmsAiIndexAdapter`는 markdown 문서를 첫 reference implementation으로 공용 AI index projection에 적재한다.
 - PMS `PmsAiIndexAdapter`는 PMS project RDB row, stage/detail/status/member/org ACL snapshot과 task RDB row/WBS/assignee/project ACL snapshot을 `AiIndexObjectProjection`으로 투영하는 첫 RDB-domain adapter다. PMS `ProjectService`는 project create/update/delete/detail upsert/stage transition 저장 지점에서 공용 AI index job queue를 호출하고, 관리자용 controlled backfill endpoint로 기존 project row도 `backfill` job으로 enqueue할 수 있다. PMS `TaskService`는 task create/update/delete 저장 지점에서 공용 AI index job queue를 호출하며, project-scoped task controlled backfill endpoint로 기존 task row도 제한된 batch로 enqueue할 수 있다. PMS 업무 원장과 상태 전이 판단은 계속 PMS RDB/service가 소유하고, adapter는 AI index projection만 제공한다.
-- CRM은 `crm.crm_opportunity_m`/`crm.crm_opportunity_line_d` RDB 원장과 `crm.crm_customer_m`/`crm.crm_customer_activity_d` 고객/활동 원장, history trigger, seed/backfill, service read/write model을 갖고, `CrmAiIndexAdapter`가 opportunity/customer/activity row를 `AiIndexObjectProjection`으로 투영한다. `OpportunityService`는 opportunity create/update/confirm/reopen/add-version 저장 지점에서, `CustomerService`는 customer create/update와 activity create 및 controlled backfill 지점에서 공용 AI index job queue를 호출한다. CRM customer/activity projection은 owner-aware ACL snapshot을 포함하고, 고객/활동 API는 공용 access 기반 customer/activity guard와 object access snapshot 1차를 사용한다. provider-ready vector evidence는 아직 남아 있다.
+- BMS은 `bms.bms_opportunity_m`/`bms.bms_opportunity_line_d` RDB 원장과 `bms.bms_customer_m`/`bms.bms_customer_activity_d` 고객/활동 원장, history trigger, seed/backfill, service read/write model을 갖고, `BmsAiIndexAdapter`가 opportunity/customer/activity row를 `AiIndexObjectProjection`으로 투영한다. `OpportunityService`는 opportunity create/update/confirm/reopen/add-version 저장 지점에서, `CustomerService`는 customer create/update와 activity create 및 controlled backfill 지점에서 공용 AI index job queue를 호출한다. BMS customer/activity projection은 owner-aware ACL snapshot을 포함하고, 고객/활동 API는 공용 access 기반 customer/activity guard와 object access snapshot 1차를 사용한다. provider-ready vector evidence는 아직 남아 있다.
 - SNS post first slice는 `SnsAiIndexAdapter`가 active post row, board/category/tag/count metadata, conservative visibility ACL snapshot을 `AiIndexObjectProjection`으로 투영하고, `PostService`가 post create/update/delete 저장 지점에서 `sourceApp: "sns"`/`entityType: "post"` job을 queue한다. Organization visibility는 `organizationIds` ACL snapshot으로 제한하고, followers/self visibility는 owner-only snapshot으로 축소한다. SNS board/comment projection과 backfill은 아직 남아 있다.
 - `AiIndexingService`는 adapter projection을 DB/object/chunk/embedding write 전에 `assertAiIndexObjectProjection`으로 검증한다. 이 gate는 source/target drift, ACL search/context eligibility 역전, duplicate chunk identity 같은 도메인 adapter 오류를 DB write 이전에 차단한다.
 - 기존 DMS `dms_document_embeddings` runtime store는 당장 제거하지 않고, 공용 `cm_ai_*` 이관이 완료될 때까지 legacy vector store로 남긴다. 전환 기준은 `docs/common/guides/ai-rag-runtime-runbook.md`의 `Legacy DMS Vector Store Transition`에 고정했다.
@@ -91,9 +91,9 @@ Decision: **do not adopt LangChain or LangGraph for the current AI/RAG platform 
 
 - DMS adapter는 source capability를 embedding provider readiness 기준으로 올리도록 정리됐다. provider unavailable/placeholder 환경의 stale/fallback은 Docker Postgres runtime smoke로 통과했고, provider configured 환경의 vector retrieval은 아직 증명해야 한다.
 - embedding provider foundation은 있지만 운영 embedding model/deployment는 아직 확정되지 않았다. 비어 있거나 placeholder인 deployment 값은 unavailable로 고정하며, provider unavailable 상태에서 stale index와 legacy fallback이 기대 동작이다.
-- 도메인 저장 지점과 common AI index sync 연결은 DMS 일부 경로, PMS project/task write-hook, PMS project/task backfill queue, CRM opportunity/customer/activity write-hook과 customer/activity controlled backfill queue, SNS post write-hook이 기준선이다. CRM은 provider-ready vector evidence가 남아 있다. SNS는 post first slice만 등록됐으며 board/comment projection과 backfill은 남아 있다. Admin adapter는 아직 없다.
-- `/ai-index/status`는 registered DMS/CRM/PMS/SNS source뿐 아니라 admin planned source를 `missing_adapter`로 드러낸다. 따라서 남은 adapter 미구현 도메인이 status에서 숨지 않는다.
-- 공통 projection validator와 PMS project/task adapter, CRM opportunity/customer/activity adapter, SNS post adapter가 들어갔다. 이 validator는 adapter expansion의 선행 안전장치이며, 남은 SNS board/comment, Admin adapter도 각 도메인 원장 row를 `AiIndexObjectProjection`으로 바꾸기 전에 같은 gate를 통과해야 한다.
+- 도메인 저장 지점과 common AI index sync 연결은 DMS 일부 경로, PMS project/task write-hook, PMS project/task backfill queue, BMS opportunity/customer/activity write-hook과 customer/activity controlled backfill queue, SNS post write-hook이 기준선이다. BMS은 provider-ready vector evidence가 남아 있다. SNS는 post first slice만 등록됐으며 board/comment projection과 backfill은 남아 있다. Admin adapter는 아직 없다.
+- `/ai-index/status`는 registered DMS/BMS/PMS/SNS source뿐 아니라 admin planned source를 `missing_adapter`로 드러낸다. 따라서 남은 adapter 미구현 도메인이 status에서 숨지 않는다.
+- 공통 projection validator와 PMS project/task adapter, BMS opportunity/customer/activity adapter, SNS post adapter가 들어갔다. 이 validator는 adapter expansion의 선행 안전장치이며, 남은 SNS board/comment, Admin adapter도 각 도메인 원장 row를 `AiIndexObjectProjection`으로 바꾸기 전에 같은 gate를 통과해야 한다.
 - index job은 admin/system-override guarded API 기반 queue/run 경로, worker execution boundary, disabled-by-default scheduler binding, retry backlog metrics를 갖는다. 남은 중앙 운영 gap은 provider-ready smoke 증거다.
 - `@ssoo/types/common/ai.ts`의 legacy retrieval contract와 `ai-retrieval.ts`의 common retrieval contract는 병존한다. `AiLegacyRetrieval*`와 `CommonAiRetrieval*` explicit alias를 추가해 web assistant 확장 시 common retrieval 계약을 명시적으로 선택할 수 있게 했다. 기존 `AiRetrieval*` 이름은 호환을 위해 남긴다.
 - 현재 verifier는 구조/문자열/빌드 중심이고, runtime smoke는 별도 스크립트다. DB compat apply, trigger, DMS 저장 지점 common projection, retrieval log header/item, Ask run audit의 provider-unavailable path는 통과했다. `docs/common/guides/ai-rag-runtime-runbook.md`, `DB_INIT_PRISMA_PUSH_MODE=auto`, AI/RAG 변경 시 `codex:preflight`/`codex:push-guard`의 `verify:ai-rag-platform` 자동 실행 기준, provider-ready env precheck, provider-ready retrieval log item/run-source audit 검증 기준, provider-ready legacy/common retrieval comparison assertion, runtime smoke JSON report, planned source coverage evidence, `verify:ai-rag-runtime-report` structured report verifier와 Markdown evidence summary, `complete:ai-rag-central-foundation` ordered completion flow와 artifact dry-run evidence mode, provider-ready `--env-file`/compose Azure interpolation support, opt-in Docker runtime start/health-check/cleanup mode, provider mode별 `.env` 분리, `.github/workflows/ai-rag-runtime.yml` provider-ready 수동 CI/운영 gate가 같은 completion runner로 live smoke/report/evidence artifact를 생성하는 기준, legacy `dms_document_embeddings` 전환 기준은 고정됐다. 실제 Azure embedding deployment로 provider-ready live smoke를 통과시키고 검증된 결과 artifact를 확인하는 작업은 남아 있다.
@@ -112,7 +112,7 @@ Decision: **do not adopt LangChain or LangGraph for the current AI/RAG platform 
 | AI-RAG-05 Embedding Pipeline | 12% | 85% | 10.2% | common Azure embedding provider foundation, placeholder deployment guard, chunk hash diff, `cm_ai_embedding_m` upsert, job safety metadata | provider runtime smoke, migration/reindex runbook |
 | AI-RAG-06 Retrieval Service | 12% | 85% | 10.2% | common retrieval query service, query embedding, vector search, keyword fallback, ACL pre-filter, retrieval log header/item audit, citation/context assembly, DMS Ask common retrieval consumption, provider-unavailable runtime smoke | provider-ready vector smoke, DMS legacy comparison |
 | AI-RAG-07 Conversation and Run Service | 10% | 95% | 9.5% | conversation/run tables, common service/controller, message/reference append, run start/complete audit, run-source recording, DMS Ask run audit, common model gateway for DMS Ask, runtime smoke audit rows | broader DMS AI path migration |
-| AI-RAG-08 Domain Adapter Expansion | 8% | 60% | 4.8% | PMS project/task RDB projection adapter, PMS project/task write-hook queue, PMS project/task controlled backfill queue, CRM opportunity/customer/activity RDB ledger/projection adapter/write-hook queue/customer-activity controlled backfill queue/owner-aware ACL snapshot, SNS post projection adapter/write-hook, DMS reference adapter | SNS board/comment/backfill and Admin projection adapters, provider-ready PMS/CRM/SNS vector evidence |
+| AI-RAG-08 Domain Adapter Expansion | 8% | 60% | 4.8% | PMS project/task RDB projection adapter, PMS project/task write-hook queue, PMS project/task controlled backfill queue, BMS opportunity/customer/activity RDB ledger/projection adapter/write-hook queue/customer-activity controlled backfill queue/owner-aware ACL snapshot, SNS post projection adapter/write-hook, DMS reference adapter | SNS board/comment/backfill and Admin projection adapters, provider-ready PMS/BMS/SNS vector evidence |
 | AI-RAG-09 Web Assistant Surface | 8% | 5% | 0.4% | `/ssoo/search` search surface baseline | common assistant surface, streaming, citations, task actions |
 | AI-RAG-10 Verification and Ops | 5% | 95% | 4.75% | `verify:ai-rag-platform`, server build, Docker build, `verify:ai-rag-runtime` provider-unavailable Docker Postgres pass with retrieval log item audit, runtime runbook, non-destructive legacy DB init mode, preflight/push-guard static AI/RAG guard, provider-ready env precheck, dedicated provider-ready/unavailable scripts, `verify:ai-rag-runtime-report`, Markdown evidence summary, provider mode-separated `.github/workflows/ai-rag-runtime.yml` runtime workflow, runtime audit row coverage, planned source coverage artifact evidence, provider-ready legacy/common retrieval comparison assertion, runtime smoke JSON report verification/artifact upload, legacy `dms_document_embeddings` transition criteria | provider-ready workflow pass with real Azure embedding deployment and verified artifact review |
 
@@ -121,7 +121,7 @@ Common retrieval can now report `ragReady` when logged context assembly exists, 
 
 ## Central Common Foundation View
 
-사용자가 말한 "AI/RAG 중앙화 공용 기반"은 서비스별 화면/도메인 기능 완성률과 분리해서 본다. 이 기준은 `AI-RAG-00/01/02/03/05/06/07/10`만 중앙 기반 denominator로 계산하며, DMS reference adapter(`AI-RAG-04`), CRM/PMS/SNS/Admin domain adapter expansion(`AI-RAG-08`), web assistant surface(`AI-RAG-09`)는 service rollout backlog로 별도 관리한다.
+사용자가 말한 "AI/RAG 중앙화 공용 기반"은 서비스별 화면/도메인 기능 완성률과 분리해서 본다. 이 기준은 `AI-RAG-00/01/02/03/05/06/07/10`만 중앙 기반 denominator로 계산하며, DMS reference adapter(`AI-RAG-04`), BMS/PMS/SNS/Admin domain adapter expansion(`AI-RAG-08`), web assistant surface(`AI-RAG-09`)는 service rollout backlog로 별도 관리한다.
 
 Central common foundation progress: **89.26%**.
 
@@ -139,7 +139,7 @@ Central common foundation progress: **89.26%**.
 
 - SNS board/comment, Admin adapter처럼 각 서비스의 원장 row를 projection으로 바꾸는 residual adapter.
 - 각 서비스 화면이나 assistant UI의 업무 기능 구현.
-- PMS/CRM/SNS의 provider-ready vector evidence. 이는 각 service rollout의 evidence이며 중앙 공용 module 자체의 구조 완성률과 분리한다.
+- PMS/BMS/SNS의 provider-ready vector evidence. 이는 각 service rollout의 evidence이며 중앙 공용 module 자체의 구조 완성률과 분리한다.
 
 공용 기반 100%의 남은 기준은 실제 Azure embedding deployment에서 provider-ready runtime smoke가 통과하고 검증된 summary artifact가 roadmap/handoff에 기록되는 것이다. 기본 완료 경로는 `pnpm run complete:ai-rag-central-foundation`이며, 이 runner가 provider-ready precheck, live smoke, report 검증, evidence 기록, `verify:ai-rag-central-foundation:complete -- --provider-ready-report=<ready-report.json> --provider-ready-summary=<ready-summary.md>`를 순서대로 통과해야 한다. completion gate를 직접 실행해도 내부에서 `verify:ai-rag-runtime-report --provider-mode=ready`를 다시 통과해야 하므로 source coverage, retrieval audit, Ask audit, legacy/common comparison schema가 약해진 artifact로는 완료 처리되지 않는다. live server를 함께 관리하는 검증 VM에서는 `--docker-runtime --docker-runtime-cleanup`을 붙여 Docker server runtime start/health-check/cleanup까지 같은 runner가 수행할 수 있다. Azure provider 값을 shell env가 아니라 별도 파일로 관리하는 검증 VM은 `--env-file=<path>`를 함께 사용해 smoke runner와 Docker Compose interpolation에 같은 endpoint/deployment/credential 입력을 제공한다. 운영 배포에서는 `AI_INDEX_WORKER_ENABLED=true`로 scheduler를 켤지, 외부 scheduler가 `AiIndexWorkerService.runPendingJobs()`/`POST /ai-index/jobs/run`을 호출할지 enablement 값을 확정해 기록한다.
 
@@ -169,7 +169,7 @@ Legacy retrieval compatibility는 `AiLegacyRetrieval*`, common RAG retrieval은 
 
 ### AI-RAG-03. Index Adapter Registry
 
-`CommonAiIndexModule`은 source app별 adapter registry를 소유한다. DMS, CRM, PMS, SNS, Admin adapter는 각 도메인 모듈에서 등록한다.
+`CommonAiIndexModule`은 source app별 adapter registry를 소유한다. DMS, BMS, PMS, SNS, Admin adapter는 각 도메인 모듈에서 등록한다.
 Status API는 등록된 adapter뿐 아니라 planned source app을 반환하고, 아직 adapter가 없는 도메인은 `registrationStatus: "missing_adapter"`로 표시한다. 이 상태는 후속 adapter expansion의 작업 대상을 숨기지 않기 위한 운영 guard다.
 
 ### AI-RAG-04. DMS Reference Adapter
@@ -192,7 +192,7 @@ AI 대화는 공용 conversation/message/reference/run/run-source 테이블 위�
 
 ### AI-RAG-08. Domain Adapter Expansion
 
-CRM, PMS, SNS, Admin은 projection/권한/target resolver만 제공한다. 공용 AI service가 각 도메인 DB를 직접 import하지 않는다.
+BMS, PMS, SNS, Admin은 projection/권한/target resolver만 제공한다. 공용 AI service가 각 도메인 DB를 직접 import하지 않는다.
 
 ### AI-RAG-09. Web Assistant Surface
 
@@ -226,7 +226,7 @@ CRM, PMS, SNS, Admin은 projection/권한/target resolver만 제공한다. 공�
 | AI-RAG-07A | Conversation/run service | conversation tables | Done. conversation/message/reference/run/run-source CRUD와 model run audit를 공용 service/controller로 제공한다. |
 | AI-RAG-07B | DMS Ask retrieval/run audit migration | DMS ask/search | Done. DMS AskService가 common retrieval/conversation/run audit를 우선 호출하고, 공용 retrieval 무결과/실패 시 legacy vector/keyword path로 fallback한다. |
 | AI-RAG-07C | Common model gateway integration | server common AI gateway, DMS ask | Done. DMS AskService의 chat model provider 호출을 공용 model gateway로 이동하고 run provider/model/deployment metadata를 gateway 결과 기준으로 기록한다. |
-| AI-RAG-08A | CRM adapter | CRM server module | Partial. CRM opportunity/customer/activity RDB ledger, revenue/cost line seed/history trigger, customer/activity history trigger, opportunity row 기반 customer/activity seed/backfill, RDB-backed read/write service, opportunity create/update/confirm/reopen/add-version write-hook queue, customer create/update 및 activity create write-hook queue, admin/system-override controlled customer/activity backfill endpoint, provider-gated opportunity/customer/activity projection adapter, owner-aware customer/activity ACL snapshot, customer/activity API access guard/snapshot, target resolver를 등록했다. 남은 기준은 provider-ready vector evidence다. |
+| AI-RAG-08A | BMS adapter | BMS server module | Partial. BMS opportunity/customer/activity RDB ledger, revenue/cost line seed/history trigger, customer/activity history trigger, opportunity row 기반 customer/activity seed/backfill, RDB-backed read/write service, opportunity create/update/confirm/reopen/add-version write-hook queue, customer create/update 및 activity create write-hook queue, admin/system-override controlled customer/activity backfill endpoint, provider-gated opportunity/customer/activity projection adapter, owner-aware customer/activity ACL snapshot, customer/activity API access guard/snapshot, target resolver를 등록했다. 남은 기준은 provider-ready vector evidence다. |
 | AI-RAG-08B | PMS adapter | PMS server module | Partial. PMS project/task RDB projection adapter, project member/org ACL snapshot, task WBS/assignee/project ACL snapshot, provider-gated capability, target resolver, project create/update/delete/detail upsert/stage transition queue hook, task create/update/delete queue hook, 관리자용 project controlled backfill queue endpoint, project-scoped task controlled backfill queue endpoint를 등록했다. 남은 기준은 provider-ready vector smoke evidence다. |
 | AI-RAG-08C | SNS adapter | SNS server module | Partial. SNS post projection adapter와 post create/update/delete write-hook queue를 등록했다. Public은 public ACL, organization은 `organizationIds` ACL snapshot, followers/self는 owner-only ACL로 투영한다. 남은 기준은 board/comment projection, controlled backfill, provider-ready vector evidence다. |
 | AI-RAG-08D | Admin adapter | Admin/common module | 허용된 system/user metadata만 제한 projection으로 등록한다. |
@@ -236,7 +236,7 @@ CRM, PMS, SNS, Admin은 projection/권한/target resolver만 제공한다. 공�
 
 ## Next Selected Work
 
-다음 작업은 중앙 공용 기반 기준으로는 **AI-RAG-10A provider-ready runtime proof**다. **AI-RAG-08A residual CRM provider-ready evidence**, **AI-RAG-08C residual SNS board/comment/backfill + AI-RAG-08D Admin adapter expansion**는 공용 module을 소비하는 service rollout backlog로 분리한다. 외부 Azure embedding deployment가 준비된 환경에서는 AI-RAG-10A를 먼저 증명하고, 로컬 구현 진행에서는 별도 service rollout backlog로 CRM provider-ready evidence와 SNS residual/Admin adapter 확장을 이어간다.
+다음 작업은 중앙 공용 기반 기준으로는 **AI-RAG-10A provider-ready runtime proof**다. **AI-RAG-08A residual BMS provider-ready evidence**, **AI-RAG-08C residual SNS board/comment/backfill + AI-RAG-08D Admin adapter expansion**는 공용 module을 소비하는 service rollout backlog로 분리한다. 외부 Azure embedding deployment가 준비된 환경에서는 AI-RAG-10A를 먼저 증명하고, 로컬 구현 진행에서는 별도 service rollout backlog로 BMS provider-ready evidence와 SNS residual/Admin adapter 확장을 이어간다.
 
 선정 이유:
 
@@ -252,13 +252,13 @@ AI-RAG-10A 작업 원칙:
 - 외부 Azure OpenAI 설정이 없거나 embedding deployment가 placeholder인 환경에서는 provider unavailable 상태와 stale/legacy fallback이 기록되는지 확인한다. 이 경로는 2026-07-02 로컬 Docker Postgres에서 통과했다.
 - provider 설정 후에는 먼저 `pnpm run verify:ai-rag-runtime:ready-precheck`로 Azure OpenAI embedding 환경을 확인한 뒤, DMS source capability가 vector/RAG capable로 전환되고 `cm_ai_embedding_m` 기반 retrieval이 동작하는지 `pnpm run verify:ai-rag-runtime:ready`로 확인한다.
 - provider-ready smoke는 같은 DMS fixture에 대해 legacy `dms_document_embeddings` chunk와 common retrieval result/context가 모두 query needle을 포함하는지 비교한다.
-- runtime smoke report와 Markdown summary는 DMS/CRM/PMS/SNS registered source capability와 Admin planned source의 `missing_adapter` 상태를 `sourceCoverage` evidence로 남긴다.
+- runtime smoke report와 Markdown summary는 DMS/BMS/PMS/SNS registered source capability와 Admin planned source의 `missing_adapter` 상태를 `sourceCoverage` evidence로 남긴다.
 - adapter expansion 전에는 모든 도메인 adapter projection이 `assertAiIndexObjectProjection`을 통과해야 한다. source app, entity id, ACL snapshot, search/context eligibility, target source, chunk key/seq/text invariant를 이 gate가 먼저 검증한다.
 - GitHub Actions에서는 `.github/workflows/ai-rag-runtime.yml`을 `provider_mode=ready`로 수동 실행해 같은 기준을 검증하고, `pnpm run verify:ai-rag-runtime-report`를 통과한 `ai-rag-runtime-smoke-ready.json` 및 `ai-rag-runtime-smoke-ready.md` artifact를 확인한다.
 - provider-ready workflow 통과 결과와 검증된 Markdown summary 요약을 roadmap/handoff에 기록한다.
 - legacy `dms_document_embeddings`는 runbook의 `parallel read/write -> common default -> legacy read disable -> archival/drop` 순서로만 전환한다. provider-ready workflow green과 검증된 legacy/common retrieval artifact 전에는 삭제하지 않는다.
 
-PMS project/task adapter, CRM opportunity adapter, SNS post adapter는 provider-ready 이전에도 RDB projection reference로 시작했다. 단, provider-ready workflow가 통과하기 전에는 PMS/CRM/SNS vector/RAG production readiness, DMS legacy vector store 전환, CRM full/SNS residual/Admin adapter production rollout을 완료로 보지 않는다.
+PMS project/task adapter, BMS opportunity adapter, SNS post adapter는 provider-ready 이전에도 RDB projection reference로 시작했다. 단, provider-ready workflow가 통과하기 전에는 PMS/BMS/SNS vector/RAG production readiness, DMS legacy vector store 전환, BMS full/SNS residual/Admin adapter production rollout을 완료로 보지 않는다.
 
 ## Changelog
 

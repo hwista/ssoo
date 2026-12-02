@@ -28,12 +28,12 @@ BEGIN
 
   INSERT INTO common.cm_role_h (
     role_id, history_seq, event_type, event_at,
-    role_code, role_name, role_scope_code, description, sort_order,
+    role_code, role_name, role_scope_code, application_code, navigation_priority, description, sort_order,
     is_active, memo, created_by, created_at, updated_by, updated_at,
     last_source, last_activity, transaction_id
   ) VALUES (
     v_record.role_id, v_history_seq, v_event_type, NOW(),
-    v_record.role_code, v_record.role_name, v_record.role_scope_code, v_record.description, v_record.sort_order,
+    v_record.role_code, v_record.role_name, v_record.role_scope_code, v_record.application_code, v_record.navigation_priority, v_record.description, v_record.sort_order,
     v_record.is_active, v_record.memo, v_record.created_by, v_record.created_at, v_record.updated_by, v_record.updated_at,
     v_record.last_source, v_record.last_activity, v_record.transaction_id
   );

@@ -4,16 +4,11 @@ import { SsooErrorPanel } from '@ssoo/web-shell';
 import { SsooAccessRecovery } from '@ssoo/web-shell';
 import { useAccessStore } from '@/stores/access.store';
 
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/common/StateDisplay';
-import { getSnsShellTabOptions } from './shell-navigation';
+import { Suspense, lazy, useEffect } from 'react';
 import {
   SSOO_CONTENT_PAGE_ADAPTER_NAMES,
   SSOO_GLOBAL_SEARCH_APP_PATH,
   SsooContentAreaEmptyState,
-  SsooContentAreaSurface,
   SsooContentAreaState,
   SsooRegisteredMdiContentArea,
   createSsooContentPageAdapterElement,
@@ -34,6 +29,8 @@ const GLOBAL_SEARCH_CONTENT_PAGE_ADAPTER_NAME = SSOO_CONTENT_PAGE_ADAPTER_NAMES.
 const ROUTE_HANDOFF_CONTENT_PAGE_ADAPTER_NAME = SSOO_CONTENT_PAGE_ADAPTER_NAMES.routeHandoffPage;
 const SNS_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME = SSOO_CONTENT_PAGE_ADAPTER_NAMES.snsLocalPage;
 
+const BookmarksPage = lazy(() => import('@/components/pages/bookmarks/BookmarksPage').then(mod => ({ default: mod.BookmarksPage })));
+const SkillsPage = lazy(() => import('@/components/pages/skills/SkillsPage').then(mod => ({ default: mod.SkillsPage })));
 const FeedPage = lazy(() => import('@/components/pages/feed/FeedPage').then((mod) => ({ default: mod.FeedPage })));
 const PostDetailPage = lazy(() => import('@/components/pages/feed/PostDetailPage').then((mod) => ({ default: mod.PostDetailPage })));
 const BoardListPage = lazy(() => import('@/components/pages/board/BoardListPage').then((mod) => ({ default: mod.BoardListPage })));
@@ -99,6 +96,8 @@ function renderSnsPage(tab: SnsTabItem) {
   if (pathname.startsWith('/post/')) {
     return <PostDetailPage postId={pathname.slice('/post/'.length)} />;
   }
+  if (pathname === '/bookmarks') return <BookmarksPage />;
+  if (pathname === '/skills') return <SkillsPage />;
   if (pathname === '/board') {
     return <BoardListPage />;
   }
@@ -119,11 +118,9 @@ function renderSnsPage(tab: SnsTabItem) {
 
 function renderSnsRegisteredPage(tab: SnsTabItem) {
   return (
-    <SsooContentAreaSurface padding="lg" scroll="auto" tone="default">
       <Suspense fallback={<SsooContentAreaState variant="loading">페이지 로딩 중...</SsooContentAreaState>}>
         {renderSnsPage(tab)}
       </Suspense>
-    </SsooContentAreaSurface>
   );
 }
 
@@ -161,20 +158,10 @@ function renderSnsUserSurfaceHandoffContentPage(
 }
 
 function ContentBody() {
-  const pathname = usePathname();
-  const [blockedPostPath, setBlockedPostPath] = useState<string | null>(null);
   const tabs = useTabStore((state) => state.tabs);
   const activeTabId = useTabStore((state) => state.activeTabId);
   const openTab = useTabStore((state) => state.openTab);
   const closeTab = useTabStore((state) => state.closeTab);
-  const maxTabs = useTabStore((state) => state.maxTabs);
-  useEffect(() => {
-    if (!pathname.startsWith('/post/') || tabs.some((tab) => tab.path === pathname)) {
-      setBlockedPostPath(null);
-    } else if (tabs.length >= maxTabs) {
-      setBlockedPostPath(pathname);
-    }
-  }, [pathname, tabs, maxTabs]);
   const pageRoutes = defineSsooMdiPageRegistry<SnsTabItem>([
     {
       key: 'user-surface',
@@ -212,26 +199,20 @@ function ContentBody() {
     },
   ]);
 
-  const postEntryBlocked = pathname.startsWith('/post/') && !tabs.some((tab) => tab.path === pathname);
-
   return (
-    <>
-      {postEntryBlocked && (tabs.length >= maxTabs || blockedPostPath === pathname ? (
-        <SsooContentAreaSurface padding="lg" scroll="auto">
-          <EmptyState title="게시물 탭을 열 수 없습니다."
-            description="열린 탭을 닫은 뒤 다시 시도하거나 기존 탭을 선택해 주세요."
-            action={<Button onClick={() => openTab(getSnsShellTabOptions(pathname))}>다시 시도</Button>} />
-        </SsooContentAreaSurface>
-      ) : <SsooContentAreaState variant="loading">게시물을 여는 중입니다.</SsooContentAreaState>)}
     <SsooRegisteredMdiContentArea
-      className={postEntryBlocked ? 'hidden' : undefined}
+      registerModifiedTabs={useTabStore.getState().registerModifiedTabs}
+      registerBusyTabs={useTabStore.getState().registerBusyTabs}
+      isTabModified={useTabStore.getState().isTabModified}
+      isTabBusy={useTabStore.getState().isTabBusy}
+      getTabPath={tab => tab.path}
+      onTabPathChange={(id, path) => useTabStore.getState().updateTab(id, { path })}
       tabs={tabs}
       activeTabId={activeTabId}
       getTabId={(tab) => tab.id}
       routes={pageRoutes}
       emptySlot={<SsooContentAreaEmptyState>탭을 선택하세요.</SsooContentAreaEmptyState>}
     />
-    </>
   );
 }
 

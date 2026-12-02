@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Param, Body, UseGuards } from '@nestjs/common';
+import { parseSnsId } from '../sns-id.js';
+import { Controller, Get, Post, Put, Delete, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { ProfileService } from './profile.service.js';
 import { RolesGuard } from '../../common/auth/guards/roles.guard.js';
@@ -40,7 +41,7 @@ export class ProfileController {
   @RequireSnsFeature('canReadFeed')
   async getProfileByUserId(@Param('userId') userId: string, @CurrentUser() user: TokenPayload) {
     const profile = await this.profileService.getProfileByUserId(
-      BigInt(userId),
+      parseSnsId(userId),
       BigInt(user.userId),
     );
     return success(serializeBigInt(profile));
@@ -72,4 +73,22 @@ export class ProfileController {
     const career = await this.profileService.addCareer(BigInt(user.userId), dto);
     return success(serializeBigInt(career));
   }
+  @Put('me/careers/:id')
+  @ApiOperation({ summary: '내 경력 수정' })
+  @ApiOkResponse({ description: '내 경력 수정 완료' })
+  @UseGuards(SnsFeatureGuard)
+  @RequireSnsFeature('canReadFeed')
+  async updateCareer(@Param('id') id: string, @Body() dto: CreateCareerDto, @CurrentUser() user: TokenPayload) {
+    return success(serializeBigInt(await this.profileService.updateCareer(BigInt(user.userId), parseSnsId(id), dto)));
+  }
+
+  @Delete('me/careers/:id')
+  @ApiOperation({ summary: '내 경력 삭제' })
+  @ApiOkResponse({ description: '내 경력 삭제 완료' })
+  @UseGuards(SnsFeatureGuard)
+  @RequireSnsFeature('canReadFeed')
+  async removeCareer(@Param('id') id: string, @CurrentUser() user: TokenPayload) {
+    return success(await this.profileService.removeCareer(BigInt(user.userId), parseSnsId(id)));
+  }
+
 }

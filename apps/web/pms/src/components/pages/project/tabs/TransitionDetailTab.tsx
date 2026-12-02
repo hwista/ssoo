@@ -1,6 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { editCalendarDate, savedCalendarDate } from '@/lib/project-record-edit';
+import { SsooErrorNotice } from '@ssoo/web-shell';
+
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { input } from 'zod';
@@ -28,21 +32,34 @@ interface Props {
 export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const upsertMutation = useUpsertTransitionDetail();
-  const { data: accessResponse } = useProjectAccess(projectId);
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
   const { data: membersResponse } = useProjectMembers(projectId);
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
+  const canEditProject = !accessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
 
   const form = useForm<input<typeof upsertTransitionDetailSchema>, unknown, UpsertTransitionDetailInput>({
     resolver: zodResolver(upsertTransitionDetailSchema),
     defaultValues: {
       operationOwnerUserId: detail?.operationOwnerUserId ? Number(detail.operationOwnerUserId) : undefined,
-      operationReservedAt: detail?.operationReservedAt ?? '',
-      operationStartAt: detail?.operationStartAt ?? '',
-      transitionDueAt: detail?.transitionDueAt ?? '',
+      operationReservedAt: editCalendarDate(detail?.operationReservedAt),
+      operationStartAt: editCalendarDate(detail?.operationStartAt),
+      transitionDueAt: editCalendarDate(detail?.transitionDueAt),
       transitionSummary: detail?.transitionSummary ?? '',
       memo: detail?.memo ?? '',
     },
   });
+  const saving = useRef(false);
+  const dirty = isEditing && form.formState.isDirty;
+  useSsooUnsavedChanges(dirty, upsertMutation.isPending);
+  const exit = useSsooEditorExit({ scopeKey: isEditing ? `TransitionDetailTab:${projectId}` : null, dirty, busy: upsertMutation.isPending });
+  useEffect(() => { if (!isEditing) form.reset({
+      operationOwnerUserId: detail?.operationOwnerUserId ? Number(detail.operationOwnerUserId) : undefined,
+      operationReservedAt: editCalendarDate(detail?.operationReservedAt),
+      operationStartAt: editCalendarDate(detail?.operationStartAt),
+      transitionDueAt: editCalendarDate(detail?.transitionDueAt),
+      transitionSummary: detail?.transitionSummary ?? '',
+      memo: detail?.memo ?? '',
+    }); }, [detail, form, isEditing]);
   const operationOwnerUserId = form.watch('operationOwnerUserId');
   const operationOwnerLabel = formatProjectMemberOwnerLabel(
     membersResponse?.data ?? [],
@@ -50,27 +67,37 @@ export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
   );
 
   const handleSave = async (data: UpsertTransitionDetailInput) => {
+    if (saving.current || !canEditProject) return;
+    saving.current = true;
     try {
       await upsertMutation.mutateAsync({
         id: projectId,
         data: {
           ...data,
-          operationOwnerUserId: data.operationOwnerUserId ? String(data.operationOwnerUserId) : undefined,
+          memo: data.memo ?? '',
+          transitionSummary: data.transitionSummary ?? '',
+          transitionDueAt: savedCalendarDate(data.transitionDueAt, detail?.transitionDueAt),
+          operationStartAt: savedCalendarDate(data.operationStartAt, detail?.operationStartAt),
+          operationReservedAt: savedCalendarDate(data.operationReservedAt, detail?.operationReservedAt),
+          operationOwnerUserId: data.operationOwnerUserId ? String(data.operationOwnerUserId) : '',
         },
       });
+      form.reset(data);
       setIsEditing(false);
       onSaved();
     } catch {
       // handled by mutation
-    }
+    } finally { saving.current = false; }
   };
 
   if (!isEditing) {
     return (
         <div>
-          <div className="flex justify-end mb-3">
+          {exit.dialog}
+          {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      <div className="flex justify-end mb-3">
             {canEditProject && (
-              <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)}>
+              <Button variant="ghost" size="sm" onClick={() => { if (saving.current || upsertMutation.isPending) return; upsertMutation.reset(); setIsEditing(true); }}>
                 <Pencil className="h-3.5 w-3.5 mr-1" />
                 편집
               </Button>
@@ -117,8 +144,11 @@ export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
 
   return (
     <div>
+      {exit.dialog}
+      {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button variant="outline" size="sm" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
+      {upsertMutation.isError && <SsooErrorNotice error={upsertMutation.error} />}
       <div className="flex justify-end gap-2 mb-3">
-        <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
+        <Button variant="ghost" size="sm" onClick={() => { void exit.requestExit(() => setIsEditing(false)); }}>
           <X className="h-3.5 w-3.5 mr-1" />
           취소
         </Button>
@@ -127,9 +157,9 @@ export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <FormField label="운영 담당자">
-          <ProjectMemberOwnerSelect
+      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <FormField group label="운영 담당자">{controlProps => <>
+          <ProjectMemberOwnerSelect controlProps={controlProps} ariaLabel="운영 담당자"
             projectId={projectId}
             value={operationOwnerUserId}
             disabled={!canEditProject}
@@ -141,27 +171,27 @@ export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
               )
             }
           />
+        </>}</FormField>
+        <FormField label="운영 예정일" error={form.formState.errors.operationReservedAt?.message}>
+          <Input aria-label="운영 예정일" type="date" {...form.register('operationReservedAt')} />
         </FormField>
-        <FormField label="운영 예정일">
-          <Input type="date" {...form.register('operationReservedAt')} />
+        <FormField label="운영 시작일" error={form.formState.errors.operationStartAt?.message}>
+          <Input aria-label="운영 시작일" type="date" {...form.register('operationStartAt')} />
         </FormField>
-        <FormField label="운영 시작일">
-          <Input type="date" {...form.register('operationStartAt')} />
-        </FormField>
-        <FormField label="전환 마감일">
-          <Input type="date" {...form.register('transitionDueAt')} />
+        <FormField label="전환 마감일" error={form.formState.errors.transitionDueAt?.message}>
+          <Input aria-label="전환 마감일" type="date" {...form.register('transitionDueAt')} />
         </FormField>
         <div className="col-span-2 lg:col-span-3">
-          <FormField label="전환 요약">
-            <Textarea {...form.register('transitionSummary')} rows={3} />
+          <FormField label="전환 요약" error={form.formState.errors.transitionSummary?.message}>
+            <Textarea aria-label="전환 요약" {...form.register('transitionSummary')} rows={3} />
           </FormField>
         </div>
         <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모">
-            <Textarea {...form.register('memo')} rows={2} />
+          <FormField label="메모" error={form.formState.errors.memo?.message}>
+            <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

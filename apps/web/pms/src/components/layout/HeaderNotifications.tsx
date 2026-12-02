@@ -1,5 +1,6 @@
 'use client';
 
+import { findProjectProgram, projectProgramEntry } from '@/lib/project-programs';
 import { useCallback } from 'react';
 import type { CommonNotificationItem } from '@ssoo/types/common';
 import {
@@ -11,6 +12,8 @@ import {
 } from '@ssoo/web-auth';
 import {
   SsooHeaderNotificationCenter,
+  SsooNotificationToastDescription,
+  SsooNotificationToastTitle,
   type SsooNotificationPanelCategory,
 } from '@ssoo/web-shell';
 import {
@@ -22,12 +25,13 @@ import {
   MailOpen,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { useTabStore } from '@/stores';
+import { ssooToast as notificationToast } from '@ssoo/web-shell';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 
 const NOTIFICATION_PAGE_SIZE = 20;
 const NOTIFICATION_APP_URLS: SsooNotificationAppUrls = {
   admin: process.env.NEXT_PUBLIC_ADMIN_APP_URL,
-  crm: process.env.NEXT_PUBLIC_CRM_APP_URL,
+  bms: (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL),
   pms: process.env.NEXT_PUBLIC_PMS_APP_URL,
   dms: process.env.NEXT_PUBLIC_DMS_APP_URL,
   sns: process.env.NEXT_PUBLIC_SNS_APP_URL,
@@ -46,13 +50,14 @@ function getPrimaryActionLabel(item: CommonNotificationItem): string {
 }
 
 export function HeaderNotifications() {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const notificationCenter = useCommonNotificationCenter({
     pageSize: NOTIFICATION_PAGE_SIZE,
     preferredSourceApp: 'pms',
     onNotification: (item) => {
-      toast.info(item.title.trim() || '새 알림', {
-        description: item.message?.trim() || undefined,
+      notificationToast.info(() => <SsooNotificationToastTitle title={item.title} />, {
+        duration: 4000,
+        description: <SsooNotificationToastDescription message={item.message} />,
       });
     },
     onError: (error) => {
@@ -92,12 +97,15 @@ export function HeaderNotifications() {
       return;
     }
 
-    if (item.notificationType === 'task-assignment' || item.notificationType === 'issue-update') {
+    if (['task-assignment', 'issue-update', 'pms.pmr-prr.workflow'].includes(item.notificationType)) {
       const projectId = item.action?.payload?.projectId;
       if (typeof projectId === 'string' && /^\d+$/.test(projectId)) {
-        openTab({ menuCode: 'project.detail', menuId: `project.detail.${projectId}`, title: item.title,
-          path: '/project/detail', params: { id: projectId, managementTab: item.notificationType === 'task-assignment' ? 'tasks' : 'controls' },
-          closable: true, activate: true });
+        const isTask = item.notificationType === 'task-assignment';
+        const isReport = item.notificationType === 'pms.pmr-prr.workflow';
+        const isFeedback = item.action?.payload?.section === 'feedback';
+        const program = findProjectProgram(isTask ? 'tasks' : isReport || isFeedback ? 'review' : 'controls', isTask ? 'tasks' : isReport ? 'reports' : isFeedback ? 'feedback' : 'issue')!;
+        const entry = projectProgramEntry(program, projectId);
+        void openTab({ ...entry, params: { ...entry.params, targetItemCode: item.reference?.id ?? '' } });
         return;
       }
     }
@@ -137,7 +145,7 @@ export function HeaderNotifications() {
       markUnreadIconSlot={<Mail />}
       markAllUnreadIconSlot={<CheckCheck />}
       getCategory={getCategory}
-      getReferenceLabel={(item) => item.notificationType === 'task-assignment' ? '프로젝트 작업' : item.notificationType === 'issue-update' ? '프로젝트 이슈' : null}
+      getReferenceLabel={(item) => item.notificationType === 'task-assignment' ? '프로젝트 작업' : item.notificationType === 'issue-update' ? '프로젝트 이슈' : item.notificationType === 'pms.pmr-prr.workflow' ? '프로젝트 보고' : null}
       getPrimaryActionLabel={getPrimaryActionLabel}
       getPrimaryActionIconSlot={(item) => (item.sourceApp === 'system' ? null : <ExternalLink />)}
       withBackdrop

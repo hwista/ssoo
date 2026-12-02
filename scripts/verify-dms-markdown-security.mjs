@@ -45,7 +45,9 @@ assert(!linkUtils.includes("href.startsWith('javascript:')"), 'link resolver mus
 
 const dangerousHtmlMatches = content.match(/dangerouslySetInnerHTML/g) ?? [];
 assert(dangerousHtmlMatches.length === 1, 'Content viewer must keep exactly one audited dangerouslySetInnerHTML sink');
-assert(content.includes('dangerouslySetInnerHTML={{ __html: content }}'), 'Content viewer HTML sink must remain explicit and auditable');
+assert(content.includes('dangerouslySetInnerHTML={html}') && content.includes('useDocumentDiagrams(articleRef, content)'), 'Content viewer HTML sink must use the audited diagram host wrapper');
+const diagramHosts = read('apps/web/dms/src/components/common/viewer/runtime/useDocumentDiagrams.tsx');
+assert(diagramHosts.includes('useMemo(() => ({ __html: content }), [content])'), 'Diagram hosts must retain the already-rendered HTML without adding another sink');
 assert(viewerUtils.includes('parsed.body.innerHTML'), 'viewer search highlighter must only return DOMParser body HTML');
 assert(viewerUtils.includes('parsed.createTextNode'), 'viewer search highlighter must create text nodes for existing content');
 assert(viewerUtils.includes('mark.textContent = matched'), 'viewer search highlighter must insert matched text via textContent');

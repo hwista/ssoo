@@ -223,6 +223,24 @@ export type ProjectEventStatusCode =
   | 'completed'
   | 'cancelled';
 
+export type ReportApprovalPolicy = 'single_approver' | 'phase_owner_then_approver' | 'project_owner_then_approver';
+
+export interface ReportApprovalStep {
+  userId: string;
+  userName: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decidedAt?: string;
+  decidedBy?: string;
+  reason?: string;
+}
+
+export interface ReportApprovalWorkflow {
+  version: 1;
+  policy: ReportApprovalPolicy;
+  steps: ReportApprovalStep[];
+  requestFingerprint?: string;
+}
+
 export interface ProjectEvent {
   eventId: string;
   projectId: string;
@@ -237,6 +255,7 @@ export interface ProjectEvent {
   ownerUserId?: string | null;
   sortOrder: number;
   memo?: string | null;
+  approvalWorkflow?: ReportApprovalWorkflow | null;
 }
 
 export interface ProjectEventRollup {
@@ -276,6 +295,7 @@ export interface CreateProjectEventDto {
   ownerUserId?: string;
   sortOrder?: number;
   memo?: string;
+  approvalPolicy?: ReportApprovalPolicy;
 }
 
 export interface UpdateProjectEventDto {
@@ -290,4 +310,5 @@ export interface UpdateProjectEventDto {
   sortOrder?: number;
   isActive?: boolean;
   memo?: string | null;
+  approvalReason?: string;
 }

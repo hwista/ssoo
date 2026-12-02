@@ -8,7 +8,7 @@ const root = join(__dirname, '..'); // packages/database
 const workspaceRoot = join(root, '..', '..'); // sooo
 
 const targets = [
-  { schema: 'crm', out: ['docs', 'crm', 'reference', 'db', 'erd.svg'] },
+  { schema: 'bms', out: ['docs', 'bms', 'reference', 'db', 'erd.svg'] },
   { schema: 'sns', out: ['docs', 'sns', 'reference', 'db', 'erd.svg'] },
   { schema: 'common', out: ['docs', 'common', 'reference', 'db', 'erd.svg'] },
   { schema: 'pms', out: ['docs', 'pms', 'reference', 'db', 'erd.svg'] },

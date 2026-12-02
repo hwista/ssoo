@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
@@ -44,6 +45,8 @@ export interface SsooMobileSidebarOverlayProps {
   children: ReactNode;
   label?: string;
   className?: string;
+  /** Changes only after the owner successfully navigates, including MDI-only navigation. */
+  navigationKey?: string | null;
 }
 
 /** Canonical modal sidebar wrapper for mobile workbench navigation. */
@@ -53,7 +56,13 @@ export function SsooMobileSidebarOverlay({
   children,
   label = '모바일 메뉴',
   className,
+  navigationKey,
 }: SsooMobileSidebarOverlayProps) {
+  const previousNavigation = useRef(navigationKey);
+  useEffect(() => {
+    if (previousNavigation.current !== navigationKey) onDismiss();
+    previousNavigation.current = navigationKey;
+  }, [navigationKey, onDismiss]);
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event: KeyboardEvent) => {

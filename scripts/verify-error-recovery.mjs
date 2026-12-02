@@ -42,6 +42,14 @@ for (const message of ['<html><body>nginx 502</body></html>', 'Internal server e
 }
 check('500 does not expose server details', () => assert.equal(getSsooErrorMessage({ status: 500, message: 'private implementation details' }), resolveSsooError({ status: 500 }).description));
 check('network wording', () => assert.equal(getSsooErrorMessage('Failed to fetch'), resolveSsooError({ status: 0 }).description));
+check('transport timeout wording', () => {
+  const description = resolveSsooError({ status: 0 }).description;
+  assert.equal(getSsooErrorMessage({ code: 'ECONNABORTED', message: 'timeout of 5000ms exceeded' }), description);
+  assert.equal(getSsooErrorMessage('timeout of 30000ms exceeded'), description);
+  assert.equal(getSsooErrorMessage(new Error('Request timed out')), description);
+  assert.equal(getSsooErrorMessage('timeout of 5000ms exceeded', '조직 상태를 다시 확인해 주세요.'), '조직 상태를 다시 확인해 주세요.');
+  assert.equal(getSsooErrorMessage('승인 시간이 초과되어 신청이 만료되었습니다.'), '승인 시간이 초과되어 신청이 만료되었습니다.');
+});
 for (const href of ['/', '/login', '/board?tab=all', 'https://example.com/']) check('safe href ' + href, () => assert.equal(isSafeSsooRecoveryHref(href), true));
 for (const href of ['javascript:alert(1)', '//evil.test', '/\\evil.test', 'https://user:secret@example.com/', '/\n/evil', 'data:text/html,error']) check('reject href ' + href, () => assert.equal(isSafeSsooRecoveryHref(href), false));
 check('default page and panel have exit links', () => {
@@ -137,6 +145,16 @@ check('auth browser adapter keeps the login wait contract', () => {
 });
 const { createSharedAxiosApiClient } = authRequire('./dist/axios-api-client.js');
 const { AxiosError, AxiosHeaders } = authRequire('axios');
+for (const fallback of [undefined, '조직 상태를 다시 확인해 주세요.']) {
+  const client = createSharedAxiosApiClient({ baseURL: 'http://error-recovery.invalid', defaultErrorMessage: fallback });
+  client.defaults.adapter = async config => { throw new AxiosError('timeout of 5000ms exceeded', 'ECONNABORTED', config); };
+  const error = await client.get('/fixture').catch(error => error);
+  check(`Axios timeout recovery (${fallback ? 'explicit fallback' : 'shared default'})`, () => {
+    assert.equal(error.status, 0);
+    assert.equal(error.code, 'ECONNABORTED');
+    assert.equal(error.message, fallback ?? resolveSsooError({ status: 0 }).description);
+  });
+}
 for (const header of [undefined, '3']) {
   const client = createSharedAxiosApiClient({ baseURL: 'http://error-recovery.invalid' });
   client.defaults.adapter = async config => {

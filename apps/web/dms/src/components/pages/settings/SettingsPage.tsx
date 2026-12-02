@@ -103,7 +103,7 @@ export function SettingsPage() {
     content: '',
     scope: 'global' as TemplateScope,
     kind: 'document' as TemplateKind,
-    usage: 'general' as 'general' | 'crm-quote-document' | 'crm-contract-document' | 'crm-opportunity-contract-document',
+    usage: 'general' as 'general' | 'bms-quote-document' | 'bms-contract-document' | 'bms-opportunity-contract-document',
   });
   const [reviewConfirmingTemplateId, setReviewConfirmingTemplateId] = useState<string | null>(null);
   const [uploadingDocxTemplateId, setUploadingDocxTemplateId] = useState<string | null>(null);
@@ -356,7 +356,7 @@ export function SettingsPage() {
     setReviewConfirmingTemplateId(template.id);
     try {
       const response = await templateApi.confirmReview(template.id, template.scope, {
-        memo: 'DMS 설정에서 CRM 견적 템플릿 검토 확정',
+        memo: 'DMS 설정에서 BMS 견적 템플릿 검토 확정',
       });
       if (!response.success) return;
       await queryClient.invalidateQueries({ queryKey: templateKeys.all });
@@ -506,6 +506,7 @@ export function SettingsPage() {
   }, [handleReset, handleSave, hasChanges, hasValidationErrors, isCustomSection, isLoading, isRuntimeSection, isSaving, loadSettings, pendingLabels.length]);
 
   const settingsIndex = currentSection ? {
+    widthPx: 200,
     ariaLabel: '설정 항목 색인',
     items: settingsIndexItems,
     onItemSelect: (item: SsooPageIndexRailItem) => handleSettingsIndexSelect(item.id),
@@ -579,9 +580,9 @@ export function SettingsPage() {
       ) : null}
       compactMode={isCompactMode}
     >
-      {isRuntimeSection && <RuntimeReadinessSurface readiness={runtime?.readiness ?? null} />}
-      {runtimePathSurface}
+      {isRuntimeSection && <RuntimeReadinessSurface readiness={runtime?.readiness ?? null} compact={currentSection.id === 'ingest-runtime'} />}
       {currentSection.id === 'ingest-runtime' && <IngestOperationsSurface />}
+      {runtimePathSurface}
       {currentSection.id === 'git' && <GitObservabilitySurface git={runtime?.git ?? null} />}
 
       {isLoading && !isCustomSection ? (

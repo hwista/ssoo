@@ -48,7 +48,7 @@ export interface DocumentPermissionGrant {
   expiresAt?: string;
   grantedAt?: string;
   grantedBy?: string;
-  source?: 'request' | 'share' | 'migration' | 'owner-default';
+  source?: 'request' | 'direct' | 'share' | 'migration' | 'owner-default';
 }
 
 export interface DocumentPathHistoryEntry {

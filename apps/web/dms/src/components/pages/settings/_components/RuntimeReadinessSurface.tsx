@@ -56,7 +56,7 @@ function getCheckTone(status: DmsRuntimeReadinessClient['checks'][number]['statu
   }
 }
 
-export function RuntimeReadinessSurface({ readiness }: { readiness: DmsRuntimeReadinessClient | null }) {
+export function RuntimeReadinessSurface({ readiness, compact = false }: { readiness: DmsRuntimeReadinessClient | null; compact?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 5_000);
@@ -79,9 +79,9 @@ export function RuntimeReadinessSurface({ readiness }: { readiness: DmsRuntimeRe
               <HeartPulse className="h-4 w-4" />
               문서 운영 연결 상태
             </div>
-            <h3 className="mt-1 text-label-strong text-ssoo-primary">데이터베이스 · 설정 저장 · 문서 저장소 · 문서 목록 연동 · 저장 경로</h3>
+            {!compact && <h3 className="mt-1 text-label-strong text-ssoo-primary">데이터베이스 · 설정 저장 · 문서 저장소 · 문서 목록 연동 · 저장 경로</h3>}
             <p className="mt-2 text-body-sm text-ssoo-primary/80">
-              문서 운영에 필요한 연결과 저장 경로를 확인합니다. 전체 서비스의 출시 준비 상태를 뜻하지 않습니다.
+              {compact ? '문서 운영 연결 상태이며 서비스 출시 판정이 아닙니다.' : '문서 운영에 필요한 연결과 저장 경로를 확인합니다. 전체 서비스의 출시 준비 상태를 뜻하지 않습니다.'}
             </p>
           </div>
           <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-badge ${presentation.className}`}>
@@ -90,15 +90,27 @@ export function RuntimeReadinessSurface({ readiness }: { readiness: DmsRuntimeRe
           </span>
         </div>
         <p className="mt-3 text-caption text-ssoo-primary/60">
-          마지막 확인 {readiness.checkedAt ? new Date(readiness.checkedAt).toLocaleString('ko-KR') : '없음'} · 확인 번호 {readiness.snapshotId ?? '없음'}
+          마지막 확인 {readiness.checkedAt ? new Date(readiness.checkedAt).toLocaleString('ko-KR') : '없음'}{!compact && <> · 확인 번호 {readiness.snapshotId ?? '없음'}</>}
         </p>
-        <p className="mt-1 text-caption text-ssoo-primary/60">
+        {(!compact || effectiveStatus !== 'ready') && <p className="mt-1 text-caption text-ssoo-primary/60">
           {isStale ? '스냅샷 유효 시간이 지나 상태를 확인 불가로 전환했습니다. 새로고침하세요.' : readiness.reason}
-        </p>
+        </p>}
       </article>
 
       {!isStale ? <div className="grid gap-2 lg:grid-cols-2">
-        {readiness.checks.map((check) => (
+        {readiness.checks.filter(check => !compact || check.status !== 'ready').map(check => <ReadinessCheck key={check.key} check={check} />)}
+      </div> : null}
+      {compact ? <details className="rounded-lg border px-3 py-2">
+        <summary className="cursor-pointer text-body-sm">연결 검사 상세</summary>
+        <p className="mt-2 break-all text-caption">확인 번호 {readiness.snapshotId ?? '없음'} · {readiness.reason}</p>
+        <div className="mt-2 grid gap-2 lg:grid-cols-2">{!isStale && readiness.checks.filter(check => check.status === 'ready').map(check => <ReadinessCheck key={check.key} check={check} />)}</div>
+      </details> : null}
+    </section>
+  );
+}
+
+function ReadinessCheck({ check }: { check: DmsRuntimeReadinessClient['checks'][number] }) {
+  return (
           <article key={check.key} className="rounded-lg border border-ssoo-content-border bg-card px-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <p className="text-label-strong text-ssoo-primary">{CHECK_LABELS[check.key] ?? check.label}</p>
@@ -108,8 +120,5 @@ export function RuntimeReadinessSurface({ readiness }: { readiness: DmsRuntimeRe
             </div>
             <p className="mt-2 break-all text-caption text-ssoo-primary/75">{check.reason}</p>
           </article>
-        ))}
-      </div> : null}
-    </section>
   );
 }

@@ -5,26 +5,27 @@ import { usePlatformAccess } from '@ssoo/web-auth';
 import { useAuthStore } from '@/stores/auth.store';
 import { participationApi, type ReviewQuery } from '@/lib/api/endpoints/participation';
 
-export function useParticipationMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
+export function useParticipationMutation<T>(mutationFn: (input: T) => Promise<unknown>, refreshAccess = true) {
   const client = useQueryClient();
   const access = usePlatformAccess();
   return useMutation({ mutationFn, onSuccess: async () => {
-    await Promise.all([access?.refresh(), client.invalidateQueries({ queryKey: ['participation'] }),
+    await Promise.all([refreshAccess ? access?.refresh() : undefined, client.invalidateQueries({ queryKey: ['participation'] }),
       client.invalidateQueries({ queryKey: ['organizations'] }), client.invalidateQueries({ queryKey: ['users'] }),
       client.invalidateQueries({ queryKey: ['participation-management'] })]);
   } });
 }
-export function useCreateParticipationRequest() { return useParticipationMutation(participationApi.createRequest); }
+// Creation pages own the post-commit refresh so a partial batch can stop safely.
+export function useCreateParticipationRequest() { return useParticipationMutation(participationApi.createRequest, false); }
 export function useCancelParticipationRequest() { return useParticipationMutation(participationApi.cancelRequest); }
 export function useDecideParticipationRequest() { return useParticipationMutation(participationApi.decide); }
 export function useDelegateApproval() { return useParticipationMutation(participationApi.delegate); }
 export function useRevokeApprovalAuthority() { return useParticipationMutation(participationApi.revokeAuthority); }
 
-export function useApprovalReviews(query: ReviewQuery) {
+export function useApprovalReviews(query: ReviewQuery, enabled = true) {
   const userId = useAuthStore((state) => state.user?.userId);
   const access = usePlatformAccess();
   return useQuery({ queryKey: ['participation', userId, 'reviews', query], queryFn: () => participationApi.reviews(query),
-    enabled: !!access?.snapshot.canReview, staleTime: 0 });
+    enabled: enabled && !!access?.snapshot.canReview, staleTime: 0 });
 }
 export function useApprovalAuthorities() {
   const userId = useAuthStore((state) => state.user?.userId);

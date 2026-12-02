@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "NEXT_PRIVATE_BUILD_WORKER=0 NODE_OPTIONS=--max-old-space-size=8192 next build",
+    "build": "node ../../../scripts/verify-admin-template-boundary.mjs && node --test ../../../scripts/verify-admin-template-boundary.test.mjs && NEXT_PRIVATE_BUILD_WORKER=0 NODE_OPTIONS=--max-old-space-size=8192 next build",
     "start": "next start",
     "lint": "eslint src",
     "clean": "rimraf .next"

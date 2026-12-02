@@ -1,20 +1,23 @@
 'use client';
+import { SsooErrorNotice } from '@ssoo/web-shell';
+import { useCustomerOptions } from '@/hooks/queries/useCustomers';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 
-import { useState, useCallback, useMemo } from 'react';
+import { Badge, type BadgeProps } from '@ssoo/web-ui';
+
+import { useCallback, useMemo } from 'react';
 import { ListPageTemplate } from '@/components/templates';
-import { useTabStore } from '@/stores';
-import { ColumnDef } from '@tanstack/react-table';
+import { Button } from '@/components/ui/button';
+import { PROJECT_LIST_STAGE_OPTIONS, projectListRecordFilter, projectListStageValue } from '@/lib/project-list-filters';
+import { useTabValue } from '@/hooks/useTabValue';
+import type { SsooDataGridColumnDef as ColumnDef } from '@ssoo/web-shell';
 import type { FilterValues } from '@/components/common/page/Header';
-import { useCustomerList, useProjectList } from '@/hooks/queries';
+import { useProjectList } from '@/hooks/queries';
 import type { Project, ProjectFilters, ProjectStageCode } from '@/lib/api/endpoints/projects';
 import { formatCustomerLookupLabel, formatProjectCustomerLabel, formatProjectExecutionAssetLabel } from '@/lib/project-display';
 import { formatPmsDate } from '@/lib/pms-format';
 
-const stageOptions: { label: string; value: ProjectStageCode }[] = [
-  { label: '대기', value: 'waiting' },
-  { label: '진행', value: 'in_progress' },
-  { label: '완료', value: 'done' },
-];
+const stageOptions = PROJECT_LIST_STAGE_OPTIONS;
 
 const stageLabels: Record<ProjectStageCode, string> = {
   waiting: '대기',
@@ -25,55 +28,73 @@ const stageLabels: Record<ProjectStageCode, string> = {
 const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'id',
+    enableHiding: false,
     header: '전환번호',
     size: 130,
+    dataType: "text",
+    minSize: 120,
     cell: ({ row }) => `TRN-${String(row.original.id).padStart(6, '0')}`,
   },
   {
     accessorKey: 'projectName',
+    enableHiding: false,
     header: '프로젝트명',
-    size: 220,
+    size: 240,
+    dataType: "text",
+    minSize: 180,
+    flex: 1,
+  },
+  {
+    accessorKey: 'stageCode',
+    enableHiding: false,
+    header: '단계',
+    size: 90,
+    dataType: "text",
+    minSize: 88,
+    cell: ({ row }) => {
+      const stage = row.original.stageCode;
+      const colorMap: Record<ProjectStageCode, BadgeProps['variant']> = {
+        waiting: 'warning',
+        in_progress: 'info',
+        done: 'success',
+      };
+      return (
+        <Badge variant={colorMap[stage]}>
+          {stageLabels[stage]}
+        </Badge>
+      );
+    },
   },
   {
     id: 'customer',
     header: '고객사',
-    size: 180,
+    size: 160,
+    dataType: "text",
+    minSize: 128,
     cell: ({ row }) => formatProjectCustomerLabel(row.original),
   },
   {
     id: 'executionAsset',
     header: '실행 자산',
-    size: 220,
+    size: 180,
+    dataType: "text",
+    minSize: 144,
     cell: ({ row }) => formatProjectExecutionAssetLabel(row.original),
-  },
-  {
-    accessorKey: 'stageCode',
-    header: '단계',
-    size: 90,
-    cell: ({ row }) => {
-      const stage = row.original.stageCode;
-      const colorMap: Record<ProjectStageCode, string> = {
-        waiting: 'bg-ssoo-warning-bg text-ssoo-warning',
-        in_progress: 'bg-ssoo-info-bg text-ssoo-info',
-        done: 'bg-ssoo-success-bg text-ssoo-success',
-      };
-      return (
-        <span className={`px-2 py-1 rounded text-xs font-medium ${colorMap[stage]}`}>
-          {stageLabels[stage]}
-        </span>
-      );
-    },
   },
   {
     id: 'transitionDueAt',
     header: '전환 마감일',
     size: 120,
+    dataType: "text",
+    minSize: 112,
     cell: ({ row }) => formatPmsDate(row.original.transitionDetail?.transitionDueAt),
   },
   {
     id: 'operationOwnerUserId',
     header: '운영 담당자',
     size: 120,
+    dataType: "text",
+    minSize: 112,
     cell: ({ row }) => {
       const id = row.original.transitionDetail?.operationOwnerUserId;
       return id ? '담당 지정됨' : '담당 미지정';
@@ -82,26 +103,30 @@ const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'createdAt',
     header: '등록일',
-    size: 120,
+    size: 112,
+    dataType: "dateString",
+    minSize: 104,
     cell: ({ row }) => formatPmsDate(row.original.createdAt),
   },
 ];
 
 export function TransitionListPage() {
-  const { openTab } = useTabStore();
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [filters, setFilters] = useState<ProjectFilters>({
+  const openTab = useOpenTabWithConfirm();
+  const [page, setPage] = useTabValue('page', 1);
+  const [pageSize, setPageSize] = useTabValue('pageSize', 10);
+  const [filters, setFilters] = useTabValue<ProjectFilters>('filters', {
     statusCode: 'transition',
   });
 
   const { data: response, isLoading, error, refetch } = useProjectList({
     ...filters,
+    ...projectListRecordFilter(projectListStageValue(filters)),
     statusCode: 'transition',
     page,
     pageSize,
   });
-  const { data: customersResponse } = useCustomerList({ page: 1, pageSize: 100 });
+  const customerQuery = useCustomerOptions();
+  const { data: customersResponse } = customerQuery;
 
   const projects = useMemo(() => response?.data?.items ?? [], [response]);
   const total = response?.data?.total ?? 0;
@@ -119,16 +144,16 @@ export function TransitionListPage() {
     setFilters({
       statusCode: 'transition',
       search: values.projectName?.trim() || undefined,
-      stageCode: values.stageCode as ProjectStageCode | undefined,
+      ...projectListRecordFilter(values.stageCode),
       customerId: values.customerId || undefined,
     });
     setPage(1);
-  }, []);
+  }, [setFilters, setPage]);
 
   const handleReset = useCallback(() => {
     setFilters({ statusCode: 'transition' });
     setPage(1);
-  }, []);
+  }, [setFilters, setPage]);
 
   const handleRowClick = useCallback((row: Project) => {
     openTab({
@@ -144,17 +169,37 @@ export function TransitionListPage() {
     <ListPageTemplate
       breadcrumb={['전환', '전환 목록']}
       header={{
+        filterNotice: customerQuery.isError ? <SsooErrorNotice error={customerQuery.error} actions={[{ label: '고객사 목록 다시 조회', intent: 'retry', onClick: () => customerQuery.refetch() }]} /> : undefined,
+        defaultFilterValues: { projectName: filters.search ?? '', customerId: String(filters.customerId ?? ''), stageCode: projectListStageValue(filters) },
         collapsible: true,
         filters: [
           { key: 'projectName', type: 'text', id: 'pms-transition-project-search-input', name: 'pms-transition-project-search-query', ariaLabel: '전환 프로젝트명 검색', placeholder: '프로젝트명' },
           { key: 'customerId', type: 'select', placeholder: '고객사', options: customerOptions, width: '240px' },
-          { key: 'stageCode', type: 'select', placeholder: '단계', options: stageOptions },
+          { key: 'stageCode', type: 'select', placeholder: '운영 상태', options: stageOptions },
         ],
         onSearch: handleSearch,
         onReset: handleReset,
       }}
       table={{
-        columns,
+        gridId: 'pms.transition.projects',
+        heightMode: 'fill',
+        density: 'comfortable',
+        enableSorting: false,
+        enableColumnFilters: false,
+        mobileRowAction: false,
+        selectionScopeKey: JSON.stringify([page, pageSize, filters]),
+        mobileSummaryColumns: ['projectName', 'stageCode', 'actions'],
+        columns: [...columns, {
+          id: 'actions',
+          header: '작업',
+          size: 120,
+          dataType: "text",
+          minSize: 112,
+          enableHiding: false,
+          enableSorting: false,
+          enableColumnFilter: false,
+          cell: ({ row }) => <Button variant="outline" size="gridAction" onClick={(event) => { event.stopPropagation(); handleRowClick(row.original); }}>상세 보기</Button>,
+        }],
         data: projects,
         loading: isLoading,
         error: apiError || error,

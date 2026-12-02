@@ -17,10 +17,12 @@
 \ir 14_pms_project_policy_foundation.sql
 \ir 15_dms_access_policy_foundation.sql
 \ir 16_sns_access_policy_foundation.sql
-\ir 18_crm_access_policy_foundation.sql
+\ir 18_bms_access_policy_foundation.sql
 \ir 20_dms_config_foundation.sql
 \ir 50_sns_boards.sql
 \ir 51_sns_skills.sql
-\ir 53_crm_quote_seller_profile.sql
-\ir 57_crm_launch_operations.sql
+\ir 53_bms_quote_seller_profile.sql
+\ir 57_bms_launch_operations.sql
 \ir 22_pms_template_groups.sql
+
+\ir 41_platform_navigation.sql

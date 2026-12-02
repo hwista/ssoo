@@ -1,11 +1,22 @@
 'use client';
+import { projectRecordResource } from '@/lib/record-edit-resource';
+import { projectHandoffKeys } from '@/hooks/queries/useProjects';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
+import { useBusinessOrganizations } from '@/hooks/queries/useBusinessOrganizations';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useEffect, useMemo, useState } from 'react';
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
+import { ProjectRecordEditDialog } from '../RecordEditDialog';
+import { WorkRecordPages, useWorkRecordPage } from '../WorkRecordPages';
+import { useConfirmStore } from '@/stores/confirm.store';
+
+import { SsooErrorNotice, SsooWorkspacePicker, SsooWorkspaceFilters, SsooWorkspaceFilterField, useSsooMobileViewport } from '@ssoo/web-shell';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowRight, Check, CircleAlert, Eye, Handshake, Plus, RefreshCcw, Search, X } from 'lucide-react';
 import {
   useCreateProjectHandoff,
-  useApplyCrmContractHandoffSnapshot,
+  useApplyBmsContractHandoffSnapshot,
   useProjectAccess,
   useProjectContracts,
   useProjectHandoffs,
@@ -13,9 +24,9 @@ import {
   useUpdateProjectHandoff,
 } from '@/hooks/queries/useProjects';
 import {
-  useCrmContractHandoffCandidates,
-  useCrmContractPmsHandoffPreview,
-} from '@/hooks/queries/useCrmHandoff';
+  useBmsContractHandoffCandidates,
+  useBmsContractPmsHandoffPreview,
+} from '@/hooks/queries/useBmsHandoff';
 import { useCodesByGroup } from '@/hooks/queries/useCodes';
 import { Button } from '@/components/ui/button';
 import { SsooSearchInput } from '@ssoo/web-shell';
@@ -34,7 +45,7 @@ import type {
   ProjectHandoffTypeCode,
   ProjectPhase,
 } from '@/lib/api/endpoints/projects';
-import type { CrmContractPmsHandoffCandidate } from '@/lib/api/endpoints/crmHandoff';
+import type { BmsContractPmsHandoffCandidate } from '@/lib/api/endpoints/bmsHandoff';
 import type { CodeItem } from '@/lib/api/endpoints/codes';
 import { formatPmsAmount, formatPmsCount, formatPmsDate, formatPmsDateTime } from '@/lib/pms-format';
 
@@ -73,14 +84,14 @@ const CONTRACT_STATUS_LABELS: Record<string, string> = {
   terminated: '종료',
 };
 
-const CRM_CONTRACT_STATUS_LABELS: Record<string, string> = {
+const BMS_CONTRACT_STATUS_LABELS: Record<string, string> = {
   review: '검토',
   active: '진행',
   completed: '완료',
   terminated: '종료',
 };
 
-const CRM_HANDOFF_STATUS_LABELS: Record<string, string> = {
+const BMS_HANDOFF_STATUS_LABELS: Record<string, string> = {
   planned: '계획',
   'not-implemented': '인계 미구성',
 };
@@ -96,6 +107,7 @@ interface HandoffFormState {
 
 interface HandoffMemberOption {
   value: string;
+  displayName: string;
   label: string;
   roleCodes: string[];
 }
@@ -125,7 +137,7 @@ function optionLabel<T extends string>(options: { value: T; label: string }[], v
 
 function formatKnownUserLabel(memberOptions: HandoffMemberOption[], userId?: string | null) {
   if (!userId) return '-';
-  return memberOptions.find((member) => member.value === String(userId))?.label ?? '프로젝트 멤버 외 사용자';
+  return memberOptions.find((member) => member.value === String(userId))?.displayName ?? '프로젝트 멤버 외 사용자';
 }
 
 function pickPrimaryContract(contracts: ProjectContract[]) {
@@ -145,7 +157,7 @@ function ContractSnapshot({ contracts }: { contracts: ProjectContract[] }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">계약 스냅샷</h3>
-          <p className="text-xs text-muted-foreground">CRM 정본에서 넘어온 실행 참고값이며 PMS에서는 편집하지 않습니다.</p>
+          <p className="text-xs text-muted-foreground">BMS 정본에서 넘어온 실행 참고값이며 PMS에서는 편집하지 않습니다.</p>
         </div>
         <span className="rounded-full border bg-muted px-2 py-1 text-xs text-muted-foreground">
           읽기 전용
@@ -196,7 +208,7 @@ function ContractSnapshot({ contracts }: { contracts: ProjectContract[] }) {
   );
 }
 
-function CandidateStatusBadge({ candidate }: { candidate: CrmContractPmsHandoffCandidate }) {
+function CandidateStatusBadge({ candidate }: { candidate: BmsContractPmsHandoffCandidate }) {
   const isReady = candidate.readiness === 'ready';
 
   return (
@@ -210,7 +222,7 @@ function CandidateStatusBadge({ candidate }: { candidate: CrmContractPmsHandoffC
   );
 }
 
-function CrmHandoffCandidatePanel({
+function BmsHandoffCandidatePanel({
   projectId,
   project,
   canEditProject,
@@ -220,12 +232,18 @@ function CrmHandoffCandidatePanel({
   canEditProject: boolean;
 }) {
   const suggestedSearch = project?.customerName || project?.projectName || '';
+  const bmsOrganizations = useBusinessOrganizations('bms');
+  const canReadBms = Boolean(!bmsOrganizations.isError && bmsOrganizations.data?.success && bmsOrganizations.data.data?.length);
   const [searchText, setSearchText] = useState(suggestedSearch);
   const [appliedSearch, setAppliedSearch] = useState(suggestedSearch);
   const [readinessFilter, setReadinessFilter] = useState<'all' | 'ready'>('all');
   const [selectedContractId, setSelectedContractId] = useState<string | undefined>();
+  const mobile = useSsooMobileViewport();
+  const previewRef = useRef<HTMLDivElement>(null);
+  const requestedPreviewFocus = useRef<string | undefined>(undefined);
   const [applyMessage, setApplyMessage] = useState<ApplySnapshotMessage | null>(null);
-  const applyCrmSnapshot = useApplyCrmContractHandoffSnapshot();
+  const applyBmsSnapshot = useApplyBmsContractHandoffSnapshot();
+  useSsooUnsavedChanges(false, applyBmsSnapshot.isPending);
 
   useEffect(() => {
     setSearchText(suggestedSearch);
@@ -247,14 +265,14 @@ function CrmHandoffCandidatePanel({
     isLoading: isLoadingCandidates,
     error: candidatesError,
     refetch: refetchCandidates,
-  } = useCrmContractHandoffCandidates(candidateFilters);
+  } = useBmsContractHandoffCandidates(candidateFilters, canReadBms);
 
   const candidates = useMemo(
     () => candidatesResponse?.success ? candidatesResponse.data ?? [] : [],
     [candidatesResponse],
   );
   const responseError = candidatesResponse && !candidatesResponse.success
-    ? candidatesResponse.message || 'CRM 계약 후보를 불러오지 못했습니다.'
+    ? candidatesResponse.message || 'BMS 계약 후보를 불러오지 못했습니다.'
     : null;
 
   useEffect(() => {
@@ -263,8 +281,8 @@ function CrmHandoffCandidatePanel({
       return;
     }
 
-    if (!selectedContractId || !candidates.some((candidate) => candidate.contractId === selectedContractId)) {
-      setSelectedContractId(candidates[0].contractId);
+    if (selectedContractId && !candidates.some((candidate) => candidate.contractId === selectedContractId)) {
+      setSelectedContractId(undefined);
     }
   }, [candidates, selectedContractId]);
 
@@ -272,13 +290,22 @@ function CrmHandoffCandidatePanel({
     data: previewResponse,
     isLoading: isLoadingPreview,
     error: previewError,
-  } = useCrmContractPmsHandoffPreview(selectedContractId);
+    refetch: refetchPreview,
+    isFetching: isFetchingPreview,
+  } = useBmsContractPmsHandoffPreview(canReadBms ? selectedContractId : undefined);
 
   const selectedCandidate = candidates.find((candidate) => candidate.contractId === selectedContractId) ?? null;
   const preview = previewResponse?.success ? previewResponse.data : null;
   const previewResponseError = previewResponse && !previewResponse.success
-    ? previewResponse.message || 'CRM 계약 preview를 불러오지 못했습니다.'
+    ? previewResponse.message || 'BMS 계약 preview를 불러오지 못했습니다.'
     : null;
+
+  useEffect(() => {
+    if (!mobile || !preview || requestedPreviewFocus.current !== preview.contractId) return;
+    requestedPreviewFocus.current = undefined;
+    previewRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    previewRef.current?.focus({ preventScroll: true });
+  }, [mobile, preview]);
 
   const handleApplySearch = () => {
     setAppliedSearch(searchText.trim());
@@ -293,7 +320,7 @@ function CrmHandoffCandidatePanel({
 
     setApplyMessage(null);
     try {
-      const response = await applyCrmSnapshot.mutateAsync({
+      const response = await applyBmsSnapshot.mutateAsync({
         projectId,
         data: { preview },
       });
@@ -301,29 +328,40 @@ function CrmHandoffCandidatePanel({
       if (!response.success) {
         setApplyMessage({
           kind: 'error',
-          message: response.message || 'CRM 계약 인계 스냅샷을 반영하지 못했습니다.',
+          message: response.message || 'BMS 계약 인계 스냅샷을 반영하지 못했습니다.',
         });
         return;
       }
 
       setApplyMessage({
         kind: 'success',
-        message: `${response.data?.crmContractCode ?? preview.contractCode} 계약 스냅샷을 PMS 프로젝트에 반영했습니다.`,
+        message: `${response.data?.bmsContractCode ?? preview.contractCode} 계약 스냅샷을 PMS 프로젝트에 반영했습니다.`,
       });
     } catch (error) {
       setApplyMessage({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'CRM 계약 인계 스냅샷을 반영하지 못했습니다.',
+        message: error instanceof Error ? error.message : 'BMS 계약 인계 스냅샷을 반영하지 못했습니다.',
       });
     }
   };
 
   const canApplySnapshot = Boolean(
     canEditProject
+    && selectedCandidate
+    && !candidatesError && !responseError && !previewError && !previewResponseError && !isFetchingPreview
     && preview
     && preview.readiness === 'ready'
     && preview.blockedReasons.length === 0,
   );
+
+  if (!canReadBms) return <section className="space-y-3 rounded-lg border bg-card p-4">
+    <h3 className="text-sm font-semibold">BMS 계약 인계 후보</h3>
+    {bmsOrganizations.isError ? <SsooErrorNotice error={bmsOrganizations.error} /> : <p className="text-sm text-muted-foreground">{bmsOrganizations.isLoading ? 'BMS 이용 권한을 확인하고 있습니다.' : 'BMS 계약 후보를 조회하려면 BMS 이용 권한이 필요합니다. 현재 프로젝트의 계약 스냅샷은 아래에서 확인할 수 있습니다.'}</p>}
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" disabled={bmsOrganizations.isFetching} onClick={() => bmsOrganizations.refetch()}>이용 권한 다시 확인</Button>
+      <Button asChild variant="outline" size="sm"><a target="_blank" rel="noopener noreferrer" href={resolveCommonSearchResultHref({ sourceApp: 'admin', target: { sourceApp: 'admin', path: '/my-services' } }) ?? undefined}>BMS 이용 권한 확인 (새 창)</a></Button>
+    </div>
+  </section>;
 
   return (
     <section className="rounded-lg border bg-card p-4">
@@ -331,20 +369,21 @@ function CrmHandoffCandidatePanel({
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Eye className="h-4 w-4" />
-            CRM 계약 인계 후보
+            BMS 계약 인계 후보
           </h3>
-          <p className="text-xs text-muted-foreground">CRM 계약 원장의 PMS 인계 preview를 확인하고 준비된 스냅샷만 프로젝트에 반영합니다.</p>
+          <p className="text-xs text-muted-foreground">계약을 선택해 인계 조건을 확인하고 준비된 스냅샷을 프로젝트에 반영합니다.</p>
         </div>
         <span className="w-fit rounded-full border bg-muted px-2 py-1 text-xs text-muted-foreground">
           명시 반영
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_160px_auto]">
+      <SsooWorkspaceFilters label="BMS 계약 후보 검색" actions={<Button variant="outline" onClick={handleApplySearch}><Search className="h-4 w-4" />조회</Button>}>
+        <SsooWorkspaceFilterField label="계약 검색" size="wide" htmlFor="pms-bms-contract-handoff-lookup-input">
         <SsooSearchInput
-          id="pms-crm-contract-handoff-lookup-input"
-          name="pms-crm-contract-handoff-lookup-query"
-          ariaLabel="CRM 계약 인계 대상 검색"
+          id="pms-bms-contract-handoff-lookup-input"
+          name="pms-bms-contract-handoff-lookup-query"
+          ariaLabel="BMS 계약 인계 대상 검색"
           intent="entity-lookup"
           value={searchText}
           placeholder="고객사, 계약명, 계약번호"
@@ -355,6 +394,8 @@ function CrmHandoffCandidatePanel({
             }
           }}
         />
+        </SsooWorkspaceFilterField>
+        <SsooWorkspaceFilterField label="인계 준비 상태">
         <Select
           value={readinessFilter}
           onValueChange={(value: 'all' | 'ready') => {
@@ -370,15 +411,12 @@ function CrmHandoffCandidatePanel({
             <SelectItem value="ready">준비 완료</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" onClick={handleApplySearch}>
-          <Search className="h-4 w-4" />
-          조회
-        </Button>
-      </div>
+        </SsooWorkspaceFilterField>
+      </SsooWorkspaceFilters>
 
       {responseError || candidatesError ? (
         <SsooErrorNotice className="mt-3 gap-3 px-3 py-2">
-          <span>{responseError || candidatesError?.message || 'CRM 계약 후보를 불러오지 못했습니다.'}</span>
+          <span>{responseError || candidatesError?.message || 'BMS 계약 후보를 불러오지 못했습니다.'}</span>
           <Button variant="outline" size="sm" onClick={() => void refetchCandidates()}>
             다시 시도
           </Button>
@@ -386,69 +424,35 @@ function CrmHandoffCandidatePanel({
       ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
-        <div className="space-y-2">
-          {isLoadingCandidates ? (
-            <div className="rounded-lg border border-dashed bg-muted px-3 py-6 text-center text-sm text-muted-foreground">
-              CRM 계약 후보를 불러오는 중...
-            </div>
-          ) : candidates.length === 0 ? (
-            <div className="rounded-lg border border-dashed bg-muted px-3 py-6 text-center text-sm text-muted-foreground">
-              조회된 CRM 계약 후보가 없습니다.
-            </div>
-          ) : (
-            candidates.slice(0, 8).map((candidate) => {
-              const isSelected = candidate.contractId === selectedContractId;
-              return (
-                <Button
-                  key={candidate.contractId}
-                  type="button"
-                  variant={isSelected ? 'secondary' : 'ghost'}
-                  className="h-auto w-full justify-start p-3 text-left"
-                  onClick={() => setSelectedContractId(candidate.contractId)}
-                >
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CandidateStatusBadge candidate={candidate} />
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {candidate.contractName}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {candidate.contractCode}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground md:grid-cols-4">
-                      <span>{candidate.customerName}</span>
-                      <span>{CRM_CONTRACT_STATUS_LABELS[candidate.status] ?? candidate.status}</span>
-                      <span>{candidate.wbsCode || 'WBS 미지정'}</span>
-                      <span>{formatPmsAmount(candidate.revenueTotal, 'KRW')}</span>
-                    </div>
-                    {candidate.blockedReasons.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {candidate.blockedReasons.slice(0, 3).map((reason) => (
-                          <span
-                            key={`${candidate.contractId}-${reason}`}
-                            className="rounded-full bg-ssoo-warning-bg px-2 py-0.5 text-xs text-ssoo-warning"
-                          >
-                            {reason}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Button>
-              );
-            })
-          )}
-        </div>
+        <SsooWorkspacePicker
+          label="BMS 계약 인계 후보 목록"
+          items={candidates}
+          itemKey={(candidate) => candidate.contractId}
+          selectedKey={selectedContractId}
+          onSelect={(candidate) => { requestedPreviewFocus.current = candidate.contractId; setSelectedContractId(candidate.contractId); setApplyMessage(null); }}
+          loading={isLoadingCandidates}
+          empty={{ message: '조회된 BMS 계약 후보가 없습니다.' }}
+          error={responseError || candidatesError}
+          describe={(candidate) => ({
+            title: candidate.contractName,
+            detail: `${candidate.contractCode} · ${candidate.customerName} · ${BMS_CONTRACT_STATUS_LABELS[candidate.status] ?? candidate.status} · ${candidate.wbsCode || 'WBS 미지정'} · ${formatPmsAmount(candidate.revenueTotal, 'KRW')}`,
+            status: <><CandidateStatusBadge candidate={candidate} /> {candidate.blockedReasons.join(' · ')}</>,
+            selectLabel: `${candidate.contractName} 인계 내용 확인`,
+          })}
+        />
 
-        <div className="rounded-lg border bg-muted p-3">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        <div ref={previewRef} tabIndex={-1} role="region" aria-label="선택 계약 인계 내용" className="rounded-lg border bg-muted p-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">선택 preview</p>
+              <p className="text-xs font-medium text-muted-foreground">선택 계약 인계 내용</p>
               <p className="text-xs text-muted-foreground">
                 {selectedCandidate?.contractCode ?? '계약 미선택'}
               </p>
             </div>
+            {selectedContractId && <Button variant="outline" size="sm" disabled={isFetchingPreview || applyBmsSnapshot.isPending}
+              onClick={async () => { setApplyMessage(null); await Promise.all([refetchPreview(), refetchCandidates()]); }}>
+              <RefreshCcw className="h-3.5 w-3.5" />인계 내용 새로 조회
+            </Button>}
             {preview && (
               <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                 preview.readiness === 'ready'
@@ -462,16 +466,17 @@ function CrmHandoffCandidatePanel({
 
           {!selectedContractId ? (
             <div className="rounded-lg border border-dashed bg-card px-3 py-6 text-center text-sm text-muted-foreground">
-              CRM 계약 후보를 선택하세요.
+              BMS 계약 후보를 선택하세요.
             </div>
           ) : isLoadingPreview ? (
             <div className="rounded-lg border border-dashed bg-card px-3 py-6 text-center text-sm text-muted-foreground">
-              PMS 인계 preview를 불러오는 중...
+              계약 인계 내용을 불러오는 중...
             </div>
           ) : previewResponseError || previewError ? (
-            <SsooErrorNotice className="px-3 py-3" error={previewResponseError || previewError?.message || 'CRM 계약 preview를 불러오지 못했습니다.'} />
+            <SsooErrorNotice className="px-3 py-3" error={previewResponseError || previewError?.message || '계약 인계 내용을 불러오지 못했습니다.'} actions={[{ label: '인계 내용 다시 확인', intent: 'retry', onClick: () => refetchPreview() }]} />
           ) : preview ? (
             <div className="space-y-3 text-sm">
+              <Button asChild variant="outline" size="sm"><a target="_blank" rel="noopener noreferrer" href={resolveCommonSearchResultHref({ sourceApp: 'bms', target: { sourceApp: 'bms', path: `/contracts?selected=${encodeURIComponent(preview.contractId)}&search=${encodeURIComponent(preview.contractName)}` } }) ?? undefined}>BMS 계약 원본 열기 (새 창)</a></Button>
               <div>
                 <p className="text-xs text-muted-foreground">계약명</p>
                 <p className="font-medium text-foreground">{preview.contractName}</p>
@@ -528,7 +533,7 @@ function CrmHandoffCandidatePanel({
                 </div>
               )}
               <div className="rounded-lg border bg-card px-3 py-2 text-xs text-muted-foreground">
-                {preview.boundaryNotice} PMS 상태: {CRM_HANDOFF_STATUS_LABELS[preview.handoffStatus] ?? preview.handoffStatus}
+                {preview.boundaryNotice} PMS 상태: {BMS_HANDOFF_STATUS_LABELS[preview.handoffStatus] ?? preview.handoffStatus}
               </div>
               {applyMessage && (
                 <div className={`rounded-lg border px-3 py-2 text-xs ${
@@ -543,11 +548,11 @@ function CrmHandoffCandidatePanel({
                 <div className="flex justify-end">
                   <Button
                     size="sm"
-                    disabled={!canApplySnapshot || applyCrmSnapshot.isPending}
+                    disabled={!canApplySnapshot || applyBmsSnapshot.isPending}
                     onClick={handleApplySnapshot}
                   >
                     <Check className="h-4 w-4" />
-                    {applyCrmSnapshot.isPending ? '반영 중...' : '스냅샷 반영'}
+                    {applyBmsSnapshot.isPending ? '반영 중...' : '스냅샷 반영'}
                   </Button>
                 </div>
               )}
@@ -560,10 +565,14 @@ function CrmHandoffCandidatePanel({
 }
 
 export function HandoffsTab({ projectId, project }: { projectId: number; project?: Project | null }) {
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data: handoffsResponse, isLoading: isLoadingHandoffs } = useProjectHandoffs(projectId);
-  const { data: contractsResponse } = useProjectContracts(projectId);
-  const { data: membersResponse } = useProjectMembers(projectId);
+  const projectAccessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = projectAccessQuery;
+  const projectHandoffsQuery = useProjectHandoffs(projectId);
+  const { data: handoffsResponse, isLoading: isLoadingHandoffs } = projectHandoffsQuery;
+  const projectContractsQuery = useProjectContracts(projectId);
+  const { data: contractsResponse } = projectContractsQuery;
+  const projectMembersQuery = useProjectMembers(projectId);
+  const { data: membersResponse } = projectMembersQuery;
   const {
     data: roleCodesResponse,
     isLoading: isLoadingRoleCodes,
@@ -573,13 +582,23 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
   } = useCodesByGroup(PROJECT_MEMBER_ROLE_GROUP);
   const createHandoff = useCreateProjectHandoff();
   const updateHandoff = useUpdateProjectHandoff();
+  const confirm = useConfirmStore(state => state.confirm);
+  const [statusMessage, setStatusMessage] = useState('');
 
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
+  const canEditProject = !projectAccessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
   const handoffs = handoffsResponse?.data ?? [];
+  const records = useWorkRecordPage('handoffs', handoffs,
+    item => item.handoffStatusCode === 'pending',
+    (a, b) => b.requestedAt.localeCompare(a.requestedAt) || Number(b.handoffId) - Number(a.handoffId),
+    item => [item.handoffId]);
   const contracts = contractsResponse?.data ?? [];
   const membersData = membersResponse?.data;
   const [isCreating, setIsCreating] = useState(false);
   const [formData, setFormData] = useState<HandoffFormState>(createInitialForm);
+  const creating = useRef(false);
+  const createDirty = isCreating && JSON.stringify(formData) !== JSON.stringify(createInitialForm());
+  useSsooUnsavedChanges(createDirty, createHandoff.isPending || updateHandoff.isPending);
+  const createExit = useSsooEditorExit({ scopeKey: isCreating ? `handoff-create:${projectId}` : null, dirty: createDirty, busy: createHandoff.isPending });
 
   const roleOptions = useMemo(
     () =>
@@ -619,6 +638,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
       optionsByUser.set(value, {
         value,
         label,
+        displayName: label,
         roleCodes: [member.roleCode],
       });
     }
@@ -626,7 +646,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
     return [...optionsByUser.values()].map((member) => ({
       ...member,
       label: member.roleCodes.length > 0
-        ? `${member.label} · ${member.roleCodes.map((roleCode) => roleLabels[roleCode] ?? '등록된 역할').join(', ')}`
+        ? `${member.label} · 현재 역할 ${member.roleCodes.map((roleCode) => roleLabels[roleCode] ?? '이름 확인 필요').join(', ')}`
         : member.label,
     }));
   }, [membersData, roleLabels]);
@@ -638,7 +658,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
       : null;
 
   const formatRoleLabel = (roleCode?: string | null) =>
-    roleCode ? roleLabels[roleCode] ?? '등록된 역할' : '-';
+    roleCode ? roleLabels[roleCode] ?? '역할 이름 확인 필요' : '미지정';
 
   const handleTargetUserChange = (value: string) => {
     const targetMember = memberOptions.find((member) => member.value === value);
@@ -699,7 +719,11 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
   );
 
   const handleCreate = async () => {
-    await createHandoff.mutateAsync({
+    if (creating.current || !canEditProject || createHandoff.isPending) return;
+    creating.current = true;
+    setStatusMessage('');
+    try {
+    const response = await createHandoff.mutateAsync({
       projectId,
       data: {
         toPhaseCode: formData.toPhaseCode,
@@ -711,25 +735,38 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
       },
     });
     resetCreateForm();
+    if (response.data) records.reveal(response.data.handoffId);
+    setStatusMessage('인계 요청을 등록했습니다.');
+    } catch { /* Mutation error remains next to the retained form. */ } finally { creating.current = false; }
   };
 
   const handleStatus = async (
     handoff: ProjectHandoff,
     handoffStatusCode: ProjectHandoff['handoffStatusCode'],
   ) => {
+    if (!canEditProject || updateHandoff.isPending) return;
+    if (!await confirm({
+      title: `인계 ${STATUS_META[handoffStatusCode].label}`,
+      description: handoffStatusCode === 'accepted'
+        ? `${formatKnownUserLabel(memberOptions, handoff.toUserId)} · ${formatRoleLabel(handoff.assignedRoleCode)}. 수락하면 지정된 담당자와 역할 배정을 반영합니다.`
+        : `이 요청을 ${STATUS_META[handoffStatusCode].label} 처리하고 전체 기록에 보관할까요?`,
+      confirmText: STATUS_META[handoffStatusCode].label, cancelText: '돌아가기',
+    })) return;
+    setStatusMessage('');
+    try {
     await updateHandoff.mutateAsync({
       projectId,
       handoffId: handoff.handoffId,
       data: { handoffStatusCode },
     });
+    setStatusMessage(`인계를 ${STATUS_META[handoffStatusCode].label} 처리했습니다. 전체·완료 기록에서 결과를 확인할 수 있습니다.`);
+    } catch { /* Keep the request and its actions available for retry. */ }
   };
 
   return (
-    <div className="space-y-4">
-      <CrmHandoffCandidatePanel projectId={projectId} project={project} canEditProject={canEditProject} />
-      <ContractSnapshot contracts={contracts} />
-
-      <section className="rounded-lg border bg-card p-4">
+    <><QueryReadState layout="workspace" queries={[projectAccessQuery, projectHandoffsQuery, projectContractsQuery, projectMembersQuery]}>
+    <>
+      <SsooWorkspaceSection layout="workspace">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -739,7 +776,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
             <p className="text-xs text-muted-foreground">실행 담당 변경, 운영 전환, 종료 인계를 추적합니다.</p>
           </div>
           {canEditProject && (
-            <Button size="sm" onClick={() => setIsCreating((value) => !value)}>
+            <Button size="sm" disabled={createHandoff.isPending} onClick={() => { if (isCreating) void createExit.requestExit(resetCreateForm); else { createHandoff.reset(); setIsCreating(true); } }}>
               {isCreating ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {isCreating ? '닫기' : '인계 등록'}
             </Button>
@@ -758,7 +795,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
         )}
 
         {isCreating && (
-          <div className="mb-4 rounded-lg border bg-muted p-3">
+          <fieldset disabled={createHandoff.isPending} className="mb-4 rounded-lg border bg-muted p-3">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground">인계 유형</p>
@@ -768,7 +805,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                     setFormData((prev) => ({ ...prev, handoffTypeCode: value }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="인계 유형">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -788,7 +825,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                     setFormData((prev) => ({ ...prev, toPhaseCode: value }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="목표 단계">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -806,7 +843,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                   value={formData.toUserId}
                   onValueChange={handleTargetUserChange}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="대상 담당자">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -829,7 +866,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                   onValueChange={handleRoleCodeChange}
                   disabled={roleSelectDisabled}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="배정 역할">
                     <SelectValue placeholder={isLoadingRoleCodes ? '역할 조회 중...' : '역할 선택'} />
                   </SelectTrigger>
                   <SelectContent>
@@ -856,6 +893,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
               <div className="space-y-1.5 md:col-span-2">
                 <p className="text-xs font-medium text-muted-foreground">인계 조건</p>
                 <Textarea
+                  aria-label="인계 조건"
                   rows={2}
                   value={formData.conditionNote}
                   onChange={(event) =>
@@ -866,26 +904,32 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
               <div className="space-y-1.5 md:col-span-2">
                 <p className="text-xs font-medium text-muted-foreground">메모</p>
                 <Textarea
+                  aria-label="인계 메모"
                   rows={2}
                   value={formData.memo}
                   onChange={(event) => setFormData((prev) => ({ ...prev, memo: event.target.value }))}
                 />
               </div>
             </div>
+            {createHandoff.isError && <SsooErrorNotice error={createHandoff.error} />}
             <div className="mt-3 flex justify-end">
               <Button
                 size="sm"
-                disabled={createHandoff.isPending}
+                disabled={!canEditProject || createHandoff.isPending}
                 onClick={handleCreate}
               >
                 <Plus className="h-4 w-4" />
                 등록
               </Button>
             </div>
-          </div>
+          </fieldset>
         )}
 
-        {isLoadingHandoffs ? (
+        <WorkRecordPages label="인계" state={records} />
+        {statusMessage && <p role="status" className="my-2 text-sm">{statusMessage}</p>}
+        {updateHandoff.isError && <SsooErrorNotice error={updateHandoff.error} />}
+
+        <SsooWorkspaceSection layout="scroll">{isLoadingHandoffs ? (
           <div className="py-6 text-center text-sm text-muted-foreground">인수인계 정보를 불러오는 중...</div>
         ) : handoffs.length === 0 ? (
           <div className="rounded-lg border border-dashed bg-muted px-3 py-6 text-center text-sm text-muted-foreground">
@@ -893,7 +937,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
           </div>
         ) : (
           <div className="space-y-3">
-            {handoffs.map((handoff) => {
+            {records.items.map((handoff) => {
               const status = STATUS_META[handoff.handoffStatusCode];
               return (
                 <div key={handoff.handoffId} className="rounded-lg border p-3">
@@ -920,6 +964,22 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
 
                     {canEditProject && handoff.handoffStatusCode === 'pending' && (
                       <div className="flex flex-wrap gap-1">
+                        <ProjectRecordEditDialog projectId={projectId} recordKey={`handoff:${handoff.handoffId}`} resource={projectRecordResource(projectHandoffKeys.all(projectId), (row: ProjectHandoff) => String(row.handoffId) === String(handoff.handoffId) && row.handoffStatusCode === 'pending')} capability="canEditProject" title="인계 편집"
+                          target={`${optionLabel(HANDOFF_TYPE_OPTIONS, handoff.handoffTypeCode)} · ${formatKnownUserLabel(memberOptions, handoff.toUserId)}`}
+                          disabled={!canEditProject || updateHandoff.isPending}
+                          fields={[
+                            { key: 'type', label: '인계 유형', value: handoff.handoffTypeCode, options: Object.fromEntries(HANDOFF_TYPE_OPTIONS.map(item => [item.value, item.label])) },
+                            { key: 'phase', label: '목표 단계', value: handoff.toPhaseCode, options: Object.fromEntries(PHASE_OPTIONS.map(item => [item.value, item.label])) },
+                            { key: 'user', label: '대상 담당자', value: handoff.toUserId, type: 'member' },
+                            { key: 'role', label: '배정 역할', value: handoff.assignedRoleCode, options: { '': '미지정', ...roleLabels } },
+                            { key: 'condition', label: '인계 조건', value: handoff.conditionNote, type: 'textarea' },
+                            { key: 'memo', label: '인계 메모', value: handoff.memo, type: 'textarea' },
+                          ]}
+                          onSave={values => updateHandoff.mutateAsync({ projectId, handoffId: handoff.handoffId, data: {
+                            handoffTypeCode: values.type as ProjectHandoffTypeCode, toPhaseCode: values.phase as ProjectPhase,
+                            toUserId: values.user || null, assignedRoleCode: values.role || null,
+                            conditionNote: values.condition.trim() || null, memo: values.memo.trim() || null,
+                          } })} />
                         <Button
                           variant="outline"
                           size="sm"
@@ -981,8 +1041,13 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
               );
             })}
           </div>
-        )}
-      </section>
-    </div>
+        )}</SsooWorkspaceSection>
+      </SsooWorkspaceSection>
+      <BmsHandoffCandidatePanel projectId={projectId} project={project} canEditProject={canEditProject} />
+      <ContractSnapshot contracts={contracts} />
+
+
+    </>
+    </QueryReadState>{createExit.dialog}</>
   );
 }

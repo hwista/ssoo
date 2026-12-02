@@ -29,17 +29,17 @@ const requiredFiles = [
   'packages/types/src/common/ai-index.ts',
   'packages/types/src/common/ai-retrieval.ts',
   'packages/types/src/common/search.ts',
-  'packages/types/src/crm/access.ts',
-  'packages/types/src/crm/business-plan.ts',
-  'packages/types/src/crm/contract.ts',
-  'packages/types/src/crm/cost-plan.ts',
-  'packages/types/src/crm/customer.ts',
-  'packages/types/src/crm/index.ts',
-  'packages/types/src/crm/opportunity.ts',
-  'packages/types/src/crm/quote.ts',
+  'packages/types/src/bms/access.ts',
+  'packages/types/src/bms/business-plan.ts',
+  'packages/types/src/bms/contract.ts',
+  'packages/types/src/bms/cost-plan.ts',
+  'packages/types/src/bms/customer.ts',
+  'packages/types/src/bms/index.ts',
+  'packages/types/src/bms/opportunity.ts',
+  'packages/types/src/bms/quote.ts',
   'packages/types/src/dms/template.ts',
-  'packages/types/src/dms/crm-contract-lifecycle.ts',
-  'packages/types/src/dms/crm-quote-lifecycle.ts',
+  'packages/types/src/dms/bms-contract-lifecycle.ts',
+  'packages/types/src/dms/bms-quote-lifecycle.ts',
   'packages/types/src/dms/index.ts',
   'packages/types/src/pms/project.ts',
   'packages/types/src/pms/task.ts',
@@ -61,11 +61,11 @@ const requiredFiles = [
   'packages/database/prisma/triggers/63_cm_ai_source_h_trigger.sql',
   'packages/database/prisma/triggers/64_cm_ai_object_h_trigger.sql',
   'packages/database/prisma/triggers/65_cm_ai_index_state_h_trigger.sql',
-  'packages/database/prisma/triggers/66_crm_opportunity_h_trigger.sql',
-  'packages/database/prisma/triggers/67_crm_opportunity_line_h_trigger.sql',
-  'packages/database/prisma/seeds/18_crm_access_policy_foundation.sql',
+  'packages/database/prisma/triggers/66_bms_opportunity_h_trigger.sql',
+  'packages/database/prisma/triggers/67_bms_opportunity_line_h_trigger.sql',
+  'packages/database/prisma/seeds/18_bms_access_policy_foundation.sql',
   'packages/database/prisma/seeds/21_demo_project_statuses.sql',
-  'packages/database/prisma/seeds/52_crm_opportunities.sql',
+  'packages/database/prisma/seeds/52_bms_opportunities.sql',
   'scripts/db-init-entrypoint.sh',
   'apps/server/src/modules/common/ai-index/ai-index.module.ts',
   'apps/server/src/modules/common/ai-index/ai-azure-provider.ts',
@@ -86,16 +86,16 @@ const requiredFiles = [
   'apps/server/src/modules/common/search/search.controller.ts',
   'apps/server/src/modules/dms/ask/ask.module.ts',
   'apps/server/src/modules/dms/ask/ask.service.ts',
-  'apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.controller.ts',
-  'apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.module.ts',
-  'apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.service.ts',
-  'apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.service.spec.ts',
-  'apps/server/src/modules/dms/crm-contract-lifecycle/dto/crm-contract-lifecycle.dto.ts',
-  'apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.controller.ts',
-  'apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.module.ts',
-  'apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.service.ts',
-  'apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.service.spec.ts',
-  'apps/server/src/modules/dms/crm-quote-lifecycle/dto/crm-quote-lifecycle.dto.ts',
+  'apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.controller.ts',
+  'apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.module.ts',
+  'apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.ts',
+  'apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.spec.ts',
+  'apps/server/src/modules/dms/bms-contract-lifecycle/dto/bms-contract-lifecycle.dto.ts',
+  'apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.controller.ts',
+  'apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.module.ts',
+  'apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.service.ts',
+  'apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.service.spec.ts',
+  'apps/server/src/modules/dms/bms-quote-lifecycle/dto/bms-quote-lifecycle.dto.ts',
   'apps/server/src/modules/dms/dms.module.ts',
   'apps/server/src/modules/dms/file/file.module.ts',
   'apps/server/src/modules/dms/runtime/dms-config.service.ts',
@@ -103,73 +103,73 @@ const requiredFiles = [
   'apps/server/src/modules/dms/templates/template.service.ts',
   'apps/server/src/modules/dms/templates/template.types.ts',
   'apps/server/src/modules/dms/templates/templates.controller.ts',
-  'apps/server/src/modules/crm/access/access.module.ts',
-  'apps/server/src/modules/crm/access/access.service.ts',
-  'apps/server/src/modules/crm/access/access.service.spec.ts',
-  'apps/server/src/modules/crm/access/crm-customer-feature.guard.ts',
-  'apps/server/src/modules/crm/access/crm-opportunity-feature.guard.ts',
-  'apps/server/src/modules/crm/access/require-crm-customer-feature.decorator.ts',
-  'apps/server/src/modules/crm/access/require-crm-opportunity-feature.decorator.ts',
-  'apps/server/src/modules/crm/business-plan/business-plan.controller.ts',
-  'apps/server/src/modules/crm/business-plan/business-plan.service.ts',
-  'apps/server/src/modules/crm/business-plan/business-plan.service.spec.ts',
-  'apps/server/src/modules/crm/business-plan/dto/business-plan.dto.ts',
-  'apps/server/src/modules/crm/cost-plan/cost-plan.controller.ts',
-  'apps/server/src/modules/crm/cost-plan/cost-plan.service.ts',
-  'apps/server/src/modules/crm/cost-plan/cost-plan.service.spec.ts',
-  'apps/server/src/modules/crm/cost-plan/dto/cost-plan.dto.ts',
-  'apps/server/src/modules/crm/customer/customer.controller.ts',
-  'apps/server/src/modules/crm/customer/customer.service.ts',
-  'apps/server/src/modules/crm/customer/customer.service.spec.ts',
-  'apps/server/src/modules/crm/contract/contract.controller.ts',
-  'apps/server/src/modules/crm/contract/contract.service.ts',
-  'apps/server/src/modules/crm/contract/contract.service.spec.ts',
-  'apps/server/src/modules/crm/contract/dto/contract.dto.ts',
-  'apps/server/src/modules/crm/opportunity/opportunity.service.ts',
-  'apps/server/src/modules/crm/opportunity/opportunity.service.spec.ts',
-  'apps/server/src/modules/crm/reports/reports.controller.ts',
-  'apps/server/src/modules/crm/reports/reports.service.ts',
-  'apps/server/src/modules/crm/reports/reports.service.spec.ts',
-  'apps/server/src/modules/crm/reports/dto/reports.dto.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/access/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/access/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/history/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/quote-preview/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/quote-dms-document-draft/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/quote-dms-document-execution-evidence/route.ts',
-  'apps/web/crm/src/app/api/crm/opportunities/[id]/quote-dms-document-lifecycle-execution/route.ts',
-  'apps/web/crm/src/app/api/crm/customers/access/route.ts',
-  'apps/web/crm/src/app/api/crm/customers/[id]/access/route.ts',
-  'apps/web/crm/src/app/api/crm/business-plan/plans/carry-forward/route.ts',
-  'apps/web/crm/src/app/api/crm/business-plan/plans/[id]/lines/[lineId]/monthly-plan/route.ts',
-  'apps/web/crm/src/app/api/crm/business-plan/performance-preview/route.ts',
-  'apps/web/crm/src/app/api/crm/business-plan/performance-actual/monthly/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/[id]/confirm/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/[id]/reopen/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/ams/vendor-wbs/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/[id]/confirm/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/[id]/reopen/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-preview/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoff/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoffs/[id]/execute/route.ts',
-  'apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoffs/[id]/execution-evidence/route.ts',
-  'apps/web/crm/src/app/api/crm/contracts/[id]/dms-document-draft/route.ts',
-  'apps/web/crm/src/app/api/crm/contracts/[id]/dms-document-lifecycle-execution/route.ts',
-  'apps/web/crm/src/app/api/crm/reports/confirm/route.ts',
-  'apps/web/crm/src/app/api/crm/reports/confirmations/[id]/reopen/route.ts',
-  'apps/web/crm/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx',
-  'apps/web/crm/src/components/pages/business-plan/businessPlanPreviewFallback.ts',
-  'apps/web/crm/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx',
-  'apps/web/crm/src/components/pages/business-plan-performance/businessPlanPerformancePreviewFallback.ts',
-  'apps/web/crm/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx',
-  'apps/web/crm/src/components/pages/cost-plan/costPlanPreviewFallback.ts',
-  'apps/web/crm/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx',
-  'apps/web/crm/src/components/pages/reports/reportsPreviewFallback.ts',
-  'apps/web/crm/src/components/pages/contracts/ContractWorkspaceClient.tsx',
-  'apps/web/crm/src/components/pages/customers/CustomerWorkspaceClient.tsx',
+  'apps/server/src/modules/bms/access/access.module.ts',
+  'apps/server/src/modules/bms/access/access.service.ts',
+  'apps/server/src/modules/bms/access/access.service.spec.ts',
+  'apps/server/src/modules/bms/access/bms-customer-feature.guard.ts',
+  'apps/server/src/modules/bms/access/bms-opportunity-feature.guard.ts',
+  'apps/server/src/modules/bms/access/require-bms-customer-feature.decorator.ts',
+  'apps/server/src/modules/bms/access/require-bms-opportunity-feature.decorator.ts',
+  'apps/server/src/modules/bms/business-plan/business-plan.controller.ts',
+  'apps/server/src/modules/bms/business-plan/business-plan.service.ts',
+  'apps/server/src/modules/bms/business-plan/business-plan.service.spec.ts',
+  'apps/server/src/modules/bms/business-plan/dto/business-plan.dto.ts',
+  'apps/server/src/modules/bms/cost-plan/cost-plan.controller.ts',
+  'apps/server/src/modules/bms/cost-plan/cost-plan.service.ts',
+  'apps/server/src/modules/bms/cost-plan/cost-plan.service.spec.ts',
+  'apps/server/src/modules/bms/cost-plan/dto/cost-plan.dto.ts',
+  'apps/server/src/modules/bms/customer/customer.controller.ts',
+  'apps/server/src/modules/bms/customer/customer.service.ts',
+  'apps/server/src/modules/bms/customer/customer.service.spec.ts',
+  'apps/server/src/modules/bms/contract/contract.controller.ts',
+  'apps/server/src/modules/bms/contract/contract.service.ts',
+  'apps/server/src/modules/bms/contract/contract.service.spec.ts',
+  'apps/server/src/modules/bms/contract/dto/contract.dto.ts',
+  'apps/server/src/modules/bms/opportunity/opportunity.service.ts',
+  'apps/server/src/modules/bms/opportunity/opportunity.service.spec.ts',
+  'apps/server/src/modules/bms/reports/reports.controller.ts',
+  'apps/server/src/modules/bms/reports/reports.service.ts',
+  'apps/server/src/modules/bms/reports/reports.service.spec.ts',
+  'apps/server/src/modules/bms/reports/dto/reports.dto.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/access/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/access/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/history/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/quote-preview/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/quote-dms-document-draft/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/quote-dms-document-execution-evidence/route.ts',
+  'apps/web/bms/src/app/api/bms/opportunities/[id]/quote-dms-document-lifecycle-execution/route.ts',
+  'apps/web/bms/src/app/api/bms/customers/access/route.ts',
+  'apps/web/bms/src/app/api/bms/customers/[id]/access/route.ts',
+  'apps/web/bms/src/app/api/bms/business-plan/plans/carry-forward/route.ts',
+  'apps/web/bms/src/app/api/bms/business-plan/plans/[id]/lines/[lineId]/monthly-plan/route.ts',
+  'apps/web/bms/src/app/api/bms/business-plan/performance-preview/route.ts',
+  'apps/web/bms/src/app/api/bms/business-plan/performance-actual/monthly/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/[id]/confirm/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/[id]/reopen/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/ams/vendor-wbs/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/[id]/confirm/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/[id]/reopen/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-preview/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoff/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoffs/[id]/execute/route.ts',
+  'apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoffs/[id]/execution-evidence/route.ts',
+  'apps/web/bms/src/app/api/bms/contracts/[id]/dms-document-draft/route.ts',
+  'apps/web/bms/src/app/api/bms/contracts/[id]/dms-document-lifecycle-execution/route.ts',
+  'apps/web/bms/src/app/api/bms/reports/confirm/route.ts',
+  'apps/web/bms/src/app/api/bms/reports/confirmations/[id]/reopen/route.ts',
+  'apps/web/bms/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx',
+  'apps/web/bms/src/components/pages/business-plan/businessPlanPreviewFallback.ts',
+  'apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx',
+  'apps/web/bms/src/components/pages/business-plan-performance/businessPlanPerformancePreviewFallback.ts',
+  'apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx',
+  'apps/web/bms/src/components/pages/cost-plan/costPlanPreviewFallback.ts',
+  'apps/web/bms/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx',
+  'apps/web/bms/src/components/pages/reports/reportsPreviewFallback.ts',
+  'apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx',
+  'apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx',
   'apps/web/dms/src/app/api/templates/[id]/review-confirmation/route.ts',
   'apps/web/dms/src/components/pages/settings/SettingsPage.tsx',
   'apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx',
@@ -179,9 +179,9 @@ const requiredFiles = [
   'apps/web/dms/src/components/pages/settings/_config/settingsPageConfig.ts',
   'apps/web/dms/src/lib/api/settingsApi.ts',
   'apps/web/dms/src/lib/api/templateApi.ts',
-  'apps/server/src/modules/crm/search/search.module.ts',
-  'apps/server/src/modules/crm/search/crm-ai-index.adapter.ts',
-  'apps/server/src/modules/crm/search/crm-ai-index.adapter.spec.ts',
+  'apps/server/src/modules/bms/search/search.module.ts',
+  'apps/server/src/modules/bms/search/bms-ai-index.adapter.ts',
+  'apps/server/src/modules/bms/search/bms-ai-index.adapter.spec.ts',
   'apps/server/src/modules/pms/project/project.controller.ts',
   'apps/server/src/modules/pms/project/project-handoff-contract.service.ts',
   'apps/server/src/modules/pms/project/project-handoff-contract.service.spec.ts',
@@ -206,8 +206,8 @@ const requiredFiles = [
   'scripts/verify-pms-ai-rag-runtime-evidence.mjs',
   'scripts/complete-pms-ai-rag-provider-ready.mjs',
   'scripts/record-pms-ai-rag-provider-ready-evidence.mjs',
-  'scripts/verify-crm-ai-rag-runtime-evidence.mjs',
-  'scripts/verify-crm-launch-readiness.mjs',
+  'scripts/verify-bms-ai-rag-runtime-evidence.mjs',
+  'scripts/verify-bms-launch-readiness.mjs',
   'scripts/verify-ai-rag-runtime-report.mjs',
   'scripts/record-ai-rag-provider-ready-evidence.mjs',
   'scripts/complete-ai-rag-central-foundation.mjs',
@@ -238,33 +238,33 @@ assertIncludes(rootTypesIndex, 'ProjectAiIndexBackfillRequest', 'root type index
 assertIncludes(rootTypesIndex, 'ProjectAiIndexBackfillResponse', 'root type index must export PMS AI index backfill response');
 assertIncludes(rootTypesIndex, 'TaskAiIndexBackfillRequest', 'root type index must export PMS task AI index backfill request');
 assertIncludes(rootTypesIndex, 'TaskAiIndexBackfillResponse', 'root type index must export PMS task AI index backfill response');
-assertIncludes(rootTypesIndex, 'CrmCustomerAiIndexBackfillRequest', 'root type index must export CRM customer/activity AI index backfill request');
-assertIncludes(rootTypesIndex, 'CrmCustomerAiIndexBackfillResponse', 'root type index must export CRM customer/activity AI index backfill response');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleExecutionRequest', 'root type index must export DMS CRM contract lifecycle execution requests');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleExecutionResult', 'root type index must export DMS CRM contract lifecycle execution results');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleGovernance', 'root type index must export DMS CRM contract lifecycle governance evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleAttachmentFinalizationLedger', 'root type index must export DMS CRM contract lifecycle attachment finalization ledger evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleAttachmentFinalizationStatus', 'root type index must export DMS CRM contract lifecycle attachment finalization status');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleApprovalRoute', 'root type index must export DMS CRM contract lifecycle approval route evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleApprovalRouteActor', 'root type index must export DMS CRM contract lifecycle approval route actor evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleApprovalRouteLedger', 'root type index must export DMS CRM contract lifecycle approval route ledger evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleApprovalRouteLedgerSyncStatus', 'root type index must export DMS CRM contract lifecycle approval route ledger sync status');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleDirectorySyncStatus', 'root type index must export DMS CRM contract lifecycle directory sync status evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractApprovalRoutePolicy', 'root type index must export editable DMS CRM contract approval route policies');
-assertIncludes(rootTypesIndex, 'DmsCrmContractExportPolicy', 'root type index must export editable DMS CRM contract export policies');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleExportPolicyRecord', 'root type index must export DMS CRM contract lifecycle export policy evidence');
-assertIncludes(rootTypesIndex, 'DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY', 'root type index must export the default DMS CRM contract approval route policy');
-assertIncludes(rootTypesIndex, 'DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY', 'root type index must export the default DMS CRM contract export policy');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleTemplateChangeReview', 'root type index must export DMS CRM contract lifecycle template change review evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmContractLifecycleTemplateChangeRequestLedger', 'root type index must export DMS CRM contract lifecycle template change request ledger evidence');
-assertIncludes(rootTypesIndex, 'DmsCrmQuoteLifecycleExecutionRequest', 'root type index must export DMS CRM quote lifecycle execution requests');
-assertIncludes(rootTypesIndex, 'DmsCrmQuoteLifecycleExecutionResult', 'root type index must export DMS CRM quote lifecycle execution results');
-assertIncludes(rootTypesIndex, 'DmsCrmQuoteLifecycleGovernance', 'root type index must export DMS CRM quote lifecycle governance evidence');
-assertIncludes(rootTypesIndex, 'CrmQuoteSellerCiReferenceStatus', 'root type index must export CRM seller CI reference verification statuses');
-assertIncludes(rootTypesIndex, 'CrmContractDmsDocumentLifecycleExecutionRequest', 'root type index must export CRM DMS document lifecycle execution requests');
-assertIncludes(rootTypesIndex, 'CrmContractDmsDocumentLifecycleExecutionResult', 'root type index must export CRM DMS document lifecycle execution results');
-assertIncludes(rootTypesIndex, 'CrmQuoteDmsDocumentLifecycleExecutionRequest', 'root type index must export CRM quote DMS lifecycle execution requests');
-assertIncludes(rootTypesIndex, 'CrmQuoteDmsDocumentLifecycleExecutionResult', 'root type index must export CRM quote DMS lifecycle execution results');
+assertIncludes(rootTypesIndex, 'BmsCustomerAiIndexBackfillRequest', 'root type index must export BMS customer/activity AI index backfill request');
+assertIncludes(rootTypesIndex, 'BmsCustomerAiIndexBackfillResponse', 'root type index must export BMS customer/activity AI index backfill response');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleExecutionRequest', 'root type index must export DMS BMS contract lifecycle execution requests');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleExecutionResult', 'root type index must export DMS BMS contract lifecycle execution results');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleGovernance', 'root type index must export DMS BMS contract lifecycle governance evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleAttachmentFinalizationLedger', 'root type index must export DMS BMS contract lifecycle attachment finalization ledger evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleAttachmentFinalizationStatus', 'root type index must export DMS BMS contract lifecycle attachment finalization status');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleApprovalRoute', 'root type index must export DMS BMS contract lifecycle approval route evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleApprovalRouteActor', 'root type index must export DMS BMS contract lifecycle approval route actor evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleApprovalRouteLedger', 'root type index must export DMS BMS contract lifecycle approval route ledger evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleApprovalRouteLedgerSyncStatus', 'root type index must export DMS BMS contract lifecycle approval route ledger sync status');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleDirectorySyncStatus', 'root type index must export DMS BMS contract lifecycle directory sync status evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractApprovalRoutePolicy', 'root type index must export editable DMS BMS contract approval route policies');
+assertIncludes(rootTypesIndex, 'DmsBmsContractExportPolicy', 'root type index must export editable DMS BMS contract export policies');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleExportPolicyRecord', 'root type index must export DMS BMS contract lifecycle export policy evidence');
+assertIncludes(rootTypesIndex, 'DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY', 'root type index must export the default DMS BMS contract approval route policy');
+assertIncludes(rootTypesIndex, 'DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY', 'root type index must export the default DMS BMS contract export policy');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleTemplateChangeReview', 'root type index must export DMS BMS contract lifecycle template change review evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsContractLifecycleTemplateChangeRequestLedger', 'root type index must export DMS BMS contract lifecycle template change request ledger evidence');
+assertIncludes(rootTypesIndex, 'DmsBmsQuoteLifecycleExecutionRequest', 'root type index must export DMS BMS quote lifecycle execution requests');
+assertIncludes(rootTypesIndex, 'DmsBmsQuoteLifecycleExecutionResult', 'root type index must export DMS BMS quote lifecycle execution results');
+assertIncludes(rootTypesIndex, 'DmsBmsQuoteLifecycleGovernance', 'root type index must export DMS BMS quote lifecycle governance evidence');
+assertIncludes(rootTypesIndex, 'BmsQuoteSellerCiReferenceStatus', 'root type index must export BMS seller CI reference verification statuses');
+assertIncludes(rootTypesIndex, 'BmsContractDmsDocumentLifecycleExecutionRequest', 'root type index must export BMS DMS document lifecycle execution requests');
+assertIncludes(rootTypesIndex, 'BmsContractDmsDocumentLifecycleExecutionResult', 'root type index must export BMS DMS document lifecycle execution results');
+assertIncludes(rootTypesIndex, 'BmsQuoteDmsDocumentLifecycleExecutionRequest', 'root type index must export BMS quote DMS lifecycle execution requests');
+assertIncludes(rootTypesIndex, 'BmsQuoteDmsDocumentLifecycleExecutionResult', 'root type index must export BMS quote DMS lifecycle execution results');
 
 const rootPackageJson = readText('package.json');
 assertIncludes(rootPackageJson, '"verify:ai-rag-runtime": "node scripts/verify-ai-rag-runtime-smoke.mjs"', 'root package must expose AI/RAG runtime smoke verifier');
@@ -276,12 +276,12 @@ assertIncludes(rootPackageJson, '"record:pms-ai-rag-provider-ready-evidence": "n
 assertIncludes(rootPackageJson, '"verify:pms-ai-rag-evidence-recorder": "node scripts/record-pms-ai-rag-provider-ready-evidence.mjs --self-test"', 'root package must expose PMS AI/RAG provider-ready evidence recorder self-test');
 assertIncludes(rootPackageJson, '"complete:pms-ai-rag-provider-ready": "node scripts/complete-pms-ai-rag-provider-ready.mjs"', 'root package must expose PMS AI/RAG provider-ready completion runner');
 assertIncludes(rootPackageJson, '"complete:pms-ai-rag-provider-ready:self-test": "node scripts/complete-pms-ai-rag-provider-ready.mjs --self-test"', 'root package must expose PMS AI/RAG provider-ready completion runner self-test');
-assertIncludes(rootPackageJson, '"verify:crm-ai-rag-runtime": "node scripts/verify-crm-ai-rag-runtime-evidence.mjs"', 'root package must expose CRM AI/RAG runtime evidence verifier');
-assertIncludes(rootPackageJson, '"verify:crm-ai-rag-runtime:unavailable": "node scripts/verify-crm-ai-rag-runtime-evidence.mjs --provider-mode=unavailable"', 'root package must expose provider-unavailable CRM AI/RAG runtime evidence verifier');
-assertIncludes(rootPackageJson, '"verify:crm-ai-rag-runtime:ready-precheck": "node scripts/verify-crm-ai-rag-runtime-evidence.mjs --dry-run --provider-mode=ready --check-provider-env"', 'root package must expose provider-ready CRM AI/RAG precheck verifier');
-assertIncludes(rootPackageJson, '"verify:crm-ai-rag-runtime:ready": "node scripts/verify-crm-ai-rag-runtime-evidence.mjs --provider-mode=ready --check-provider-env"', 'root package must expose provider-ready CRM AI/RAG runtime evidence verifier');
-assertIncludes(rootPackageJson, '"verify:crm-launch": "pnpm run verify:crm-launch:observed"', 'root package must expose observed CRM launch readiness verifier');
-assertIncludes(rootPackageJson, '"verify:crm-launch:raw": "node scripts/verify-crm-launch-readiness.mjs"', 'root package must expose raw CRM launch readiness verifier');
+assertIncludes(rootPackageJson, '"verify:bms-ai-rag-runtime": "node scripts/verify-bms-ai-rag-runtime-evidence.mjs"', 'root package must expose BMS AI/RAG runtime evidence verifier');
+assertIncludes(rootPackageJson, '"verify:bms-ai-rag-runtime:unavailable": "node scripts/verify-bms-ai-rag-runtime-evidence.mjs --provider-mode=unavailable"', 'root package must expose provider-unavailable BMS AI/RAG runtime evidence verifier');
+assertIncludes(rootPackageJson, '"verify:bms-ai-rag-runtime:ready-precheck": "node scripts/verify-bms-ai-rag-runtime-evidence.mjs --dry-run --provider-mode=ready --check-provider-env"', 'root package must expose provider-ready BMS AI/RAG precheck verifier');
+assertIncludes(rootPackageJson, '"verify:bms-ai-rag-runtime:ready": "node scripts/verify-bms-ai-rag-runtime-evidence.mjs --provider-mode=ready --check-provider-env"', 'root package must expose provider-ready BMS AI/RAG runtime evidence verifier');
+assertIncludes(rootPackageJson, '"verify:bms-launch": "pnpm run verify:bms-launch:observed"', 'root package must expose observed BMS launch readiness verifier');
+assertIncludes(rootPackageJson, '"verify:bms-launch:raw": "node scripts/verify-bms-launch-readiness.mjs"', 'root package must expose raw BMS launch readiness verifier');
 assertIncludes(rootPackageJson, '"verify:ai-rag-central-foundation": "node scripts/verify-ai-rag-central-foundation.mjs"', 'root package must expose AI/RAG central foundation verifier');
 assertIncludes(rootPackageJson, '"verify:ai-rag-central-foundation:complete": "node scripts/verify-ai-rag-central-foundation.mjs --require-provider-ready-report"', 'root package must expose AI/RAG central foundation completion verifier');
 assertIncludes(rootPackageJson, '"verify:ai-rag-runtime:unavailable": "node scripts/verify-ai-rag-runtime-smoke.mjs --provider-mode=unavailable"', 'root package must expose provider-unavailable AI/RAG runtime smoke verifier');
@@ -306,9 +306,9 @@ assertIncludes(dbInitEntrypoint, 'DB_INIT_PRISMA_PUSH_MODE', 'db-init must expos
 assertIncludes(dbInitEntrypoint, 'legacy_ai_rag_schema_count', 'db-init must detect legacy AI/RAG schema before Prisma db push');
 assertIncludes(dbInitEntrypoint, 'legacy common.cm_ai_* schema detected', 'db-init must explain legacy AI/RAG skip behavior');
 assertIncludes(dbInitEntrypoint, 'PROTECTED_BASELINE_MIGRATIONS', 'db-init must keep non-destructive baseline migrations available when Prisma db push is skipped');
-assertIncludes(dbInitEntrypoint, '20260702090000_add_crm_opportunity_ledger/migration.sql', 'db-init must apply CRM opportunity ledger baseline before CRM seeds');
-assertIncludes(dbInitEntrypoint, '20260709120000_add_crm_contract_dms_handoff', 'db-init must protect the CRM contract DMS handoff migration');
-assertIncludes(dbInitEntrypoint, '20260710100000_add_crm_quote_dms_handoff', 'db-init must protect the CRM quote DMS handoff migration');
+assertIncludes(dbInitEntrypoint, '20260702090000_add_crm_opportunity_ledger/migration.sql', 'db-init must apply BMS opportunity ledger baseline before BMS seeds');
+assertIncludes(dbInitEntrypoint, '20260709120000_add_crm_contract_dms_handoff', 'db-init must protect the BMS contract DMS handoff migration');
+assertIncludes(dbInitEntrypoint, '20260710100000_add_crm_quote_dms_handoff', 'db-init must protect the BMS quote DMS handoff migration');
 assertNotIncludes(dbInitEntrypoint, '--accept-data-loss', 'db-init must not use destructive Prisma db push flags for AI/RAG compat');
 
 const preflightHook = readText('.codex/hooks/preflight.sh');
@@ -348,27 +348,27 @@ assertIncludes(aiRetrievalTypes, 'CommonAiRetrievalRequest', 'AI retrieval types
 assertIncludes(aiRetrievalTypes, 'CommonAiRetrievalResponse', 'AI retrieval types must expose an explicit common response alias');
 
 const commonSearchTypes = readText('packages/types/src/common/search.ts');
-assertIncludes(commonSearchTypes, "| 'activity'", 'common search entity types must include CRM customer activity rows');
+assertIncludes(commonSearchTypes, "| 'activity'", 'common search entity types must include BMS customer activity rows');
 
 const commonSearchUtils = readText('apps/server/src/modules/common/search/search-utils.ts');
-assertIncludes(commonSearchUtils, "activity: '고객 활동'", 'common search labels must include CRM customer activity rows');
+assertIncludes(commonSearchUtils, "activity: '고객 활동'", 'common search labels must include BMS customer activity rows');
 
 const commonSearchController = readText('apps/server/src/modules/common/search/search.controller.ts');
-assertIncludes(commonSearchController, "'activity'", 'common search controller must accept CRM activity entity filters');
+assertIncludes(commonSearchController, "'activity'", 'common search controller must accept BMS activity entity filters');
 
 const commonAiRetrievalService = readText('apps/server/src/modules/common/ai-index/ai-retrieval.service.ts');
-assertIncludes(commonAiRetrievalService, "'activity'", 'common AI retrieval must accept CRM activity entity filters');
+assertIncludes(commonAiRetrievalService, "'activity'", 'common AI retrieval must accept BMS activity entity filters');
 
 const webShellGlobalSearch = readText('packages/web-shell/src/global-search.tsx');
-assertIncludes(webShellGlobalSearch, "activity: '고객 활동'", 'web shell global search labels must include CRM activity rows');
+assertIncludes(webShellGlobalSearch, "activity: '고객 활동'", 'web shell global search labels must include BMS activity rows');
 
 const pmsProjectTypes = readText('packages/types/src/pms/project.ts');
 assertIncludes(pmsProjectTypes, 'ProjectAiIndexBackfillRequest', 'PMS project types must expose AI index backfill request contract');
 assertIncludes(pmsProjectTypes, 'ProjectAiIndexBackfillResponse', 'PMS project types must expose AI index backfill response contract');
 assertIncludes(pmsProjectTypes, "jobType: 'backfill'", 'PMS project AI index backfill response must identify backfill jobs');
-assertIncludes(pmsProjectTypes, 'ApplyCrmContractHandoffSnapshotDto', 'PMS project types must expose CRM handoff snapshot apply requests');
-assertIncludes(pmsProjectTypes, 'CrmContractPmsHandoffPreview', 'PMS CRM handoff snapshot request must consume the shared CRM preview contract');
-assertIncludes(pmsProjectTypes, "sourceApp: 'crm'", 'PMS CRM handoff snapshot result must identify CRM as the source app');
+assertIncludes(pmsProjectTypes, 'ApplyBmsContractHandoffSnapshotDto', 'PMS project types must expose BMS handoff snapshot apply requests');
+assertIncludes(pmsProjectTypes, 'BmsContractPmsHandoffPreview', 'PMS BMS handoff snapshot request must consume the shared BMS preview contract');
+assertIncludes(pmsProjectTypes, "sourceApp: 'bms'", 'PMS BMS handoff snapshot result must identify BMS as the source app');
 
 const pmsTaskTypes = readText('packages/types/src/pms/task.ts');
 assertIncludes(pmsTaskTypes, 'TaskAiIndexBackfillRequest', 'PMS task types must expose AI index backfill request contract');
@@ -379,223 +379,223 @@ assertIncludes(pmsTaskTypes, "jobType: 'backfill'", 'PMS task AI index backfill 
 const pmsTypesIndex = readText('packages/types/src/pms/index.ts');
 assertIncludes(pmsTypesIndex, 'ProjectAiIndexBackfillRequest', 'PMS type index must export AI index backfill request contract');
 assertIncludes(pmsTypesIndex, 'ProjectAiIndexBackfillResponse', 'PMS type index must export AI index backfill response contract');
-assertIncludes(pmsTypesIndex, 'ApplyCrmContractHandoffSnapshotDto', 'PMS type index must export CRM handoff snapshot apply requests');
-assertIncludes(pmsTypesIndex, 'ApplyCrmContractHandoffSnapshotResult', 'PMS type index must export CRM handoff snapshot apply results');
+assertIncludes(pmsTypesIndex, 'ApplyBmsContractHandoffSnapshotDto', 'PMS type index must export BMS handoff snapshot apply requests');
+assertIncludes(pmsTypesIndex, 'ApplyBmsContractHandoffSnapshotResult', 'PMS type index must export BMS handoff snapshot apply results');
 assertIncludes(pmsTypesIndex, 'TaskAiIndexBackfillRequest', 'PMS type index must export task AI index backfill request contract');
 assertIncludes(pmsTypesIndex, 'TaskAiIndexBackfillResponse', 'PMS type index must export task AI index backfill response contract');
 
-const crmCustomerTypes = readText('packages/types/src/crm/customer.ts');
-assertIncludes(crmCustomerTypes, 'CrmCustomerAiIndexBackfillRequest', 'CRM customer types must expose customer/activity AI index backfill request contract');
-assertIncludes(crmCustomerTypes, 'CrmCustomerAiIndexBackfillResponse', 'CRM customer types must expose customer/activity AI index backfill response contract');
-assertIncludes(crmCustomerTypes, "jobType: 'backfill'", 'CRM customer/activity AI index backfill response must identify backfill jobs');
-assertIncludes(crmCustomerTypes, "CrmCustomerAiIndexBackfillEntityType = 'customer' | 'activity'", 'CRM customer/activity backfill must scope supported entity types');
+const bmsCustomerTypes = readText('packages/types/src/bms/customer.ts');
+assertIncludes(bmsCustomerTypes, 'BmsCustomerAiIndexBackfillRequest', 'BMS customer types must expose customer/activity AI index backfill request contract');
+assertIncludes(bmsCustomerTypes, 'BmsCustomerAiIndexBackfillResponse', 'BMS customer types must expose customer/activity AI index backfill response contract');
+assertIncludes(bmsCustomerTypes, "jobType: 'backfill'", 'BMS customer/activity AI index backfill response must identify backfill jobs');
+assertIncludes(bmsCustomerTypes, "BmsCustomerAiIndexBackfillEntityType = 'customer' | 'activity'", 'BMS customer/activity backfill must scope supported entity types');
 
-const crmOpportunityTypes = readText('packages/types/src/crm/opportunity.ts');
-assertIncludes(crmOpportunityTypes, "'draft-created'", 'CRM integration status must represent created DMS markdown drafts');
+const bmsOpportunityTypes = readText('packages/types/src/bms/opportunity.ts');
+assertIncludes(bmsOpportunityTypes, "'draft-created'", 'BMS integration status must represent created DMS markdown drafts');
 
-const crmQuoteTypes = readText('packages/types/src/crm/quote.ts');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentDraftRequest', 'CRM quote types must expose DMS quote draft request contract');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentDraft', 'CRM quote types must expose DMS quote draft response contract');
-assertIncludes(crmQuoteTypes, "CrmQuoteDmsDocumentHandoffStatus = 'draft-created' | 'execution-evidence-updated' | 'replaced'", 'CRM quote types must expose DMS quote handoff states');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentLifecycleStep', 'CRM quote types must expose DMS quote lifecycle steps');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentExecutionEvidenceRequest', 'CRM quote types must expose DMS quote execution evidence requests');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentExecutionEvidenceResult', 'CRM quote types must expose DMS quote execution evidence results');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentLifecycleExecutionRequest', 'CRM quote types must expose DMS quote lifecycle execution requests');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentLifecycleExecutionResult extends CrmQuoteDmsDocumentExecutionEvidenceResult', 'CRM quote lifecycle execution result must extend DMS evidence recording result');
-assertIncludes(crmQuoteTypes, 'dmsExecution: DmsCrmQuoteLifecycleExecutionResult', 'CRM quote lifecycle execution result must preserve DMS execution output');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsDocumentPreview', 'CRM quote preview must expose DMS document readiness');
-assertIncludes(crmQuoteTypes, 'dmsDocument: CrmQuoteDmsDocumentPreview', 'CRM quote preview response must include DMS document handoff readiness');
-assertIncludes(crmQuoteTypes, 'latestHandoff: CrmQuoteDmsDocumentHandoffSummary | null', 'CRM quote DMS preview must expose latest handoff summaries');
-assertIncludes(crmQuoteTypes, 'lifecycle: CrmQuoteDmsDocumentLifecycleStep[]', 'CRM quote DMS preview must expose lifecycle evidence');
-assertIncludes(crmQuoteTypes, 'lifecycleSnapshot: CrmQuoteDmsDocumentLifecycleStep[]', 'CRM quote DMS handoff must preserve lifecycle evidence');
-assertIncludes(crmQuoteTypes, 'draftPathHint: string', 'CRM quote DMS preview must expose deterministic draft path hints');
-assertIncludes(crmQuoteTypes, 'savedDraftPath?: string', 'CRM quote DMS preview must expose saved draft paths');
-assertIncludes(crmQuoteTypes, 'CrmQuoteDmsTemplateEvidence', 'CRM quote DMS preview must expose template registry evidence');
-assertIncludes(crmQuoteTypes, 'templateEvidence: CrmQuoteDmsTemplateEvidence', 'CRM quote DMS document preview must include DMS template evidence');
+const bmsQuoteTypes = readText('packages/types/src/bms/quote.ts');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentDraftRequest', 'BMS quote types must expose DMS quote draft request contract');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentDraft', 'BMS quote types must expose DMS quote draft response contract');
+assertIncludes(bmsQuoteTypes, "BmsQuoteDmsDocumentHandoffStatus = 'draft-created' | 'execution-evidence-updated' | 'replaced'", 'BMS quote types must expose DMS quote handoff states');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentLifecycleStep', 'BMS quote types must expose DMS quote lifecycle steps');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentExecutionEvidenceRequest', 'BMS quote types must expose DMS quote execution evidence requests');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentExecutionEvidenceResult', 'BMS quote types must expose DMS quote execution evidence results');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentLifecycleExecutionRequest', 'BMS quote types must expose DMS quote lifecycle execution requests');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentLifecycleExecutionResult extends BmsQuoteDmsDocumentExecutionEvidenceResult', 'BMS quote lifecycle execution result must extend DMS evidence recording result');
+assertIncludes(bmsQuoteTypes, 'dmsExecution: DmsBmsQuoteLifecycleExecutionResult', 'BMS quote lifecycle execution result must preserve DMS execution output');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsDocumentPreview', 'BMS quote preview must expose DMS document readiness');
+assertIncludes(bmsQuoteTypes, 'dmsDocument: BmsQuoteDmsDocumentPreview', 'BMS quote preview response must include DMS document handoff readiness');
+assertIncludes(bmsQuoteTypes, 'latestHandoff: BmsQuoteDmsDocumentHandoffSummary | null', 'BMS quote DMS preview must expose latest handoff summaries');
+assertIncludes(bmsQuoteTypes, 'lifecycle: BmsQuoteDmsDocumentLifecycleStep[]', 'BMS quote DMS preview must expose lifecycle evidence');
+assertIncludes(bmsQuoteTypes, 'lifecycleSnapshot: BmsQuoteDmsDocumentLifecycleStep[]', 'BMS quote DMS handoff must preserve lifecycle evidence');
+assertIncludes(bmsQuoteTypes, 'draftPathHint: string', 'BMS quote DMS preview must expose deterministic draft path hints');
+assertIncludes(bmsQuoteTypes, 'savedDraftPath?: string', 'BMS quote DMS preview must expose saved draft paths');
+assertIncludes(bmsQuoteTypes, 'BmsQuoteDmsTemplateEvidence', 'BMS quote DMS preview must expose template registry evidence');
+assertIncludes(bmsQuoteTypes, 'templateEvidence: BmsQuoteDmsTemplateEvidence', 'BMS quote DMS document preview must include DMS template evidence');
 
-const crmOpportunityIntegrationService = readText('apps/server/src/modules/crm/opportunity/opportunity.service.ts');
-assertIncludes(crmOpportunityIntegrationService, "value === 'draft-created'", 'CRM opportunity service must preserve draft-created integration status values');
-assertIncludes(crmOpportunityIntegrationService, 'FileCrudService', 'CRM opportunity service must use the DMS file service for quote draft writes');
-assertIncludes(crmOpportunityIntegrationService, 'TemplateService', 'CRM opportunity service must use DMS TemplateService for quote template evidence');
-assertIncludes(crmOpportunityIntegrationService, 'loadQuoteDmsTemplateEvidence', 'CRM opportunity service must load quote DMS template evidence');
-assertIncludes(crmOpportunityIntegrationService, 'createQuoteDmsDocumentDraft', 'CRM opportunity service must expose quote DMS draft creation');
-assertIncludes(crmOpportunityIntegrationService, 'recordQuoteDmsDocumentExecutionEvidence', 'CRM opportunity service must receive quote DMS execution evidence');
-assertIncludes(crmOpportunityIntegrationService, 'DmsCrmQuoteLifecycleService', 'CRM opportunity service must call the DMS quote lifecycle execution service');
-assertIncludes(crmOpportunityIntegrationService, 'executeQuoteDmsDocumentLifecycle', 'CRM opportunity service must expose quote DMS lifecycle artifact execution');
-assertIncludes(crmOpportunityIntegrationService, 'dmsExecution', 'CRM opportunity service must return DMS quote lifecycle execution artifacts');
-assertIncludes(crmOpportunityIntegrationService, 'mergeQuoteDmsExecutionLifecycleEvidence', 'CRM opportunity service must merge quote DMS lifecycle evidence');
-assertIncludes(crmOpportunityIntegrationService, "'execution-evidence-updated'", 'CRM opportunity service must preserve quote DMS execution evidence status');
-assertIncludes(crmOpportunityIntegrationService, 'crm.crm_quote_dms_handoff_m', 'CRM opportunity service must persist quote DMS handoff snapshots');
-assertIncludes(crmOpportunityIntegrationService, 'quote_dms_draft_created', 'CRM opportunity service must queue AI projection updates after quote DMS draft creation');
-assertIncludes(crmOpportunityIntegrationService, 'quote_dms_execution_evidence_', 'CRM opportunity service must queue AI projection updates after quote DMS evidence recording');
-assertIncludes(crmOpportunityIntegrationService, 'CRM_QUOTE_DMS_TEMPLATE_KEY', 'CRM opportunity service must use a stable quote DMS template key');
+const bmsOpportunityIntegrationService = readText('apps/server/src/modules/bms/opportunity/opportunity.service.ts');
+assertIncludes(bmsOpportunityIntegrationService, "value === 'draft-created'", 'BMS opportunity service must preserve draft-created integration status values');
+assertIncludes(bmsOpportunityIntegrationService, 'FileCrudService', 'BMS opportunity service must use the DMS file service for quote draft writes');
+assertIncludes(bmsOpportunityIntegrationService, 'TemplateService', 'BMS opportunity service must use DMS TemplateService for quote template evidence');
+assertIncludes(bmsOpportunityIntegrationService, 'loadQuoteDmsTemplateEvidence', 'BMS opportunity service must load quote DMS template evidence');
+assertIncludes(bmsOpportunityIntegrationService, 'createQuoteDmsDocumentDraft', 'BMS opportunity service must expose quote DMS draft creation');
+assertIncludes(bmsOpportunityIntegrationService, 'recordQuoteDmsDocumentExecutionEvidence', 'BMS opportunity service must receive quote DMS execution evidence');
+assertIncludes(bmsOpportunityIntegrationService, 'DmsBmsQuoteLifecycleService', 'BMS opportunity service must call the DMS quote lifecycle execution service');
+assertIncludes(bmsOpportunityIntegrationService, 'executeQuoteDmsDocumentLifecycle', 'BMS opportunity service must expose quote DMS lifecycle artifact execution');
+assertIncludes(bmsOpportunityIntegrationService, 'dmsExecution', 'BMS opportunity service must return DMS quote lifecycle execution artifacts');
+assertIncludes(bmsOpportunityIntegrationService, 'mergeQuoteDmsExecutionLifecycleEvidence', 'BMS opportunity service must merge quote DMS lifecycle evidence');
+assertIncludes(bmsOpportunityIntegrationService, "'execution-evidence-updated'", 'BMS opportunity service must preserve quote DMS execution evidence status');
+assertIncludes(bmsOpportunityIntegrationService, 'bms.bms_quote_dms_handoff_m', 'BMS opportunity service must persist quote DMS handoff snapshots');
+assertIncludes(bmsOpportunityIntegrationService, 'quote_dms_draft_created', 'BMS opportunity service must queue AI projection updates after quote DMS draft creation');
+assertIncludes(bmsOpportunityIntegrationService, 'quote_dms_execution_evidence_', 'BMS opportunity service must queue AI projection updates after quote DMS evidence recording');
+assertIncludes(bmsOpportunityIntegrationService, 'BMS_QUOTE_DMS_TEMPLATE_KEY', 'BMS opportunity service must use a stable quote DMS template key');
 
-const crmOpportunityModule = readText('apps/server/src/modules/crm/opportunity/opportunity.module.ts');
-assertIncludes(crmOpportunityModule, 'FileModule', 'CRM opportunity module must import DMS FileModule for quote draft writes');
-assertIncludes(crmOpportunityModule, 'TemplatesModule', 'CRM opportunity module must import DMS TemplatesModule for quote template evidence');
-assertIncludes(crmOpportunityModule, 'DmsCrmQuoteLifecycleModule', 'CRM opportunity module must import the DMS quote lifecycle execution boundary');
+const bmsOpportunityModule = readText('apps/server/src/modules/bms/opportunity/opportunity.module.ts');
+assertIncludes(bmsOpportunityModule, 'FileModule', 'BMS opportunity module must import DMS FileModule for quote draft writes');
+assertIncludes(bmsOpportunityModule, 'TemplatesModule', 'BMS opportunity module must import DMS TemplatesModule for quote template evidence');
+assertIncludes(bmsOpportunityModule, 'DmsBmsQuoteLifecycleModule', 'BMS opportunity module must import the DMS quote lifecycle execution boundary');
 
-const crmOpportunityDto = readText('apps/server/src/modules/crm/opportunity/dto/opportunity.dto.ts');
-assertIncludes(crmOpportunityDto, 'CrmQuoteDmsDocumentDraftDto', 'CRM opportunity DTOs must validate quote DMS draft requests');
-assertIncludes(crmOpportunityDto, 'CrmQuoteDmsDocumentExecutionEvidenceDto', 'CRM opportunity DTOs must validate quote DMS execution evidence requests');
-assertIncludes(crmOpportunityDto, 'CrmQuoteDmsDocumentLifecycleExecutionDto', 'CRM opportunity DTOs must validate quote DMS lifecycle execution requests');
-assertIncludes(crmOpportunityDto, 'MaxLength(1000)', 'CRM quote DMS draft memo must keep a bounded input length');
+const bmsOpportunityDto = readText('apps/server/src/modules/bms/opportunity/dto/opportunity.dto.ts');
+assertIncludes(bmsOpportunityDto, 'BmsQuoteDmsDocumentDraftDto', 'BMS opportunity DTOs must validate quote DMS draft requests');
+assertIncludes(bmsOpportunityDto, 'BmsQuoteDmsDocumentExecutionEvidenceDto', 'BMS opportunity DTOs must validate quote DMS execution evidence requests');
+assertIncludes(bmsOpportunityDto, 'BmsQuoteDmsDocumentLifecycleExecutionDto', 'BMS opportunity DTOs must validate quote DMS lifecycle execution requests');
+assertIncludes(bmsOpportunityDto, 'MaxLength(1000)', 'BMS quote DMS draft memo must keep a bounded input length');
 
-const crmOpportunityController = readText('apps/server/src/modules/crm/opportunity/opportunity.controller.ts');
-assertIncludes(crmOpportunityController, "@Post(':id/quote-dms-document-draft')", 'CRM opportunity controller must expose quote DMS draft creation');
-assertIncludes(crmOpportunityController, 'createQuoteDmsDocumentDraft', 'CRM opportunity controller must delegate quote DMS draft creation to the service');
-assertIncludes(crmOpportunityController, "@Post(':id/quote-dms-document-execution-evidence')", 'CRM opportunity controller must expose quote DMS execution evidence recording');
-assertIncludes(crmOpportunityController, 'recordQuoteDmsDocumentExecutionEvidence', 'CRM opportunity controller must delegate quote DMS execution evidence recording to the service');
-assertIncludes(crmOpportunityController, "@Post(':id/quote-dms-document-lifecycle-execution')", 'CRM opportunity controller must expose quote DMS lifecycle artifact execution');
-assertIncludes(crmOpportunityController, 'executeQuoteDmsDocumentLifecycle', 'CRM opportunity controller must delegate quote DMS lifecycle execution to the service');
+const bmsOpportunityController = readText('apps/server/src/modules/bms/opportunity/opportunity.controller.ts');
+assertIncludes(bmsOpportunityController, "@Post(':id/quote-dms-document-draft')", 'BMS opportunity controller must expose quote DMS draft creation');
+assertIncludes(bmsOpportunityController, 'createQuoteDmsDocumentDraft', 'BMS opportunity controller must delegate quote DMS draft creation to the service');
+assertIncludes(bmsOpportunityController, "@Post(':id/quote-dms-document-execution-evidence')", 'BMS opportunity controller must expose quote DMS execution evidence recording');
+assertIncludes(bmsOpportunityController, 'recordQuoteDmsDocumentExecutionEvidence', 'BMS opportunity controller must delegate quote DMS execution evidence recording to the service');
+assertIncludes(bmsOpportunityController, "@Post(':id/quote-dms-document-lifecycle-execution')", 'BMS opportunity controller must expose quote DMS lifecycle artifact execution');
+assertIncludes(bmsOpportunityController, 'executeQuoteDmsDocumentLifecycle', 'BMS opportunity controller must delegate quote DMS lifecycle execution to the service');
 
-const crmContractTypes = readText('packages/types/src/crm/contract.ts');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentDraftRequest', 'CRM contract types must expose DMS document draft request contract');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentDraft', 'CRM contract types must expose DMS document draft response contract');
-assertIncludes(crmContractTypes, "CrmContractDmsDocumentHandoffStatus = 'draft-created' | 'execution-evidence-updated' | 'replaced'", 'CRM contract types must expose DMS handoff snapshot workflow states');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentExecutionEvidenceRequest', 'CRM contract types must expose DMS execution evidence request contract');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentExecutionEvidenceResult', 'CRM contract types must expose DMS execution evidence response contract');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentHandoffSummary', 'CRM DMS document preview must expose latest handoff summaries');
-assertIncludes(crmContractTypes, 'latestHandoff: CrmContractDmsDocumentHandoffSummary | null', 'CRM DMS document preview must expose the latest handoff snapshot');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentHandoff extends CrmContractDmsDocumentHandoffSummary', 'CRM contract types must expose DMS handoff snapshot details');
-assertIncludes(crmContractTypes, 'draftPathHint: string', 'CRM DMS document preview must expose deterministic draft path hints');
-assertIncludes(crmContractTypes, 'savedDraftPath?: string', 'CRM DMS document preview must expose saved draft paths after creation');
-assertIncludes(crmContractTypes, 'savedPath: string', 'CRM DMS document draft response must expose saved DMS path');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentLifecycleStep', 'CRM contract types must expose DMS document lifecycle steps');
-assertIncludes(crmContractTypes, 'evidencePath?: string', 'CRM DMS document contracts must expose evidence paths');
-assertIncludes(crmContractTypes, 'evidenceLabel?: string', 'CRM DMS document attachments must expose evidence labels');
-assertIncludes(crmContractTypes, 'referenceStatus?: CrmQuoteSellerCiReferenceStatus', 'CRM DMS document attachments must expose CI reference verification status');
-assertIncludes(crmContractTypes, 'lifecycle: CrmContractDmsDocumentLifecycleStep[]', 'CRM DMS document preview must expose lifecycle steps');
-assertIncludes(crmContractTypes, 'lifecycleSnapshot: CrmContractDmsDocumentLifecycleStep[]', 'CRM DMS handoff snapshots must preserve lifecycle evidence');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentLifecycleExecutionRequest', 'CRM contract types must expose DMS lifecycle execution request contracts');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentLifecycleExecutionArtifact', 'CRM contract types must expose DMS lifecycle execution artifact contracts');
-assertIncludes(crmContractTypes, 'CrmContractDmsDocumentLifecycleExecutionResult extends CrmContractDmsDocumentExecutionEvidenceResult', 'CRM contract lifecycle execution result must extend DMS evidence recording result');
-assertIncludes(crmContractTypes, 'dmsExecution', 'CRM contract lifecycle execution result must expose DMS execution artifacts');
-assertIncludes(crmContractTypes, 'governance: DmsCrmContractLifecycleGovernance', 'CRM contract lifecycle execution result must expose DMS governance evidence');
+const bmsContractTypes = readText('packages/types/src/bms/contract.ts');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentDraftRequest', 'BMS contract types must expose DMS document draft request contract');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentDraft', 'BMS contract types must expose DMS document draft response contract');
+assertIncludes(bmsContractTypes, "BmsContractDmsDocumentHandoffStatus = 'draft-created' | 'execution-evidence-updated' | 'replaced'", 'BMS contract types must expose DMS handoff snapshot workflow states');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentExecutionEvidenceRequest', 'BMS contract types must expose DMS execution evidence request contract');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentExecutionEvidenceResult', 'BMS contract types must expose DMS execution evidence response contract');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentHandoffSummary', 'BMS DMS document preview must expose latest handoff summaries');
+assertIncludes(bmsContractTypes, 'latestHandoff: BmsContractDmsDocumentHandoffSummary | null', 'BMS DMS document preview must expose the latest handoff snapshot');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentHandoff extends BmsContractDmsDocumentHandoffSummary', 'BMS contract types must expose DMS handoff snapshot details');
+assertIncludes(bmsContractTypes, 'draftPathHint: string', 'BMS DMS document preview must expose deterministic draft path hints');
+assertIncludes(bmsContractTypes, 'savedDraftPath?: string', 'BMS DMS document preview must expose saved draft paths after creation');
+assertIncludes(bmsContractTypes, 'savedPath: string', 'BMS DMS document draft response must expose saved DMS path');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentLifecycleStep', 'BMS contract types must expose DMS document lifecycle steps');
+assertIncludes(bmsContractTypes, 'evidencePath?: string', 'BMS DMS document contracts must expose evidence paths');
+assertIncludes(bmsContractTypes, 'evidenceLabel?: string', 'BMS DMS document attachments must expose evidence labels');
+assertIncludes(bmsContractTypes, 'referenceStatus?: BmsQuoteSellerCiReferenceStatus', 'BMS DMS document attachments must expose CI reference verification status');
+assertIncludes(bmsContractTypes, 'lifecycle: BmsContractDmsDocumentLifecycleStep[]', 'BMS DMS document preview must expose lifecycle steps');
+assertIncludes(bmsContractTypes, 'lifecycleSnapshot: BmsContractDmsDocumentLifecycleStep[]', 'BMS DMS handoff snapshots must preserve lifecycle evidence');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentLifecycleExecutionRequest', 'BMS contract types must expose DMS lifecycle execution request contracts');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentLifecycleExecutionArtifact', 'BMS contract types must expose DMS lifecycle execution artifact contracts');
+assertIncludes(bmsContractTypes, 'BmsContractDmsDocumentLifecycleExecutionResult extends BmsContractDmsDocumentExecutionEvidenceResult', 'BMS contract lifecycle execution result must extend DMS evidence recording result');
+assertIncludes(bmsContractTypes, 'dmsExecution', 'BMS contract lifecycle execution result must expose DMS execution artifacts');
+assertIncludes(bmsContractTypes, 'governance: DmsBmsContractLifecycleGovernance', 'BMS contract lifecycle execution result must expose DMS governance evidence');
 
-const dmsCrmContractLifecycleTypes = readText('packages/types/src/dms/crm-contract-lifecycle.ts');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleExecutionRequest', 'DMS CRM contract lifecycle types must expose execution requests');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleExecutionResult', 'DMS CRM contract lifecycle types must expose execution results');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleArtifact', 'DMS CRM contract lifecycle types must expose artifact metadata');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleEvidenceStep', 'DMS CRM contract lifecycle types must expose CRM evidence step outputs');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleAttachmentFinalizationLedger', 'DMS CRM contract lifecycle types must expose attachment finalization ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleAttachmentFinalizationItem', 'DMS CRM contract lifecycle types must expose attachment finalization ledger items');
-assertIncludes(dmsCrmContractLifecycleTypes, 'attachmentFinalizationLedger', 'DMS CRM contract lifecycle governance must expose attachment finalization ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleTemplateVersion', 'DMS CRM contract lifecycle types must expose template version evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleApprovalActor', 'DMS CRM contract lifecycle types must expose approval actor evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractApprovalRoutePolicy', 'DMS CRM contract lifecycle types must expose editable approval route policy settings');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractExportPolicy', 'DMS CRM contract lifecycle types must expose editable export policy settings');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleExportPolicyRecord', 'DMS CRM contract lifecycle types must expose export policy evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS CRM contract lifecycle types must expose a default approval route policy');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY', 'DMS CRM contract lifecycle types must expose a default export policy');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleApprovalRoute', 'DMS CRM contract lifecycle types must expose approval route evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleApprovalRouteActor', 'DMS CRM contract lifecycle types must expose approval route actor evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleApprovalRouteLedger', 'DMS CRM contract lifecycle types must expose approval route ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleApprovalRouteLedgerSyncStatus', 'DMS CRM contract lifecycle types must expose approval route ledger sync status');
-assertIncludes(dmsCrmContractLifecycleTypes, 'approvalRouteLedger', 'DMS CRM contract lifecycle governance must expose approval route ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleDirectorySyncStatus', 'DMS CRM contract lifecycle types must expose directory sync status evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'directorySyncStatus', 'DMS CRM contract lifecycle approval route must expose directory sync status');
-assertIncludes(dmsCrmContractLifecycleTypes, 'resolvedActors', 'DMS CRM contract lifecycle approval route must expose resolved directory actors');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleTemplateChangeReview', 'DMS CRM contract lifecycle types must expose template change review evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleTemplateChangeRequestLedger', 'DMS CRM contract lifecycle types must expose template change request ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'templateChangeRequestLedger', 'DMS CRM contract lifecycle governance must expose template change request ledger evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, 'DmsCrmContractLifecycleGovernance', 'DMS CRM contract lifecycle types must expose governance evidence');
-assertIncludes(dmsCrmContractLifecycleTypes, "'template-version-snapshot'", 'DMS CRM contract lifecycle artifact kinds must include template version snapshots');
-assertIncludes(dmsCrmContractLifecycleTypes, "'template-change-review-record'", 'DMS CRM contract lifecycle artifact kinds must include template change review records');
-assertIncludes(dmsCrmContractLifecycleTypes, "'template-change-request-ledger'", 'DMS CRM contract lifecycle artifact kinds must include template change request ledgers');
-assertIncludes(dmsCrmContractLifecycleTypes, "'attachment-finalization-ledger'", 'DMS CRM contract lifecycle artifact kinds must include attachment finalization ledgers');
-assertIncludes(dmsCrmContractLifecycleTypes, "'approval-route-record'", 'DMS CRM contract lifecycle artifact kinds must include approval route records');
-assertIncludes(dmsCrmContractLifecycleTypes, "'approval-workflow-record'", 'DMS CRM contract lifecycle artifact kinds must include approval workflow records');
-assertIncludes(dmsCrmContractLifecycleTypes, "'approval-route-ledger'", 'DMS CRM contract lifecycle artifact kinds must include approval route ledger records');
-assertIncludes(dmsCrmContractLifecycleTypes, "'word-export'", 'DMS CRM contract lifecycle types must include Word export execution steps');
-assertIncludes(dmsCrmContractLifecycleTypes, "'pdf-export'", 'DMS CRM contract lifecycle types must include PDF export execution steps');
-assertIncludes(dmsCrmContractLifecycleTypes, "'approval'", 'DMS CRM contract lifecycle types must include approval execution steps');
+const dmsBmsContractLifecycleTypes = readText('packages/types/src/dms/bms-contract-lifecycle.ts');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleExecutionRequest', 'DMS BMS contract lifecycle types must expose execution requests');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleExecutionResult', 'DMS BMS contract lifecycle types must expose execution results');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleArtifact', 'DMS BMS contract lifecycle types must expose artifact metadata');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleEvidenceStep', 'DMS BMS contract lifecycle types must expose BMS evidence step outputs');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleAttachmentFinalizationLedger', 'DMS BMS contract lifecycle types must expose attachment finalization ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleAttachmentFinalizationItem', 'DMS BMS contract lifecycle types must expose attachment finalization ledger items');
+assertIncludes(dmsBmsContractLifecycleTypes, 'attachmentFinalizationLedger', 'DMS BMS contract lifecycle governance must expose attachment finalization ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleTemplateVersion', 'DMS BMS contract lifecycle types must expose template version evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleApprovalActor', 'DMS BMS contract lifecycle types must expose approval actor evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractApprovalRoutePolicy', 'DMS BMS contract lifecycle types must expose editable approval route policy settings');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractExportPolicy', 'DMS BMS contract lifecycle types must expose editable export policy settings');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleExportPolicyRecord', 'DMS BMS contract lifecycle types must expose export policy evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS BMS contract lifecycle types must expose a default approval route policy');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY', 'DMS BMS contract lifecycle types must expose a default export policy');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleApprovalRoute', 'DMS BMS contract lifecycle types must expose approval route evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleApprovalRouteActor', 'DMS BMS contract lifecycle types must expose approval route actor evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleApprovalRouteLedger', 'DMS BMS contract lifecycle types must expose approval route ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleApprovalRouteLedgerSyncStatus', 'DMS BMS contract lifecycle types must expose approval route ledger sync status');
+assertIncludes(dmsBmsContractLifecycleTypes, 'approvalRouteLedger', 'DMS BMS contract lifecycle governance must expose approval route ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleDirectorySyncStatus', 'DMS BMS contract lifecycle types must expose directory sync status evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'directorySyncStatus', 'DMS BMS contract lifecycle approval route must expose directory sync status');
+assertIncludes(dmsBmsContractLifecycleTypes, 'resolvedActors', 'DMS BMS contract lifecycle approval route must expose resolved directory actors');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleTemplateChangeReview', 'DMS BMS contract lifecycle types must expose template change review evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleTemplateChangeRequestLedger', 'DMS BMS contract lifecycle types must expose template change request ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'templateChangeRequestLedger', 'DMS BMS contract lifecycle governance must expose template change request ledger evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, 'DmsBmsContractLifecycleGovernance', 'DMS BMS contract lifecycle types must expose governance evidence');
+assertIncludes(dmsBmsContractLifecycleTypes, "'template-version-snapshot'", 'DMS BMS contract lifecycle artifact kinds must include template version snapshots');
+assertIncludes(dmsBmsContractLifecycleTypes, "'template-change-review-record'", 'DMS BMS contract lifecycle artifact kinds must include template change review records');
+assertIncludes(dmsBmsContractLifecycleTypes, "'template-change-request-ledger'", 'DMS BMS contract lifecycle artifact kinds must include template change request ledgers');
+assertIncludes(dmsBmsContractLifecycleTypes, "'attachment-finalization-ledger'", 'DMS BMS contract lifecycle artifact kinds must include attachment finalization ledgers');
+assertIncludes(dmsBmsContractLifecycleTypes, "'approval-route-record'", 'DMS BMS contract lifecycle artifact kinds must include approval route records');
+assertIncludes(dmsBmsContractLifecycleTypes, "'approval-workflow-record'", 'DMS BMS contract lifecycle artifact kinds must include approval workflow records');
+assertIncludes(dmsBmsContractLifecycleTypes, "'approval-route-ledger'", 'DMS BMS contract lifecycle artifact kinds must include approval route ledger records');
+assertIncludes(dmsBmsContractLifecycleTypes, "'word-export'", 'DMS BMS contract lifecycle types must include Word export execution steps');
+assertIncludes(dmsBmsContractLifecycleTypes, "'pdf-export'", 'DMS BMS contract lifecycle types must include PDF export execution steps');
+assertIncludes(dmsBmsContractLifecycleTypes, "'approval'", 'DMS BMS contract lifecycle types must include approval execution steps');
 
-const dmsCrmQuoteLifecycleTypes = readText('packages/types/src/dms/crm-quote-lifecycle.ts');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleExecutionRequest', 'DMS CRM quote lifecycle types must expose execution requests');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleExecutionResult', 'DMS CRM quote lifecycle types must expose execution results');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleArtifact', 'DMS CRM quote lifecycle types must expose artifact metadata');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleEvidenceStep', 'DMS CRM quote lifecycle types must expose CRM evidence step outputs');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleTemplateVersion', 'DMS CRM quote lifecycle types must expose template version evidence');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'DmsCrmQuoteLifecycleGovernance', 'DMS CRM quote lifecycle types must expose governance evidence');
-assertIncludes(dmsCrmQuoteLifecycleTypes, 'templateReviewPath', 'DMS CRM quote lifecycle governance must preserve template review evidence');
-assertIncludes(dmsCrmQuoteLifecycleTypes, "'template-version-snapshot'", 'DMS CRM quote lifecycle artifact kinds must include template version snapshots');
-assertIncludes(dmsCrmQuoteLifecycleTypes, "'template-review-record'", 'DMS CRM quote lifecycle artifact kinds must include template review records');
-assertIncludes(dmsCrmQuoteLifecycleTypes, "'word-export'", 'DMS CRM quote lifecycle types must include Word export execution steps');
-assertIncludes(dmsCrmQuoteLifecycleTypes, "'pdf-export'", 'DMS CRM quote lifecycle types must include PDF export execution steps');
+const dmsBmsQuoteLifecycleTypes = readText('packages/types/src/dms/bms-quote-lifecycle.ts');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleExecutionRequest', 'DMS BMS quote lifecycle types must expose execution requests');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleExecutionResult', 'DMS BMS quote lifecycle types must expose execution results');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleArtifact', 'DMS BMS quote lifecycle types must expose artifact metadata');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleEvidenceStep', 'DMS BMS quote lifecycle types must expose BMS evidence step outputs');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleTemplateVersion', 'DMS BMS quote lifecycle types must expose template version evidence');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'DmsBmsQuoteLifecycleGovernance', 'DMS BMS quote lifecycle types must expose governance evidence');
+assertIncludes(dmsBmsQuoteLifecycleTypes, 'templateReviewPath', 'DMS BMS quote lifecycle governance must preserve template review evidence');
+assertIncludes(dmsBmsQuoteLifecycleTypes, "'template-version-snapshot'", 'DMS BMS quote lifecycle artifact kinds must include template version snapshots');
+assertIncludes(dmsBmsQuoteLifecycleTypes, "'template-review-record'", 'DMS BMS quote lifecycle artifact kinds must include template review records');
+assertIncludes(dmsBmsQuoteLifecycleTypes, "'word-export'", 'DMS BMS quote lifecycle types must include Word export execution steps');
+assertIncludes(dmsBmsQuoteLifecycleTypes, "'pdf-export'", 'DMS BMS quote lifecycle types must include PDF export execution steps');
 
 const dmsTypesIndex = readText('packages/types/src/dms/index.ts');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleExecutionRequest', 'DMS type index must export CRM contract lifecycle execution requests');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleExecutionResult', 'DMS type index must export CRM contract lifecycle execution results');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleArtifact', 'DMS type index must export CRM contract lifecycle artifacts');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleEvidenceStep', 'DMS type index must export CRM contract lifecycle evidence steps');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleGovernance', 'DMS type index must export CRM contract lifecycle governance evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleAttachmentFinalizationLedger', 'DMS type index must export CRM contract lifecycle attachment finalization ledger evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleAttachmentFinalizationStatus', 'DMS type index must export CRM contract lifecycle attachment finalization status');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleApprovalRoute', 'DMS type index must export CRM contract lifecycle approval route evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleApprovalRouteActor', 'DMS type index must export CRM contract lifecycle approval route actor evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleApprovalRouteLedger', 'DMS type index must export CRM contract lifecycle approval route ledger evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleApprovalRouteLedgerSyncStatus', 'DMS type index must export CRM contract lifecycle approval route ledger sync status');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleDirectorySyncStatus', 'DMS type index must export CRM contract lifecycle directory sync status evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractApprovalRoutePolicy', 'DMS type index must export editable CRM contract approval route policies');
-assertIncludes(dmsTypesIndex, 'DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS type index must export the default CRM contract approval route policy');
-assertIncludes(dmsTypesIndex, 'DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY', 'DMS type index must export the default CRM contract export policy');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleTemplateChangeReview', 'DMS type index must export CRM contract lifecycle template change review evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmContractLifecycleTemplateChangeRequestLedger', 'DMS type index must export CRM contract lifecycle template change request ledger evidence');
-assertIncludes(dmsTypesIndex, 'DmsCrmQuoteLifecycleExecutionRequest', 'DMS type index must export CRM quote lifecycle execution requests');
-assertIncludes(dmsTypesIndex, 'DmsCrmQuoteLifecycleExecutionResult', 'DMS type index must export CRM quote lifecycle execution results');
-assertIncludes(dmsTypesIndex, 'DmsCrmQuoteLifecycleArtifact', 'DMS type index must export CRM quote lifecycle artifacts');
-assertIncludes(dmsTypesIndex, 'DmsCrmQuoteLifecycleEvidenceStep', 'DMS type index must export CRM quote lifecycle evidence steps');
-assertIncludes(dmsTypesIndex, 'DmsCrmQuoteLifecycleGovernance', 'DMS type index must export CRM quote lifecycle governance evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleExecutionRequest', 'DMS type index must export BMS contract lifecycle execution requests');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleExecutionResult', 'DMS type index must export BMS contract lifecycle execution results');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleArtifact', 'DMS type index must export BMS contract lifecycle artifacts');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleEvidenceStep', 'DMS type index must export BMS contract lifecycle evidence steps');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleGovernance', 'DMS type index must export BMS contract lifecycle governance evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleAttachmentFinalizationLedger', 'DMS type index must export BMS contract lifecycle attachment finalization ledger evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleAttachmentFinalizationStatus', 'DMS type index must export BMS contract lifecycle attachment finalization status');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleApprovalRoute', 'DMS type index must export BMS contract lifecycle approval route evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleApprovalRouteActor', 'DMS type index must export BMS contract lifecycle approval route actor evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleApprovalRouteLedger', 'DMS type index must export BMS contract lifecycle approval route ledger evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleApprovalRouteLedgerSyncStatus', 'DMS type index must export BMS contract lifecycle approval route ledger sync status');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleDirectorySyncStatus', 'DMS type index must export BMS contract lifecycle directory sync status evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractApprovalRoutePolicy', 'DMS type index must export editable BMS contract approval route policies');
+assertIncludes(dmsTypesIndex, 'DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS type index must export the default BMS contract approval route policy');
+assertIncludes(dmsTypesIndex, 'DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY', 'DMS type index must export the default BMS contract export policy');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleTemplateChangeReview', 'DMS type index must export BMS contract lifecycle template change review evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsContractLifecycleTemplateChangeRequestLedger', 'DMS type index must export BMS contract lifecycle template change request ledger evidence');
+assertIncludes(dmsTypesIndex, 'DmsBmsQuoteLifecycleExecutionRequest', 'DMS type index must export BMS quote lifecycle execution requests');
+assertIncludes(dmsTypesIndex, 'DmsBmsQuoteLifecycleExecutionResult', 'DMS type index must export BMS quote lifecycle execution results');
+assertIncludes(dmsTypesIndex, 'DmsBmsQuoteLifecycleArtifact', 'DMS type index must export BMS quote lifecycle artifacts');
+assertIncludes(dmsTypesIndex, 'DmsBmsQuoteLifecycleEvidenceStep', 'DMS type index must export BMS quote lifecycle evidence steps');
+assertIncludes(dmsTypesIndex, 'DmsBmsQuoteLifecycleGovernance', 'DMS type index must export BMS quote lifecycle governance evidence');
 
-const crmTypesIndex = readText('packages/types/src/crm/index.ts');
-assertIncludes(crmTypesIndex, 'CrmCustomerAiIndexBackfillRequest', 'CRM type index must export customer/activity AI index backfill request contract');
-assertIncludes(crmTypesIndex, 'CrmCustomerAiIndexBackfillResponse', 'CRM type index must export customer/activity AI index backfill response contract');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentDraft', 'CRM type index must export DMS document draft contracts');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentExecutionEvidenceResult', 'CRM type index must export DMS execution evidence contracts');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentLifecycleExecutionRequest', 'CRM type index must export DMS lifecycle execution request contracts');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentLifecycleExecutionResult', 'CRM type index must export DMS lifecycle execution result contracts');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentHandoff', 'CRM type index must export DMS handoff snapshot contracts');
-assertIncludes(crmTypesIndex, 'CrmContractDmsDocumentLifecycleStep', 'CRM type index must export DMS document lifecycle contracts');
-assertIncludes(crmTypesIndex, 'CrmQuoteDmsDocumentExecutionEvidenceRequest', 'CRM type index must export quote DMS execution evidence request contracts');
-assertIncludes(crmTypesIndex, 'CrmQuoteDmsDocumentLifecycleStep', 'CRM type index must export quote DMS lifecycle contracts');
-assertIncludes(crmTypesIndex, 'CrmQuoteDmsDocumentLifecycleExecutionRequest', 'CRM type index must export quote DMS lifecycle execution request contracts');
-assertIncludes(crmTypesIndex, 'CrmQuoteDmsDocumentLifecycleExecutionResult', 'CRM type index must export quote DMS lifecycle execution result contracts');
-assertIncludes(crmTypesIndex, 'CrmBusinessPlanPerformanceSummary', 'CRM type index must export business plan performance contracts');
-assertIncludes(crmTypesIndex, 'CrmBusinessPlanCarryForwardRequest', 'CRM type index must export business plan carry-forward contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanInternalInputStatus', 'CRM type index must export internal cost input status contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanInternalMonthlyWorkflowResult', 'CRM type index must export internal cost workflow result contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAmsExternalInputStatus', 'CRM type index must export AMS external input status contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAmsExternalMonthlyWorkflowResult', 'CRM type index must export AMS external workflow result contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAccountingPaymentExecutionEvidenceRequest', 'CRM type index must export accounting/payment execution evidence request contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAccountingPaymentExecutionEvidenceResult', 'CRM type index must export accounting/payment execution evidence result contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAccountingPaymentExecutionRequest', 'CRM type index must export accounting/payment execution request contracts');
-assertIncludes(crmTypesIndex, 'CrmCostPlanAccountingPaymentExecutionResult', 'CRM type index must export accounting/payment execution result contracts');
-assertIncludes(crmTypesIndex, 'CrmReportsConfirmRequest', 'CRM type index must export report confirmation request contracts');
-assertIncludes(crmTypesIndex, 'CrmReportsConfirmationResult', 'CRM type index must export report confirmation result contracts');
+const bmsTypesIndex = readText('packages/types/src/bms/index.ts');
+assertIncludes(bmsTypesIndex, 'BmsCustomerAiIndexBackfillRequest', 'BMS type index must export customer/activity AI index backfill request contract');
+assertIncludes(bmsTypesIndex, 'BmsCustomerAiIndexBackfillResponse', 'BMS type index must export customer/activity AI index backfill response contract');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentDraft', 'BMS type index must export DMS document draft contracts');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentExecutionEvidenceResult', 'BMS type index must export DMS execution evidence contracts');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentLifecycleExecutionRequest', 'BMS type index must export DMS lifecycle execution request contracts');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentLifecycleExecutionResult', 'BMS type index must export DMS lifecycle execution result contracts');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentHandoff', 'BMS type index must export DMS handoff snapshot contracts');
+assertIncludes(bmsTypesIndex, 'BmsContractDmsDocumentLifecycleStep', 'BMS type index must export DMS document lifecycle contracts');
+assertIncludes(bmsTypesIndex, 'BmsQuoteDmsDocumentExecutionEvidenceRequest', 'BMS type index must export quote DMS execution evidence request contracts');
+assertIncludes(bmsTypesIndex, 'BmsQuoteDmsDocumentLifecycleStep', 'BMS type index must export quote DMS lifecycle contracts');
+assertIncludes(bmsTypesIndex, 'BmsQuoteDmsDocumentLifecycleExecutionRequest', 'BMS type index must export quote DMS lifecycle execution request contracts');
+assertIncludes(bmsTypesIndex, 'BmsQuoteDmsDocumentLifecycleExecutionResult', 'BMS type index must export quote DMS lifecycle execution result contracts');
+assertIncludes(bmsTypesIndex, 'BmsBusinessPlanPerformanceSummary', 'BMS type index must export business plan performance contracts');
+assertIncludes(bmsTypesIndex, 'BmsBusinessPlanCarryForwardRequest', 'BMS type index must export business plan carry-forward contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanInternalInputStatus', 'BMS type index must export internal cost input status contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanInternalMonthlyWorkflowResult', 'BMS type index must export internal cost workflow result contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAmsExternalInputStatus', 'BMS type index must export AMS external input status contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAmsExternalMonthlyWorkflowResult', 'BMS type index must export AMS external workflow result contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAccountingPaymentExecutionEvidenceRequest', 'BMS type index must export accounting/payment execution evidence request contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAccountingPaymentExecutionEvidenceResult', 'BMS type index must export accounting/payment execution evidence result contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAccountingPaymentExecutionRequest', 'BMS type index must export accounting/payment execution request contracts');
+assertIncludes(bmsTypesIndex, 'BmsCostPlanAccountingPaymentExecutionResult', 'BMS type index must export accounting/payment execution result contracts');
+assertIncludes(bmsTypesIndex, 'BmsReportsConfirmRequest', 'BMS type index must export report confirmation request contracts');
+assertIncludes(bmsTypesIndex, 'BmsReportsConfirmationResult', 'BMS type index must export report confirmation result contracts');
 
-const crmReportsTypes = readText('packages/types/src/crm/reports.ts');
-assertIncludes(crmReportsTypes, "CrmReportsConfirmationStatus = 'confirmed' | 'reopened'", 'CRM reports types must expose confirmation workflow states');
-assertIncludes(crmReportsTypes, 'CrmReportsConfirmRequest extends CrmReportsPreviewQuery', 'CRM reports types must expose report confirmation request bodies');
-assertIncludes(crmReportsTypes, 'latestConfirmation: CrmReportsConfirmationSummary | null', 'CRM reports preview summary must expose the active confirmation snapshot');
-assertIncludes(crmReportsTypes, 'summarySnapshot: Omit<CrmReportsPreviewSummary', 'CRM reports confirmation must carry the confirmed summary snapshot');
-assertIncludes(crmReportsTypes, 'CrmReportsConfirmationResult', 'CRM reports types must expose confirmation workflow results');
+const bmsReportsTypes = readText('packages/types/src/bms/reports.ts');
+assertIncludes(bmsReportsTypes, "BmsReportsConfirmationStatus = 'confirmed' | 'reopened'", 'BMS reports types must expose confirmation workflow states');
+assertIncludes(bmsReportsTypes, 'BmsReportsConfirmRequest extends BmsReportsPreviewQuery', 'BMS reports types must expose report confirmation request bodies');
+assertIncludes(bmsReportsTypes, 'latestConfirmation: BmsReportsConfirmationSummary | null', 'BMS reports preview summary must expose the active confirmation snapshot');
+assertIncludes(bmsReportsTypes, 'summarySnapshot: Omit<BmsReportsPreviewSummary', 'BMS reports confirmation must carry the confirmed summary snapshot');
+assertIncludes(bmsReportsTypes, 'BmsReportsConfirmationResult', 'BMS reports types must expose confirmation workflow results');
 
-const crmBusinessPlanTypes = readText('packages/types/src/crm/business-plan.ts');
-assertIncludes(crmBusinessPlanTypes, "'confirmed-plan' | 'pipeline' | 'contract' | 'confirmed-cost' | 'manual-actual' | 'mixed'", 'CRM business plan performance must expose confirmed-plan, confirmed-cost, and manual-actual row sources');
-assertIncludes(crmBusinessPlanTypes, 'confirmedPlanCode?: string', 'CRM business plan performance summary must expose confirmed plan code');
-assertIncludes(crmBusinessPlanTypes, 'confirmedPlanName?: string', 'CRM business plan performance summary must expose confirmed plan name');
-assertIncludes(crmBusinessPlanTypes, 'costBasisLabel: string', 'CRM business plan performance summary must expose the cost basis label');
-assertIncludes(crmBusinessPlanTypes, 'confirmedCostInputCount: number', 'CRM business plan performance summary must count confirmed cost inputs');
-assertIncludes(crmBusinessPlanTypes, 'directActualInputCount: number', 'CRM business plan performance summary must count direct actual inputs');
-assertIncludes(crmBusinessPlanTypes, 'CrmBusinessPlanPerformanceActualInputRequest', 'CRM business plan performance types must expose direct actual input requests');
-assertIncludes(crmBusinessPlanTypes, 'amsExternalCostAdjustedWbsCount: number', 'CRM business plan performance summary must expose AMS external duplicate WBS adjustments');
-assertIncludes(crmBusinessPlanTypes, 'amsExternalCostAdjustedActualAmountTotal: number', 'CRM business plan performance summary must expose excluded contract external actual costs');
-assertIncludes(crmBusinessPlanTypes, 'CrmBusinessPlanCarryForwardRequest', 'CRM business plan types must expose previous-year carry-forward requests');
-assertIncludes(crmBusinessPlanTypes, 'sourceBaseYear?: number', 'CRM business plan carry-forward requests must identify the source base year');
+const bmsBusinessPlanTypes = readText('packages/types/src/bms/business-plan.ts');
+assertIncludes(bmsBusinessPlanTypes, "'confirmed-plan' | 'pipeline' | 'contract' | 'confirmed-cost' | 'manual-actual' | 'mixed'", 'BMS business plan performance must expose confirmed-plan, confirmed-cost, and manual-actual row sources');
+assertIncludes(bmsBusinessPlanTypes, 'confirmedPlanCode?: string', 'BMS business plan performance summary must expose confirmed plan code');
+assertIncludes(bmsBusinessPlanTypes, 'confirmedPlanName?: string', 'BMS business plan performance summary must expose confirmed plan name');
+assertIncludes(bmsBusinessPlanTypes, 'costBasisLabel: string', 'BMS business plan performance summary must expose the cost basis label');
+assertIncludes(bmsBusinessPlanTypes, 'confirmedCostInputCount: number', 'BMS business plan performance summary must count confirmed cost inputs');
+assertIncludes(bmsBusinessPlanTypes, 'directActualInputCount: number', 'BMS business plan performance summary must count direct actual inputs');
+assertIncludes(bmsBusinessPlanTypes, 'BmsBusinessPlanPerformanceActualInputRequest', 'BMS business plan performance types must expose direct actual input requests');
+assertIncludes(bmsBusinessPlanTypes, 'amsExternalCostAdjustedWbsCount: number', 'BMS business plan performance summary must expose AMS external duplicate WBS adjustments');
+assertIncludes(bmsBusinessPlanTypes, 'amsExternalCostAdjustedActualAmountTotal: number', 'BMS business plan performance summary must expose excluded contract external actual costs');
+assertIncludes(bmsBusinessPlanTypes, 'BmsBusinessPlanCarryForwardRequest', 'BMS business plan types must expose previous-year carry-forward requests');
+assertIncludes(bmsBusinessPlanTypes, 'sourceBaseYear?: number', 'BMS business plan carry-forward requests must identify the source base year');
 
 const dmsFileModule = readText('apps/server/src/modules/dms/file/file.module.ts');
-assertIncludes(dmsFileModule, 'exports: [FileCrudService]', 'DMS FileModule must export FileCrudService for controlled CRM draft handoff');
+assertIncludes(dmsFileModule, 'exports: [FileCrudService]', 'DMS FileModule must export FileCrudService for controlled BMS draft handoff');
 
 const dmsTemplateTypeContracts = readText('packages/types/src/dms/template.ts');
 assertIncludes(dmsTemplateTypeContracts, "TemplateReviewStatus = 'pending' | 'confirmed'", 'DMS template types must expose review confirmation status');
@@ -605,13 +605,13 @@ assertIncludes(dmsTemplateTypeContracts, 'reviewConfirmation?: TemplateReviewCon
 assertIncludes(dmsTypesIndex, 'TemplateReviewConfirmation', 'DMS type index must export template review confirmation metadata');
 
 const dmsTemplateService = readText('apps/server/src/modules/dms/templates/template.service.ts');
-assertIncludes(dmsTemplateService, "id: 'crm-contract-v1'", 'DMS default templates must include the CRM contract template key');
-assertIncludes(dmsTemplateService, 'CRM 계약서 기본 템플릿', 'DMS default templates must include a CRM contract document template');
-assertIncludes(dmsTemplateService, '{{contractCode}}', 'DMS CRM contract template must expose contract variables');
-assertIncludes(dmsTemplateService, "id: 'crm-quote-v1'", 'DMS default templates must include the CRM quote template key');
-assertIncludes(dmsTemplateService, 'CRM 견적서 기본 템플릿', 'DMS default templates must include a CRM quote document template');
-assertIncludes(dmsTemplateService, '{{quoteNumber}}', 'DMS CRM quote template must expose quote variables');
-assertIncludes(dmsTemplateService, "taskKey: 'crm-quote-document'", 'DMS CRM quote template must have a stable generation task key');
+assertIncludes(dmsTemplateService, "id: 'bms-contract-v1'", 'DMS default templates must include the BMS contract template key');
+assertIncludes(dmsTemplateService, 'BMS 계약서 기본 템플릿', 'DMS default templates must include a BMS contract document template');
+assertIncludes(dmsTemplateService, '{{contractCode}}', 'DMS BMS contract template must expose contract variables');
+assertIncludes(dmsTemplateService, "id: 'bms-quote-v1'", 'DMS default templates must include the BMS quote template key');
+assertIncludes(dmsTemplateService, 'BMS 견적서 기본 템플릿', 'DMS default templates must include a BMS quote document template');
+assertIncludes(dmsTemplateService, '{{quoteNumber}}', 'DMS BMS quote template must expose quote variables');
+assertIncludes(dmsTemplateService, "taskKey: 'bms-quote-document'", 'DMS BMS quote template must have a stable generation task key');
 assertIncludes(dmsTemplateService, 'normalizeTemplateReviewConfirmation', 'DMS template service must normalize template review confirmation metadata');
 assertIncludes(dmsTemplateService, 'async confirmReview', 'DMS template service must expose a review confirmation mutation');
 assertIncludes(dmsTemplateService, "lastActivity: 'dms.templates.review-confirm'", 'DMS template review confirmation must leave a stable activity marker');
@@ -633,8 +633,8 @@ assertIncludes(dmsTemplateApi, 'confirmReview', 'DMS template API client must ex
 assertIncludes(dmsTemplateApi, '/review-confirmation', 'DMS template API client must call the review confirmation proxy');
 
 const dmsSettingsTemplateSection = readText('apps/web/dms/src/components/pages/settings/_components/TemplateSection.tsx');
-assertIncludes(dmsSettingsTemplateSection, "template.id === 'crm-quote-v1'", 'DMS settings template list must target the CRM quote template for review confirmation');
-assertIncludes(dmsSettingsTemplateSection, "template.generation?.taskKey === 'crm-quote-document'", 'DMS settings template list must recognize CRM quote template generation metadata');
+assertIncludes(dmsSettingsTemplateSection, "template.id === 'bms-quote-v1'", 'DMS settings template list must target the BMS quote template for review confirmation');
+assertIncludes(dmsSettingsTemplateSection, "template.generation?.taskKey === 'bms-quote-document'", 'DMS settings template list must recognize BMS quote template generation metadata');
 assertIncludes(dmsSettingsTemplateSection, 'reviewConfirmation?.status', 'DMS settings template list must render template review confirmation state');
 assertIncludes(dmsSettingsTemplateSection, '검토 확정', 'DMS settings template list must expose a review confirmation action');
 
@@ -644,157 +644,157 @@ assertIncludes(dmsSettingsPage, 'templateApi.confirmReview', 'DMS settings page 
 assertIncludes(dmsSettingsPage, 'onUpdateSettings={updateSettings}', 'DMS settings page must pass settings mutation into custom management slots');
 
 const dmsSettingsApi = readText('apps/web/dms/src/lib/api/settingsApi.ts');
-assertIncludes(dmsSettingsApi, 'DmsCrmContractApprovalRoutePolicy', 'DMS settings API client must type the CRM contract approval route policy');
-assertIncludes(dmsSettingsApi, 'DmsCrmContractExportPolicy', 'DMS settings API client must type the CRM contract export policy');
-assertIncludes(dmsSettingsApi, 'crmContractApprovalRoute', 'DMS settings API client must expose CRM contract approval route settings');
-assertIncludes(dmsSettingsApi, 'crmContractExportPolicy', 'DMS settings API client must expose CRM contract export settings');
+assertIncludes(dmsSettingsApi, 'DmsBmsContractApprovalRoutePolicy', 'DMS settings API client must type the BMS contract approval route policy');
+assertIncludes(dmsSettingsApi, 'DmsBmsContractExportPolicy', 'DMS settings API client must type the BMS contract export policy');
+assertIncludes(dmsSettingsApi, 'bmsContractApprovalRoute', 'DMS settings API client must expose BMS contract approval route settings');
+assertIncludes(dmsSettingsApi, 'bmsContractExportPolicy', 'DMS settings API client must expose BMS contract export settings');
 
 const dmsSettingsPageConfig = readText('apps/web/dms/src/components/pages/settings/_config/settingsPageConfig.ts');
-assertIncludes(dmsSettingsPageConfig, 'crmContractApprovalRoute', 'DMS settings config must register the CRM contract approval route section');
-assertIncludes(dmsSettingsPageConfig, 'CRM 계약 결재선', 'DMS settings navigation must expose the CRM contract approval route section');
+assertIncludes(dmsSettingsPageConfig, 'bmsContractApprovalRoute', 'DMS settings config must register the BMS contract approval route section');
+assertIncludes(dmsSettingsPageConfig, 'BMS 계약 결재선', 'DMS settings navigation must expose the BMS contract approval route section');
 assertIncludes(dmsSettingsPageConfig, "'approval-route-policy'", 'DMS settings config must register the approval route policy custom slot');
-assertIncludes(dmsSettingsPageConfig, 'crmContractExportPolicy', 'DMS settings config must register the CRM contract export policy section');
-assertIncludes(dmsSettingsPageConfig, 'CRM 계약 산출 정책', 'DMS settings navigation must expose the CRM contract export policy section');
+assertIncludes(dmsSettingsPageConfig, 'bmsContractExportPolicy', 'DMS settings config must register the BMS contract export policy section');
+assertIncludes(dmsSettingsPageConfig, 'BMS 계약 산출 정책', 'DMS settings navigation must expose the BMS contract export policy section');
 assertIncludes(dmsSettingsPageConfig, "'contract-export-policy'", 'DMS settings config must register the contract export policy custom slot');
 
 const dmsSettingsCustomSlot = readText('apps/web/dms/src/components/pages/settings/_components/SettingsCustomSlot.tsx');
 assertIncludes(dmsSettingsCustomSlot, 'ApprovalRoutePolicySection', 'DMS settings custom slots must render the approval route policy section');
 assertIncludes(dmsSettingsCustomSlot, "slotKey === 'approval-route-policy'", 'DMS settings custom slots must dispatch the approval route policy slot');
-assertIncludes(dmsSettingsCustomSlot, 'config?.system?.crmContractApprovalRoute', 'DMS settings custom slot must read the persisted approval route policy');
+assertIncludes(dmsSettingsCustomSlot, 'config?.system?.bmsContractApprovalRoute', 'DMS settings custom slot must read the persisted approval route policy');
 assertIncludes(dmsSettingsCustomSlot, 'ContractExportPolicySection', 'DMS settings custom slots must render the export policy section');
 assertIncludes(dmsSettingsCustomSlot, "slotKey === 'contract-export-policy'", 'DMS settings custom slots must dispatch the export policy slot');
-assertIncludes(dmsSettingsCustomSlot, 'config?.system?.crmContractExportPolicy', 'DMS settings custom slot must read the persisted export policy');
+assertIncludes(dmsSettingsCustomSlot, 'config?.system?.bmsContractExportPolicy', 'DMS settings custom slot must read the persisted export policy');
 
 const dmsApprovalRoutePolicySection = readText('apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx');
-assertIncludes(dmsApprovalRoutePolicySection, 'DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS approval route UI must use the shared default approval policy');
-assertIncludes(dmsApprovalRoutePolicySection, 'crmContractApprovalRoute', 'DMS approval route UI must save the CRM contract approval route policy');
+assertIncludes(dmsApprovalRoutePolicySection, 'DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS approval route UI must use the shared default approval policy');
+assertIncludes(dmsApprovalRoutePolicySection, 'bmsContractApprovalRoute', 'DMS approval route UI must save the BMS contract approval route policy');
 assertIncludes(dmsApprovalRoutePolicySection, 'requiredRoles', 'DMS approval route UI must edit required approval roles');
 assertIncludes(dmsApprovalRoutePolicySection, 'onUpdateSettings', 'DMS approval route UI must persist through the settings API');
 assertIncludes(dmsApprovalRoutePolicySection, '역할 추가', 'DMS approval route UI must expose role editing');
 
 const dmsContractExportPolicySection = readText('apps/web/dms/src/components/pages/settings/_components/ContractExportPolicySection.tsx');
-assertIncludes(dmsContractExportPolicySection, 'DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY', 'DMS export policy UI must use the shared default export policy');
-assertIncludes(dmsContractExportPolicySection, 'crmContractExportPolicy', 'DMS export policy UI must save the CRM contract export policy');
+assertIncludes(dmsContractExportPolicySection, 'DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY', 'DMS export policy UI must use the shared default export policy');
+assertIncludes(dmsContractExportPolicySection, 'bmsContractExportPolicy', 'DMS export policy UI must save the BMS contract export policy');
 assertIncludes(dmsContractExportPolicySection, 'markdownRecordRootPath', 'DMS export policy UI must edit markdown record roots');
 assertIncludes(dmsContractExportPolicySection, 'storageArtifactRootPath', 'DMS export policy UI must edit storage artifact roots');
 assertIncludes(dmsContractExportPolicySection, 'onUpdateSettings', 'DMS export policy UI must persist through the settings API');
 
 const dmsConfigService = readText('apps/server/src/modules/dms/runtime/dms-config.service.ts');
-assertIncludes(dmsConfigService, 'DmsCrmContractApprovalRoutePolicy', 'DMS config service must type CRM contract approval route settings');
-assertIncludes(dmsConfigService, 'DmsCrmContractExportPolicy', 'DMS config service must type CRM contract export settings');
-assertIncludes(dmsConfigService, 'crmContractApprovalRoute: DmsCrmContractApprovalRoutePolicy', 'DMS config must expose CRM contract approval route policy');
-assertIncludes(dmsConfigService, 'crmContractExportPolicy: DmsCrmContractExportPolicy', 'DMS config must expose CRM contract export policy');
-assertIncludes(dmsConfigService, 'DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS config defaults must include the shared CRM contract approval route policy');
-assertIncludes(dmsConfigService, 'DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY', 'DMS config defaults must include the shared CRM contract export policy');
+assertIncludes(dmsConfigService, 'DmsBmsContractApprovalRoutePolicy', 'DMS config service must type BMS contract approval route settings');
+assertIncludes(dmsConfigService, 'DmsBmsContractExportPolicy', 'DMS config service must type BMS contract export settings');
+assertIncludes(dmsConfigService, 'bmsContractApprovalRoute: DmsBmsContractApprovalRoutePolicy', 'DMS config must expose BMS contract approval route policy');
+assertIncludes(dmsConfigService, 'bmsContractExportPolicy: DmsBmsContractExportPolicy', 'DMS config must expose BMS contract export policy');
+assertIncludes(dmsConfigService, 'DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY', 'DMS config defaults must include the shared BMS contract approval route policy');
+assertIncludes(dmsConfigService, 'DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY', 'DMS config defaults must include the shared BMS contract export policy');
 
-const dmsCrmContractLifecycleModule = readText('apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.module.ts');
-assertIncludes(dmsCrmContractLifecycleModule, 'DmsCrmContractLifecycleService', 'DMS CRM contract lifecycle module must provide the lifecycle execution service');
-assertIncludes(dmsCrmContractLifecycleModule, 'DMS_CRM_CONTRACT_LIFECYCLE_STORAGE', 'DMS CRM contract lifecycle module must bind the storage boundary');
-assertIncludes(dmsCrmContractLifecycleModule, 'storageAdapterService', 'DMS CRM contract lifecycle module must use the DMS storage adapter boundary');
-assertIncludes(dmsCrmContractLifecycleModule, 'TemplatesModule', 'DMS CRM contract lifecycle module must validate the active CRM contract template');
-assertIncludes(dmsCrmContractLifecycleModule, 'DatabaseModule', 'DMS CRM contract lifecycle module must use the common user/org directory');
+const dmsBmsContractLifecycleModule = readText('apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.module.ts');
+assertIncludes(dmsBmsContractLifecycleModule, 'DmsBmsContractLifecycleService', 'DMS BMS contract lifecycle module must provide the lifecycle execution service');
+assertIncludes(dmsBmsContractLifecycleModule, 'DMS_BMS_CONTRACT_LIFECYCLE_STORAGE', 'DMS BMS contract lifecycle module must bind the storage boundary');
+assertIncludes(dmsBmsContractLifecycleModule, 'storageAdapterService', 'DMS BMS contract lifecycle module must use the DMS storage adapter boundary');
+assertIncludes(dmsBmsContractLifecycleModule, 'TemplatesModule', 'DMS BMS contract lifecycle module must validate the active BMS contract template');
+assertIncludes(dmsBmsContractLifecycleModule, 'DatabaseModule', 'DMS BMS contract lifecycle module must use the common user/org directory');
 
-const dmsCrmContractLifecycleController = readText('apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.controller.ts');
-assertIncludes(dmsCrmContractLifecycleController, "@Controller('dms/crm-contract-lifecycle')", 'DMS CRM contract lifecycle controller must expose the DMS-owned route namespace');
-assertIncludes(dmsCrmContractLifecycleController, "@Post('executions')", 'DMS CRM contract lifecycle controller must expose execution creation');
-assertIncludes(dmsCrmContractLifecycleController, "RequireDmsFeature('canWriteDocuments')", 'DMS CRM contract lifecycle controller must require DMS write capability');
-assertIncludes(dmsCrmContractLifecycleController, 'DmsCrmContractLifecycleExecutionDto', 'DMS CRM contract lifecycle controller must validate execution requests');
+const dmsBmsContractLifecycleController = readText('apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.controller.ts');
+assertIncludes(dmsBmsContractLifecycleController, "@Controller('dms/bms-contract-lifecycle')", 'DMS BMS contract lifecycle controller must expose the DMS-owned route namespace');
+assertIncludes(dmsBmsContractLifecycleController, "@Post('executions')", 'DMS BMS contract lifecycle controller must expose execution creation');
+assertIncludes(dmsBmsContractLifecycleController, "RequireDmsFeature('canWriteDocuments')", 'DMS BMS contract lifecycle controller must require DMS write capability');
+assertIncludes(dmsBmsContractLifecycleController, 'DmsBmsContractLifecycleExecutionDto', 'DMS BMS contract lifecycle controller must validate execution requests');
 
-const dmsCrmContractLifecycleService = readText('apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.service.ts');
-assertIncludes(dmsCrmContractLifecycleService, 'DMS_CRM_CONTRACT_LIFECYCLE_STORAGE', 'DMS CRM contract lifecycle service must expose an injectable storage boundary');
-assertIncludes(dmsCrmContractLifecycleService, 'renderDocxTemplate', 'DMS CRM contract lifecycle service must render selected DOCX template binaries');
-assertIncludes(dmsCrmContractLifecycleService, 'renderPdfArtifact', 'DMS CRM contract lifecycle service must render PDF artifacts');
-assertIncludes(dmsCrmContractLifecycleService, 'loadActiveTemplate', 'DMS CRM contract lifecycle service must validate and load active DMS templates');
-assertIncludes(dmsCrmContractLifecycleService, 'toTemplateVersionSnapshot', 'DMS CRM contract lifecycle service must capture template version evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'getApprovalRoutePolicy', 'DMS CRM contract lifecycle service must read the editable approval route policy');
-assertIncludes(dmsCrmContractLifecycleService, 'getExportPolicy', 'DMS CRM contract lifecycle service must read the editable export policy');
-assertIncludes(dmsCrmContractLifecycleService, 'configService.getConfig().crmContractApprovalRoute', 'DMS CRM contract lifecycle service must read approval route policy from DMS settings');
-assertIncludes(dmsCrmContractLifecycleService, 'configService.getConfig().crmContractExportPolicy', 'DMS CRM contract lifecycle service must read export policy from DMS settings');
-assertIncludes(dmsCrmContractLifecycleService, 'approvalRoutePolicy.requiredRoles', 'DMS CRM contract lifecycle service must build actors from configured approval roles');
-assertIncludes(dmsCrmContractLifecycleService, 'toExportPolicyRecord', 'DMS CRM contract lifecycle service must resolve organization-scoped export paths');
-assertNotIncludes(dmsCrmContractLifecycleService, 'const DMS_CRM_CONTRACT_APPROVAL_ROUTE', 'DMS CRM contract lifecycle service must not use a hardcoded approval route constant');
-assertIncludes(dmsCrmContractLifecycleService, 'toApprovalRoute', 'DMS CRM contract lifecycle service must capture approval route evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'toApprovalRouteLedger', 'DMS CRM contract lifecycle service must capture approval route ledger sync evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'loadApprovalDirectoryUser', 'DMS CRM contract lifecycle service must sync approval actors from the common user/org directory');
-assertIncludes(dmsCrmContractLifecycleService, 'toApprovalRouteActors', 'DMS CRM contract lifecycle service must return resolved approval route actors');
-assertIncludes(dmsCrmContractLifecycleService, 'directorySyncStatus', 'DMS CRM contract lifecycle service must expose approval directory sync status');
-assertIncludes(dmsCrmContractLifecycleService, 'common.cm_user_m + common.cm_user_org_r + common.cm_organization_m', 'DMS CRM contract lifecycle service must label the common user/org directory source');
-assertIncludes(dmsCrmContractLifecycleService, 'toTemplateChangeReview', 'DMS CRM contract lifecycle service must capture template change review evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'toTemplateChangeRequestLedger', 'DMS CRM contract lifecycle service must capture template change request ledger evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'toAttachmentFinalizationLedger', 'DMS CRM contract lifecycle service must capture attachment finalization ledger evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'renderTemplateVersionRecord', 'DMS CRM contract lifecycle service must write template version evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderExportPolicyRecord', 'DMS CRM contract lifecycle service must write export policy evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderTemplateChangeReviewRecord', 'DMS CRM contract lifecycle service must write template change review evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderTemplateChangeRequestLedgerRecord', 'DMS CRM contract lifecycle service must write template change request ledger evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderAttachmentFinalizationLedgerRecord', 'DMS CRM contract lifecycle service must write attachment finalization ledger records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderApprovalRouteRecord', 'DMS CRM contract lifecycle service must write approval route evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderApprovalWorkflowRecord', 'DMS CRM contract lifecycle service must write approval workflow evidence records');
-assertIncludes(dmsCrmContractLifecycleService, 'renderApprovalRouteLedgerRecord', 'DMS CRM contract lifecycle service must write approval route ledger sync records');
-assertIncludes(dmsCrmContractLifecycleService, 'templateChangeReview', 'DMS CRM contract lifecycle service must return template change governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'exportPolicy', 'DMS CRM contract lifecycle service must return export policy governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'templateChangeRequestLedger', 'DMS CRM contract lifecycle service must return template change request ledger governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'attachmentFinalizationLedger', 'DMS CRM contract lifecycle service must return attachment finalization governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'approvalRoute', 'DMS CRM contract lifecycle service must return approval route governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'approvalRouteLedger', 'DMS CRM contract lifecycle service must return approval route ledger governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'approvalActors', 'DMS CRM contract lifecycle service must return multi-approver governance evidence');
-assertIncludes(dmsCrmContractLifecycleService, 'storage.upload', 'DMS CRM contract lifecycle service must upload binary artifacts to DMS storage');
-assertIncludes(dmsCrmContractLifecycleService, "'template-review'", 'DMS CRM contract lifecycle service must execute template review evidence');
-assertIncludes(dmsCrmContractLifecycleService, "'attachment-confirmation'", 'DMS CRM contract lifecycle service must execute attachment confirmation evidence');
-assertIncludes(dmsCrmContractLifecycleService, "'word-export'", 'DMS CRM contract lifecycle service must execute Word export evidence');
-assertIncludes(dmsCrmContractLifecycleService, "'pdf-export'", 'DMS CRM contract lifecycle service must execute PDF export evidence');
-assertIncludes(dmsCrmContractLifecycleService, "'approval'", 'DMS CRM contract lifecycle service must execute approval evidence');
+const dmsBmsContractLifecycleService = readText('apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.ts');
+assertIncludes(dmsBmsContractLifecycleService, 'DMS_BMS_CONTRACT_LIFECYCLE_STORAGE', 'DMS BMS contract lifecycle service must expose an injectable storage boundary');
+assertIncludes(dmsBmsContractLifecycleService, 'renderDocxTemplate', 'DMS BMS contract lifecycle service must render selected DOCX template binaries');
+assertIncludes(dmsBmsContractLifecycleService, 'renderPdfArtifact', 'DMS BMS contract lifecycle service must render PDF artifacts');
+assertIncludes(dmsBmsContractLifecycleService, 'loadActiveTemplate', 'DMS BMS contract lifecycle service must validate and load active DMS templates');
+assertIncludes(dmsBmsContractLifecycleService, 'toTemplateVersionSnapshot', 'DMS BMS contract lifecycle service must capture template version evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'getApprovalRoutePolicy', 'DMS BMS contract lifecycle service must read the editable approval route policy');
+assertIncludes(dmsBmsContractLifecycleService, 'getExportPolicy', 'DMS BMS contract lifecycle service must read the editable export policy');
+assertIncludes(dmsBmsContractLifecycleService, 'configService.getConfig().bmsContractApprovalRoute', 'DMS BMS contract lifecycle service must read approval route policy from DMS settings');
+assertIncludes(dmsBmsContractLifecycleService, 'configService.getConfig().bmsContractExportPolicy', 'DMS BMS contract lifecycle service must read export policy from DMS settings');
+assertIncludes(dmsBmsContractLifecycleService, 'approvalRoutePolicy.requiredRoles', 'DMS BMS contract lifecycle service must build actors from configured approval roles');
+assertIncludes(dmsBmsContractLifecycleService, 'toExportPolicyRecord', 'DMS BMS contract lifecycle service must resolve organization-scoped export paths');
+assertNotIncludes(dmsBmsContractLifecycleService, 'const DMS_BMS_CONTRACT_APPROVAL_ROUTE', 'DMS BMS contract lifecycle service must not use a hardcoded approval route constant');
+assertIncludes(dmsBmsContractLifecycleService, 'toApprovalRoute', 'DMS BMS contract lifecycle service must capture approval route evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'toApprovalRouteLedger', 'DMS BMS contract lifecycle service must capture approval route ledger sync evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'loadApprovalDirectoryUser', 'DMS BMS contract lifecycle service must sync approval actors from the common user/org directory');
+assertIncludes(dmsBmsContractLifecycleService, 'toApprovalRouteActors', 'DMS BMS contract lifecycle service must return resolved approval route actors');
+assertIncludes(dmsBmsContractLifecycleService, 'directorySyncStatus', 'DMS BMS contract lifecycle service must expose approval directory sync status');
+assertIncludes(dmsBmsContractLifecycleService, 'common.cm_user_m + common.cm_user_org_r + common.cm_organization_m', 'DMS BMS contract lifecycle service must label the common user/org directory source');
+assertIncludes(dmsBmsContractLifecycleService, 'toTemplateChangeReview', 'DMS BMS contract lifecycle service must capture template change review evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'toTemplateChangeRequestLedger', 'DMS BMS contract lifecycle service must capture template change request ledger evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'toAttachmentFinalizationLedger', 'DMS BMS contract lifecycle service must capture attachment finalization ledger evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'renderTemplateVersionRecord', 'DMS BMS contract lifecycle service must write template version evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderExportPolicyRecord', 'DMS BMS contract lifecycle service must write export policy evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderTemplateChangeReviewRecord', 'DMS BMS contract lifecycle service must write template change review evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderTemplateChangeRequestLedgerRecord', 'DMS BMS contract lifecycle service must write template change request ledger evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderAttachmentFinalizationLedgerRecord', 'DMS BMS contract lifecycle service must write attachment finalization ledger records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderApprovalRouteRecord', 'DMS BMS contract lifecycle service must write approval route evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderApprovalWorkflowRecord', 'DMS BMS contract lifecycle service must write approval workflow evidence records');
+assertIncludes(dmsBmsContractLifecycleService, 'renderApprovalRouteLedgerRecord', 'DMS BMS contract lifecycle service must write approval route ledger sync records');
+assertIncludes(dmsBmsContractLifecycleService, 'templateChangeReview', 'DMS BMS contract lifecycle service must return template change governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'exportPolicy', 'DMS BMS contract lifecycle service must return export policy governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'templateChangeRequestLedger', 'DMS BMS contract lifecycle service must return template change request ledger governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'attachmentFinalizationLedger', 'DMS BMS contract lifecycle service must return attachment finalization governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'approvalRoute', 'DMS BMS contract lifecycle service must return approval route governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'approvalRouteLedger', 'DMS BMS contract lifecycle service must return approval route ledger governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'approvalActors', 'DMS BMS contract lifecycle service must return multi-approver governance evidence');
+assertIncludes(dmsBmsContractLifecycleService, 'storage.upload', 'DMS BMS contract lifecycle service must upload binary artifacts to DMS storage');
+assertIncludes(dmsBmsContractLifecycleService, "'template-review'", 'DMS BMS contract lifecycle service must execute template review evidence');
+assertIncludes(dmsBmsContractLifecycleService, "'attachment-confirmation'", 'DMS BMS contract lifecycle service must execute attachment confirmation evidence');
+assertIncludes(dmsBmsContractLifecycleService, "'word-export'", 'DMS BMS contract lifecycle service must execute Word export evidence');
+assertIncludes(dmsBmsContractLifecycleService, "'pdf-export'", 'DMS BMS contract lifecycle service must execute PDF export evidence');
+assertIncludes(dmsBmsContractLifecycleService, "'approval'", 'DMS BMS contract lifecycle service must execute approval evidence');
 
-const dmsCrmContractLifecycleServiceSpec = readText('apps/server/src/modules/dms/crm-contract-lifecycle/crm-contract-lifecycle.service.spec.ts');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'creates CRM contract lifecycle artifacts and returns CRM evidence steps', 'DMS CRM contract lifecycle spec must cover artifact execution');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'export-policy.md', 'DMS CRM contract lifecycle spec must cover export policy evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'template-version.md', 'DMS CRM contract lifecycle spec must cover template version evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'template-change-review.md', 'DMS CRM contract lifecycle spec must cover template change review evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'template-change-request-ledger.md', 'DMS CRM contract lifecycle spec must cover template change request ledger evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'attachment-finalization-ledger.md', 'DMS CRM contract lifecycle spec must cover attachment finalization ledger evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'approval-route.md', 'DMS CRM contract lifecycle spec must cover approval route evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'approval-workflow.md', 'DMS CRM contract lifecycle spec must cover approval workflow evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'approval-route-ledger.md', 'DMS CRM contract lifecycle spec must cover approval route ledger sync evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.templateVersion', 'DMS CRM contract lifecycle spec must assert governance template evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.exportPolicy', 'DMS CRM contract lifecycle spec must assert governance export policy evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.approvalRoute', 'DMS CRM contract lifecycle spec must assert governance approval route evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.approvalRouteLedger', 'DMS CRM contract lifecycle spec must assert governance approval route ledger evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'uses DMS settings approval route policy when building governance evidence', 'DMS CRM contract lifecycle spec must cover editable approval route policy settings');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'enterprise-contract-route', 'DMS CRM contract lifecycle spec must assert a configured approval route policy');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'uses DMS settings export policy when resolving organization-scoped artifact paths', 'DMS CRM contract lifecycle spec must cover editable export policy settings');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'sales-ops-contract-export', 'DMS CRM contract lifecycle spec must assert a configured export policy');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, "directorySyncStatus: 'synced'", 'DMS CRM contract lifecycle spec must assert synced common directory route evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, "organizationCode: 'SALES-OPS'", 'DMS CRM contract lifecycle spec must assert resolved organization directory evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.templateChangeReview', 'DMS CRM contract lifecycle spec must assert governance template change review evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.templateChangeRequestLedger', 'DMS CRM contract lifecycle spec must assert governance template change request ledger evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.attachmentFinalizationLedger', 'DMS CRM contract lifecycle spec must assert governance attachment finalization ledger evidence');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'result.governance.approvalActors', 'DMS CRM contract lifecycle spec must assert governance approval actors');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'rejects blocked attachments before artifact creation', 'DMS CRM contract lifecycle spec must cover blocked attachment guards');
-assertIncludes(dmsCrmContractLifecycleServiceSpec, 'rejects inactive CRM contract templates', 'DMS CRM contract lifecycle spec must cover inactive template guards');
+const dmsBmsContractLifecycleServiceSpec = readText('apps/server/src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.spec.ts');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'creates BMS contract lifecycle artifacts and returns BMS evidence steps', 'DMS BMS contract lifecycle spec must cover artifact execution');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'export-policy.md', 'DMS BMS contract lifecycle spec must cover export policy evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'template-version.md', 'DMS BMS contract lifecycle spec must cover template version evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'template-change-review.md', 'DMS BMS contract lifecycle spec must cover template change review evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'template-change-request-ledger.md', 'DMS BMS contract lifecycle spec must cover template change request ledger evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'attachment-finalization-ledger.md', 'DMS BMS contract lifecycle spec must cover attachment finalization ledger evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'approval-route.md', 'DMS BMS contract lifecycle spec must cover approval route evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'approval-workflow.md', 'DMS BMS contract lifecycle spec must cover approval workflow evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'approval-route-ledger.md', 'DMS BMS contract lifecycle spec must cover approval route ledger sync evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.templateVersion', 'DMS BMS contract lifecycle spec must assert governance template evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.exportPolicy', 'DMS BMS contract lifecycle spec must assert governance export policy evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.approvalRoute', 'DMS BMS contract lifecycle spec must assert governance approval route evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.approvalRouteLedger', 'DMS BMS contract lifecycle spec must assert governance approval route ledger evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'uses DMS settings approval route policy when building governance evidence', 'DMS BMS contract lifecycle spec must cover editable approval route policy settings');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'enterprise-contract-route', 'DMS BMS contract lifecycle spec must assert a configured approval route policy');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'uses DMS settings export policy when resolving organization-scoped artifact paths', 'DMS BMS contract lifecycle spec must cover editable export policy settings');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'sales-ops-contract-export', 'DMS BMS contract lifecycle spec must assert a configured export policy');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, "directorySyncStatus: 'synced'", 'DMS BMS contract lifecycle spec must assert synced common directory route evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, "organizationCode: 'SALES-OPS'", 'DMS BMS contract lifecycle spec must assert resolved organization directory evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.templateChangeReview', 'DMS BMS contract lifecycle spec must assert governance template change review evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.templateChangeRequestLedger', 'DMS BMS contract lifecycle spec must assert governance template change request ledger evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.attachmentFinalizationLedger', 'DMS BMS contract lifecycle spec must assert governance attachment finalization ledger evidence');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'result.governance.approvalActors', 'DMS BMS contract lifecycle spec must assert governance approval actors');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'rejects blocked attachments before artifact creation', 'DMS BMS contract lifecycle spec must cover blocked attachment guards');
+assertIncludes(dmsBmsContractLifecycleServiceSpec, 'rejects inactive BMS contract templates', 'DMS BMS contract lifecycle spec must cover inactive template guards');
 
-const dmsCrmQuoteLifecycleModule = readText('apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.module.ts');
-assertIncludes(dmsCrmQuoteLifecycleModule, 'DmsCrmQuoteLifecycleService', 'DMS CRM quote lifecycle module must provide the lifecycle execution service');
-assertIncludes(dmsCrmQuoteLifecycleModule, 'DMS_CRM_QUOTE_LIFECYCLE_STORAGE', 'DMS CRM quote lifecycle module must bind the storage boundary');
-assertIncludes(dmsCrmQuoteLifecycleModule, 'storageAdapterService', 'DMS CRM quote lifecycle module must use the DMS storage adapter boundary');
-assertIncludes(dmsCrmQuoteLifecycleModule, 'TemplatesModule', 'DMS CRM quote lifecycle module must validate the active CRM quote template');
+const dmsBmsQuoteLifecycleModule = readText('apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.module.ts');
+assertIncludes(dmsBmsQuoteLifecycleModule, 'DmsBmsQuoteLifecycleService', 'DMS BMS quote lifecycle module must provide the lifecycle execution service');
+assertIncludes(dmsBmsQuoteLifecycleModule, 'DMS_BMS_QUOTE_LIFECYCLE_STORAGE', 'DMS BMS quote lifecycle module must bind the storage boundary');
+assertIncludes(dmsBmsQuoteLifecycleModule, 'storageAdapterService', 'DMS BMS quote lifecycle module must use the DMS storage adapter boundary');
+assertIncludes(dmsBmsQuoteLifecycleModule, 'TemplatesModule', 'DMS BMS quote lifecycle module must validate the active BMS quote template');
 
-const dmsCrmQuoteLifecycleController = readText('apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.controller.ts');
-assertIncludes(dmsCrmQuoteLifecycleController, "@Controller('dms/crm-quote-lifecycle')", 'DMS CRM quote lifecycle controller must expose the DMS-owned route namespace');
-assertIncludes(dmsCrmQuoteLifecycleController, "@Post('executions')", 'DMS CRM quote lifecycle controller must expose execution creation');
-assertIncludes(dmsCrmQuoteLifecycleController, "RequireDmsFeature('canWriteDocuments')", 'DMS CRM quote lifecycle controller must require DMS write capability');
-assertIncludes(dmsCrmQuoteLifecycleController, 'DmsCrmQuoteLifecycleExecutionDto', 'DMS CRM quote lifecycle controller must validate execution requests');
+const dmsBmsQuoteLifecycleController = readText('apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.controller.ts');
+assertIncludes(dmsBmsQuoteLifecycleController, "@Controller('dms/bms-quote-lifecycle')", 'DMS BMS quote lifecycle controller must expose the DMS-owned route namespace');
+assertIncludes(dmsBmsQuoteLifecycleController, "@Post('executions')", 'DMS BMS quote lifecycle controller must expose execution creation');
+assertIncludes(dmsBmsQuoteLifecycleController, "RequireDmsFeature('canWriteDocuments')", 'DMS BMS quote lifecycle controller must require DMS write capability');
+assertIncludes(dmsBmsQuoteLifecycleController, 'DmsBmsQuoteLifecycleExecutionDto', 'DMS BMS quote lifecycle controller must validate execution requests');
 
-const dmsCrmQuoteLifecycleService = readText('apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.service.ts');
-assertIncludes(dmsCrmQuoteLifecycleService, 'DMS_CRM_QUOTE_LIFECYCLE_STORAGE', 'DMS CRM quote lifecycle service must expose an injectable storage boundary');
-assertIncludes(dmsCrmQuoteLifecycleService, 'renderDocxTemplate', 'DMS CRM quote lifecycle service must render selected DOCX template binaries');
-assertIncludes(dmsCrmQuoteLifecycleService, 'renderPdfArtifact', 'DMS CRM quote lifecycle service must render PDF artifacts');
-assertIncludes(dmsCrmQuoteLifecycleService, 'loadActiveTemplate', 'DMS CRM quote lifecycle service must validate and load active DMS templates');
-assertIncludes(dmsCrmQuoteLifecycleService, 'toTemplateVersionSnapshot', 'DMS CRM quote lifecycle service must capture template version evidence');
-assertIncludes(dmsCrmQuoteLifecycleService, 'renderTemplateVersionRecord', 'DMS CRM quote lifecycle service must write template version evidence records');
-assertIncludes(dmsCrmQuoteLifecycleService, 'renderTemplateReviewRecord', 'DMS CRM quote lifecycle service must write template review evidence records');
-assertIncludes(dmsCrmQuoteLifecycleService, 'storage.upload', 'DMS CRM quote lifecycle service must upload binary artifacts to DMS storage');
-assertIncludes(dmsCrmQuoteLifecycleService, "'template-review'", 'DMS CRM quote lifecycle service must execute template review evidence');
-assertIncludes(dmsCrmQuoteLifecycleService, "'word-export'", 'DMS CRM quote lifecycle service must execute Word export evidence');
-assertIncludes(dmsCrmQuoteLifecycleService, "'pdf-export'", 'DMS CRM quote lifecycle service must execute PDF export evidence');
+const dmsBmsQuoteLifecycleService = readText('apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.service.ts');
+assertIncludes(dmsBmsQuoteLifecycleService, 'DMS_BMS_QUOTE_LIFECYCLE_STORAGE', 'DMS BMS quote lifecycle service must expose an injectable storage boundary');
+assertIncludes(dmsBmsQuoteLifecycleService, 'renderDocxTemplate', 'DMS BMS quote lifecycle service must render selected DOCX template binaries');
+assertIncludes(dmsBmsQuoteLifecycleService, 'renderPdfArtifact', 'DMS BMS quote lifecycle service must render PDF artifacts');
+assertIncludes(dmsBmsQuoteLifecycleService, 'loadActiveTemplate', 'DMS BMS quote lifecycle service must validate and load active DMS templates');
+assertIncludes(dmsBmsQuoteLifecycleService, 'toTemplateVersionSnapshot', 'DMS BMS quote lifecycle service must capture template version evidence');
+assertIncludes(dmsBmsQuoteLifecycleService, 'renderTemplateVersionRecord', 'DMS BMS quote lifecycle service must write template version evidence records');
+assertIncludes(dmsBmsQuoteLifecycleService, 'renderTemplateReviewRecord', 'DMS BMS quote lifecycle service must write template review evidence records');
+assertIncludes(dmsBmsQuoteLifecycleService, 'storage.upload', 'DMS BMS quote lifecycle service must upload binary artifacts to DMS storage');
+assertIncludes(dmsBmsQuoteLifecycleService, "'template-review'", 'DMS BMS quote lifecycle service must execute template review evidence');
+assertIncludes(dmsBmsQuoteLifecycleService, "'word-export'", 'DMS BMS quote lifecycle service must execute Word export evidence');
+assertIncludes(dmsBmsQuoteLifecycleService, "'pdf-export'", 'DMS BMS quote lifecycle service must execute PDF export evidence');
 
 const dmsDocxTemplateRenderer = readText('apps/server/src/modules/dms/templates/docx-template-renderer.ts');
 assertIncludes(dmsDocxTemplateRenderer, "JSZip.loadAsync", 'DMS DOCX template renderer must operate on real DOCX ZIP binaries');
@@ -803,160 +803,160 @@ assertIncludes(dmsDocxTemplateRenderer, "'word/document.xml'", 'DMS DOCX templat
 assertIncludes(dmsDocxTemplateRenderer, 'zip.generateAsync(', 'DMS DOCX template renderer must generate a downloadable DOCX binary');
 assertIncludes(dmsDocxTemplateRenderer, "type: 'nodebuffer'", 'DMS DOCX template renderer must return a Node Buffer');
 
-const dmsCrmQuoteLifecycleServiceSpec = readText('apps/server/src/modules/dms/crm-quote-lifecycle/crm-quote-lifecycle.service.spec.ts');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'creates CRM quote lifecycle artifacts and returns CRM evidence steps', 'DMS CRM quote lifecycle spec must cover artifact execution');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'template-version.md', 'DMS CRM quote lifecycle spec must cover template version evidence');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'template-review.md', 'DMS CRM quote lifecycle spec must cover template review evidence');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'result.governance.templateVersion', 'DMS CRM quote lifecycle spec must assert governance template evidence');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'rejects blocked quote lifecycle steps before artifact creation', 'DMS CRM quote lifecycle spec must cover blocked lifecycle guards');
-assertIncludes(dmsCrmQuoteLifecycleServiceSpec, 'rejects inactive CRM quote templates', 'DMS CRM quote lifecycle spec must cover inactive template guards');
+const dmsBmsQuoteLifecycleServiceSpec = readText('apps/server/src/modules/dms/bms-quote-lifecycle/bms-quote-lifecycle.service.spec.ts');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'creates BMS quote lifecycle artifacts and returns BMS evidence steps', 'DMS BMS quote lifecycle spec must cover artifact execution');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'template-version.md', 'DMS BMS quote lifecycle spec must cover template version evidence');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'template-review.md', 'DMS BMS quote lifecycle spec must cover template review evidence');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'result.governance.templateVersion', 'DMS BMS quote lifecycle spec must assert governance template evidence');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'rejects blocked quote lifecycle steps before artifact creation', 'DMS BMS quote lifecycle spec must cover blocked lifecycle guards');
+assertIncludes(dmsBmsQuoteLifecycleServiceSpec, 'rejects inactive BMS quote templates', 'DMS BMS quote lifecycle spec must cover inactive template guards');
 
 const dmsModule = readText('apps/server/src/modules/dms/dms.module.ts');
-assertIncludes(dmsModule, 'DmsCrmContractLifecycleModule', 'DMS root module must expose CRM contract lifecycle execution');
-assertIncludes(dmsModule, 'DmsCrmQuoteLifecycleModule', 'DMS root module must expose CRM quote lifecycle execution');
+assertIncludes(dmsModule, 'DmsBmsContractLifecycleModule', 'DMS root module must expose BMS contract lifecycle execution');
+assertIncludes(dmsModule, 'DmsBmsQuoteLifecycleModule', 'DMS root module must expose BMS quote lifecycle execution');
 
-const crmContractModule = readText('apps/server/src/modules/crm/contract/contract.module.ts');
-assertIncludes(crmContractModule, 'TemplatesModule', 'CRM contract module must import DMS TemplatesModule for template evidence');
-assertIncludes(crmContractModule, 'DmsCrmContractLifecycleModule', 'CRM contract module must import the DMS lifecycle execution boundary');
+const bmsContractModule = readText('apps/server/src/modules/bms/contract/contract.module.ts');
+assertIncludes(bmsContractModule, 'TemplatesModule', 'BMS contract module must import DMS TemplatesModule for template evidence');
+assertIncludes(bmsContractModule, 'DmsBmsContractLifecycleModule', 'BMS contract module must import the DMS lifecycle execution boundary');
 
-const crmContractDto = readText('apps/server/src/modules/crm/contract/dto/contract.dto.ts');
-assertIncludes(crmContractDto, 'CrmContractDmsDocumentDraftDto', 'CRM contract DTOs must validate DMS draft requests');
-assertIncludes(crmContractDto, 'MaxLength(1000)', 'CRM DMS draft memo must keep a bounded input length');
-assertIncludes(crmContractDto, 'CrmContractDmsDocumentExecutionEvidenceDto', 'CRM contract DTOs must validate DMS execution evidence requests');
-assertIncludes(crmContractDto, 'CRM_CONTRACT_DMS_EXECUTION_STEP_KEYS', 'CRM contract DTOs must restrict execution evidence to DMS-owned lifecycle steps');
-assertIncludes(crmContractDto, 'CrmContractDmsDocumentLifecycleExecutionDto', 'CRM contract DTOs must validate DMS lifecycle execution requests');
+const bmsContractDto = readText('apps/server/src/modules/bms/contract/dto/contract.dto.ts');
+assertIncludes(bmsContractDto, 'BmsContractDmsDocumentDraftDto', 'BMS contract DTOs must validate DMS draft requests');
+assertIncludes(bmsContractDto, 'MaxLength(1000)', 'BMS DMS draft memo must keep a bounded input length');
+assertIncludes(bmsContractDto, 'BmsContractDmsDocumentExecutionEvidenceDto', 'BMS contract DTOs must validate DMS execution evidence requests');
+assertIncludes(bmsContractDto, 'BMS_CONTRACT_DMS_EXECUTION_STEP_KEYS', 'BMS contract DTOs must restrict execution evidence to DMS-owned lifecycle steps');
+assertIncludes(bmsContractDto, 'BmsContractDmsDocumentLifecycleExecutionDto', 'BMS contract DTOs must validate DMS lifecycle execution requests');
 
-const crmContractController = readText('apps/server/src/modules/crm/contract/contract.controller.ts');
-assertIncludes(crmContractController, "@Post(':id/dms-document-draft')", 'CRM contract controller must expose DMS document draft creation');
-assertIncludes(crmContractController, 'createDmsDocumentDraft', 'CRM contract controller must delegate DMS draft creation to the service');
-assertIncludes(crmContractController, "@Post(':id/dms-document-execution-evidence')", 'CRM contract controller must expose DMS execution evidence recording');
-assertIncludes(crmContractController, 'recordDmsDocumentExecutionEvidence', 'CRM contract controller must delegate DMS execution evidence recording to the service');
-assertIncludes(crmContractController, "@Post(':id/dms-document-lifecycle-execution')", 'CRM contract controller must expose DMS lifecycle artifact execution');
-assertIncludes(crmContractController, 'executeDmsDocumentLifecycle', 'CRM contract controller must delegate DMS lifecycle execution to the service');
+const bmsContractController = readText('apps/server/src/modules/bms/contract/contract.controller.ts');
+assertIncludes(bmsContractController, "@Post(':id/dms-document-draft')", 'BMS contract controller must expose DMS document draft creation');
+assertIncludes(bmsContractController, 'createDmsDocumentDraft', 'BMS contract controller must delegate DMS draft creation to the service');
+assertIncludes(bmsContractController, "@Post(':id/dms-document-execution-evidence')", 'BMS contract controller must expose DMS execution evidence recording');
+assertIncludes(bmsContractController, 'recordDmsDocumentExecutionEvidence', 'BMS contract controller must delegate DMS execution evidence recording to the service');
+assertIncludes(bmsContractController, "@Post(':id/dms-document-lifecycle-execution')", 'BMS contract controller must expose DMS lifecycle artifact execution');
+assertIncludes(bmsContractController, 'executeDmsDocumentLifecycle', 'BMS contract controller must delegate DMS lifecycle execution to the service');
 
-const crmContractService = readText('apps/server/src/modules/crm/contract/contract.service.ts');
-assertIncludes(crmContractService, 'FileCrudService', 'CRM contract service must use the DMS file service for draft writes');
-assertIncludes(crmContractService, 'TemplateService', 'CRM contract service must use DMS TemplateService for template evidence');
-assertIncludes(crmContractService, 'DmsCrmContractLifecycleService', 'CRM contract service must call the DMS lifecycle execution service');
-assertIncludes(crmContractService, 'executeDmsDocumentLifecycle', 'CRM contract service must expose DMS lifecycle artifact execution');
-assertIncludes(crmContractService, 'dmsExecution', 'CRM contract service must return DMS lifecycle execution artifacts');
-assertIncludes(crmContractService, 'loadDmsTemplateEvidence', 'CRM contract service must load DMS template registry evidence');
-assertIncludes(crmContractService, 'toDmsTemplateLifecycleStatus', 'CRM contract service must map template evidence into lifecycle status');
-assertIncludes(crmContractService, 'toDmsAttachmentLifecycleStatus', 'CRM contract service must map attachment evidence into lifecycle status');
-assertIncludes(crmContractService, 'toDmsAttachmentEvidencePath', 'CRM contract service must preserve DMS attachment evidence paths');
-assertIncludes(crmContractService, 'resolveSellerCiReference', 'CRM contract service must verify configured DMS CI references');
-assertIncludes(crmContractService, 'resolveDmsWorkingTreeCiReference', 'CRM contract service must resolve dms:// CI references against the DMS working tree');
-assertIncludes(crmContractService, 'storageAdapterService.open', 'CRM contract service must validate storage-backed CI references through the DMS storage adapter');
-assertIncludes(crmContractService, 'referenceStatus', 'CRM contract service must expose CI reference verification status on DMS attachments');
-assertIncludes(crmContractService, 'recordDmsDocumentExecutionEvidence', 'CRM contract service must record DMS-owned execution evidence');
-assertIncludes(crmContractService, 'applyDmsExecutionEvidenceToLifecycle', 'CRM contract service must apply DMS execution evidence to lifecycle snapshots');
-assertIncludes(crmContractService, 'mergeDmsExecutionLifecycleEvidence', 'CRM contract service must preserve recorded DMS execution evidence on preview reload');
-assertIncludes(crmContractService, 'execution-evidence-updated', 'CRM contract service must preserve a distinct DMS execution evidence handoff status');
-assertIncludes(crmContractService, 'toDmsDocumentDraftMarkdown', 'CRM contract service must render a DMS markdown draft');
-assertIncludes(crmContractService, 'draftPathHint', 'CRM contract service must return a stable DMS draft path hint');
-assertIncludes(crmContractService, 'savedDraftPath', 'CRM contract service must preserve saved DMS draft path state on preview reload');
-assertIncludes(crmContractService, 'loadLatestDmsDocumentHandoff', 'CRM contract service must load the latest DMS handoff snapshot');
-assertIncludes(crmContractService, 'persistDmsDocumentHandoff', 'CRM contract service must persist DMS handoff snapshots');
-assertIncludes(crmContractService, 'toDmsDocumentLifecycle', 'CRM contract service must build DMS document lifecycle steps');
-assertIncludes(crmContractService, "'markdown-draft'", 'CRM contract lifecycle must include the CRM markdown draft step');
-assertIncludes(crmContractService, "'word-export'", 'CRM contract lifecycle must include DMS Word export tracking');
-assertIncludes(crmContractService, "'pdf-export'", 'CRM contract lifecycle must include DMS PDF export tracking');
-assertIncludes(crmContractService, 'DMS 문서 lifecycle', 'CRM contract markdown draft must render the lifecycle evidence table');
-assertIncludes(crmContractService, 'crm_contract_dms_handoff_m', 'CRM contract service must persist DMS handoff snapshots to a CRM-owned ledger');
-assertIncludes(crmContractService, "'dms-handoff-create'", 'CRM contract service must record stable DMS handoff create activity');
-assertIncludes(crmContractService, "dms_link_status_code = 'draft-created'", 'CRM contract service must mark contracts with a DMS draft-created status');
-assertIncludes(crmContractService, "last_activity = 'dms-draft-create'", 'CRM contract service must audit DMS draft creation activity');
+const bmsContractService = readText('apps/server/src/modules/bms/contract/contract.service.ts');
+assertIncludes(bmsContractService, 'FileCrudService', 'BMS contract service must use the DMS file service for draft writes');
+assertIncludes(bmsContractService, 'TemplateService', 'BMS contract service must use DMS TemplateService for template evidence');
+assertIncludes(bmsContractService, 'DmsBmsContractLifecycleService', 'BMS contract service must call the DMS lifecycle execution service');
+assertIncludes(bmsContractService, 'executeDmsDocumentLifecycle', 'BMS contract service must expose DMS lifecycle artifact execution');
+assertIncludes(bmsContractService, 'dmsExecution', 'BMS contract service must return DMS lifecycle execution artifacts');
+assertIncludes(bmsContractService, 'loadDmsTemplateEvidence', 'BMS contract service must load DMS template registry evidence');
+assertIncludes(bmsContractService, 'toDmsTemplateLifecycleStatus', 'BMS contract service must map template evidence into lifecycle status');
+assertIncludes(bmsContractService, 'toDmsAttachmentLifecycleStatus', 'BMS contract service must map attachment evidence into lifecycle status');
+assertIncludes(bmsContractService, 'toDmsAttachmentEvidencePath', 'BMS contract service must preserve DMS attachment evidence paths');
+assertIncludes(bmsContractService, 'resolveSellerCiReference', 'BMS contract service must verify configured DMS CI references');
+assertIncludes(bmsContractService, 'resolveDmsWorkingTreeCiReference', 'BMS contract service must resolve dms:// CI references against the DMS working tree');
+assertIncludes(bmsContractService, 'storageAdapterService.open', 'BMS contract service must validate storage-backed CI references through the DMS storage adapter');
+assertIncludes(bmsContractService, 'referenceStatus', 'BMS contract service must expose CI reference verification status on DMS attachments');
+assertIncludes(bmsContractService, 'recordDmsDocumentExecutionEvidence', 'BMS contract service must record DMS-owned execution evidence');
+assertIncludes(bmsContractService, 'applyDmsExecutionEvidenceToLifecycle', 'BMS contract service must apply DMS execution evidence to lifecycle snapshots');
+assertIncludes(bmsContractService, 'mergeDmsExecutionLifecycleEvidence', 'BMS contract service must preserve recorded DMS execution evidence on preview reload');
+assertIncludes(bmsContractService, 'execution-evidence-updated', 'BMS contract service must preserve a distinct DMS execution evidence handoff status');
+assertIncludes(bmsContractService, 'toDmsDocumentDraftMarkdown', 'BMS contract service must render a DMS markdown draft');
+assertIncludes(bmsContractService, 'draftPathHint', 'BMS contract service must return a stable DMS draft path hint');
+assertIncludes(bmsContractService, 'savedDraftPath', 'BMS contract service must preserve saved DMS draft path state on preview reload');
+assertIncludes(bmsContractService, 'loadLatestDmsDocumentHandoff', 'BMS contract service must load the latest DMS handoff snapshot');
+assertIncludes(bmsContractService, 'persistDmsDocumentHandoff', 'BMS contract service must persist DMS handoff snapshots');
+assertIncludes(bmsContractService, 'toDmsDocumentLifecycle', 'BMS contract service must build DMS document lifecycle steps');
+assertIncludes(bmsContractService, "'markdown-draft'", 'BMS contract lifecycle must include the BMS markdown draft step');
+assertIncludes(bmsContractService, "'word-export'", 'BMS contract lifecycle must include DMS Word export tracking');
+assertIncludes(bmsContractService, "'pdf-export'", 'BMS contract lifecycle must include DMS PDF export tracking');
+assertIncludes(bmsContractService, 'DMS 문서 lifecycle', 'BMS contract markdown draft must render the lifecycle evidence table');
+assertIncludes(bmsContractService, 'bms_contract_dms_handoff_m', 'BMS contract service must persist DMS handoff snapshots to a BMS-owned ledger');
+assertIncludes(bmsContractService, "'dms-handoff-create'", 'BMS contract service must record stable DMS handoff create activity');
+assertIncludes(bmsContractService, "dms_link_status_code = 'draft-created'", 'BMS contract service must mark contracts with a DMS draft-created status');
+assertIncludes(bmsContractService, "last_activity = 'dms-draft-create'", 'BMS contract service must audit DMS draft creation activity');
 
-const crmContractServiceSpec = readText('apps/server/src/modules/crm/contract/contract.service.spec.ts');
-assertIncludes(crmContractServiceSpec, 'creates a DMS markdown draft from a ready contract document packet', 'CRM contract spec must cover DMS draft creation');
-assertIncludes(crmContractServiceSpec, 'keeps the saved DMS markdown draft path visible after preview reload', 'CRM contract spec must cover saved draft path preview reload');
-assertIncludes(crmContractServiceSpec, 'createDmsHandoffRow', 'CRM contract spec must cover DMS handoff snapshot rows');
-assertIncludes(crmContractServiceSpec, 'result.handoff', 'CRM contract spec must assert DMS handoff snapshot responses');
-assertIncludes(crmContractServiceSpec, 'lifecycleSnapshot', 'CRM contract spec must assert lifecycle snapshot evidence');
-assertIncludes(crmContractServiceSpec, 'fileCrud.write.calls', 'CRM contract spec must verify the DMS file write');
-assertIncludes(crmContractServiceSpec, 'resolveFilePath.calls', 'CRM contract spec must verify DMS CI reference resolution');
-assertIncludes(crmContractServiceSpec, 'referenceStatus: \'verified\'', 'CRM contract spec must assert verified DMS CI reference evidence');
-assertIncludes(crmContractServiceSpec, 'marks the DMS template review step ready', 'CRM contract spec must cover DMS template evidence readiness');
-assertIncludes(crmContractServiceSpec, 'system/crm-contract-v1.md', 'CRM contract spec must assert DMS template source path evidence');
-assertIncludes(crmContractServiceSpec, 'crm-ct-doc#billing-plan:2', 'CRM contract spec must assert billing plan attachment evidence');
-assertIncludes(crmContractServiceSpec, 'records DMS execution evidence on the active document handoff snapshot', 'CRM contract spec must cover DMS execution evidence recording');
-assertIncludes(crmContractServiceSpec, 'dms://contracts/crm-ct-doc.pdf', 'CRM contract spec must assert DMS PDF execution evidence');
-assertIncludes(crmContractServiceSpec, 'executes DMS lifecycle artifacts and records the returned evidence on the active handoff', 'CRM contract spec must cover DMS lifecycle artifact execution');
-assertIncludes(crmContractServiceSpec, 'createDmsCrmContractLifecycleMock', 'CRM contract spec must verify the DMS lifecycle service boundary');
-assertIncludes(crmContractServiceSpec, 'template-change-review.md', 'CRM contract spec must verify DMS template change review evidence propagation');
-assertIncludes(crmContractServiceSpec, 'template-change-request-ledger.md', 'CRM contract spec must verify DMS template change request ledger evidence propagation');
-assertIncludes(crmContractServiceSpec, 'attachment-finalization-ledger.md', 'CRM contract spec must verify DMS attachment finalization ledger evidence propagation');
-assertIncludes(crmContractServiceSpec, 'approval-route.md', 'CRM contract spec must verify DMS approval route evidence propagation');
-assertIncludes(crmContractServiceSpec, 'approval-workflow.md', 'CRM contract spec must verify DMS approval workflow evidence propagation');
-assertIncludes(crmContractServiceSpec, 'approval-route-ledger.md', 'CRM contract spec must verify DMS approval route ledger evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.templateVersion', 'CRM contract spec must verify DMS governance template evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.approvalRoute', 'CRM contract spec must verify DMS governance approval route evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.approvalRouteLedger', 'CRM contract spec must verify DMS governance approval route ledger evidence propagation');
-assertIncludes(crmContractServiceSpec, "directorySyncStatus: 'synced'", 'CRM contract spec must verify synced DMS approval directory evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.templateChangeReview', 'CRM contract spec must verify DMS governance template change review evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.templateChangeRequestLedger', 'CRM contract spec must verify DMS governance template change request ledger evidence propagation');
-assertIncludes(crmContractServiceSpec, 'result.dmsExecution.governance.attachmentFinalizationLedger', 'CRM contract spec must verify DMS governance attachment finalization ledger evidence propagation');
+const bmsContractServiceSpec = readText('apps/server/src/modules/bms/contract/contract.service.spec.ts');
+assertIncludes(bmsContractServiceSpec, 'creates a DMS markdown draft from a ready contract document packet', 'BMS contract spec must cover DMS draft creation');
+assertIncludes(bmsContractServiceSpec, 'keeps the saved DMS markdown draft path visible after preview reload', 'BMS contract spec must cover saved draft path preview reload');
+assertIncludes(bmsContractServiceSpec, 'createDmsHandoffRow', 'BMS contract spec must cover DMS handoff snapshot rows');
+assertIncludes(bmsContractServiceSpec, 'result.handoff', 'BMS contract spec must assert DMS handoff snapshot responses');
+assertIncludes(bmsContractServiceSpec, 'lifecycleSnapshot', 'BMS contract spec must assert lifecycle snapshot evidence');
+assertIncludes(bmsContractServiceSpec, 'fileCrud.write.calls', 'BMS contract spec must verify the DMS file write');
+assertIncludes(bmsContractServiceSpec, 'resolveFilePath.calls', 'BMS contract spec must verify DMS CI reference resolution');
+assertIncludes(bmsContractServiceSpec, 'referenceStatus: \'verified\'', 'BMS contract spec must assert verified DMS CI reference evidence');
+assertIncludes(bmsContractServiceSpec, 'marks the DMS template review step ready', 'BMS contract spec must cover DMS template evidence readiness');
+assertIncludes(bmsContractServiceSpec, 'system/bms-contract-v1.md', 'BMS contract spec must assert DMS template source path evidence');
+assertIncludes(bmsContractServiceSpec, 'bms-ct-doc#billing-plan:2', 'BMS contract spec must assert billing plan attachment evidence');
+assertIncludes(bmsContractServiceSpec, 'records DMS execution evidence on the active document handoff snapshot', 'BMS contract spec must cover DMS execution evidence recording');
+assertIncludes(bmsContractServiceSpec, 'dms://contracts/bms-ct-doc.pdf', 'BMS contract spec must assert DMS PDF execution evidence');
+assertIncludes(bmsContractServiceSpec, 'executes DMS lifecycle artifacts and records the returned evidence on the active handoff', 'BMS contract spec must cover DMS lifecycle artifact execution');
+assertIncludes(bmsContractServiceSpec, 'createDmsBmsContractLifecycleMock', 'BMS contract spec must verify the DMS lifecycle service boundary');
+assertIncludes(bmsContractServiceSpec, 'template-change-review.md', 'BMS contract spec must verify DMS template change review evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'template-change-request-ledger.md', 'BMS contract spec must verify DMS template change request ledger evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'attachment-finalization-ledger.md', 'BMS contract spec must verify DMS attachment finalization ledger evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'approval-route.md', 'BMS contract spec must verify DMS approval route evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'approval-workflow.md', 'BMS contract spec must verify DMS approval workflow evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'approval-route-ledger.md', 'BMS contract spec must verify DMS approval route ledger evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.templateVersion', 'BMS contract spec must verify DMS governance template evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.approvalRoute', 'BMS contract spec must verify DMS governance approval route evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.approvalRouteLedger', 'BMS contract spec must verify DMS governance approval route ledger evidence propagation');
+assertIncludes(bmsContractServiceSpec, "directorySyncStatus: 'synced'", 'BMS contract spec must verify synced DMS approval directory evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.templateChangeReview', 'BMS contract spec must verify DMS governance template change review evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.templateChangeRequestLedger', 'BMS contract spec must verify DMS governance template change request ledger evidence propagation');
+assertIncludes(bmsContractServiceSpec, 'result.dmsExecution.governance.attachmentFinalizationLedger', 'BMS contract spec must verify DMS governance attachment finalization ledger evidence propagation');
 
-const crmDmsDocumentDraftRoute = readText('apps/web/crm/src/app/api/crm/contracts/[id]/dms-document-draft/route.ts');
-assertIncludes(crmDmsDocumentDraftRoute, '/dms-document-draft', 'CRM web proxy must forward DMS draft creation requests');
-assertIncludes(crmDmsDocumentDraftRoute, "method: 'POST'", 'CRM web proxy must use POST for DMS draft creation');
+const bmsDmsDocumentDraftRoute = readText('apps/web/bms/src/app/api/bms/contracts/[id]/dms-document-draft/route.ts');
+assertIncludes(bmsDmsDocumentDraftRoute, '/dms-document-draft', 'BMS web proxy must forward DMS draft creation requests');
+assertIncludes(bmsDmsDocumentDraftRoute, "method: 'POST'", 'BMS web proxy must use POST for DMS draft creation');
 
-const crmQuoteDmsDocumentDraftRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/quote-dms-document-draft/route.ts');
-assertIncludes(crmQuoteDmsDocumentDraftRoute, '/quote-dms-document-draft', 'CRM web proxy must forward quote DMS draft creation requests');
-assertIncludes(crmQuoteDmsDocumentDraftRoute, "method: 'POST'", 'CRM web proxy must use POST for quote DMS draft creation');
+const bmsQuoteDmsDocumentDraftRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/quote-dms-document-draft/route.ts');
+assertIncludes(bmsQuoteDmsDocumentDraftRoute, '/quote-dms-document-draft', 'BMS web proxy must forward quote DMS draft creation requests');
+assertIncludes(bmsQuoteDmsDocumentDraftRoute, "method: 'POST'", 'BMS web proxy must use POST for quote DMS draft creation');
 
-const crmQuoteDmsLifecycleExecutionRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/quote-dms-document-lifecycle-execution/route.ts');
-assertIncludes(crmQuoteDmsLifecycleExecutionRoute, '/quote-dms-document-lifecycle-execution', 'CRM web proxy must forward quote DMS lifecycle execution requests');
-assertIncludes(crmQuoteDmsLifecycleExecutionRoute, "method: 'POST'", 'CRM web proxy must use POST for quote DMS lifecycle execution');
+const bmsQuoteDmsLifecycleExecutionRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/quote-dms-document-lifecycle-execution/route.ts');
+assertIncludes(bmsQuoteDmsLifecycleExecutionRoute, '/quote-dms-document-lifecycle-execution', 'BMS web proxy must forward quote DMS lifecycle execution requests');
+assertIncludes(bmsQuoteDmsLifecycleExecutionRoute, "method: 'POST'", 'BMS web proxy must use POST for quote DMS lifecycle execution');
 
-const crmDmsExecutionEvidenceRoute = readText('apps/web/crm/src/app/api/crm/contracts/[id]/dms-document-execution-evidence/route.ts');
-assertIncludes(crmDmsExecutionEvidenceRoute, '/dms-document-execution-evidence', 'CRM web proxy must forward DMS execution evidence requests');
-assertIncludes(crmDmsExecutionEvidenceRoute, "method: 'POST'", 'CRM web proxy must use POST for DMS execution evidence recording');
+const bmsDmsExecutionEvidenceRoute = readText('apps/web/bms/src/app/api/bms/contracts/[id]/dms-document-execution-evidence/route.ts');
+assertIncludes(bmsDmsExecutionEvidenceRoute, '/dms-document-execution-evidence', 'BMS web proxy must forward DMS execution evidence requests');
+assertIncludes(bmsDmsExecutionEvidenceRoute, "method: 'POST'", 'BMS web proxy must use POST for DMS execution evidence recording');
 
-const crmDmsLifecycleExecutionRoute = readText('apps/web/crm/src/app/api/crm/contracts/[id]/dms-document-lifecycle-execution/route.ts');
-assertIncludes(crmDmsLifecycleExecutionRoute, '/dms-document-lifecycle-execution', 'CRM web proxy must forward DMS lifecycle execution requests');
-assertIncludes(crmDmsLifecycleExecutionRoute, "method: 'POST'", 'CRM web proxy must use POST for DMS lifecycle execution');
+const bmsDmsLifecycleExecutionRoute = readText('apps/web/bms/src/app/api/bms/contracts/[id]/dms-document-lifecycle-execution/route.ts');
+assertIncludes(bmsDmsLifecycleExecutionRoute, '/dms-document-lifecycle-execution', 'BMS web proxy must forward DMS lifecycle execution requests');
+assertIncludes(bmsDmsLifecycleExecutionRoute, "method: 'POST'", 'BMS web proxy must use POST for DMS lifecycle execution');
 
-const crmContractWorkspaceLifecycle = readText('apps/web/crm/src/components/pages/contracts/ContractWorkspaceClient.tsx');
-assertIncludes(crmContractWorkspaceLifecycle, 'DMS Lifecycle', 'CRM contract UI must render DMS lifecycle steps');
-assertIncludes(crmContractWorkspaceLifecycle, 'lifecycleSteps.map', 'CRM contract UI must iterate lifecycle steps');
-assertIncludes(crmContractWorkspaceLifecycle, 'attachment.evidencePath', 'CRM contract UI must render attachment evidence paths');
-assertIncludes(crmContractWorkspaceLifecycle, 'attachment.referenceStatus', 'CRM contract UI must render DMS CI reference verification status');
-assertIncludes(crmContractWorkspaceLifecycle, 'getAttachmentReferenceStatusLabel', 'CRM contract UI must label CI reference verification states');
-assertIncludes(crmContractWorkspaceLifecycle, 'executeDmsDocumentLifecycle', 'CRM contract UI must expose DMS lifecycle execution action');
-assertIncludes(crmContractWorkspaceLifecycle, 'DMS 산출 실행', 'CRM contract UI must render the DMS lifecycle execution button');
-assertIncludes(crmContractWorkspaceLifecycle, 'dmsExecution.artifacts', 'CRM contract UI must render DMS lifecycle execution artifacts');
-assertIncludes(crmContractWorkspaceLifecycle, 'DMS Governance Evidence', 'CRM contract UI must render DMS lifecycle governance evidence');
-assertIncludes(crmContractWorkspaceLifecycle, 'activeLifecycleExecution.dmsExecution.governance', 'CRM contract UI must consume DMS lifecycle governance evidence from execution results');
-assertIncludes(crmContractWorkspaceLifecycle, 'governance.exportPolicy', 'CRM contract UI must render DMS export policy governance evidence');
-assertIncludes(crmContractWorkspaceLifecycle, 'resolvedArtifactPath', 'CRM contract UI must show organization-scoped DMS artifact paths');
-assertIncludes(crmContractWorkspaceLifecycle, 'attachmentFinalizationLedger', 'CRM contract UI must render DMS attachment finalization ledger evidence');
-assertIncludes(crmContractWorkspaceLifecycle, 'approvalRouteLedger', 'CRM contract UI must render DMS approval route ledger evidence');
-assertIncludes(crmContractWorkspaceLifecycle, 'approvalActors', 'CRM contract UI must render DMS approval actor evidence');
+const bmsContractWorkspaceLifecycle = readText('apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx');
+assertIncludes(bmsContractWorkspaceLifecycle, 'DMS Lifecycle', 'BMS contract UI must render DMS lifecycle steps');
+assertIncludes(bmsContractWorkspaceLifecycle, 'lifecycleSteps.map', 'BMS contract UI must iterate lifecycle steps');
+assertIncludes(bmsContractWorkspaceLifecycle, 'attachment.evidencePath', 'BMS contract UI must render attachment evidence paths');
+assertIncludes(bmsContractWorkspaceLifecycle, 'attachment.referenceStatus', 'BMS contract UI must render DMS CI reference verification status');
+assertIncludes(bmsContractWorkspaceLifecycle, 'getAttachmentReferenceStatusLabel', 'BMS contract UI must label CI reference verification states');
+assertIncludes(bmsContractWorkspaceLifecycle, 'executeDmsDocumentLifecycle', 'BMS contract UI must expose DMS lifecycle execution action');
+assertIncludes(bmsContractWorkspaceLifecycle, 'DMS 산출 실행', 'BMS contract UI must render the DMS lifecycle execution button');
+assertIncludes(bmsContractWorkspaceLifecycle, 'dmsExecution.artifacts', 'BMS contract UI must render DMS lifecycle execution artifacts');
+assertIncludes(bmsContractWorkspaceLifecycle, 'DMS Governance Evidence', 'BMS contract UI must render DMS lifecycle governance evidence');
+assertIncludes(bmsContractWorkspaceLifecycle, 'activeLifecycleExecution.dmsExecution.governance', 'BMS contract UI must consume DMS lifecycle governance evidence from execution results');
+assertIncludes(bmsContractWorkspaceLifecycle, 'governance.exportPolicy', 'BMS contract UI must render DMS export policy governance evidence');
+assertIncludes(bmsContractWorkspaceLifecycle, 'resolvedArtifactPath', 'BMS contract UI must show organization-scoped DMS artifact paths');
+assertIncludes(bmsContractWorkspaceLifecycle, 'attachmentFinalizationLedger', 'BMS contract UI must render DMS attachment finalization ledger evidence');
+assertIncludes(bmsContractWorkspaceLifecycle, 'approvalRouteLedger', 'BMS contract UI must render DMS approval route ledger evidence');
+assertIncludes(bmsContractWorkspaceLifecycle, 'approvalActors', 'BMS contract UI must render DMS approval actor evidence');
 
-const crmContractDmsHandoffMigration = readText('packages/database/prisma/migrations/20260709120000_add_crm_contract_dms_handoff/migration.sql');
-assertIncludes(crmContractDmsHandoffMigration, 'crm_contract_dms_handoff_m', 'CRM contract DMS handoff migration must create the handoff snapshot ledger');
-assertIncludes(crmContractDmsHandoffMigration, 'document_snapshot', 'CRM contract DMS handoff migration must persist the document packet snapshot');
-assertIncludes(crmContractDmsHandoffMigration, 'variables_snapshot', 'CRM contract DMS handoff migration must persist variable snapshots');
-assertIncludes(crmContractDmsHandoffMigration, 'attachments_snapshot', 'CRM contract DMS handoff migration must persist attachment snapshots');
-assertIncludes(crmContractDmsHandoffMigration, 'ux_crm_contract_dms_handoff_m_active_contract_template', 'CRM contract DMS handoff migration must keep one active handoff per contract/template');
+const bmsContractDmsHandoffMigration = readText('packages/database/prisma/migrations/20260709120000_add_crm_contract_dms_handoff/migration.sql');
+assertIncludes(bmsContractDmsHandoffMigration, 'crm_contract_dms_handoff_m', 'BMS contract DMS handoff migration must create the handoff snapshot ledger');
+assertIncludes(bmsContractDmsHandoffMigration, 'document_snapshot', 'BMS contract DMS handoff migration must persist the document packet snapshot');
+assertIncludes(bmsContractDmsHandoffMigration, 'variables_snapshot', 'BMS contract DMS handoff migration must persist variable snapshots');
+assertIncludes(bmsContractDmsHandoffMigration, 'attachments_snapshot', 'BMS contract DMS handoff migration must persist attachment snapshots');
+assertIncludes(bmsContractDmsHandoffMigration, 'ux_crm_contract_dms_handoff_m_active_contract_template', 'BMS contract DMS handoff migration must keep one active handoff per contract/template');
 
-const crmQuoteDmsHandoffMigration = readText('packages/database/prisma/migrations/20260710100000_add_crm_quote_dms_handoff/migration.sql');
-assertIncludes(crmQuoteDmsHandoffMigration, 'crm_quote_dms_handoff_m', 'CRM quote DMS handoff migration must create the quote handoff snapshot ledger');
-assertIncludes(crmQuoteDmsHandoffMigration, 'quote_number', 'CRM quote DMS handoff migration must persist quote numbers');
-assertIncludes(crmQuoteDmsHandoffMigration, 'document_snapshot', 'CRM quote DMS handoff migration must persist the quote document snapshot');
-assertIncludes(crmQuoteDmsHandoffMigration, 'variables_snapshot', 'CRM quote DMS handoff migration must persist quote variable snapshots');
-assertIncludes(crmQuoteDmsHandoffMigration, 'ux_crm_quote_dms_handoff_m_active_opportunity_template', 'CRM quote DMS handoff migration must keep one active handoff per opportunity/template');
+const bmsQuoteDmsHandoffMigration = readText('packages/database/prisma/migrations/20260710100000_add_crm_quote_dms_handoff/migration.sql');
+assertIncludes(bmsQuoteDmsHandoffMigration, 'crm_quote_dms_handoff_m', 'BMS quote DMS handoff migration must create the quote handoff snapshot ledger');
+assertIncludes(bmsQuoteDmsHandoffMigration, 'quote_number', 'BMS quote DMS handoff migration must persist quote numbers');
+assertIncludes(bmsQuoteDmsHandoffMigration, 'document_snapshot', 'BMS quote DMS handoff migration must persist the quote document snapshot');
+assertIncludes(bmsQuoteDmsHandoffMigration, 'variables_snapshot', 'BMS quote DMS handoff migration must persist quote variable snapshots');
+assertIncludes(bmsQuoteDmsHandoffMigration, 'ux_crm_quote_dms_handoff_m_active_opportunity_template', 'BMS quote DMS handoff migration must keep one active handoff per opportunity/template');
 
-const crmContractWorkspace = readText('apps/web/crm/src/components/pages/contracts/ContractWorkspaceClient.tsx');
-assertIncludes(crmContractWorkspace, 'createDmsDocumentDraft', 'CRM contract workspace must expose DMS draft creation action');
-assertIncludes(crmContractWorkspace, 'DMS 초안 저장', 'CRM contract workspace must render the DMS draft save button');
-assertIncludes(crmContractWorkspace, 'DMS 초안 갱신', 'CRM contract workspace must show draft refresh semantics after a saved draft exists');
-assertIncludes(crmContractWorkspace, 'activePreview.draftPathHint', 'CRM contract workspace must show deterministic DMS draft path hints');
-assertIncludes(crmContractWorkspace, 'activePreview?.savedDraftPath', 'CRM contract workspace must show saved DMS draft paths after preview reload');
-assertIncludes(crmContractWorkspace, 'activePreview?.latestHandoff', 'CRM contract workspace must show the latest DMS handoff snapshot');
-assertIncludes(crmContractWorkspace, 'Handoff ID', 'CRM contract workspace must render DMS handoff identifiers');
-assertIncludes(crmContractWorkspace, 'savedPath', 'CRM contract workspace must show the saved DMS path');
+const bmsContractWorkspace = readText('apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx');
+assertIncludes(bmsContractWorkspace, 'createDmsDocumentDraft', 'BMS contract workspace must expose DMS draft creation action');
+assertIncludes(bmsContractWorkspace, 'DMS 초안 저장', 'BMS contract workspace must render the DMS draft save button');
+assertIncludes(bmsContractWorkspace, 'DMS 초안 갱신', 'BMS contract workspace must show draft refresh semantics after a saved draft exists');
+assertIncludes(bmsContractWorkspace, 'activePreview.draftPathHint', 'BMS contract workspace must show deterministic DMS draft path hints');
+assertIncludes(bmsContractWorkspace, 'activePreview?.savedDraftPath', 'BMS contract workspace must show saved DMS draft paths after preview reload');
+assertIncludes(bmsContractWorkspace, 'activePreview?.latestHandoff', 'BMS contract workspace must show the latest DMS handoff snapshot');
+assertIncludes(bmsContractWorkspace, 'Handoff ID', 'BMS contract workspace must render DMS handoff identifiers');
+assertIncludes(bmsContractWorkspace, 'savedPath', 'BMS contract workspace must show the saved DMS path');
 
 const pmsAiRagRuntimeEvidence = readText('scripts/verify-pms-ai-rag-runtime-evidence.mjs');
 assertIncludes(pmsAiRagRuntimeEvidence, '/projects/ai-index/backfill', 'PMS AI/RAG runtime evidence must queue project backfill jobs');
@@ -1013,24 +1013,24 @@ assertIncludes(pmsEvidenceRecorder, 'Summary SHA256', 'PMS AI/RAG evidence recor
 assertIncludes(pmsEvidenceRecorder, 'projectMember:', 'PMS AI/RAG evidence recorder must record project member evidence coverage');
 assertIncludes(pmsEvidenceRecorder, 'projectStatus:', 'PMS AI/RAG evidence recorder must record project status evidence coverage');
 
-const crmAiRagRuntimeEvidence = readText('scripts/verify-crm-ai-rag-runtime-evidence.mjs');
-assertIncludes(crmAiRagRuntimeEvidence, '/crm/customers/ai-index/backfill', 'CRM AI/RAG runtime evidence must queue controlled customer/activity backfill jobs');
-assertIncludes(crmAiRagRuntimeEvidence, "sourceApp: 'crm'", 'CRM AI/RAG runtime evidence must query common retrieval with CRM source scope');
-assertIncludes(crmAiRagRuntimeEvidence, "entityTypes: ['opportunity']", 'CRM AI/RAG runtime evidence must verify opportunity retrieval scope');
-assertIncludes(crmAiRagRuntimeEvidence, "entityTypes: ['customer']", 'CRM AI/RAG runtime evidence must verify customer retrieval scope');
-assertIncludes(crmAiRagRuntimeEvidence, "entityTypes: ['activity']", 'CRM AI/RAG runtime evidence must verify activity retrieval scope');
-assertIncludes(crmAiRagRuntimeEvidence, "entityType: 'opportunity'", 'CRM AI/RAG runtime evidence must queue opportunity AI jobs');
-assertIncludes(crmAiRagRuntimeEvidence, "entityType: 'customer'", 'CRM AI/RAG runtime evidence must verify customer AI jobs');
-assertIncludes(crmAiRagRuntimeEvidence, "entityType: 'activity'", 'CRM AI/RAG runtime evidence must verify activity AI jobs');
-assertIncludes(crmAiRagRuntimeEvidence, 'common.cm_ai_object_m', 'CRM AI/RAG runtime evidence must verify common AI object rows');
-assertIncludes(crmAiRagRuntimeEvidence, 'common.cm_ai_chunk_m', 'CRM AI/RAG runtime evidence must verify common AI chunk rows');
-assertIncludes(crmAiRagRuntimeEvidence, 'common.cm_ai_acl_snapshot_m', 'CRM AI/RAG runtime evidence must verify common AI ACL rows');
-assertIncludes(crmAiRagRuntimeEvidence, 'common.cm_ai_embedding_m', 'CRM AI/RAG runtime evidence must verify provider-ready embeddings');
-assertIncludes(crmAiRagRuntimeEvidence, 'common.cm_ai_retrieval_log_m', 'CRM AI/RAG runtime evidence must verify retrieval audit rows');
-assertIncludes(crmAiRagRuntimeEvidence, "providerMode === 'ready'", 'CRM AI/RAG runtime evidence must distinguish provider-ready assertions');
+const bmsAiRagRuntimeEvidence = readText('scripts/verify-bms-ai-rag-runtime-evidence.mjs');
+assertIncludes(bmsAiRagRuntimeEvidence, '/bms/customers/ai-index/backfill', 'BMS AI/RAG runtime evidence must queue controlled customer/activity backfill jobs');
+assertIncludes(bmsAiRagRuntimeEvidence, "sourceApp: 'bms'", 'BMS AI/RAG runtime evidence must query common retrieval with BMS source scope');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityTypes: ['opportunity']", 'BMS AI/RAG runtime evidence must verify opportunity retrieval scope');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityTypes: ['customer']", 'BMS AI/RAG runtime evidence must verify customer retrieval scope');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityTypes: ['activity']", 'BMS AI/RAG runtime evidence must verify activity retrieval scope');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityType: 'opportunity'", 'BMS AI/RAG runtime evidence must queue opportunity AI jobs');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityType: 'customer'", 'BMS AI/RAG runtime evidence must verify customer AI jobs');
+assertIncludes(bmsAiRagRuntimeEvidence, "entityType: 'activity'", 'BMS AI/RAG runtime evidence must verify activity AI jobs');
+assertIncludes(bmsAiRagRuntimeEvidence, 'common.cm_ai_object_m', 'BMS AI/RAG runtime evidence must verify common AI object rows');
+assertIncludes(bmsAiRagRuntimeEvidence, 'common.cm_ai_chunk_m', 'BMS AI/RAG runtime evidence must verify common AI chunk rows');
+assertIncludes(bmsAiRagRuntimeEvidence, 'common.cm_ai_acl_snapshot_m', 'BMS AI/RAG runtime evidence must verify common AI ACL rows');
+assertIncludes(bmsAiRagRuntimeEvidence, 'common.cm_ai_embedding_m', 'BMS AI/RAG runtime evidence must verify provider-ready embeddings');
+assertIncludes(bmsAiRagRuntimeEvidence, 'common.cm_ai_retrieval_log_m', 'BMS AI/RAG runtime evidence must verify retrieval audit rows');
+assertIncludes(bmsAiRagRuntimeEvidence, "providerMode === 'ready'", 'BMS AI/RAG runtime evidence must distinguish provider-ready assertions');
 
 const schema = readText('packages/database/prisma/schema.prisma');
-assertIncludes(schema, 'schemas  = ["common", "pms", "dms", "sns", "crm"]', 'Prisma schema datasource must include CRM schema');
+assertIncludes(schema, 'schemas  = ["common", "pms", "dms", "sns", "bms"]', 'Prisma schema datasource must include BMS schema');
 for (const model of [
   'model AiSource',
   'model AiObject',
@@ -1044,13 +1044,13 @@ for (const model of [
   '@@map("cm_ai_source_m")',
   '@@map("cm_ai_object_m")',
   '@@map("cm_ai_embedding_m")',
-  'model CrmOpportunity',
-  'model CrmOpportunityLine',
-  'model CrmQuoteDmsHandoff',
-  '@@map("crm_opportunity_m")',
-  '@@map("crm_opportunity_line_d")',
-  '@@map("crm_quote_dms_handoff_m")',
-  '@@schema("crm")',
+  'model BmsOpportunity',
+  'model BmsOpportunityLine',
+  'model BmsQuoteDmsHandoff',
+  '@@map("bms_opportunity_m")',
+  '@@map("bms_opportunity_line_d")',
+  '@@map("bms_quote_dms_handoff_m")',
+  '@@schema("bms")',
 ]) {
   assertIncludes(schema, model, `Prisma schema missing ${model}`);
 }
@@ -1068,15 +1068,15 @@ for (const table of [
   assertIncludes(migration, table, `AI/RAG migration missing ${table}`);
 }
 
-const crmOpportunityMigration = readText('packages/database/prisma/migrations/20260702090000_add_crm_opportunity_ledger/migration.sql');
-for (const crmTable of [
+const bmsOpportunityMigration = readText('packages/database/prisma/migrations/20260702090000_add_crm_opportunity_ledger/migration.sql');
+for (const bmsTable of [
   'CREATE SCHEMA IF NOT EXISTS "crm"',
   '"crm"."crm_opportunity_m"',
   '"crm"."crm_opportunity_line_d"',
   '"crm"."crm_opportunity_h"',
   '"crm"."crm_opportunity_line_h"',
 ]) {
-  assertIncludes(crmOpportunityMigration, crmTable, `CRM opportunity migration missing ${crmTable}`);
+  assertIncludes(bmsOpportunityMigration, bmsTable, `BMS opportunity migration missing ${bmsTable}`);
 }
 
 const compat = readText('packages/database/prisma/compat/20260623_ai_rag_legacy_backfill.sql');
@@ -1094,43 +1094,43 @@ const applyTriggers = readText('packages/database/scripts/apply-triggers.ts');
 assertIncludes(applyTriggers, '63_cm_ai_source_h_trigger.sql', 'apply-triggers must include AI source history trigger');
 assertIncludes(applyTriggers, '64_cm_ai_object_h_trigger.sql', 'apply-triggers must include AI object history trigger');
 assertIncludes(applyTriggers, '65_cm_ai_index_state_h_trigger.sql', 'apply-triggers must include AI index state history trigger');
-assertIncludes(applyTriggers, '66_crm_opportunity_h_trigger.sql', 'apply-triggers must include CRM opportunity history trigger');
-assertIncludes(applyTriggers, '67_crm_opportunity_line_h_trigger.sql', 'apply-triggers must include CRM opportunity line history trigger');
+assertIncludes(applyTriggers, '66_bms_opportunity_h_trigger.sql', 'apply-triggers must include BMS opportunity history trigger');
+assertIncludes(applyTriggers, '67_bms_opportunity_line_h_trigger.sql', 'apply-triggers must include BMS opportunity line history trigger');
 
 const applyAllTriggers = readText('packages/database/prisma/triggers/apply_all_triggers.sql');
-assertIncludes(applyAllTriggers, '66_crm_opportunity_h_trigger.sql', 'apply_all_triggers must include CRM opportunity history trigger');
-assertIncludes(applyAllTriggers, '67_crm_opportunity_line_h_trigger.sql', 'apply_all_triggers must include CRM opportunity line history trigger');
+assertIncludes(applyAllTriggers, '66_bms_opportunity_h_trigger.sql', 'apply_all_triggers must include BMS opportunity history trigger');
+assertIncludes(applyAllTriggers, '67_bms_opportunity_line_h_trigger.sql', 'apply_all_triggers must include BMS opportunity line history trigger');
 
 const dbSeedScript = readText('.codex/scripts/db-seed.sh');
-assertIncludes(dbSeedScript, '18_crm_access_policy_foundation.sql', 'codex DB seed script must include CRM access policy seed');
-assertIncludes(dbSeedScript, '52_crm_opportunities.sql', 'codex DB seed script must include CRM opportunity seed');
+assertIncludes(dbSeedScript, '18_bms_access_policy_foundation.sql', 'codex DB seed script must include BMS access policy seed');
+assertIncludes(dbSeedScript, '52_bms_opportunities.sql', 'codex DB seed script must include BMS opportunity seed');
 
 const allSeeds = readText('packages/database/prisma/seeds/apply_all_seeds.sql');
-assertIncludes(allSeeds, '18_crm_access_policy_foundation.sql', 'apply_all_seeds must include CRM access policy seed');
+assertIncludes(allSeeds, '18_bms_access_policy_foundation.sql', 'apply_all_seeds must include BMS access policy seed');
 assertIncludes(allSeeds, '21_demo_project_statuses.sql', 'apply_all_seeds must include PMS demo project status detail seed for PMS AI/RAG runtime evidence');
-assertIncludes(allSeeds, '52_crm_opportunities.sql', 'apply_all_seeds must include CRM opportunity seed');
+assertIncludes(allSeeds, '52_bms_opportunities.sql', 'apply_all_seeds must include BMS opportunity seed');
 
 const pmsProjectStatusSeed = readText('packages/database/prisma/seeds/21_demo_project_statuses.sql');
 assertIncludes(pmsProjectStatusSeed, 'pms.pr_project_status_m', 'PMS project status seed must populate project status detail rows');
 assertIncludes(pmsProjectStatusSeed, 'demo_project_status_baseline', 'PMS project status seed must expose a stable seed activity marker');
 
-const crmOpportunitySeed = readText('packages/database/prisma/seeds/52_crm_opportunities.sql');
-assertIncludes(crmOpportunitySeed, 'crm.crm_opportunity_m', 'CRM opportunity seed must seed CRM opportunity master table');
-assertIncludes(crmOpportunitySeed, 'crm.crm_opportunity_line_d', 'CRM opportunity seed must seed CRM opportunity line table');
-assertIncludes(crmOpportunitySeed, 'crm-opp-001', 'CRM opportunity seed must preserve first surface opportunity code');
-assertIncludes(crmOpportunityMigration, 'opportunity_group_code', 'CRM opportunity migration must include opportunity group codes for version flow');
-assertIncludes(crmOpportunityMigration, 'ux_crm_opportunity_m_group_version', 'CRM opportunity migration must enforce group/version uniqueness');
-assertIncludes(crmOpportunitySeed, 'opportunity_group_code', 'CRM opportunity seed must seed opportunity group codes');
-assertIncludes(crmOpportunityMigration, '"payment_term_code" VARCHAR(80)', 'CRM opportunity migration must preserve payment term header fields');
-assertIncludes(crmOpportunityMigration, '"revenue_subtotal" BIGINT', 'CRM opportunity migration must separate gross revenue from discounted final revenue');
-assertIncludes(crmOpportunityMigration, '"special_discount_amount" BIGINT', 'CRM opportunity migration must persist calculated special discount amounts');
-assertIncludes(crmOpportunitySeed, 'payment_term_code', 'CRM opportunity seed must include payment term values');
-assertIncludes(crmOpportunitySeed, 'special_discount_type_code', 'CRM opportunity seed must include special discount type values');
-assertIncludes(crmOpportunityMigration, '"quantity" DECIMAL(12,2)', 'CRM opportunity line migration must preserve demo quantity/MM metadata');
-assertIncludes(crmOpportunityMigration, '"unit_price" BIGINT', 'CRM opportunity line migration must preserve demo unit price metadata');
-assertIncludes(crmOpportunityMigration, '"revenue_linked" BOOLEAN', 'CRM opportunity line migration must preserve cost-to-revenue linkage metadata');
-assertIncludes(crmOpportunitySeed, 'service_type_code', 'CRM opportunity seed must seed service type line metadata');
-assertIncludes(crmOpportunitySeed, 'revenue_linked', 'CRM opportunity seed must seed cost-to-revenue linkage metadata');
+const bmsOpportunitySeed = readText('packages/database/prisma/seeds/52_bms_opportunities.sql');
+assertIncludes(bmsOpportunitySeed, 'bms.bms_opportunity_m', 'BMS opportunity seed must seed BMS opportunity master table');
+assertIncludes(bmsOpportunitySeed, 'bms.bms_opportunity_line_d', 'BMS opportunity seed must seed BMS opportunity line table');
+assertIncludes(bmsOpportunitySeed, 'bms-opp-001', 'BMS opportunity seed must preserve first surface opportunity code');
+assertIncludes(bmsOpportunityMigration, 'opportunity_group_code', 'BMS opportunity migration must include opportunity group codes for version flow');
+assertIncludes(bmsOpportunityMigration, 'ux_crm_opportunity_m_group_version', 'BMS opportunity migration must enforce group/version uniqueness');
+assertIncludes(bmsOpportunitySeed, 'opportunity_group_code', 'BMS opportunity seed must seed opportunity group codes');
+assertIncludes(bmsOpportunityMigration, '"payment_term_code" VARCHAR(80)', 'BMS opportunity migration must preserve payment term header fields');
+assertIncludes(bmsOpportunityMigration, '"revenue_subtotal" BIGINT', 'BMS opportunity migration must separate gross revenue from discounted final revenue');
+assertIncludes(bmsOpportunityMigration, '"special_discount_amount" BIGINT', 'BMS opportunity migration must persist calculated special discount amounts');
+assertIncludes(bmsOpportunitySeed, 'payment_term_code', 'BMS opportunity seed must include payment term values');
+assertIncludes(bmsOpportunitySeed, 'special_discount_type_code', 'BMS opportunity seed must include special discount type values');
+assertIncludes(bmsOpportunityMigration, '"quantity" DECIMAL(12,2)', 'BMS opportunity line migration must preserve demo quantity/MM metadata');
+assertIncludes(bmsOpportunityMigration, '"unit_price" BIGINT', 'BMS opportunity line migration must preserve demo unit price metadata');
+assertIncludes(bmsOpportunityMigration, '"revenue_linked" BOOLEAN', 'BMS opportunity line migration must preserve cost-to-revenue linkage metadata');
+assertIncludes(bmsOpportunitySeed, 'service_type_code', 'BMS opportunity seed must seed service type line metadata');
+assertIncludes(bmsOpportunitySeed, 'revenue_linked', 'BMS opportunity seed must seed cost-to-revenue linkage metadata');
 
 const commonModule = readText('apps/server/src/modules/common/common.module.ts');
 assertIncludes(commonModule, 'CommonAiIndexModule', 'CommonModule must include CommonAiIndexModule');
@@ -1185,7 +1185,7 @@ assertIncludes(aiIndexingService, "registrationStatus: 'missing_adapter'", 'AI i
 const aiIndexingServiceSpec = readText('apps/server/src/modules/common/ai-index/ai-indexing.service.spec.ts');
 assertIncludes(aiIndexingServiceSpec, 'getSourceStatuses', 'AI indexer spec must cover source status API behavior');
 assertIncludes(aiIndexingServiceSpec, 'missing_adapter', 'AI indexer spec must guard planned source adapter gaps');
-assertIncludes(aiIndexingServiceSpec, "['admin', 'crm', 'dms', 'pms', 'sns']", 'AI indexer spec must keep planned source coverage complete');
+assertIncludes(aiIndexingServiceSpec, "['admin', 'bms', 'dms', 'pms', 'sns']", 'AI indexer spec must keep planned source coverage complete');
 assertIncludes(aiIndexingServiceSpec, 'summarizes runnable, retry-waiting, and exhausted AI index jobs', 'AI indexer spec must cover queue observability metrics');
 
 const aiIndexWorkerService = readText('apps/server/src/modules/common/ai-index/ai-index-worker.service.ts');
@@ -1266,675 +1266,681 @@ assertIncludes(dmsAiIndexAdapter, 'semantic: embeddingReady', 'DMS AI adapter se
 assertIncludes(dmsAiIndexAdapter, 'vector: embeddingReady', 'DMS AI adapter vector capability must follow provider readiness');
 assertIncludes(dmsAiIndexAdapter, 'ragContext: embeddingReady', 'DMS AI adapter RAG context capability must follow provider readiness');
 
-const crmAccessTypes = readText('packages/types/src/crm/access.ts');
-assertIncludes(crmAccessTypes, 'CrmOpportunityAccessSnapshot', 'CRM types must expose opportunity access snapshots');
-assertIncludes(crmAccessTypes, 'CrmCustomerAccessSnapshot', 'CRM types must expose customer access snapshots');
-assertIncludes(crmAccessTypes, 'canViewCustomerActivity', 'CRM customer access snapshots must expose customer activity read capability');
-assertIncludes(crmAccessTypes, 'PermissionResolutionTrace', 'CRM access snapshots must carry shared permission policy trace');
-
-assertIncludes(crmQuoteTypes, 'CrmOpportunityQuotePreview', 'CRM types must expose opportunity quote preview contract');
-assertIncludes(crmQuoteTypes, 'CrmQuotePreviewWorkflow', 'CRM quote preview must separate workflow metadata from line totals');
-assertIncludes(crmQuoteTypes, 'unavailableActions', 'CRM quote preview must mark document/contract actions as unavailable until implemented');
-
-const crmBusinessPlanMonthlyTypes = readText('packages/types/src/crm/business-plan.ts');
-assertIncludes(crmBusinessPlanMonthlyTypes, 'CrmBusinessPlanMonthlyPlanInputRequest', 'CRM business plan types must expose monthly direct input requests');
-assertIncludes(crmBusinessPlanMonthlyTypes, 'monthlyPlanRevenueAmounts: number[]', 'CRM business plan lines must expose 12-month plan revenue values');
-assertIncludes(crmBusinessPlanMonthlyTypes, 'monthlyPlanInputMode', 'CRM business plan lines must identify manual versus distributed monthly input');
-
-const crmCostPlanTypes = readText('packages/types/src/crm/cost-plan.ts');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanInternalMonthlyInputRequest', 'CRM cost plan types must expose internal monthly input requests');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanInternalInputStatus', 'CRM cost plan types must expose internal monthly input workflow status');
-assertIncludes(crmCostPlanTypes, 'monthlyPlanAmounts: number[]', 'CRM cost plan internal monthly input must carry 12 monthly plan amounts');
-assertIncludes(crmCostPlanTypes, 'monthlyActualAmounts: number[]', 'CRM cost plan internal monthly input must carry 12 monthly actual amounts');
-assertIncludes(crmCostPlanTypes, 'internalCostConfirmedRowCount: number', 'CRM cost plan summary must expose confirmed internal monthly input counts');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanInternalMonthlyWorkflowResult', 'CRM cost plan types must expose internal monthly confirmation workflow results');
-assertIncludes(crmCostPlanTypes, "'internal-cost-input'", 'CRM cost plan preview source types must include internal monthly input storage');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAmsVendorWbsMappingRequest', 'CRM cost plan types must expose AMS vendor-WBS mapping requests');
-assertIncludes(crmCostPlanTypes, 'amsMappedCount: number', 'CRM cost plan summary must expose stored AMS mapping counts');
-assertIncludes(crmCostPlanTypes, "'ams-vendor-mapping'", 'CRM cost plan preview source types must include AMS vendor-WBS mapping storage');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAmsExternalMonthlyInputRequest', 'CRM cost plan types must expose AMS external monthly input requests');
-assertIncludes(crmCostPlanTypes, 'amsExternalCostInputRowCount: number', 'CRM cost plan summary must expose stored AMS external monthly input counts');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAmsExternalInputStatus', 'CRM cost plan types must expose AMS external monthly input workflow status');
-assertIncludes(crmCostPlanTypes, 'amsExternalCostConfirmedRowCount: number', 'CRM cost plan summary must expose confirmed AMS external monthly input counts');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAmsExternalMonthlyWorkflowResult', 'CRM cost plan types must expose AMS external monthly confirmation workflow results');
-assertIncludes(crmCostPlanTypes, "'ams-external-cost-input'", 'CRM cost plan preview source types must include AMS external monthly input storage');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentPreview', 'CRM cost plan types must expose accounting/payment handoff previews');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentHandoff', 'CRM cost plan types must expose accounting/payment handoff snapshots');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentLine', 'CRM cost plan accounting/payment handoff must expose confirmed cost lines');
-assertIncludes(crmCostPlanTypes, "CrmCostPlanAccountingPaymentHandoffStatus = 'snapshot-created' | 'execution-evidence-updated' | 'replaced'", 'CRM cost plan accounting/payment handoff must expose execution evidence update status');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionEvidenceRequest', 'CRM cost plan types must expose accounting/payment execution evidence requests');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionEvidenceResult', 'CRM cost plan types must expose accounting/payment execution evidence results');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionRequest', 'CRM cost plan types must expose accounting/payment execution requests');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionResult extends CrmCostPlanAccountingPaymentExecutionEvidenceResult', 'CRM cost plan execution results must extend execution evidence recording results');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionArtifact', 'CRM cost plan types must expose accounting/payment execution artifacts');
-assertIncludes(crmCostPlanTypes, 'CrmCostPlanAccountingPaymentExecutionStepKey', 'CRM cost plan types must expose accounting/payment execution evidence step keys');
-assertIncludes(crmCostPlanTypes, "'ams-external-cost'", 'CRM cost plan accounting/payment lines must distinguish AMS external cost rows');
-assertIncludes(crmCostPlanTypes, 'latestHandoff', 'CRM cost plan accounting/payment preview must surface the latest handoff snapshot');
-assertIncludes(crmCostPlanTypes, 'executionEvidence: CrmCostPlanAccountingPaymentExecutionEvidenceStep[]', 'CRM cost plan accounting/payment latest handoff must surface execution evidence paths');
-assertIncludes(crmCostPlanTypes, 'unavailableActions: string[]', 'CRM cost plan accounting/payment preview must keep actual external system actions explicit');
-
-const crmAccessSeed = readText('packages/database/prisma/seeds/18_crm_access_policy_foundation.sql');
-assertIncludes(crmAccessSeed, 'crm.opportunity.read', 'CRM access seed must define opportunity read permission');
-assertIncludes(crmAccessSeed, 'crm.opportunity.write', 'CRM access seed must define opportunity write permission');
-assertIncludes(crmAccessSeed, 'crm.opportunity.confirm', 'CRM access seed must define opportunity confirm permission');
-assertIncludes(crmAccessSeed, 'crm.opportunity.version.manage', 'CRM access seed must define opportunity version permission');
-assertIncludes(crmAccessSeed, 'crm.customer.read', 'CRM access seed must define customer read permission');
-assertIncludes(crmAccessSeed, 'crm.customer.write', 'CRM access seed must define customer write permission');
-assertIncludes(crmAccessSeed, 'crm.customer.activity.read', 'CRM access seed must define customer activity read permission');
-assertIncludes(crmAccessSeed, 'crm.customer.activity.write', 'CRM access seed must define customer activity write permission');
-
-const crmAccessService = readText('apps/server/src/modules/crm/access/access.service.ts');
-assertIncludes(crmAccessService, 'resolveObjectPermissionContext', 'CRM access service must use shared object permission resolution');
-assertIncludes(crmAccessService, 'CRM_OPPORTUNITY_PERMISSION_CODES', 'CRM access service must centralize opportunity permission codes');
-assertIncludes(crmAccessService, 'CRM_CUSTOMER_PERMISSION_CODES', 'CRM access service must centralize customer permission codes');
-assertIncludes(crmAccessService, 'CRM_CUSTOMER_OBJECT_TYPE', 'CRM access service must use a stable customer object type');
-assertIncludes(crmAccessService, 'getCustomerAccess', 'CRM access service must expose customer object access snapshots');
-assertIncludes(crmAccessService, 'assertCustomerCapability', 'CRM access service must enforce customer capabilities');
-assertIncludes(crmAccessService, 'mapOpportunityPermissionsToCustomerCompatCodes', 'CRM customer access must keep opportunity-permission compatibility during rollout');
-assertIncludes(crmAccessService, 'crm.opportunity.confirm', 'CRM access service must expose confirm capability');
-assertIncludes(crmAccessService, 'isOwnerNameMatch', 'CRM access service must keep owner-name baseline explicit until owner ids are modeled');
-
-const crmAccessServiceSpec = readText('apps/server/src/modules/crm/access/access.service.spec.ts');
-assertIncludes(crmAccessServiceSpec, 'adds owner-name baseline permissions before object exception resolution', 'CRM access service spec must cover owner baseline policy');
-assertIncludes(crmAccessServiceSpec, 'lets object-level revokes remove owner-name write access', 'CRM access service spec must cover object revoke precedence');
-assertIncludes(crmAccessServiceSpec, 'returns global CRM customer access from customer permissions', 'CRM access service spec must cover customer global permissions');
-assertIncludes(crmAccessServiceSpec, 'adds customer owner baseline permissions before customer object exception resolution', 'CRM access service spec must cover customer owner baseline policy');
-assertIncludes(crmAccessServiceSpec, 'lets customer object-level revokes remove owner activity write access', 'CRM access service spec must cover customer object revoke precedence');
-
-const crmOpportunityService = readText('apps/server/src/modules/crm/opportunity/opportunity.service.ts');
-assertIncludes(crmOpportunityService, 'DatabaseService', 'CRM opportunity service must read the RDB ledger');
-assertIncludes(crmOpportunityService, 'crmOpportunity.findMany', 'CRM opportunity service must list opportunities from CRM RDB');
-assertIncludes(crmOpportunityService, 'crmOpportunity.findFirst', 'CRM opportunity service must resolve opportunity details from CRM RDB');
-assertIncludes(crmOpportunityService, 'opportunityCode', 'CRM opportunity service must preserve external opportunity codes');
-assertIncludes(crmOpportunityService, 'AiIndexingService', 'CRM opportunity service must use the common AI index job queue');
-assertIncludes(crmOpportunityService, 'queueOpportunityAiIndexJob', 'CRM opportunity service must centralize opportunity AI index job queueing');
-assertIncludes(crmOpportunityService, "sourceApp: 'crm'", 'CRM opportunity service must queue CRM source app jobs');
-assertIncludes(crmOpportunityService, "entityType: 'opportunity'", 'CRM opportunity service must queue opportunity entity jobs');
-assertIncludes(crmOpportunityService, "'opportunity_created'", 'CRM opportunity create must queue AI index upsert');
-assertIncludes(crmOpportunityService, "'opportunity_updated'", 'CRM opportunity update must queue AI index upsert');
-assertIncludes(crmOpportunityService, "'opportunity_confirmed'", 'CRM opportunity confirm must queue AI index upsert');
-assertIncludes(crmOpportunityService, "'opportunity_reopened'", 'CRM opportunity reopen must queue AI index upsert');
-assertIncludes(crmOpportunityService, "'opportunity_version_added'", 'CRM opportunity version add must queue AI index upsert');
-assertIncludes(crmOpportunityService, 'selectLatestOpportunityRows', 'CRM opportunity list must collapse rows to latest versions per group');
-assertIncludes(crmOpportunityService, 'addOpportunityVersion', 'CRM opportunity service must expose explicit version addition');
-assertIncludes(crmOpportunityService, 'calculateSpecialDiscountAmount', 'CRM opportunity service must calculate special discount amounts server-side');
-assertIncludes(crmOpportunityService, 'revenueSubtotal', 'CRM opportunity service must keep gross revenue separate from final revenue');
-assertIncludes(crmOpportunityService, 'costLineCodesByClientId', 'CRM opportunity service must remap draft linked cost ids to persisted line codes');
-assertIncludes(crmOpportunityService, 'listOpportunityHistory', 'CRM opportunity service must expose the CRM history ledger');
-assertIncludes(crmOpportunityService, 'crmOpportunityHistory.findMany', 'CRM opportunity service must read opportunity history from CRM RDB history rows');
-assertIncludes(crmOpportunityService, 'getQuotePreview', 'CRM opportunity service must expose derived quote preview reads');
-assertIncludes(crmOpportunityService, 'toQuotePreview', 'CRM quote preview must be derived from opportunity ledger data');
-assertIncludes(crmOpportunityService, 'QUOTE_UNAVAILABLE_ACTIONS', 'CRM quote preview must not claim PDF/Word/DMS/contract actions are implemented');
-assertIncludes(crmOpportunityService, 'CRM opportunity AI index job queue failed', 'CRM opportunity writes must degrade gracefully when AI queueing fails');
-assertNotIncludes(crmOpportunityService, 'CRM_OPPORTUNITIES', 'CRM opportunity service must not use fixture data as its canonical source');
-
-assertIncludes(crmOpportunityController, '@UseGuards(RolesGuard, CrmOpportunityFeatureGuard)', 'CRM opportunity controller must use shared auth plus CRM feature guard');
-assertIncludes(crmOpportunityController, "@Get('access/me')", 'CRM opportunity controller must expose global access snapshot');
-assertIncludes(crmOpportunityController, "@Get(':id/access')", 'CRM opportunity controller must expose object access snapshot');
-assertIncludes(crmOpportunityController, "RequireCrmOpportunityFeature('canCreateOpportunity')", 'CRM opportunity create must require CRM create capability');
-assertIncludes(crmOpportunityController, "RequireCrmOpportunityFeature('canEditOpportunity'", 'CRM opportunity update must require CRM edit capability');
-assertIncludes(crmOpportunityController, "RequireCrmOpportunityFeature('canConfirmOpportunity'", 'CRM opportunity confirm/reopen must require CRM confirm capability');
-assertIncludes(crmOpportunityController, "RequireCrmOpportunityFeature('canAddVersion'", 'CRM opportunity version add must require CRM version capability');
-assertIncludes(crmOpportunityController, "@Get(':id/history')", 'CRM opportunity controller must expose opportunity history reads');
-assertIncludes(crmOpportunityController, "@Get(':id/quote-preview')", 'CRM opportunity controller must expose quote preview reads');
-
-assertIncludes(crmOpportunityModule, 'CommonAiIndexModule', 'CRM opportunity module must import CommonAiIndexModule for opportunity write-hook queueing');
-assertIncludes(crmOpportunityModule, 'CrmAccessModule', 'CRM opportunity module must import CRM access guard/service module');
-
-const crmBusinessPlanService = readText('apps/server/src/modules/crm/business-plan/business-plan.service.ts');
-const crmBusinessPlanPerformanceActualMigration = readText('packages/database/prisma/migrations/20260709100000_add_crm_business_plan_performance_actual/migration.sql');
-assertIncludes(crmBusinessPlanPerformanceActualMigration, 'crm_business_plan_performance_actual_d', 'CRM business plan performance actual migration must create the direct actual ledger');
-assertIncludes(crmBusinessPlanPerformanceActualMigration, 'monthly_revenue_amounts', 'CRM business plan performance actual migration must store monthly revenue actuals');
-assertIncludes(dbInitEntrypoint, '20260709100000_add_crm_business_plan_performance_actual', 'db-init must protect the CRM business plan performance actual migration');
-assertIncludes(crmBusinessPlanService, 'createCarryForwardSnapshot', 'CRM business plan service must expose previous-year carry-forward draft creation');
-assertIncludes(crmBusinessPlanService, 'buildCarryForwardRows', 'CRM business plan service must merge previous confirmed lines into a new draft basis');
-assertIncludes(crmBusinessPlanService, 'normalizeCarryForwardSourceBaseYear', 'CRM business plan carry-forward must validate the source base year');
-assertIncludes(crmBusinessPlanService, "'carry-forward'", 'CRM business plan carry-forward must record a stable ledger activity');
-assertIncludes(crmBusinessPlanService, 'updateMonthlyPlanLine', 'CRM business plan service must expose monthly direct input writes');
-assertIncludes(crmBusinessPlanService, 'normalizeMonthlyRevenueAmounts', 'CRM business plan monthly direct input must validate 12 monthly amounts');
-assertIncludes(crmBusinessPlanService, 'plan_monthly_revenue_amounts', 'CRM business plan monthly direct input must persist monthly amounts on line rows');
-assertIncludes(crmBusinessPlanService, "'monthly-plan-input'", 'CRM business plan monthly direct input must record a stable ledger activity');
-assertIncludes(crmBusinessPlanService, 'resolveMonthlyPlanRevenueAmounts', 'CRM business plan reads must return manual monthly inputs or distributed fallback values');
-assertIncludes(crmBusinessPlanService, 'line.monthlyPlanRevenueAmounts', 'CRM business plan performance must consume stored monthly direct input values');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_PLAN_BASIS_LABEL', 'CRM business plan performance must expose a confirmed-plan basis label');
-assertIncludes(crmBusinessPlanService, 'loadConfirmedPlan(normalized.year, organizationId, currentUser)', 'CRM business plan performance must load confirmed plan ledger rows for the requested year');
-assertIncludes(crmBusinessPlanService, 'filterConfirmedPlanPerformanceLines', 'CRM business plan performance must filter confirmed plan ledger lines by the active query');
-assertIncludes(crmBusinessPlanService, 'addConfirmedPlanPerformanceGroup', 'CRM business plan performance must add confirmed business plan ledger lines to the preview');
-assertIncludes(crmBusinessPlanService, 'loadConfirmedCostPerformanceRows', 'CRM business plan performance must load confirmed internal/AMS cost rows');
-assertIncludes(crmBusinessPlanService, 'addConfirmedCostPerformanceGroup', 'CRM business plan performance must add confirmed cost rows to the preview');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_COST_BASIS_LABEL', 'CRM business plan performance must expose a confirmed-cost basis label');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_ADJUSTED_COST_BASIS_LABEL', 'CRM business plan performance must label AMS duplicate external cost adjustments');
-assertIncludes(crmBusinessPlanService, 'toConfirmedAmsExternalWbsCodes', 'CRM business plan performance must detect confirmed AMS external WBS rows');
-assertIncludes(crmBusinessPlanService, 'amsExternalCostAdjustedActualAmountTotal', 'CRM business plan performance must track excluded duplicated contract external actual costs');
-assertIncludes(crmBusinessPlanService, 'savePerformanceActualInput', 'CRM business plan performance service must expose direct actual input writes');
-assertIncludes(crmBusinessPlanService, 'addManualActualPerformanceGroup', 'CRM business plan performance must merge direct actual input rows');
-assertIncludes(crmBusinessPlanService, "'manual-actual'", 'CRM business plan performance must label direct actual rows with a manual-actual source');
-assertIncludes(crmBusinessPlanService, 'includePlan: false', 'CRM business plan performance must not double-count contract plan amounts when a confirmed plan exists');
-assertIncludes(crmBusinessPlanService, 'includePlan: !sourceCompatible', 'CRM business plan performance must keep the fallback contract-plan basis only in extended mode without a confirmed plan');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_FALLBACK_PLAN_BASIS_LABEL', 'CRM business plan performance must preserve the extended fallback plan basis label');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_SOURCE_MISSING_PLAN_BASIS_LABEL', 'CRM business plan performance must distinguish a missing confirmed plan in source-compatible mode');
-assertIncludes(crmBusinessPlanService, "options.actualBasis === 'source-compatible'", 'CRM source-compatible performance must use contract billing-plan amounts as actuals');
-assertIncludes(crmBusinessPlanService, 'distributeAnnualAmount', 'CRM business plan performance must convert annual confirmed plan amounts into monthly plan values');
-assertIncludes(crmBusinessPlanService, 'confirmedPlanCode: confirmedPlan?.code', 'CRM business plan performance summary must identify the confirmed plan code');
-assertIncludes(crmBusinessPlanService, 'CRM_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_UNAVAILABLE_ACTIONS', 'CRM business plan performance must keep remaining write/accounting actions unavailable for confirmed-plan previews');
-
-const crmBusinessPlanServiceSpec = readText('apps/server/src/modules/crm/business-plan/business-plan.service.spec.ts');
-assertIncludes(crmBusinessPlanServiceSpec, 'uses confirmed business plan ledger lines as the business plan performance basis', 'CRM business plan performance spec must cover confirmed ledger basis behavior');
-assertIncludes(crmBusinessPlanServiceSpec, 'adjusts duplicated contract external costs when confirmed AMS cost inputs share the same WBS', 'CRM business plan performance spec must cover confirmed AMS duplicate cost adjustments');
-assertIncludes(crmBusinessPlanServiceSpec, 'adds manual actual input rows to the business plan performance preview', 'CRM business plan performance spec must cover direct actual row merging');
-assertIncludes(crmBusinessPlanServiceSpec, 'saves manual monthly actual input with a stable ledger activity', 'CRM business plan performance spec must cover direct actual writes');
-assertIncludes(crmBusinessPlanServiceSpec, 'uses manual monthly business plan inputs before falling back to annual distribution', 'CRM business plan spec must cover monthly direct input performance basis');
-assertIncludes(crmBusinessPlanServiceSpec, 'uses confirmed contract billing plans as actuals in source-compatible mode', 'CRM business plan performance spec must cover source-compatible billing-plan actual semantics');
-assertIncludes(crmBusinessPlanServiceSpec, 'updates a draft business plan line with monthly direct input and recalculates totals', 'CRM business plan spec must cover monthly direct input writes');
-assertIncludes(crmBusinessPlanServiceSpec, 'rejects monthly direct input for confirmed business plan ledgers', 'CRM business plan spec must reject confirmed monthly input writes');
-assertIncludes(crmBusinessPlanServiceSpec, 'creates a carry-forward draft from the previous confirmed business plan', 'CRM business plan service spec must cover previous-year carry-forward draft creation');
-assertIncludes(crmBusinessPlanServiceSpec, "row.source === 'confirmed-plan'", 'CRM business plan performance spec must assert confirmed-plan source rows');
-assertIncludes(crmBusinessPlanServiceSpec, "row.source === 'confirmed-cost'", 'CRM business plan performance spec must assert confirmed-cost source rows');
-assertIncludes(crmBusinessPlanServiceSpec, "planBasisLabel).toBe('확정 사업계획 차수 매출·외부원가 기준')", 'CRM business plan performance spec must assert confirmed-plan basis label');
-assertIncludes(crmBusinessPlanServiceSpec, "not.toContain('확정 사업계획 차수 기준 비교')", 'CRM business plan performance spec must remove confirmed-plan comparison from unavailable actions when implemented');
-
-const crmReportsService = readText('apps/server/src/modules/crm/reports/reports.service.ts');
-assertIncludes(crmReportsService, 'confirmReport', 'CRM reports service must expose report preview confirmation');
-assertIncludes(crmReportsService, 'reopenReportConfirmation', 'CRM reports service must expose report confirmation reopen');
-assertIncludes(crmReportsService, 'loadLatestConfirmation', 'CRM reports preview must load the latest active report confirmation');
-assertIncludes(crmReportsService, 'crm_report_confirmation_m', 'CRM reports confirmation must persist to a CRM-owned ledger');
-assertIncludes(crmReportsService, "'report-confirm'", 'CRM reports confirmation must record a stable ledger activity');
-assertIncludes(crmReportsService, "'report-reopen'", 'CRM reports confirmation reopen must record a stable ledger activity');
-assertIncludes(crmReportsService, 'CRM 보고 확정은 현재 Preview 결과를 CRM 보고 snapshot 원장으로 저장', 'CRM reports confirmation must keep the report snapshot boundary explicit');
-
-const crmReportsServiceSpec = readText('apps/server/src/modules/crm/reports/reports.service.spec.ts');
-assertIncludes(crmReportsServiceSpec, 'surfaces the latest confirmed report snapshot for the active filters', 'CRM reports spec must cover latest active confirmation loading');
-assertIncludes(crmReportsServiceSpec, 'confirms the current reporting preview as a CRM-owned snapshot ledger', 'CRM reports spec must cover report confirmation writes');
-assertIncludes(crmReportsServiceSpec, 'reopens a confirmed report snapshot without touching accounting or DMS state', 'CRM reports spec must cover report confirmation reopen boundaries');
-
-const crmReportsController = readText('apps/server/src/modules/crm/reports/reports.controller.ts');
-assertIncludes(crmReportsController, "@Post('confirm')", 'CRM reports controller must expose report confirmation writes');
-assertIncludes(crmReportsController, "@Post('confirmations/:id/reopen')", 'CRM reports controller must expose report confirmation reopen');
-assertIncludes(crmReportsController, 'confirmReport', 'CRM reports controller must delegate confirmation to the service');
-assertIncludes(crmReportsController, 'reopenReportConfirmation', 'CRM reports controller must delegate reopen to the service');
-
-const crmReportsDto = readText('apps/server/src/modules/crm/reports/dto/reports.dto.ts');
-assertIncludes(crmReportsDto, 'CrmReportsConfirmDto', 'CRM reports DTOs must expose report confirmation bodies');
-assertIncludes(crmReportsDto, 'memo?: string', 'CRM reports confirmation must allow a bounded memo field');
-
-const crmReportConfirmationMigration = readText('packages/database/prisma/migrations/20260709110000_add_crm_report_confirmation/migration.sql');
-assertIncludes(crmReportConfirmationMigration, 'crm_report_confirmation_m', 'CRM report confirmation migration must create the snapshot ledger');
-assertIncludes(crmReportConfirmationMigration, 'summary_snapshot', 'CRM report confirmation migration must persist the summary snapshot');
-assertIncludes(crmReportConfirmationMigration, 'monthly_trend_snapshot', 'CRM report confirmation migration must persist monthly trend snapshots');
-assertIncludes(crmReportConfirmationMigration, 'ux_crm_report_confirmation_m_active_basis', 'CRM report confirmation migration must keep one active confirmation per filter basis');
-assertIncludes(dbInitEntrypoint, '20260709110000_add_crm_report_confirmation', 'db-init must protect the CRM report confirmation migration');
-
-const crmBusinessPlanController = readText('apps/server/src/modules/crm/business-plan/business-plan.controller.ts');
-assertIncludes(crmBusinessPlanController, "@Post('plans/carry-forward')", 'CRM business plan controller must expose previous-year carry-forward creation');
-assertIncludes(crmBusinessPlanController, 'createCarryForwardSnapshot', 'CRM business plan controller must delegate carry-forward creation to the service');
-assertIncludes(crmBusinessPlanController, "@Post('plans/:id/lines/:lineId/monthly-plan')", 'CRM business plan controller must expose monthly direct input writes');
-assertIncludes(crmBusinessPlanController, 'updateMonthlyPlanLine', 'CRM business plan controller must delegate monthly direct input writes to the service');
-assertIncludes(crmBusinessPlanController, "@Post('performance-actual/monthly')", 'CRM business plan controller must expose performance actual direct input writes');
-assertIncludes(crmBusinessPlanController, 'savePerformanceActualInput', 'CRM business plan controller must delegate performance actual direct input writes to the service');
-
-const crmBusinessPlanDto = readText('apps/server/src/modules/crm/business-plan/dto/business-plan.dto.ts');
-assertIncludes(crmBusinessPlanDto, 'CrmBusinessPlanCarryForwardDto', 'CRM business plan DTOs must expose a carry-forward body contract');
-assertIncludes(crmBusinessPlanDto, 'sourceBaseYear', 'CRM business plan carry-forward DTO must accept a source base year');
-assertIncludes(crmBusinessPlanDto, 'CrmBusinessPlanMonthlyPlanInputDto', 'CRM business plan DTOs must expose monthly direct input bodies');
-assertIncludes(crmBusinessPlanDto, 'ArrayMinSize(12)', 'CRM business plan monthly direct input must require 12 months');
-assertIncludes(crmBusinessPlanDto, 'CrmBusinessPlanPerformanceActualInputDto', 'CRM business plan DTOs must expose performance actual direct input bodies');
-
-const crmBusinessPlanMonthlyMigration = readText('packages/database/prisma/migrations/20260708110000_add_crm_business_plan_monthly_input/migration.sql');
-assertIncludes(crmBusinessPlanMonthlyMigration, 'plan_monthly_revenue_amounts', 'CRM business plan monthly input migration must add the monthly JSON column');
-assertIncludes(dbInitEntrypoint, '20260708110000_add_crm_business_plan_monthly_input', 'db-init must protect the CRM business plan monthly input migration');
-
-const crmCostPlanService = readText('apps/server/src/modules/crm/cost-plan/cost-plan.service.ts');
-assertIncludes(crmCostPlanService, 'saveInternalMonthlyInput', 'CRM cost plan service must expose internal monthly cost input writes');
-assertIncludes(crmCostPlanService, 'loadInternalMonthlyRows', 'CRM cost plan preview must merge stored internal monthly inputs');
-assertIncludes(crmCostPlanService, 'crm_cost_plan_internal_monthly_d', 'CRM cost plan internal monthly inputs must persist in a CRM-owned ledger');
-assertIncludes(crmCostPlanService, "'internal-monthly-input'", 'CRM cost plan internal monthly writes must record a stable ledger activity');
-assertIncludes(crmCostPlanService, 'normalizeMonthlyAmounts', 'CRM cost plan internal monthly input must validate 12 monthly amounts');
-assertIncludes(crmCostPlanService, 'confirmInternalMonthlyInput', 'CRM cost plan service must expose internal monthly input confirmation');
-assertIncludes(crmCostPlanService, 'reopenInternalMonthlyInput', 'CRM cost plan service must expose internal monthly input reopen');
-assertIncludes(crmCostPlanService, "'internal-monthly-confirm'", 'CRM cost plan internal monthly confirmation must record a stable ledger activity');
-assertIncludes(crmCostPlanService, "'internal-monthly-reopen'", 'CRM cost plan internal monthly reopen must record a stable ledger activity');
-assertIncludes(crmCostPlanService, '확정된 내부원가 월별 입력은 확정 해제 후 수정', 'CRM cost plan service must lock confirmed internal monthly inputs against edits');
-assertNotIncludes(crmCostPlanService, "'내부원가 계획/실적 확정'", 'CRM cost plan unavailable actions must not keep internal cost confirmation after implementation');
-assertIncludes(crmCostPlanService, 'saveAmsVendorWbsMapping', 'CRM cost plan service must expose AMS vendor-WBS mapping writes');
-assertIncludes(crmCostPlanService, 'loadAmsVendorMappingRows', 'CRM cost plan preview must merge stored AMS vendor-WBS mappings');
-assertIncludes(crmCostPlanService, 'crm_cost_plan_ams_vendor_wbs_r', 'CRM cost plan AMS mappings must persist in a CRM-owned ledger');
-assertIncludes(crmCostPlanService, "'ams-vendor-wbs-mapping'", 'CRM cost plan AMS mapping writes must record a stable ledger activity');
-assertIncludes(crmCostPlanService, 'AMS 업체 매핑 필요', 'CRM cost plan AMS readiness must require a stored vendor-WBS mapping');
-assertNotIncludes(crmCostPlanService, "'AMS 업체-WBS 매핑 저장'", 'CRM cost plan unavailable actions must not keep AMS vendor-WBS mapping after implementation');
-assertIncludes(crmCostPlanService, 'saveAmsExternalMonthlyInput', 'CRM cost plan service must expose AMS external monthly input writes');
-assertIncludes(crmCostPlanService, 'loadAmsExternalMonthlyRows', 'CRM cost plan preview must merge stored AMS external monthly inputs');
-assertIncludes(crmCostPlanService, 'crm_cost_plan_ams_external_monthly_d', 'CRM cost plan AMS external inputs must persist in a CRM-owned ledger');
-assertIncludes(crmCostPlanService, "'ams-external-monthly-input'", 'CRM cost plan AMS external monthly writes must record a stable ledger activity');
-assertIncludes(crmCostPlanService, 'confirmAmsExternalMonthlyInput', 'CRM cost plan service must expose AMS external monthly settlement confirmation');
-assertIncludes(crmCostPlanService, 'reopenAmsExternalMonthlyInput', 'CRM cost plan service must expose AMS external monthly settlement reopen');
-assertIncludes(crmCostPlanService, "'ams-external-monthly-confirm'", 'CRM cost plan AMS external monthly settlement confirmation must record a stable ledger activity');
-assertIncludes(crmCostPlanService, "'ams-external-monthly-reopen'", 'CRM cost plan AMS external monthly settlement reopen must record a stable ledger activity');
-assertIncludes(crmCostPlanService, '확정된 AMS 외부원가 월별 입력은 확정 해제 후 수정', 'CRM cost plan service must lock confirmed AMS external monthly inputs against edits');
-assertNotIncludes(crmCostPlanService, "'AMS 외부원가 월별 저장'", 'CRM cost plan unavailable actions must not keep AMS external monthly storage after implementation');
-assertNotIncludes(crmCostPlanService, "'AMS 외부원가 정산 확정'", 'CRM cost plan unavailable actions must not keep AMS external settlement confirmation after implementation');
-assertIncludes(crmCostPlanService, 'getAccountingPaymentPreview', 'CRM cost plan service must expose accounting/payment handoff previews');
-assertIncludes(crmCostPlanService, 'createAccountingPaymentHandoff', 'CRM cost plan service must expose accounting/payment handoff snapshot writes');
-assertIncludes(crmCostPlanService, 'executeAccountingPayment', 'CRM cost plan service must expose accounting/payment execution');
-assertIncludes(crmCostPlanService, 'buildAccountingPaymentExecutionArtifacts', 'CRM cost plan service must generate accounting/payment execution artifacts');
-assertIncludes(crmCostPlanService, 'crm-demo-accounting://handoffs/', 'CRM cost plan execution must use a stable demo accounting evidence namespace');
-assertIncludes(crmCostPlanService, 'recordAccountingPaymentExecutionEvidence', 'CRM cost plan service must record external accounting/payment execution evidence');
-assertIncludes(crmCostPlanService, 'mergeAccountingPaymentExecutionEvidence', 'CRM cost plan service must merge accounting/payment execution evidence snapshots');
-assertIncludes(crmCostPlanService, 'resolveAccountingPaymentExecutionEvidence', 'CRM cost plan service must reload accounting/payment execution evidence snapshots');
-assertIncludes(crmCostPlanService, 'loadLatestAccountingPaymentHandoff', 'CRM cost plan handoff preview must load the latest active handoff snapshot');
-assertIncludes(crmCostPlanService, 'crm_cost_plan_accounting_handoff_m', 'CRM cost plan accounting/payment handoffs must persist in a CRM-owned ledger');
-assertIncludes(crmCostPlanService, "'accounting-payment-handoff-create'", 'CRM cost plan accounting/payment handoff writes must record a stable ledger activity');
-assertIncludes(crmCostPlanService, "'accounting-payment-execution-evidence-record'", 'CRM cost plan accounting/payment execution evidence writes must record a stable ledger activity');
-assertIncludes(crmCostPlanService, "'execution-evidence-updated'", 'CRM cost plan accounting/payment handoff must keep a distinct execution evidence status');
-assertIncludes(crmCostPlanService, '실제 ERP/API 반영은 외부 회계·지급 시스템', 'CRM cost plan accounting/payment boundary must keep actual external system posting out of scope');
-assertIncludes(crmCostPlanService, '확정된 내부원가 또는 AMS 정산 확정 row가 필요합니다.', 'CRM cost plan accounting/payment handoff must require confirmed cost rows');
-
-const crmCostPlanServiceSpec = readText('apps/server/src/modules/crm/cost-plan/cost-plan.service.spec.ts');
-assertIncludes(crmCostPlanServiceSpec, 'merges stored internal monthly cost inputs into the cost plan preview', 'CRM cost plan spec must cover stored internal monthly input preview merging');
-assertIncludes(crmCostPlanServiceSpec, 'saves monthly internal cost inputs with a stable ledger activity', 'CRM cost plan spec must cover internal monthly input writes');
-assertIncludes(crmCostPlanServiceSpec, 'counts confirmed internal monthly cost inputs in the preview', 'CRM cost plan spec must cover confirmed internal monthly input preview counts');
-assertIncludes(crmCostPlanServiceSpec, 'rejects monthly internal cost edits after confirmation', 'CRM cost plan spec must cover confirmed internal monthly edit locking');
-assertIncludes(crmCostPlanServiceSpec, 'confirms monthly internal cost inputs with a stable ledger activity', 'CRM cost plan spec must cover internal monthly confirmation writes');
-assertIncludes(crmCostPlanServiceSpec, 'reopens confirmed monthly internal cost inputs with a stable ledger activity', 'CRM cost plan spec must cover internal monthly reopen writes');
-assertIncludes(crmCostPlanServiceSpec, 'merges stored AMS vendor-WBS mappings into readiness', 'CRM cost plan spec must cover stored AMS mapping readiness');
-assertIncludes(crmCostPlanServiceSpec, 'saves AMS vendor-WBS mappings with a stable ledger activity', 'CRM cost plan spec must cover AMS mapping writes');
-assertIncludes(crmCostPlanServiceSpec, 'merges stored AMS external monthly cost inputs into the cost plan preview', 'CRM cost plan spec must cover stored AMS external monthly input preview merging');
-assertIncludes(crmCostPlanServiceSpec, 'saves AMS external monthly cost inputs with a stable ledger activity', 'CRM cost plan spec must cover AMS external monthly input writes');
-assertIncludes(crmCostPlanServiceSpec, 'counts confirmed AMS external monthly cost inputs in the cost plan preview', 'CRM cost plan spec must cover confirmed AMS external monthly input preview counts');
-assertIncludes(crmCostPlanServiceSpec, 'rejects AMS external monthly cost edits after settlement confirmation', 'CRM cost plan spec must cover confirmed AMS external monthly edit locking');
-assertIncludes(crmCostPlanServiceSpec, 'confirms AMS external monthly cost inputs with a stable ledger activity', 'CRM cost plan spec must cover AMS external monthly confirmation writes');
-assertIncludes(crmCostPlanServiceSpec, 'reopens confirmed AMS external monthly cost inputs with a stable ledger activity', 'CRM cost plan spec must cover AMS external monthly reopen writes');
-assertIncludes(crmCostPlanServiceSpec, 'builds accounting/payment handoff preview from confirmed internal and AMS cost inputs', 'CRM cost plan spec must cover accounting/payment handoff preview lines');
-assertIncludes(crmCostPlanServiceSpec, 'records accounting/payment handoff snapshots with a stable ledger activity', 'CRM cost plan spec must cover accounting/payment handoff writes');
-assertIncludes(crmCostPlanServiceSpec, 'records external accounting/payment execution evidence on the active handoff snapshot', 'CRM cost plan spec must cover accounting/payment execution evidence recording');
-assertIncludes(crmCostPlanServiceSpec, 'external-payment://runs/pay-2026-001', 'CRM cost plan spec must assert external payment execution evidence paths');
-assertIncludes(crmCostPlanServiceSpec, 'executes accounting/payment handoff and records generated evidence steps', 'CRM cost plan spec must cover accounting/payment execution artifact generation');
-assertIncludes(crmCostPlanServiceSpec, 'crm-demo-accounting://handoffs/41/executions/demo/payment-execution', 'CRM cost plan spec must assert generated demo payment execution evidence paths');
-assertIncludes(crmCostPlanServiceSpec, 'rejects accounting/payment handoff snapshots without confirmed costs', 'CRM cost plan spec must reject handoffs without confirmed cost rows');
-
-const crmCostPlanController = readText('apps/server/src/modules/crm/cost-plan/cost-plan.controller.ts');
-assertIncludes(crmCostPlanController, "@Post('internal-cost/monthly')", 'CRM cost plan controller must expose internal monthly input writes');
-assertIncludes(crmCostPlanController, 'saveInternalMonthlyInput', 'CRM cost plan controller must delegate internal monthly input writes to the service');
-assertIncludes(crmCostPlanController, "@Post('internal-cost/monthly/:id/confirm')", 'CRM cost plan controller must expose internal monthly input confirmation');
-assertIncludes(crmCostPlanController, "@Post('internal-cost/monthly/:id/reopen')", 'CRM cost plan controller must expose internal monthly input reopen');
-assertIncludes(crmCostPlanController, 'confirmInternalMonthlyInput', 'CRM cost plan controller must delegate internal monthly input confirmation to the service');
-assertIncludes(crmCostPlanController, 'reopenInternalMonthlyInput', 'CRM cost plan controller must delegate internal monthly input reopen to the service');
-assertIncludes(crmCostPlanController, "@Post('ams/vendor-wbs')", 'CRM cost plan controller must expose AMS vendor-WBS mapping writes');
-assertIncludes(crmCostPlanController, 'saveAmsVendorWbsMapping', 'CRM cost plan controller must delegate AMS mapping writes to the service');
-assertIncludes(crmCostPlanController, "@Post('ams/external-cost/monthly')", 'CRM cost plan controller must expose AMS external monthly input writes');
-assertIncludes(crmCostPlanController, 'saveAmsExternalMonthlyInput', 'CRM cost plan controller must delegate AMS external monthly input writes to the service');
-assertIncludes(crmCostPlanController, "@Post('ams/external-cost/monthly/:id/confirm')", 'CRM cost plan controller must expose AMS external monthly settlement confirmation');
-assertIncludes(crmCostPlanController, "@Post('ams/external-cost/monthly/:id/reopen')", 'CRM cost plan controller must expose AMS external monthly settlement reopen');
-assertIncludes(crmCostPlanController, 'confirmAmsExternalMonthlyInput', 'CRM cost plan controller must delegate AMS external monthly settlement confirmation to the service');
-assertIncludes(crmCostPlanController, 'reopenAmsExternalMonthlyInput', 'CRM cost plan controller must delegate AMS external monthly settlement reopen to the service');
-assertIncludes(crmCostPlanController, "@Get('accounting-payment-preview')", 'CRM cost plan controller must expose accounting/payment handoff preview reads');
-assertIncludes(crmCostPlanController, "@Post('accounting-payment-handoff')", 'CRM cost plan controller must expose accounting/payment handoff snapshot writes');
-assertIncludes(crmCostPlanController, 'createAccountingPaymentHandoff', 'CRM cost plan controller must delegate accounting/payment handoff snapshot writes to the service');
-assertIncludes(crmCostPlanController, "@Post('accounting-payment-handoffs/:id/execute')", 'CRM cost plan controller must expose accounting/payment execution');
-assertIncludes(crmCostPlanController, 'executeAccountingPayment', 'CRM cost plan controller must delegate accounting/payment execution to the service');
-assertIncludes(crmCostPlanController, "@Post('accounting-payment-handoffs/:id/execution-evidence')", 'CRM cost plan controller must expose accounting/payment execution evidence recording');
-assertIncludes(crmCostPlanController, 'recordAccountingPaymentExecutionEvidence', 'CRM cost plan controller must delegate accounting/payment execution evidence recording to the service');
-
-const crmCostPlanDto = readText('apps/server/src/modules/crm/cost-plan/dto/cost-plan.dto.ts');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanInternalMonthlyInputDto', 'CRM cost plan DTOs must expose internal monthly input bodies');
-assertIncludes(crmCostPlanDto, 'ArrayMinSize(12)', 'CRM cost plan internal monthly input must require 12 months');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanAmsVendorWbsMappingDto', 'CRM cost plan DTOs must expose AMS vendor-WBS mapping bodies');
-assertIncludes(crmCostPlanDto, 'vendorName', 'CRM cost plan AMS mapping DTO must require a vendor name');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanAmsExternalMonthlyInputDto', 'CRM cost plan DTOs must expose AMS external monthly input bodies');
-assertIncludes(crmCostPlanDto, '12개월 AMS 외부원가 계획 입력 금액', 'CRM cost plan AMS external monthly input must document monthly plan amounts');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanAccountingPaymentHandoffDto', 'CRM cost plan DTOs must expose accounting/payment handoff bodies');
-assertIncludes(crmCostPlanDto, 'maxLength: 1000', 'CRM cost plan accounting/payment handoff memo must be bounded');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanAccountingPaymentExecutionDto', 'CRM cost plan DTOs must expose accounting/payment execution bodies');
-assertIncludes(crmCostPlanDto, 'CrmCostPlanAccountingPaymentExecutionEvidenceDto', 'CRM cost plan DTOs must expose accounting/payment execution evidence bodies');
-assertIncludes(crmCostPlanDto, 'CRM_COST_PLAN_ACCOUNTING_PAYMENT_EXECUTION_STEP_KEYS', 'CRM cost plan DTOs must restrict accounting/payment execution evidence steps');
-assertIncludes(crmCostPlanDto, 'ArrayMinSize(1)', 'CRM cost plan execution evidence DTO must require at least one evidence step');
-
-const crmCostPlanInternalMonthlyMigration = readText('packages/database/prisma/migrations/20260708123000_add_crm_cost_plan_internal_monthly/migration.sql');
-assertIncludes(crmCostPlanInternalMonthlyMigration, 'crm_cost_plan_internal_monthly_d', 'CRM cost plan internal monthly migration must create the input ledger');
-assertIncludes(crmCostPlanInternalMonthlyMigration, 'monthly_plan_amounts', 'CRM cost plan internal monthly migration must store monthly plan amounts');
-assertIncludes(crmCostPlanInternalMonthlyMigration, 'monthly_actual_amounts', 'CRM cost plan internal monthly migration must store monthly actual amounts');
-assertIncludes(dbInitEntrypoint, '20260708123000_add_crm_cost_plan_internal_monthly', 'db-init must protect the CRM cost plan internal monthly migration');
-
-const crmCostPlanInternalConfirmMigration = readText('packages/database/prisma/migrations/20260708150000_add_crm_cost_plan_internal_confirmation/migration.sql');
-assertIncludes(crmCostPlanInternalConfirmMigration, 'status_code', 'CRM cost plan internal confirmation migration must add a status code');
-assertIncludes(crmCostPlanInternalConfirmMigration, 'confirmed', 'CRM cost plan internal confirmation migration must add a confirmed flag');
-assertIncludes(crmCostPlanInternalConfirmMigration, 'confirmed_at', 'CRM cost plan internal confirmation migration must add confirmation timestamps');
-assertIncludes(crmCostPlanInternalConfirmMigration, 'confirmed_by', 'CRM cost plan internal confirmation migration must add confirmation actor tracking');
-assertIncludes(dbInitEntrypoint, '20260708150000_add_crm_cost_plan_internal_confirmation', 'db-init must protect the CRM cost plan internal confirmation migration');
-
-const crmCostPlanAmsVendorWbsMigration = readText('packages/database/prisma/migrations/20260708133000_add_crm_cost_plan_ams_vendor_wbs_mapping/migration.sql');
-assertIncludes(crmCostPlanAmsVendorWbsMigration, 'crm_cost_plan_ams_vendor_wbs_r', 'CRM cost plan AMS mapping migration must create the vendor-WBS ledger');
-assertIncludes(crmCostPlanAmsVendorWbsMigration, 'vendor_name', 'CRM cost plan AMS mapping migration must store vendor names');
-assertIncludes(crmCostPlanAmsVendorWbsMigration, 'vendor_contract_no', 'CRM cost plan AMS mapping migration must store vendor contract numbers');
-assertIncludes(dbInitEntrypoint, '20260708133000_add_crm_cost_plan_ams_vendor_wbs_mapping', 'db-init must protect the CRM cost plan AMS mapping migration');
-
-const crmCostPlanAmsExternalMonthlyMigration = readText('packages/database/prisma/migrations/20260708143000_add_crm_cost_plan_ams_external_monthly/migration.sql');
-assertIncludes(crmCostPlanAmsExternalMonthlyMigration, 'crm_cost_plan_ams_external_monthly_d', 'CRM cost plan AMS external monthly migration must create the input ledger');
-assertIncludes(crmCostPlanAmsExternalMonthlyMigration, 'monthly_plan_amounts', 'CRM cost plan AMS external monthly migration must store monthly plan amounts');
-assertIncludes(crmCostPlanAmsExternalMonthlyMigration, 'monthly_actual_amounts', 'CRM cost plan AMS external monthly migration must store monthly actual amounts');
-assertIncludes(dbInitEntrypoint, '20260708143000_add_crm_cost_plan_ams_external_monthly', 'db-init must protect the CRM cost plan AMS external monthly migration');
-
-const crmCostPlanAmsExternalConfirmMigration = readText('packages/database/prisma/migrations/20260708160000_add_crm_cost_plan_ams_external_confirmation/migration.sql');
-assertIncludes(crmCostPlanAmsExternalConfirmMigration, 'status_code', 'CRM cost plan AMS external confirmation migration must add a status code');
-assertIncludes(crmCostPlanAmsExternalConfirmMigration, 'confirmed', 'CRM cost plan AMS external confirmation migration must add a confirmed flag');
-assertIncludes(crmCostPlanAmsExternalConfirmMigration, 'confirmed_at', 'CRM cost plan AMS external confirmation migration must add confirmation timestamps');
-assertIncludes(crmCostPlanAmsExternalConfirmMigration, 'confirmed_by', 'CRM cost plan AMS external confirmation migration must add confirmation actor tracking');
-assertIncludes(dbInitEntrypoint, '20260708160000_add_crm_cost_plan_ams_external_confirmation', 'db-init must protect the CRM cost plan AMS external confirmation migration');
-
-const crmCostPlanAccountingHandoffMigration = readText('packages/database/prisma/migrations/20260709133000_add_crm_cost_plan_accounting_handoff/migration.sql');
-assertIncludes(crmCostPlanAccountingHandoffMigration, 'crm_cost_plan_accounting_handoff_m', 'CRM cost plan accounting/payment handoff migration must create the snapshot ledger');
-assertIncludes(crmCostPlanAccountingHandoffMigration, 'preview_snapshot', 'CRM cost plan accounting/payment handoff migration must store preview snapshots');
-assertIncludes(crmCostPlanAccountingHandoffMigration, 'lines_snapshot', 'CRM cost plan accounting/payment handoff migration must store line snapshots');
-assertIncludes(crmCostPlanAccountingHandoffMigration, 'Accounting voucher issuance and payment execution remain external', 'CRM cost plan accounting/payment handoff migration must keep external execution out of scope');
-assertIncludes(dbInitEntrypoint, '20260709133000_add_crm_cost_plan_accounting_handoff', 'db-init must protect the CRM cost plan accounting/payment handoff migration');
-
-const crmCostPlanAccountingExecutionEvidenceMigration = readText('packages/database/prisma/migrations/20260709143000_add_crm_cost_plan_accounting_execution_evidence/migration.sql');
-assertIncludes(crmCostPlanAccountingExecutionEvidenceMigration, 'execution_evidence_snapshot', 'CRM cost plan accounting/payment execution evidence migration must store external evidence snapshots');
-assertIncludes(crmCostPlanAccountingExecutionEvidenceMigration, 'execution_evidence_updated_at', 'CRM cost plan accounting/payment execution evidence migration must store evidence update timestamps');
-assertIncludes(crmCostPlanAccountingExecutionEvidenceMigration, 'voucher issuance and payment execution remain external', 'CRM cost plan accounting/payment execution evidence migration must keep external execution out of scope');
-assertIncludes(dbInitEntrypoint, '20260709143000_add_crm_cost_plan_accounting_execution_evidence', 'db-init must protect the CRM cost plan accounting/payment execution evidence migration');
-
-const crmCustomerService = readText('apps/server/src/modules/crm/customer/customer.service.ts');
-assertIncludes(crmCustomerService, 'queueCrmAiIndexJob', 'CRM customer service must centralize customer/activity AI index job queueing');
-assertIncludes(crmCustomerService, 'queueAiIndexBackfill', 'CRM customer service must expose controlled customer/activity AI index backfill queueing');
-assertIncludes(crmCustomerService, 'DEFAULT_CUSTOMER_AI_INDEX_BACKFILL_LIMIT', 'CRM customer/activity backfill must define a default limit');
-assertIncludes(crmCustomerService, 'MAX_CUSTOMER_AI_INDEX_BACKFILL_LIMIT', 'CRM customer/activity backfill must define a maximum limit');
-assertIncludes(crmCustomerService, 'crm_customer_activity_backfill_requested', 'CRM customer/activity backfill must use a stable default reason code');
-assertIncludes(crmCustomerService, "sourceApp: 'crm'", 'CRM customer service must queue CRM source app jobs');
-assertIncludes(crmCustomerService, "entityType,\n        entityId", 'CRM customer service must queue customer/activity entity jobs');
-assertIncludes(crmCustomerService, "jobType === 'backfill'", 'CRM customer service must distinguish backfill job priority');
-assertIncludes(crmCustomerService, 'priority: 30', 'CRM customer/activity backfill jobs must use controlled low-priority queueing');
-assertIncludes(crmCustomerService, "'customer_created'", 'CRM customer create must queue AI index upsert');
-assertIncludes(crmCustomerService, "'customer_updated'", 'CRM customer update must queue AI index upsert');
-assertIncludes(crmCustomerService, "'customer_activity_created'", 'CRM customer activity create must queue AI index upsert');
-assertIncludes(crmCustomerService, 'crmCustomer.findMany', 'CRM customer service must read customer rows from CRM RDB');
-assertIncludes(crmCustomerService, 'crmCustomerActivity.findMany', 'CRM customer service must read activity rows for controlled backfill');
-assertIncludes(crmCustomerService, 'crmCustomerActivity.create', 'CRM customer service must persist customer activities in CRM RDB');
-
-const crmCustomerController = readText('apps/server/src/modules/crm/customer/customer.controller.ts');
-assertIncludes(crmCustomerController, '@UseGuards(RolesGuard, CrmOpportunityFeatureGuard, CrmCustomerFeatureGuard)', 'CRM customer controller must use shared auth plus CRM customer feature guard');
-assertIncludes(crmCustomerController, 'RequireCrmCustomerFeature', 'CRM customer controller must use customer feature requirements');
-assertIncludes(crmCustomerController, "@Get('access/me')", 'CRM customer controller must expose global customer access snapshot');
-assertIncludes(crmCustomerController, "@Get(':id/access')", 'CRM customer controller must expose customer object access snapshot');
-assertIncludes(crmCustomerController, "RequireCrmCustomerFeature('canViewCustomer')", 'CRM customer list/detail must require customer read capability');
-assertIncludes(crmCustomerController, "RequireCrmCustomerFeature('canCreateCustomer')", 'CRM customer create must require customer create capability');
-assertIncludes(crmCustomerController, "RequireCrmCustomerFeature('canEditCustomer'", 'CRM customer update must require customer edit capability');
-assertIncludes(crmCustomerController, "RequireCrmCustomerFeature('canViewCustomerActivity'", 'CRM customer activity list must require activity read capability');
-assertIncludes(crmCustomerController, "RequireCrmCustomerFeature('canCreateCustomerActivity'", 'CRM customer activity create must require activity create capability');
-assertIncludes(crmCustomerController, 'CrmCustomerAiIndexBackfillDto', 'CRM customer controller must use the shared AI index backfill DTO');
-assertIncludes(crmCustomerController, "@Post('ai-index/backfill')", 'CRM customer controller must expose a controlled AI index backfill endpoint');
-assertIncludes(crmCustomerController, "@Roles('admin')", 'CRM customer/activity AI index backfill endpoint must require system override/admin access');
-assertIncludes(crmCustomerController, 'queueAiIndexBackfill', 'CRM customer controller must delegate controlled backfill to CustomerService');
-
-const crmCustomerModule = readText('apps/server/src/modules/crm/customer/customer.module.ts');
-assertIncludes(crmCustomerModule, 'CommonAiIndexModule', 'CRM customer module must import CommonAiIndexModule for customer/activity write-hook queueing');
-assertIncludes(crmCustomerModule, 'CrmAccessModule', 'CRM customer module must import CRM access guard/service module');
-
-const crmSearchModule = readText('apps/server/src/modules/crm/search/search.module.ts');
-assertIncludes(crmSearchModule, 'CommonAiIndexModule', 'CRM search module must import CommonAiIndexModule');
-assertIncludes(crmSearchModule, 'CrmAiIndexAdapter', 'CRM search module must provide CrmAiIndexAdapter');
-assertIncludes(crmSearchModule, 'CustomerModule', 'CRM search module must import CustomerModule for customer common search results');
-
-const crmAiIndexAdapter = readText('apps/server/src/modules/crm/search/crm-ai-index.adapter.ts');
-assertIncludes(crmAiIndexAdapter, "readonly sourceApp = 'crm'", 'CRM AI adapter must register CRM source app');
-assertIncludes(crmAiIndexAdapter, "readonly adapterCode = 'crm.opportunity.ai-index'", 'CRM AI adapter must expose stable adapter code');
-assertIncludes(crmAiIndexAdapter, "value === 'opportunity' || value === 'customer' || value === 'activity'", 'CRM AI adapter must explicitly scope supported CRM entity types');
-assertIncludes(crmAiIndexAdapter, 'findOpportunityProjection', 'CRM AI adapter must project opportunity RDB rows');
-assertIncludes(crmAiIndexAdapter, 'crmOpportunity.findUnique', 'CRM AI adapter must read CRM opportunity rows from RDB');
-assertIncludes(crmAiIndexAdapter, "entityType: 'opportunity'", 'CRM AI adapter projection must use opportunity entity type');
-assertIncludes(crmAiIndexAdapter, 'findCustomerProjection', 'CRM AI adapter must project customer RDB rows');
-assertIncludes(crmAiIndexAdapter, 'crmCustomer.findUnique', 'CRM AI adapter must read CRM customer rows from RDB');
-assertIncludes(crmAiIndexAdapter, "entityType: 'customer'", 'CRM AI adapter projection must use customer entity type');
-assertIncludes(crmAiIndexAdapter, 'findActivityProjection', 'CRM AI adapter must project customer activity RDB rows');
-assertIncludes(crmAiIndexAdapter, 'crmCustomerActivity.findUnique', 'CRM AI adapter must read CRM customer activity rows from RDB');
-assertIncludes(crmAiIndexAdapter, "entityType: 'activity'", 'CRM AI adapter projection must use activity entity type');
-assertIncludes(crmAiIndexAdapter, "target: {\n          sourceApp: 'crm'", 'CRM AI adapter projection target must stay in CRM');
-assertIncludes(crmAiIndexAdapter, "accessScope: 'policy'", 'CRM AI adapter must use policy-scoped projection');
-assertIncludes(crmAiIndexAdapter, 'ownerUserIds', 'CRM AI adapter ACL snapshots must preserve object owner user candidates');
-assertIncludes(crmAiIndexAdapter, 'crm-policy-or-owner', 'CRM AI adapter ACL snapshots must identify owner-aware CRM policy');
-assertIncludes(crmAiIndexAdapter, "contextEligible: true", 'CRM AI adapter must make policy-filtered CRM context retrievable');
-assertIncludes(crmAiIndexAdapter, "getStatus('default').ready", 'CRM AI adapter must gate semantic/vector/RAG capabilities on provider readiness');
-assertIncludes(crmAiIndexAdapter, 'semantic: embeddingReady', 'CRM AI adapter semantic capability must follow provider readiness');
-assertIncludes(crmAiIndexAdapter, 'vector: embeddingReady', 'CRM AI adapter vector capability must follow provider readiness');
-assertIncludes(crmAiIndexAdapter, 'ragContext: embeddingReady', 'CRM AI adapter RAG context capability must follow provider readiness');
-
-const crmAiIndexAdapterSpec = readText('apps/server/src/modules/crm/search/crm-ai-index.adapter.spec.ts');
-assertIncludes(crmAiIndexAdapterSpec, 'provider-gated CRM opportunity domain adapter', 'CRM AI adapter spec must cover provider-gated capabilities');
-assertIncludes(crmAiIndexAdapterSpec, 'projects CRM opportunity RDB rows', 'CRM AI adapter spec must cover RDB projection');
-assertIncludes(crmAiIndexAdapterSpec, 'crm-opportunity-financials', 'CRM AI adapter spec must cover deterministic opportunity chunk keys');
-assertIncludes(crmAiIndexAdapterSpec, 'projects CRM customer rows', 'CRM AI adapter spec must cover customer projection');
-assertIncludes(crmAiIndexAdapterSpec, 'projects CRM customer activity rows', 'CRM AI adapter spec must cover customer activity projection');
-assertIncludes(crmAiIndexAdapterSpec, 'crm-customer-activities', 'CRM AI adapter spec must cover deterministic customer chunk keys');
-assertIncludes(crmAiIndexAdapterSpec, "ownerUserIds: ['77']", 'CRM AI adapter spec must cover customer owner ACL candidates');
-assertIncludes(crmAiIndexAdapterSpec, "ownerUserIds: ['88', '77']", 'CRM AI adapter spec must cover activity and parent customer owner ACL candidates');
-
-const crmOpportunityServiceSpec = readText('apps/server/src/modules/crm/opportunity/opportunity.service.spec.ts');
-assertIncludes(crmOpportunityServiceSpec, 'CRM RDB ledger', 'CRM opportunity service spec must cover RDB ledger reads');
-assertIncludes(crmOpportunityServiceSpec, 'read-only integration boundaries', 'CRM opportunity service spec must preserve CRM/PMS/DMS boundaries');
-assertIncludes(crmOpportunityServiceSpec, 'calculated revenue and cost totals', 'CRM opportunity service spec must cover create totals');
-assertIncludes(crmOpportunityServiceSpec, "sourceApp: 'crm'", 'CRM opportunity service spec must cover AI index write-hook queueing');
-assertIncludes(crmOpportunityServiceSpec, 'rejects direct updates for confirmed opportunities', 'CRM opportunity service spec must cover confirmed row locking');
-assertIncludes(crmOpportunityServiceSpec, 'confirms an active opportunity without creating a new version or contract handoff', 'CRM opportunity service spec must cover confirm locking');
-assertIncludes(crmOpportunityServiceSpec, 'reopens a confirmed opportunity back to proposal editing', 'CRM opportunity service spec must cover reopen unlocking');
-assertIncludes(crmOpportunityServiceSpec, 'lists all versions in an opportunity group in version order', 'CRM opportunity service spec must cover version listing');
-assertIncludes(crmOpportunityServiceSpec, 'adds a draft version from the confirmed latest opportunity without contract handoff', 'CRM opportunity service spec must cover version addition');
-assertIncludes(crmOpportunityServiceSpec, 'rejects direct updates for previous opportunity versions', 'CRM opportunity service spec must cover previous version read-only behavior');
-assertIncludes(crmOpportunityServiceSpec, 'applies payment terms and rate-based special discounts', 'CRM opportunity service spec must cover payment terms and special discount calculations');
-assertIncludes(crmOpportunityServiceSpec, 'remaps linked revenue rows from draft cost ids to persisted cost line codes', 'CRM opportunity service spec must cover linked cost id remapping');
-assertIncludes(crmOpportunityServiceSpec, 'lists opportunity history from the CRM history ledger', 'CRM opportunity service spec must cover history ledger reads');
-assertIncludes(crmOpportunityServiceSpec, 'derives a read-only quote preview from opportunity revenue lines without generating documents', 'CRM opportunity service spec must cover quote preview derivation');
-assertIncludes(crmOpportunityServiceSpec, 'executes quote DMS lifecycle artifacts and records returned evidence on the active handoff', 'CRM opportunity service spec must cover quote DMS lifecycle execution');
-
-const crmCustomerServiceSpec = readText('apps/server/src/modules/crm/customer/customer.service.spec.ts');
-assertIncludes(crmCustomerServiceSpec, 'queues controlled CRM customer/activity AI index backfill jobs', 'CRM customer service spec must cover controlled customer/activity backfill queueing');
-assertIncludes(crmCustomerServiceSpec, 'reports CRM customer/activity AI index backfill queue failures without aborting the batch', 'CRM customer service spec must cover backfill failure summaries');
-assertIncludes(crmCustomerServiceSpec, 'rejects invalid CRM customer/activity AI index backfill ids before querying', 'CRM customer service spec must reject invalid backfill IDs');
-
-const crmCustomerWorkspace = readText('apps/web/crm/src/components/pages/customers/CustomerWorkspaceClient.tsx');
-assertIncludes(crmCustomerWorkspace, 'CrmCustomerGlobalAccessSnapshot', 'CRM customer workspace must type global customer access responses through shared contracts');
-assertIncludes(crmCustomerWorkspace, 'CrmCustomerAccessSnapshot', 'CRM customer workspace must type object customer access responses through shared contracts');
-assertIncludes(crmCustomerWorkspace, '/api/crm/customers/access', 'CRM customer workspace must fetch global customer access snapshots');
-assertIncludes(crmCustomerWorkspace, '/access', 'CRM customer workspace must fetch customer object access snapshots');
-assertIncludes(crmCustomerWorkspace, 'canCreateCustomer', 'CRM customer workspace must gate customer create using CRM access snapshot');
-assertIncludes(crmCustomerWorkspace, 'canEditCustomer', 'CRM customer workspace must gate customer update using CRM access snapshot');
-assertIncludes(crmCustomerWorkspace, 'canViewCustomerActivity', 'CRM customer workspace must gate customer activity reads using CRM access snapshot');
-assertIncludes(crmCustomerWorkspace, 'canCreateCustomerActivity', 'CRM customer workspace must gate customer activity create using CRM access snapshot');
-assertIncludes(crmCustomerWorkspace, '고객 활동 조회 권한이 없습니다.', 'CRM customer workspace must show activity read denial state');
-assertIncludes(crmCustomerWorkspace, '고객 저장 권한을 확인하는 중입니다.', 'CRM customer workspace must expose customer access loading state');
-
-const crmOpportunityWorkspace = readText('apps/web/crm/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
-assertIncludes(crmOpportunityWorkspace, 'paymentTermLabels', 'CRM opportunity workspace must expose payment term choices');
-assertIncludes(crmOpportunityWorkspace, 'Special DC', 'CRM opportunity workspace must show special discount controls and summary');
-assertIncludes(crmOpportunityWorkspace, '최종 매출', 'CRM opportunity workspace must distinguish discounted final revenue');
-assertIncludes(crmOpportunityWorkspace, 'syncLinkedRevenueLines', 'CRM opportunity workspace must sync linked cost rows into revenue rows');
-assertIncludes(crmOpportunityWorkspace, '매출단가', 'CRM opportunity workspace must expose linked cost revenue unit price input');
-assertIncludes(crmOpportunityWorkspace, 'CrmOpportunityHistoryListResponse', 'CRM opportunity workspace must type history responses through shared contracts');
-assertIncludes(crmOpportunityWorkspace, '변경 이력', 'CRM opportunity workspace must show opportunity change history');
-assertIncludes(crmOpportunityWorkspace, 'CrmOpportunityAccessSnapshot', 'CRM opportunity workspace must type object access responses through shared contracts');
-assertIncludes(crmOpportunityWorkspace, 'canCreateOpportunity', 'CRM opportunity workspace must disable create using CRM access snapshot');
-assertIncludes(crmOpportunityWorkspace, 'canEditOpportunity', 'CRM opportunity workspace must disable edit using CRM access snapshot');
-assertIncludes(crmOpportunityWorkspace, '권한', 'CRM opportunity workspace must show opportunity capability state');
-assertIncludes(crmOpportunityWorkspace, 'CrmOpportunityQuotePreview', 'CRM opportunity workspace must type quote preview responses through shared contracts');
-assertIncludes(crmOpportunityWorkspace, '견적 후보', 'CRM opportunity workspace must show read-only quote candidate surface');
-assertIncludes(crmOpportunityWorkspace, 'QuotePreviewSection', 'CRM opportunity workspace must render quote preview through a dedicated section');
-assertIncludes(crmOpportunityWorkspace, 'CrmQuoteDmsDocumentDraft', 'CRM opportunity workspace must type quote DMS draft responses through shared contracts');
-assertIncludes(crmOpportunityWorkspace, '/quote-dms-document-draft', 'CRM opportunity workspace must call the quote DMS draft proxy');
-assertIncludes(crmOpportunityWorkspace, 'CrmQuoteDmsDocumentLifecycleExecutionResult', 'CRM opportunity workspace must type quote DMS lifecycle execution responses through shared contracts');
-assertIncludes(crmOpportunityWorkspace, '/quote-dms-document-lifecycle-execution', 'CRM opportunity workspace must call the quote DMS lifecycle execution proxy');
-assertIncludes(crmOpportunityWorkspace, 'DMS 견적 초안', 'CRM opportunity workspace must render quote DMS draft handoff readiness');
-assertIncludes(crmOpportunityWorkspace, 'formatQuoteTemplateEvidence', 'CRM opportunity workspace must render quote DMS template evidence');
-assertIncludes(crmOpportunityWorkspace, 'templateEvidence.sourcePath', 'CRM opportunity workspace must render quote template source path evidence');
-assertIncludes(crmOpportunityWorkspace, 'DMS 견적 lifecycle', 'CRM opportunity workspace must render quote DMS lifecycle evidence');
-assertIncludes(crmOpportunityWorkspace, 'formatQuoteLifecycleStatus', 'CRM opportunity workspace must format quote DMS lifecycle status');
-assertIncludes(crmOpportunityWorkspace, 'latestHandoff', 'CRM opportunity workspace must show latest quote DMS handoff evidence');
-assertIncludes(crmOpportunityWorkspace, 'DMS 초안 저장', 'CRM opportunity workspace must expose quote DMS markdown draft creation');
-assertIncludes(crmOpportunityWorkspace, 'DMS 산출 실행', 'CRM opportunity workspace must expose quote DMS artifact execution');
-assertIncludes(crmOpportunityWorkspace, 'dmsDocument.unavailableActions.map', 'CRM quote preview UI must render any server-declared unavailable boundary actions');
-
-const crmOpportunityDetailRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/route.ts');
-assertIncludes(crmOpportunityDetailRoute, 'export async function GET', 'CRM opportunity detail proxy must support selected row detail reads');
-
-const crmOpportunityGlobalAccessRoute = readText('apps/web/crm/src/app/api/crm/opportunities/access/route.ts');
-assertIncludes(crmOpportunityGlobalAccessRoute, '/access/me', 'CRM opportunity global access proxy must forward access snapshot reads');
-
-const crmOpportunityAccessRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/access/route.ts');
-assertIncludes(crmOpportunityAccessRoute, '/access', 'CRM opportunity object access proxy must forward access snapshot reads');
-
-const crmCustomerGlobalAccessRoute = readText('apps/web/crm/src/app/api/crm/customers/access/route.ts');
-assertIncludes(crmCustomerGlobalAccessRoute, '/access/me', 'CRM customer global access proxy must forward access snapshot reads');
-
-const crmCustomerAccessRoute = readText('apps/web/crm/src/app/api/crm/customers/[id]/access/route.ts');
-assertIncludes(crmCustomerAccessRoute, '/access', 'CRM customer object access proxy must forward access snapshot reads');
-
-const crmBusinessPlanCarryForwardRoute = readText('apps/web/crm/src/app/api/crm/business-plan/plans/carry-forward/route.ts');
-assertIncludes(crmBusinessPlanCarryForwardRoute, '/crm/business-plan/plans/carry-forward', 'CRM business plan carry-forward proxy must forward writes to the server API');
-
-const crmBusinessPlanMonthlyInputRoute = readText('apps/web/crm/src/app/api/crm/business-plan/plans/[id]/lines/[lineId]/monthly-plan/route.ts');
-assertIncludes(crmBusinessPlanMonthlyInputRoute, '/monthly-plan', 'CRM business plan monthly direct input proxy must forward writes to the server API');
-
-const crmBusinessPlanWorkspace = readText('apps/web/crm/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx');
-assertIncludes(crmBusinessPlanWorkspace, '/api/crm/business-plan/plans/carry-forward', 'CRM business plan UI must call the carry-forward proxy');
-assertIncludes(crmBusinessPlanWorkspace, '/rows', 'CRM business plan UI must call the full source-row CRUD proxies');
-assertIncludes(crmBusinessPlanWorkspace, 'toBusinessPlanRowRequest', 'CRM business plan UI must serialize three-year source-grid rows');
-assertIncludes(crmBusinessPlanWorkspace, '12개월 매출·외부원가', 'CRM business plan UI must expose monthly revenue and external-cost inputs');
-assertIncludes(crmBusinessPlanWorkspace, '붙여넣기 값을 그리드에 반영', 'CRM business plan UI must expose spreadsheet paste behavior');
-assertIncludes(crmBusinessPlanWorkspace, '최신 차수 삭제', 'CRM business plan UI must expose draft version deletion');
-assertIncludes(crmBusinessPlanWorkspace, 'sourceBaseYear: query.baseYear - 1', 'CRM business plan UI must default carry-forward source to the previous base year');
-assertIncludes(crmBusinessPlanWorkspace, '전년 이월', 'CRM business plan UI must expose the previous-year carry-forward action');
-
-const crmBusinessPlanFallback = readText('apps/web/crm/src/components/pages/business-plan/businessPlanPreviewFallback.ts');
-assertNotIncludes(crmBusinessPlanFallback, '월별 직접 입력', 'CRM business plan fallback must not mark monthly direct input unavailable after implementation');
-assertNotIncludes(crmBusinessPlanFallback, '전년 사업계획 이월', 'CRM business plan fallback must not mark previous-year carry-forward unavailable after implementation');
-
-const crmBusinessPlanPerformanceRoute = readText('apps/web/crm/src/app/api/crm/business-plan/performance-preview/route.ts');
-assertIncludes(crmBusinessPlanPerformanceRoute, '/crm/business-plan/performance-preview', 'CRM business plan performance proxy must forward preview reads to the server API');
-const crmBusinessPlanPerformanceActualRoute = readText('apps/web/crm/src/app/api/crm/business-plan/performance-actual/monthly/route.ts');
-assertIncludes(crmBusinessPlanPerformanceActualRoute, '/crm/business-plan/performance-actual/monthly', 'CRM business plan performance actual proxy must forward direct actual writes to the server API');
-assertIncludes(crmBusinessPlanPerformanceActualRoute, "method: 'POST'", 'CRM business plan performance actual proxy must use POST for direct actual writes');
-
-const crmBusinessPlanPerformanceWorkspace = readText('apps/web/crm/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, "'confirmed-plan': '확정계획'", 'CRM business plan performance UI must label confirmed-plan source rows');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, "'confirmed-cost': '확정원가'", 'CRM business plan performance UI must label confirmed-cost source rows');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, "'manual-actual': '직접실적'", 'CRM business plan performance UI must label manual actual source rows');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'currentData.summary.confirmedPlanCode', 'CRM business plan performance UI must surface the confirmed plan code');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'currentData.summary.costBasisLabel', 'CRM business plan performance UI must surface the cost basis label');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'currentData.summary.confirmedCostInputCount', 'CRM business plan performance UI must surface confirmed cost input counts');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'saveDirectActual', 'CRM business plan performance UI must expose direct actual save behavior');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, '직접 실적 저장', 'CRM business plan performance UI must render the direct actual save action');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'currentData.summary.directActualInputCount', 'CRM business plan performance UI must surface direct actual input counts');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'currentData.summary.amsExternalCostAdjustedWbsCount', 'CRM business plan performance UI must surface AMS duplicate adjustment counts');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, 'AMS 중복조정', 'CRM business plan performance UI must label AMS duplicate external cost adjustments');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, '월 균등 배분', 'CRM business plan performance UI must disclose annual confirmed-plan monthly allocation');
-assertIncludes(crmBusinessPlanPerformanceWorkspace, '확정 사업계획 차수 기준 읽기 전용 비교', 'CRM business plan performance UI must label confirmed-plan previews as read-only comparisons');
-
-const crmBusinessPlanPerformanceFallback = readText('apps/web/crm/src/components/pages/business-plan-performance/businessPlanPerformancePreviewFallback.ts');
-assertIncludes(crmBusinessPlanPerformanceFallback, '확정 사업계획 차수 기준 비교', 'CRM business plan performance fallback must keep confirmed-plan comparison unavailable without a confirmed plan');
-assertIncludes(crmBusinessPlanPerformanceFallback, '계획·실적 계약 청구 외부원가', 'CRM business plan performance fallback must expose the default cost basis');
-assertIncludes(crmBusinessPlanPerformanceFallback, 'directActualInputCount: 0', 'CRM business plan performance fallback must initialize direct actual input counts');
-assertIncludes(crmBusinessPlanPerformanceFallback, 'amsExternalCostAdjustedWbsCount: 0', 'CRM business plan performance fallback must initialize AMS duplicate adjustment counts');
-
-const crmReportsConfirmRoute = readText('apps/web/crm/src/app/api/crm/reports/confirm/route.ts');
-assertIncludes(crmReportsConfirmRoute, '/crm/reports/confirm', 'CRM reports confirmation proxy must forward writes to the server API');
-assertIncludes(crmReportsConfirmRoute, "method: 'POST'", 'CRM reports confirmation proxy must use POST');
-
-const crmReportsReopenRoute = readText('apps/web/crm/src/app/api/crm/reports/confirmations/[id]/reopen/route.ts');
-assertIncludes(crmReportsReopenRoute, '/crm/reports/confirmations/', 'CRM reports confirmation reopen proxy must forward writes to the server API');
-assertIncludes(crmReportsReopenRoute, '/reopen', 'CRM reports confirmation reopen proxy must call the reopen server route');
-
-const crmReportsWorkspace = readText('apps/web/crm/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx');
-assertIncludes(crmReportsWorkspace, 'confirmReport', 'CRM reports UI must expose report confirmation behavior');
-assertIncludes(crmReportsWorkspace, 'reopenReport', 'CRM reports UI must expose report confirmation reopen behavior');
-assertIncludes(crmReportsWorkspace, '/api/crm/reports/confirm', 'CRM reports UI must call the report confirmation proxy');
-assertIncludes(crmReportsWorkspace, '/api/crm/reports/confirmations/', 'CRM reports UI must call the report confirmation reopen proxy');
-assertIncludes(crmReportsWorkspace, 'latestConfirmation', 'CRM reports UI must surface the latest confirmation status');
-assertIncludes(crmReportsWorkspace, '보고 확정', 'CRM reports UI must render the report confirmation action');
-assertIncludes(crmReportsWorkspace, '확정 해제', 'CRM reports UI must render the report confirmation reopen action');
-
-const crmReportsFallback = readText('apps/web/crm/src/components/pages/reports/reportsPreviewFallback.ts');
-assertIncludes(crmReportsFallback, 'latestConfirmation: null', 'CRM reports fallback must initialize confirmation state');
-
-const crmCostPlanInternalMonthlyRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/route.ts');
-assertIncludes(crmCostPlanInternalMonthlyRoute, '/crm/cost-plan/internal-cost/monthly', 'CRM cost plan internal monthly proxy must forward writes to the server API');
-
-const crmCostPlanInternalConfirmRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/[id]/confirm/route.ts');
-assertIncludes(crmCostPlanInternalConfirmRoute, '/crm/cost-plan/internal-cost/monthly/', 'CRM cost plan internal monthly confirm proxy must forward writes to the server API');
-assertIncludes(crmCostPlanInternalConfirmRoute, '/confirm', 'CRM cost plan internal monthly confirm proxy must call the confirm server route');
-
-const crmCostPlanInternalReopenRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/internal-cost/monthly/[id]/reopen/route.ts');
-assertIncludes(crmCostPlanInternalReopenRoute, '/crm/cost-plan/internal-cost/monthly/', 'CRM cost plan internal monthly reopen proxy must forward writes to the server API');
-assertIncludes(crmCostPlanInternalReopenRoute, '/reopen', 'CRM cost plan internal monthly reopen proxy must call the reopen server route');
-
-const crmCostPlanAmsVendorWbsRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/ams/vendor-wbs/route.ts');
-assertIncludes(crmCostPlanAmsVendorWbsRoute, '/crm/cost-plan/ams/vendor-wbs', 'CRM cost plan AMS mapping proxy must forward writes to the server API');
-
-const crmCostPlanAmsExternalMonthlyRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/route.ts');
-assertIncludes(crmCostPlanAmsExternalMonthlyRoute, '/crm/cost-plan/ams/external-cost/monthly', 'CRM cost plan AMS external monthly proxy must forward writes to the server API');
-
-const crmCostPlanAmsExternalConfirmRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/[id]/confirm/route.ts');
-assertIncludes(crmCostPlanAmsExternalConfirmRoute, '/crm/cost-plan/ams/external-cost/monthly/', 'CRM cost plan AMS external confirm proxy must forward writes to the server API');
-assertIncludes(crmCostPlanAmsExternalConfirmRoute, '/confirm', 'CRM cost plan AMS external confirm proxy must call the confirm server route');
-
-const crmCostPlanAmsExternalReopenRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/ams/external-cost/monthly/[id]/reopen/route.ts');
-assertIncludes(crmCostPlanAmsExternalReopenRoute, '/crm/cost-plan/ams/external-cost/monthly/', 'CRM cost plan AMS external reopen proxy must forward writes to the server API');
-assertIncludes(crmCostPlanAmsExternalReopenRoute, '/reopen', 'CRM cost plan AMS external reopen proxy must call the reopen server route');
-
-const crmCostPlanAccountingPaymentPreviewRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-preview/route.ts');
-assertIncludes(crmCostPlanAccountingPaymentPreviewRoute, '/crm/cost-plan/accounting-payment-preview', 'CRM cost plan accounting/payment preview proxy must forward reads to the server API');
-
-const crmCostPlanAccountingPaymentHandoffRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoff/route.ts');
-assertIncludes(crmCostPlanAccountingPaymentHandoffRoute, '/crm/cost-plan/accounting-payment-handoff', 'CRM cost plan accounting/payment handoff proxy must forward writes to the server API');
-
-const crmCostPlanAccountingPaymentExecuteRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoffs/[id]/execute/route.ts');
-assertIncludes(crmCostPlanAccountingPaymentExecuteRoute, '/crm/cost-plan/accounting-payment-handoffs/', 'CRM cost plan accounting/payment execute proxy must forward writes to the server API');
-assertIncludes(crmCostPlanAccountingPaymentExecuteRoute, '/execute', 'CRM cost plan accounting/payment execute proxy must call the execute server route');
-
-const crmCostPlanAccountingPaymentExecutionEvidenceRoute = readText('apps/web/crm/src/app/api/crm/cost-plan/accounting-payment-handoffs/[id]/execution-evidence/route.ts');
-assertIncludes(crmCostPlanAccountingPaymentExecutionEvidenceRoute, '/crm/cost-plan/accounting-payment-handoffs/', 'CRM cost plan accounting/payment execution evidence proxy must forward writes to the server API');
-assertIncludes(crmCostPlanAccountingPaymentExecutionEvidenceRoute, '/execution-evidence', 'CRM cost plan accounting/payment execution evidence proxy must call the evidence server route');
-
-const crmCostPlanWorkspace = readText('apps/web/crm/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/internal-cost/monthly', 'CRM cost plan UI must call the internal monthly input proxy');
-assertIncludes(crmCostPlanWorkspace, 'monthlyPlanAmounts', 'CRM cost plan UI must render monthly internal cost plan inputs');
-assertIncludes(crmCostPlanWorkspace, 'monthlyActualAmounts', 'CRM cost plan UI must render monthly internal cost actual inputs');
-assertIncludes(crmCostPlanWorkspace, '내부원가 월별 저장', 'CRM cost plan UI must expose internal monthly input saving');
-assertIncludes(crmCostPlanWorkspace, 'runInternalCostWorkflow', 'CRM cost plan UI must expose internal monthly confirmation workflow calls');
-assertIncludes(crmCostPlanWorkspace, 'internalCostConfirmedRowCount', 'CRM cost plan UI must surface confirmed internal monthly input counts');
-assertIncludes(crmCostPlanWorkspace, 'internalCostInputStatus', 'CRM cost plan UI must render internal monthly input status');
-assertIncludes(crmCostPlanWorkspace, '내부원가 확정', 'CRM cost plan UI must expose internal monthly input confirmation');
-assertIncludes(crmCostPlanWorkspace, '확정 해제', 'CRM cost plan UI must expose internal monthly input reopen');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/ams/vendor-wbs', 'CRM cost plan UI must call the AMS vendor-WBS mapping proxy');
-assertIncludes(crmCostPlanWorkspace, 'AMS 업체 매핑 저장', 'CRM cost plan UI must expose AMS vendor-WBS mapping saving');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/ams/external-cost/monthly', 'CRM cost plan UI must call the AMS external monthly input proxy');
-assertIncludes(crmCostPlanWorkspace, 'amsExternalMonthlyPlanAmounts', 'CRM cost plan UI must render monthly AMS external cost plan inputs');
-assertIncludes(crmCostPlanWorkspace, 'AMS 외부원가 월별 저장', 'CRM cost plan UI must expose AMS external monthly input saving');
-assertIncludes(crmCostPlanWorkspace, 'runAmsExternalWorkflow', 'CRM cost plan UI must expose AMS external monthly confirmation workflow calls');
-assertIncludes(crmCostPlanWorkspace, 'amsExternalCostConfirmedRowCount', 'CRM cost plan UI must surface confirmed AMS external monthly input counts');
-assertIncludes(crmCostPlanWorkspace, 'amsExternalCostInputStatus', 'CRM cost plan UI must render AMS external monthly input status');
-assertIncludes(crmCostPlanWorkspace, 'AMS 정산 확정', 'CRM cost plan UI must expose AMS external monthly settlement confirmation');
-assertIncludes(crmCostPlanWorkspace, '정산 확정 해제', 'CRM cost plan UI must expose AMS external monthly settlement reopen');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/accounting-payment-preview', 'CRM cost plan UI must call the accounting/payment preview proxy');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/accounting-payment-handoff', 'CRM cost plan UI must call the accounting/payment handoff proxy');
-assertIncludes(crmCostPlanWorkspace, '/api/crm/cost-plan/accounting-payment-handoffs/', 'CRM cost plan UI must call the accounting/payment execution proxy');
-assertIncludes(crmCostPlanWorkspace, '/execute', 'CRM cost plan UI must call the accounting/payment execute route');
-assertIncludes(crmCostPlanWorkspace, 'AccountingPaymentHandoffPanel', 'CRM cost plan UI must render accounting/payment handoff status');
-assertIncludes(crmCostPlanWorkspace, '회계·지급 handoff 기록', 'CRM cost plan UI must expose accounting/payment handoff snapshot recording');
-assertIncludes(crmCostPlanWorkspace, '회계·지급 실행', 'CRM cost plan UI must expose accounting/payment execution');
-assertIncludes(crmCostPlanWorkspace, 'latestHandoff?.executionEvidence', 'CRM cost plan UI must render accounting/payment execution evidence paths');
-assertIncludes(crmCostPlanWorkspace, 'unavailableActions', 'CRM cost plan UI must show actual external system actions as unavailable');
-
-const crmCostPlanFallback = readText('apps/web/crm/src/components/pages/cost-plan/costPlanPreviewFallback.ts');
-assertNotIncludes(crmCostPlanFallback, '내부원가 월별 저장', 'CRM cost plan fallback must not mark internal monthly input unavailable after implementation');
-assertNotIncludes(crmCostPlanFallback, '내부원가 계획/실적 확정', 'CRM cost plan fallback must not keep internal cost confirmation unavailable after implementation');
-assertNotIncludes(crmCostPlanFallback, 'AMS 업체-WBS 매핑 저장', 'CRM cost plan fallback must not mark AMS vendor-WBS mapping unavailable after implementation');
-assertNotIncludes(crmCostPlanFallback, 'AMS 외부원가 월별 저장', 'CRM cost plan fallback must not mark AMS external monthly input unavailable after implementation');
-assertIncludes(crmCostPlanFallback, 'internalCostConfirmedRowCount', 'CRM cost plan fallback must expose confirmed internal monthly input counts');
-assertNotIncludes(crmCostPlanFallback, 'AMS 외부원가 정산 확정', 'CRM cost plan fallback must not keep AMS external settlement confirmation unavailable after implementation');
-assertIncludes(crmCostPlanFallback, 'amsExternalCostConfirmedRowCount', 'CRM cost plan fallback must expose confirmed AMS external monthly input counts');
-
-const crmOpportunityHistoryRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/history/route.ts');
-assertIncludes(crmOpportunityHistoryRoute, '/history', 'CRM opportunity history proxy must forward history reads to the server API');
-
-const crmOpportunityQuotePreviewRoute = readText('apps/web/crm/src/app/api/crm/opportunities/[id]/quote-preview/route.ts');
-assertIncludes(crmOpportunityQuotePreviewRoute, '/quote-preview', 'CRM opportunity quote preview proxy must forward quote preview reads to the server API');
+const bmsAccessTypes = readText('packages/types/src/bms/access.ts');
+assertIncludes(bmsAccessTypes, 'BmsOpportunityAccessSnapshot', 'BMS types must expose opportunity access snapshots');
+assertIncludes(bmsAccessTypes, 'BmsCustomerAccessSnapshot', 'BMS types must expose customer access snapshots');
+assertIncludes(bmsAccessTypes, 'canViewCustomerActivity', 'BMS customer access snapshots must expose customer activity read capability');
+assertIncludes(bmsAccessTypes, 'PermissionResolutionTrace', 'BMS access snapshots must carry shared permission policy trace');
+
+assertIncludes(bmsQuoteTypes, 'BmsOpportunityQuotePreview', 'BMS types must expose opportunity quote preview contract');
+assertIncludes(bmsQuoteTypes, 'BmsQuotePreviewWorkflow', 'BMS quote preview must separate workflow metadata from line totals');
+assertIncludes(bmsQuoteTypes, 'unavailableActions', 'BMS quote preview must mark document/contract actions as unavailable until implemented');
+
+const bmsBusinessPlanMonthlyTypes = readText('packages/types/src/bms/business-plan.ts');
+assertIncludes(bmsBusinessPlanMonthlyTypes, 'BmsBusinessPlanMonthlyPlanInputRequest', 'BMS business plan types must expose monthly direct input requests');
+assertIncludes(bmsBusinessPlanMonthlyTypes, 'monthlyPlanRevenueAmounts: number[]', 'BMS business plan lines must expose 12-month plan revenue values');
+assertIncludes(bmsBusinessPlanMonthlyTypes, 'monthlyPlanInputMode', 'BMS business plan lines must identify manual versus distributed monthly input');
+
+const bmsCostPlanTypes = readText('packages/types/src/bms/cost-plan.ts');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanInternalMonthlyInputRequest', 'BMS cost plan types must expose internal monthly input requests');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanInternalInputStatus', 'BMS cost plan types must expose internal monthly input workflow status');
+assertIncludes(bmsCostPlanTypes, 'monthlyPlanAmounts: number[]', 'BMS cost plan internal monthly input must carry 12 monthly plan amounts');
+assertIncludes(bmsCostPlanTypes, 'monthlyActualAmounts: number[]', 'BMS cost plan internal monthly input must carry 12 monthly actual amounts');
+assertIncludes(bmsCostPlanTypes, 'internalCostConfirmedRowCount: number', 'BMS cost plan summary must expose confirmed internal monthly input counts');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanInternalMonthlyWorkflowResult', 'BMS cost plan types must expose internal monthly confirmation workflow results');
+assertIncludes(bmsCostPlanTypes, "'internal-cost-input'", 'BMS cost plan preview source types must include internal monthly input storage');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAmsVendorWbsMappingRequest', 'BMS cost plan types must expose AMS vendor-WBS mapping requests');
+assertIncludes(bmsCostPlanTypes, 'amsMappedCount: number', 'BMS cost plan summary must expose stored AMS mapping counts');
+assertIncludes(bmsCostPlanTypes, "'ams-vendor-mapping'", 'BMS cost plan preview source types must include AMS vendor-WBS mapping storage');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAmsExternalMonthlyInputRequest', 'BMS cost plan types must expose AMS external monthly input requests');
+assertIncludes(bmsCostPlanTypes, 'amsExternalCostInputRowCount: number', 'BMS cost plan summary must expose stored AMS external monthly input counts');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAmsExternalInputStatus', 'BMS cost plan types must expose AMS external monthly input workflow status');
+assertIncludes(bmsCostPlanTypes, 'amsExternalCostConfirmedRowCount: number', 'BMS cost plan summary must expose confirmed AMS external monthly input counts');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAmsExternalMonthlyWorkflowResult', 'BMS cost plan types must expose AMS external monthly confirmation workflow results');
+assertIncludes(bmsCostPlanTypes, "'ams-external-cost-input'", 'BMS cost plan preview source types must include AMS external monthly input storage');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentPreview', 'BMS cost plan types must expose accounting/payment handoff previews');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentHandoff', 'BMS cost plan types must expose accounting/payment handoff snapshots');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentLine', 'BMS cost plan accounting/payment handoff must expose confirmed cost lines');
+assertIncludes(bmsCostPlanTypes, "BmsCostPlanAccountingPaymentHandoffStatus = 'snapshot-created' | 'execution-evidence-updated' | 'replaced'", 'BMS cost plan accounting/payment handoff must expose execution evidence update status');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionEvidenceRequest', 'BMS cost plan types must expose accounting/payment execution evidence requests');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionEvidenceResult', 'BMS cost plan types must expose accounting/payment execution evidence results');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionRequest', 'BMS cost plan types must expose accounting/payment execution requests');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionResult extends BmsCostPlanAccountingPaymentExecutionEvidenceResult', 'BMS cost plan execution results must extend execution evidence recording results');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionArtifact', 'BMS cost plan types must expose accounting/payment execution artifacts');
+assertIncludes(bmsCostPlanTypes, 'BmsCostPlanAccountingPaymentExecutionStepKey', 'BMS cost plan types must expose accounting/payment execution evidence step keys');
+assertIncludes(bmsCostPlanTypes, "'ams-external-cost'", 'BMS cost plan accounting/payment lines must distinguish AMS external cost rows');
+assertIncludes(bmsCostPlanTypes, 'latestHandoff', 'BMS cost plan accounting/payment preview must surface the latest handoff snapshot');
+assertIncludes(bmsCostPlanTypes, 'executionEvidence: BmsCostPlanAccountingPaymentExecutionEvidenceStep[]', 'BMS cost plan accounting/payment latest handoff must surface execution evidence paths');
+assertIncludes(bmsCostPlanTypes, 'unavailableActions: string[]', 'BMS cost plan accounting/payment preview must keep actual external system actions explicit');
+
+const bmsAccessSeed = readText('packages/database/prisma/seeds/18_bms_access_policy_foundation.sql');
+assertIncludes(bmsAccessSeed, 'bms.opportunity.read', 'BMS access seed must define opportunity read permission');
+assertIncludes(bmsAccessSeed, 'bms.opportunity.write', 'BMS access seed must define opportunity write permission');
+assertIncludes(bmsAccessSeed, 'bms.opportunity.confirm', 'BMS access seed must define opportunity confirm permission');
+assertIncludes(bmsAccessSeed, 'bms.opportunity.version.manage', 'BMS access seed must define opportunity version permission');
+assertIncludes(bmsAccessSeed, 'bms.customer.read', 'BMS access seed must define customer read permission');
+assertIncludes(bmsAccessSeed, 'bms.customer.write', 'BMS access seed must define customer write permission');
+assertIncludes(bmsAccessSeed, 'bms.customer.activity.read', 'BMS access seed must define customer activity read permission');
+assertIncludes(bmsAccessSeed, 'bms.customer.activity.write', 'BMS access seed must define customer activity write permission');
+
+const bmsAccessService = readText('apps/server/src/modules/bms/access/access.service.ts');
+assertIncludes(bmsAccessService, 'resolveObjectPermissionContext', 'BMS access service must use shared object permission resolution');
+assertIncludes(bmsAccessService, 'BMS_OPPORTUNITY_PERMISSION_CODES', 'BMS access service must centralize opportunity permission codes');
+assertIncludes(bmsAccessService, 'BMS_CUSTOMER_PERMISSION_CODES', 'BMS access service must centralize customer permission codes');
+assertIncludes(bmsAccessService, 'BMS_CUSTOMER_OBJECT_TYPE', 'BMS access service must use a stable customer object type');
+assertIncludes(bmsAccessService, 'getCustomerAccess', 'BMS access service must expose customer object access snapshots');
+assertIncludes(bmsAccessService, 'assertCustomerCapability', 'BMS access service must enforce customer capabilities');
+assertIncludes(bmsAccessService, 'mapOpportunityPermissionsToCustomerCompatCodes', 'BMS customer access must keep opportunity-permission compatibility during rollout');
+assertIncludes(bmsAccessService, 'bms.opportunity.confirm', 'BMS access service must expose confirm capability');
+assertIncludes(bmsAccessService, 'isOwnerNameMatch', 'BMS access service must keep owner-name baseline explicit until owner ids are modeled');
+
+const bmsAccessServiceSpec = readText('apps/server/src/modules/bms/access/access.service.spec.ts');
+assertIncludes(bmsAccessServiceSpec, 'adds owner-name baseline permissions before object exception resolution', 'BMS access service spec must cover owner baseline policy');
+assertIncludes(bmsAccessServiceSpec, 'lets object-level revokes remove owner-name write access', 'BMS access service spec must cover object revoke precedence');
+assertIncludes(bmsAccessServiceSpec, 'returns global BMS customer access from customer permissions', 'BMS access service spec must cover customer global permissions');
+assertIncludes(bmsAccessServiceSpec, 'adds customer owner baseline permissions before customer object exception resolution', 'BMS access service spec must cover customer owner baseline policy');
+assertIncludes(bmsAccessServiceSpec, 'lets customer object-level revokes remove owner activity write access', 'BMS access service spec must cover customer object revoke precedence');
+
+const bmsOpportunityService = readText('apps/server/src/modules/bms/opportunity/opportunity.service.ts');
+assertIncludes(bmsOpportunityService, 'DatabaseService', 'BMS opportunity service must read the RDB ledger');
+assertIncludes(bmsOpportunityService, 'bmsOpportunity.findMany', 'BMS opportunity service must list opportunities from BMS RDB');
+assertIncludes(bmsOpportunityService, 'bmsOpportunity.findFirst', 'BMS opportunity service must resolve opportunity details from BMS RDB');
+assertIncludes(bmsOpportunityService, 'opportunityCode', 'BMS opportunity service must preserve external opportunity codes');
+assertIncludes(bmsOpportunityService, 'AiIndexingService', 'BMS opportunity service must use the common AI index job queue');
+assertIncludes(bmsOpportunityService, 'queueOpportunityAiIndexJob', 'BMS opportunity service must centralize opportunity AI index job queueing');
+assertIncludes(bmsOpportunityService, "sourceApp: 'bms'", 'BMS opportunity service must queue BMS source app jobs');
+assertIncludes(bmsOpportunityService, "entityType: 'opportunity'", 'BMS opportunity service must queue opportunity entity jobs');
+assertIncludes(bmsOpportunityService, "'opportunity_created'", 'BMS opportunity create must queue AI index upsert');
+assertIncludes(bmsOpportunityService, "'opportunity_updated'", 'BMS opportunity update must queue AI index upsert');
+assertIncludes(bmsOpportunityService, "'opportunity_confirmed'", 'BMS opportunity confirm must queue AI index upsert');
+assertIncludes(bmsOpportunityService, "'opportunity_reopened'", 'BMS opportunity reopen must queue AI index upsert');
+assertIncludes(bmsOpportunityService, "'opportunity_version_added'", 'BMS opportunity version add must queue AI index upsert');
+assertIncludes(bmsOpportunityService, 'selectLatestOpportunityRows', 'BMS opportunity list must collapse rows to latest versions per group');
+assertIncludes(bmsOpportunityService, 'addOpportunityVersion', 'BMS opportunity service must expose explicit version addition');
+assertIncludes(bmsOpportunityService, 'calculateSpecialDiscountAmount', 'BMS opportunity service must calculate special discount amounts server-side');
+assertIncludes(bmsOpportunityService, 'revenueSubtotal', 'BMS opportunity service must keep gross revenue separate from final revenue');
+assertIncludes(bmsOpportunityService, 'costLineCodesByClientId', 'BMS opportunity service must remap draft linked cost ids to persisted line codes');
+assertIncludes(bmsOpportunityService, 'listOpportunityHistory', 'BMS opportunity service must expose the BMS history ledger');
+assertIncludes(bmsOpportunityService, 'bmsOpportunityHistory.findMany', 'BMS opportunity service must read opportunity history from BMS RDB history rows');
+assertIncludes(bmsOpportunityService, 'getQuotePreview', 'BMS opportunity service must expose derived quote preview reads');
+assertIncludes(bmsOpportunityService, 'toQuotePreview', 'BMS quote preview must be derived from opportunity ledger data');
+assertIncludes(bmsOpportunityService, 'QUOTE_UNAVAILABLE_ACTIONS', 'BMS quote preview must not claim PDF/Word/DMS/contract actions are implemented');
+assertIncludes(bmsOpportunityService, 'BMS opportunity AI index job queue failed', 'BMS opportunity writes must degrade gracefully when AI queueing fails');
+assertNotIncludes(bmsOpportunityService, 'BMS_OPPORTUNITIES', 'BMS opportunity service must not use fixture data as its canonical source');
+
+assertIncludes(bmsOpportunityController, '@UseGuards(RolesGuard, BmsOpportunityFeatureGuard)', 'BMS opportunity controller must use shared auth plus BMS feature guard');
+assertIncludes(bmsOpportunityController, "@Get('access/me')", 'BMS opportunity controller must expose global access snapshot');
+assertIncludes(bmsOpportunityController, "@Get(':id/access')", 'BMS opportunity controller must expose object access snapshot');
+assertIncludes(bmsOpportunityController, "RequireBmsOpportunityFeature('canCreateOpportunity')", 'BMS opportunity create must require BMS create capability');
+assertIncludes(bmsOpportunityController, "RequireBmsOpportunityFeature('canEditOpportunity'", 'BMS opportunity update must require BMS edit capability');
+assertIncludes(bmsOpportunityController, "RequireBmsOpportunityFeature('canConfirmOpportunity'", 'BMS opportunity confirm/reopen must require BMS confirm capability');
+assertIncludes(bmsOpportunityController, "RequireBmsOpportunityFeature('canAddVersion'", 'BMS opportunity version add must require BMS version capability');
+assertIncludes(bmsOpportunityController, "@Get(':id/history')", 'BMS opportunity controller must expose opportunity history reads');
+assertIncludes(bmsOpportunityController, "@Get(':id/quote-preview')", 'BMS opportunity controller must expose quote preview reads');
+
+assertIncludes(bmsOpportunityModule, 'CommonAiIndexModule', 'BMS opportunity module must import CommonAiIndexModule for opportunity write-hook queueing');
+assertIncludes(bmsOpportunityModule, 'BmsAccessModule', 'BMS opportunity module must import BMS access guard/service module');
+
+const bmsBusinessPlanService = readText('apps/server/src/modules/bms/business-plan/business-plan.service.ts');
+const bmsBusinessPlanPerformanceActualMigration = readText('packages/database/prisma/migrations/20260709100000_add_crm_business_plan_performance_actual/migration.sql');
+assertIncludes(bmsBusinessPlanPerformanceActualMigration, 'crm_business_plan_performance_actual_d', 'BMS business plan performance actual migration must create the direct actual ledger');
+assertIncludes(bmsBusinessPlanPerformanceActualMigration, 'monthly_revenue_amounts', 'BMS business plan performance actual migration must store monthly revenue actuals');
+assertIncludes(dbInitEntrypoint, '20260709100000_add_crm_business_plan_performance_actual', 'db-init must protect the BMS business plan performance actual migration');
+assertIncludes(bmsBusinessPlanService, 'createCarryForwardSnapshot', 'BMS business plan service must expose previous-year carry-forward draft creation');
+assertIncludes(bmsBusinessPlanService, 'buildCarryForwardRows', 'BMS business plan service must merge previous confirmed lines into a new draft basis');
+assertIncludes(bmsBusinessPlanService, 'normalizeCarryForwardSourceBaseYear', 'BMS business plan carry-forward must validate the source base year');
+assertIncludes(bmsBusinessPlanService, "'carry-forward'", 'BMS business plan carry-forward must record a stable ledger activity');
+assertIncludes(bmsBusinessPlanService, 'updateMonthlyPlanLine', 'BMS business plan service must expose monthly direct input writes');
+assertIncludes(bmsBusinessPlanService, 'normalizeMonthlyRevenueAmounts', 'BMS business plan monthly direct input must validate 12 monthly amounts');
+assertIncludes(bmsBusinessPlanService, 'plan_monthly_revenue_amounts', 'BMS business plan monthly direct input must persist monthly amounts on line rows');
+assertIncludes(bmsBusinessPlanService, "'monthly-plan-input'", 'BMS business plan monthly direct input must record a stable ledger activity');
+assertIncludes(bmsBusinessPlanService, 'resolveMonthlyPlanRevenueAmounts', 'BMS business plan reads must return manual monthly inputs or distributed fallback values');
+assertIncludes(bmsBusinessPlanService, 'line.monthlyPlanRevenueAmounts', 'BMS business plan performance must consume stored monthly direct input values');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_PLAN_BASIS_LABEL', 'BMS business plan performance must expose a confirmed-plan basis label');
+assertIncludes(bmsBusinessPlanService, 'loadConfirmedPlan(normalized.year, organizationId, currentUser)', 'BMS business plan performance must load confirmed plan ledger rows for the requested year');
+assertIncludes(bmsBusinessPlanService, 'filterConfirmedPlanPerformanceLines', 'BMS business plan performance must filter confirmed plan ledger lines by the active query');
+assertIncludes(bmsBusinessPlanService, 'addConfirmedPlanPerformanceGroup', 'BMS business plan performance must add confirmed business plan ledger lines to the preview');
+assertIncludes(bmsBusinessPlanService, 'loadConfirmedCostPerformanceRows', 'BMS business plan performance must load confirmed internal/AMS cost rows');
+assertIncludes(bmsBusinessPlanService, 'addConfirmedCostPerformanceGroup', 'BMS business plan performance must add confirmed cost rows to the preview');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_COST_BASIS_LABEL', 'BMS business plan performance must expose a confirmed-cost basis label');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_ADJUSTED_COST_BASIS_LABEL', 'BMS business plan performance must label AMS duplicate external cost adjustments');
+assertIncludes(bmsBusinessPlanService, 'toConfirmedAmsExternalWbsCodes', 'BMS business plan performance must detect confirmed AMS external WBS rows');
+assertIncludes(bmsBusinessPlanService, 'amsExternalCostAdjustedActualAmountTotal', 'BMS business plan performance must track excluded duplicated contract external actual costs');
+assertIncludes(bmsBusinessPlanService, 'savePerformanceActualInput', 'BMS business plan performance service must expose direct actual input writes');
+assertIncludes(bmsBusinessPlanService, 'addManualActualPerformanceGroup', 'BMS business plan performance must merge direct actual input rows');
+assertIncludes(bmsBusinessPlanService, "'manual-actual'", 'BMS business plan performance must label direct actual rows with a manual-actual source');
+assertIncludes(bmsBusinessPlanService, 'includePlan: false', 'BMS business plan performance must not double-count contract plan amounts when a confirmed plan exists');
+assertIncludes(bmsBusinessPlanService, 'includePlan: !sourceCompatible', 'BMS business plan performance must keep the fallback contract-plan basis only in extended mode without a confirmed plan');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_FALLBACK_PLAN_BASIS_LABEL', 'BMS business plan performance must preserve the extended fallback plan basis label');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_SOURCE_MISSING_PLAN_BASIS_LABEL', 'BMS business plan performance must distinguish a missing confirmed plan in source-compatible mode');
+assertIncludes(bmsBusinessPlanService, "options.actualBasis === 'source-compatible'", 'BMS source-compatible performance must use contract billing-plan amounts as actuals');
+assertIncludes(bmsBusinessPlanService, 'distributeAnnualAmount', 'BMS business plan performance must convert annual confirmed plan amounts into monthly plan values');
+assertIncludes(bmsBusinessPlanService, 'confirmedPlanCode: confirmedPlan?.code', 'BMS business plan performance summary must identify the confirmed plan code');
+assertIncludes(bmsBusinessPlanService, 'BMS_BUSINESS_PLAN_PERFORMANCE_CONFIRMED_UNAVAILABLE_ACTIONS', 'BMS business plan performance must keep remaining write/accounting actions unavailable for confirmed-plan previews');
+
+const bmsBusinessPlanServiceSpec = readText('apps/server/src/modules/bms/business-plan/business-plan.service.spec.ts');
+assertIncludes(bmsBusinessPlanServiceSpec, 'uses confirmed business plan ledger lines as the business plan performance basis', 'BMS business plan performance spec must cover confirmed ledger basis behavior');
+assertIncludes(bmsBusinessPlanServiceSpec, 'adjusts duplicated contract external costs when confirmed AMS cost inputs share the same WBS', 'BMS business plan performance spec must cover confirmed AMS duplicate cost adjustments');
+assertIncludes(bmsBusinessPlanServiceSpec, 'adds manual actual input rows to the business plan performance preview', 'BMS business plan performance spec must cover direct actual row merging');
+assertIncludes(bmsBusinessPlanServiceSpec, 'saves manual monthly actual input with a stable ledger activity', 'BMS business plan performance spec must cover direct actual writes');
+assertIncludes(bmsBusinessPlanServiceSpec, 'uses manual monthly business plan inputs before falling back to annual distribution', 'BMS business plan spec must cover monthly direct input performance basis');
+assertIncludes(bmsBusinessPlanServiceSpec, 'uses confirmed contract billing plans as actuals in source-compatible mode', 'BMS business plan performance spec must cover source-compatible billing-plan actual semantics');
+assertIncludes(bmsBusinessPlanServiceSpec, 'updates a draft business plan line with monthly direct input and recalculates totals', 'BMS business plan spec must cover monthly direct input writes');
+assertIncludes(bmsBusinessPlanServiceSpec, 'rejects monthly direct input for confirmed business plan ledgers', 'BMS business plan spec must reject confirmed monthly input writes');
+assertIncludes(bmsBusinessPlanServiceSpec, 'creates a carry-forward draft from the previous confirmed business plan', 'BMS business plan service spec must cover previous-year carry-forward draft creation');
+assertIncludes(bmsBusinessPlanServiceSpec, "row.source === 'confirmed-plan'", 'BMS business plan performance spec must assert confirmed-plan source rows');
+assertIncludes(bmsBusinessPlanServiceSpec, "row.source === 'confirmed-cost'", 'BMS business plan performance spec must assert confirmed-cost source rows');
+assertIncludes(bmsBusinessPlanServiceSpec, "planBasisLabel).toBe('확정 사업계획 차수 매출·외부원가 기준')", 'BMS business plan performance spec must assert confirmed-plan basis label');
+assertIncludes(bmsBusinessPlanServiceSpec, "not.toContain('확정 사업계획 차수 기준 비교')", 'BMS business plan performance spec must remove confirmed-plan comparison from unavailable actions when implemented');
+
+const bmsReportsService = readText('apps/server/src/modules/bms/reports/reports.service.ts');
+assertIncludes(bmsReportsService, 'confirmReport', 'BMS reports service must expose report preview confirmation');
+assertIncludes(bmsReportsService, 'reopenReportConfirmation', 'BMS reports service must expose report confirmation reopen');
+assertIncludes(bmsReportsService, 'loadLatestConfirmation', 'BMS reports preview must load the latest active report confirmation');
+assertIncludes(bmsReportsService, 'bms_report_confirmation_m', 'BMS reports confirmation must persist to a BMS-owned ledger');
+assertIncludes(bmsReportsService, "'report-confirm'", 'BMS reports confirmation must record a stable ledger activity');
+assertIncludes(bmsReportsService, "'report-reopen'", 'BMS reports confirmation reopen must record a stable ledger activity');
+assertIncludes(bmsReportsService, 'BMS 보고 확정은 현재 Preview 결과를 BMS 보고 snapshot 원장으로 저장', 'BMS reports confirmation must keep the report snapshot boundary explicit');
+
+const bmsReportsServiceSpec = readText('apps/server/src/modules/bms/reports/reports.service.spec.ts');
+assertIncludes(bmsReportsServiceSpec, 'surfaces the latest confirmed report snapshot for the active filters', 'BMS reports spec must cover latest active confirmation loading');
+assertIncludes(bmsReportsServiceSpec, 'confirms the current reporting preview as a BMS-owned snapshot ledger', 'BMS reports spec must cover report confirmation writes');
+assertIncludes(bmsReportsServiceSpec, 'reopens a confirmed report snapshot without touching accounting or DMS state', 'BMS reports spec must cover report confirmation reopen boundaries');
+
+const bmsReportsController = readText('apps/server/src/modules/bms/reports/reports.controller.ts');
+assertIncludes(bmsReportsController, "@Post('confirm')", 'BMS reports controller must expose report confirmation writes');
+assertIncludes(bmsReportsController, "@Post('confirmations/:id/reopen')", 'BMS reports controller must expose report confirmation reopen');
+assertIncludes(bmsReportsController, 'confirmReport', 'BMS reports controller must delegate confirmation to the service');
+assertIncludes(bmsReportsController, 'reopenReportConfirmation', 'BMS reports controller must delegate reopen to the service');
+
+const bmsReportsDto = readText('apps/server/src/modules/bms/reports/dto/reports.dto.ts');
+assertIncludes(bmsReportsDto, 'BmsReportsConfirmDto', 'BMS reports DTOs must expose report confirmation bodies');
+assertIncludes(bmsReportsDto, 'memo?: string', 'BMS reports confirmation must allow a bounded memo field');
+
+const bmsReportConfirmationMigration = readText('packages/database/prisma/migrations/20260709110000_add_crm_report_confirmation/migration.sql');
+assertIncludes(bmsReportConfirmationMigration, 'crm_report_confirmation_m', 'BMS report confirmation migration must create the snapshot ledger');
+assertIncludes(bmsReportConfirmationMigration, 'summary_snapshot', 'BMS report confirmation migration must persist the summary snapshot');
+assertIncludes(bmsReportConfirmationMigration, 'monthly_trend_snapshot', 'BMS report confirmation migration must persist monthly trend snapshots');
+assertIncludes(bmsReportConfirmationMigration, 'ux_crm_report_confirmation_m_active_basis', 'BMS report confirmation migration must keep one active confirmation per filter basis');
+assertIncludes(dbInitEntrypoint, '20260709110000_add_crm_report_confirmation', 'db-init must protect the BMS report confirmation migration');
+
+const bmsBusinessPlanController = readText('apps/server/src/modules/bms/business-plan/business-plan.controller.ts');
+assertIncludes(bmsBusinessPlanController, "@Post('plans/carry-forward')", 'BMS business plan controller must expose previous-year carry-forward creation');
+assertIncludes(bmsBusinessPlanController, 'createCarryForwardSnapshot', 'BMS business plan controller must delegate carry-forward creation to the service');
+assertIncludes(bmsBusinessPlanController, "@Post('plans/:id/lines/:lineId/monthly-plan')", 'BMS business plan controller must expose monthly direct input writes');
+assertIncludes(bmsBusinessPlanController, 'updateMonthlyPlanLine', 'BMS business plan controller must delegate monthly direct input writes to the service');
+assertIncludes(bmsBusinessPlanController, "@Post('performance-actual/monthly')", 'BMS business plan controller must expose performance actual direct input writes');
+assertIncludes(bmsBusinessPlanController, 'savePerformanceActualInput', 'BMS business plan controller must delegate performance actual direct input writes to the service');
+
+const bmsBusinessPlanDto = readText('apps/server/src/modules/bms/business-plan/dto/business-plan.dto.ts');
+assertIncludes(bmsBusinessPlanDto, 'BmsBusinessPlanCarryForwardDto', 'BMS business plan DTOs must expose a carry-forward body contract');
+assertIncludes(bmsBusinessPlanDto, 'sourceBaseYear', 'BMS business plan carry-forward DTO must accept a source base year');
+assertIncludes(bmsBusinessPlanDto, 'BmsBusinessPlanMonthlyPlanInputDto', 'BMS business plan DTOs must expose monthly direct input bodies');
+assertIncludes(bmsBusinessPlanDto, 'ArrayMinSize(12)', 'BMS business plan monthly direct input must require 12 months');
+assertIncludes(bmsBusinessPlanDto, 'BmsBusinessPlanPerformanceActualInputDto', 'BMS business plan DTOs must expose performance actual direct input bodies');
+
+const bmsBusinessPlanMonthlyMigration = readText('packages/database/prisma/migrations/20260708110000_add_crm_business_plan_monthly_input/migration.sql');
+assertIncludes(bmsBusinessPlanMonthlyMigration, 'plan_monthly_revenue_amounts', 'BMS business plan monthly input migration must add the monthly JSON column');
+assertIncludes(dbInitEntrypoint, '20260708110000_add_crm_business_plan_monthly_input', 'db-init must protect the BMS business plan monthly input migration');
+
+const bmsCostPlanService = readText('apps/server/src/modules/bms/cost-plan/cost-plan.service.ts');
+assertIncludes(bmsCostPlanService, 'saveInternalMonthlyInput', 'BMS cost plan service must expose internal monthly cost input writes');
+assertIncludes(bmsCostPlanService, 'loadInternalMonthlyRows', 'BMS cost plan preview must merge stored internal monthly inputs');
+assertIncludes(bmsCostPlanService, 'bms_cost_plan_internal_monthly_d', 'BMS cost plan internal monthly inputs must persist in a BMS-owned ledger');
+assertIncludes(bmsCostPlanService, "'internal-monthly-input'", 'BMS cost plan internal monthly writes must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, 'normalizeMonthlyAmounts', 'BMS cost plan internal monthly input must validate 12 monthly amounts');
+assertIncludes(bmsCostPlanService, 'confirmInternalMonthlyInput', 'BMS cost plan service must expose internal monthly input confirmation');
+assertIncludes(bmsCostPlanService, 'reopenInternalMonthlyInput', 'BMS cost plan service must expose internal monthly input reopen');
+assertIncludes(bmsCostPlanService, "'internal-monthly-confirm'", 'BMS cost plan internal monthly confirmation must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, "'internal-monthly-reopen'", 'BMS cost plan internal monthly reopen must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, '확정된 내부원가 월별 입력은 확정 해제 후 수정', 'BMS cost plan service must lock confirmed internal monthly inputs against edits');
+assertNotIncludes(bmsCostPlanService, "'내부원가 계획/실적 확정'", 'BMS cost plan unavailable actions must not keep internal cost confirmation after implementation');
+assertIncludes(bmsCostPlanService, 'saveAmsVendorWbsMapping', 'BMS cost plan service must expose AMS vendor-WBS mapping writes');
+assertIncludes(bmsCostPlanService, 'loadAmsVendorMappingRows', 'BMS cost plan preview must merge stored AMS vendor-WBS mappings');
+assertIncludes(bmsCostPlanService, 'bms_cost_plan_ams_vendor_wbs_r', 'BMS cost plan AMS mappings must persist in a BMS-owned ledger');
+assertIncludes(bmsCostPlanService, "'ams-vendor-wbs-mapping'", 'BMS cost plan AMS mapping writes must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, 'AMS 업체 매핑 필요', 'BMS cost plan AMS readiness must require a stored vendor-WBS mapping');
+assertNotIncludes(bmsCostPlanService, "'AMS 업체-WBS 매핑 저장'", 'BMS cost plan unavailable actions must not keep AMS vendor-WBS mapping after implementation');
+assertIncludes(bmsCostPlanService, 'saveAmsExternalMonthlyInput', 'BMS cost plan service must expose AMS external monthly input writes');
+assertIncludes(bmsCostPlanService, 'loadAmsExternalMonthlyRows', 'BMS cost plan preview must merge stored AMS external monthly inputs');
+assertIncludes(bmsCostPlanService, 'bms_cost_plan_ams_external_monthly_d', 'BMS cost plan AMS external inputs must persist in a BMS-owned ledger');
+assertIncludes(bmsCostPlanService, "'ams-external-monthly-input'", 'BMS cost plan AMS external monthly writes must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, 'confirmAmsExternalMonthlyInput', 'BMS cost plan service must expose AMS external monthly settlement confirmation');
+assertIncludes(bmsCostPlanService, 'reopenAmsExternalMonthlyInput', 'BMS cost plan service must expose AMS external monthly settlement reopen');
+assertIncludes(bmsCostPlanService, "'ams-external-monthly-confirm'", 'BMS cost plan AMS external monthly settlement confirmation must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, "'ams-external-monthly-reopen'", 'BMS cost plan AMS external monthly settlement reopen must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, '확정된 AMS 외부원가 월별 입력은 확정 해제 후 수정', 'BMS cost plan service must lock confirmed AMS external monthly inputs against edits');
+assertNotIncludes(bmsCostPlanService, "'AMS 외부원가 월별 저장'", 'BMS cost plan unavailable actions must not keep AMS external monthly storage after implementation');
+assertNotIncludes(bmsCostPlanService, "'AMS 외부원가 정산 확정'", 'BMS cost plan unavailable actions must not keep AMS external settlement confirmation after implementation');
+assertIncludes(bmsCostPlanService, 'getAccountingPaymentPreview', 'BMS cost plan service must expose accounting/payment handoff previews');
+assertIncludes(bmsCostPlanService, 'createAccountingPaymentHandoff', 'BMS cost plan service must expose accounting/payment handoff snapshot writes');
+assertIncludes(bmsCostPlanService, 'executeAccountingPayment', 'BMS cost plan service must expose accounting/payment execution');
+assertIncludes(bmsCostPlanService, 'buildAccountingPaymentExecutionArtifacts', 'BMS cost plan service must generate accounting/payment execution artifacts');
+assertIncludes(bmsCostPlanService, 'bms-demo-accounting://handoffs/', 'BMS cost plan execution must use a stable demo accounting evidence namespace');
+assertIncludes(bmsCostPlanService, 'recordAccountingPaymentExecutionEvidence', 'BMS cost plan service must record external accounting/payment execution evidence');
+assertIncludes(bmsCostPlanService, 'mergeAccountingPaymentExecutionEvidence', 'BMS cost plan service must merge accounting/payment execution evidence snapshots');
+assertIncludes(bmsCostPlanService, 'resolveAccountingPaymentExecutionEvidence', 'BMS cost plan service must reload accounting/payment execution evidence snapshots');
+assertIncludes(bmsCostPlanService, 'loadLatestAccountingPaymentHandoff', 'BMS cost plan handoff preview must load the latest active handoff snapshot');
+assertIncludes(bmsCostPlanService, 'bms_cost_plan_accounting_handoff_m', 'BMS cost plan accounting/payment handoffs must persist in a BMS-owned ledger');
+assertIncludes(bmsCostPlanService, "'accounting-payment-handoff-create'", 'BMS cost plan accounting/payment handoff writes must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, "'accounting-payment-execution-evidence-record'", 'BMS cost plan accounting/payment execution evidence writes must record a stable ledger activity');
+assertIncludes(bmsCostPlanService, "'execution-evidence-updated'", 'BMS cost plan accounting/payment handoff must keep a distinct execution evidence status');
+assertIncludes(bmsCostPlanService, '실제 ERP/API 반영은 외부 회계·지급 시스템', 'BMS cost plan accounting/payment boundary must keep actual external system posting out of scope');
+assertIncludes(bmsCostPlanService, '확정된 내부원가 또는 AMS 정산 확정 row가 필요합니다.', 'BMS cost plan accounting/payment handoff must require confirmed cost rows');
+
+const bmsCostPlanServiceSpec = readText('apps/server/src/modules/bms/cost-plan/cost-plan.service.spec.ts');
+assertIncludes(bmsCostPlanServiceSpec, 'merges stored internal monthly cost inputs into the cost plan preview', 'BMS cost plan spec must cover stored internal monthly input preview merging');
+assertIncludes(bmsCostPlanServiceSpec, 'saves monthly internal cost inputs with a stable ledger activity', 'BMS cost plan spec must cover internal monthly input writes');
+assertIncludes(bmsCostPlanServiceSpec, 'counts confirmed internal monthly cost inputs in the preview', 'BMS cost plan spec must cover confirmed internal monthly input preview counts');
+assertIncludes(bmsCostPlanServiceSpec, 'rejects monthly internal cost edits after confirmation', 'BMS cost plan spec must cover confirmed internal monthly edit locking');
+assertIncludes(bmsCostPlanServiceSpec, 'confirms monthly internal cost inputs with a stable ledger activity', 'BMS cost plan spec must cover internal monthly confirmation writes');
+assertIncludes(bmsCostPlanServiceSpec, 'reopens confirmed monthly internal cost inputs with a stable ledger activity', 'BMS cost plan spec must cover internal monthly reopen writes');
+assertIncludes(bmsCostPlanServiceSpec, 'merges stored AMS vendor-WBS mappings into readiness', 'BMS cost plan spec must cover stored AMS mapping readiness');
+assertIncludes(bmsCostPlanServiceSpec, 'saves AMS vendor-WBS mappings with a stable ledger activity', 'BMS cost plan spec must cover AMS mapping writes');
+assertIncludes(bmsCostPlanServiceSpec, 'merges stored AMS external monthly cost inputs into the cost plan preview', 'BMS cost plan spec must cover stored AMS external monthly input preview merging');
+assertIncludes(bmsCostPlanServiceSpec, 'saves AMS external monthly cost inputs with a stable ledger activity', 'BMS cost plan spec must cover AMS external monthly input writes');
+assertIncludes(bmsCostPlanServiceSpec, 'counts confirmed AMS external monthly cost inputs in the cost plan preview', 'BMS cost plan spec must cover confirmed AMS external monthly input preview counts');
+assertIncludes(bmsCostPlanServiceSpec, 'rejects AMS external monthly cost edits after settlement confirmation', 'BMS cost plan spec must cover confirmed AMS external monthly edit locking');
+assertIncludes(bmsCostPlanServiceSpec, 'confirms AMS external monthly cost inputs with a stable ledger activity', 'BMS cost plan spec must cover AMS external monthly confirmation writes');
+assertIncludes(bmsCostPlanServiceSpec, 'reopens confirmed AMS external monthly cost inputs with a stable ledger activity', 'BMS cost plan spec must cover AMS external monthly reopen writes');
+assertIncludes(bmsCostPlanServiceSpec, 'builds accounting/payment handoff preview from confirmed internal and AMS cost inputs', 'BMS cost plan spec must cover accounting/payment handoff preview lines');
+assertIncludes(bmsCostPlanServiceSpec, 'records accounting/payment handoff snapshots with a stable ledger activity', 'BMS cost plan spec must cover accounting/payment handoff writes');
+assertIncludes(bmsCostPlanServiceSpec, 'records external accounting/payment execution evidence on the active handoff snapshot', 'BMS cost plan spec must cover accounting/payment execution evidence recording');
+assertIncludes(bmsCostPlanServiceSpec, 'external-payment://runs/pay-2026-001', 'BMS cost plan spec must assert external payment execution evidence paths');
+assertIncludes(bmsCostPlanServiceSpec, 'executes accounting/payment handoff and records generated evidence steps', 'BMS cost plan spec must cover accounting/payment execution artifact generation');
+assertIncludes(bmsCostPlanServiceSpec, 'bms-demo-accounting://handoffs/41/executions/demo/payment-execution', 'BMS cost plan spec must assert generated demo payment execution evidence paths');
+assertIncludes(bmsCostPlanServiceSpec, 'rejects accounting/payment handoff snapshots without confirmed costs', 'BMS cost plan spec must reject handoffs without confirmed cost rows');
+
+const bmsCostPlanController = readText('apps/server/src/modules/bms/cost-plan/cost-plan.controller.ts');
+assertIncludes(bmsCostPlanController, "@Post('internal-cost/monthly')", 'BMS cost plan controller must expose internal monthly input writes');
+assertIncludes(bmsCostPlanController, 'saveInternalMonthlyInput', 'BMS cost plan controller must delegate internal monthly input writes to the service');
+assertIncludes(bmsCostPlanController, "@Post('internal-cost/monthly/:id/confirm')", 'BMS cost plan controller must expose internal monthly input confirmation');
+assertIncludes(bmsCostPlanController, "@Post('internal-cost/monthly/:id/reopen')", 'BMS cost plan controller must expose internal monthly input reopen');
+assertIncludes(bmsCostPlanController, 'confirmInternalMonthlyInput', 'BMS cost plan controller must delegate internal monthly input confirmation to the service');
+assertIncludes(bmsCostPlanController, 'reopenInternalMonthlyInput', 'BMS cost plan controller must delegate internal monthly input reopen to the service');
+assertIncludes(bmsCostPlanController, "@Post('ams/vendor-wbs')", 'BMS cost plan controller must expose AMS vendor-WBS mapping writes');
+assertIncludes(bmsCostPlanController, 'saveAmsVendorWbsMapping', 'BMS cost plan controller must delegate AMS mapping writes to the service');
+assertIncludes(bmsCostPlanController, "@Post('ams/external-cost/monthly')", 'BMS cost plan controller must expose AMS external monthly input writes');
+assertIncludes(bmsCostPlanController, 'saveAmsExternalMonthlyInput', 'BMS cost plan controller must delegate AMS external monthly input writes to the service');
+assertIncludes(bmsCostPlanController, "@Post('ams/external-cost/monthly/:id/confirm')", 'BMS cost plan controller must expose AMS external monthly settlement confirmation');
+assertIncludes(bmsCostPlanController, "@Post('ams/external-cost/monthly/:id/reopen')", 'BMS cost plan controller must expose AMS external monthly settlement reopen');
+assertIncludes(bmsCostPlanController, 'confirmAmsExternalMonthlyInput', 'BMS cost plan controller must delegate AMS external monthly settlement confirmation to the service');
+assertIncludes(bmsCostPlanController, 'reopenAmsExternalMonthlyInput', 'BMS cost plan controller must delegate AMS external monthly settlement reopen to the service');
+assertIncludes(bmsCostPlanController, "@Get('accounting-payment-preview')", 'BMS cost plan controller must expose accounting/payment handoff preview reads');
+assertIncludes(bmsCostPlanController, "@Post('accounting-payment-handoff')", 'BMS cost plan controller must expose accounting/payment handoff snapshot writes');
+assertIncludes(bmsCostPlanController, 'createAccountingPaymentHandoff', 'BMS cost plan controller must delegate accounting/payment handoff snapshot writes to the service');
+assertIncludes(bmsCostPlanController, "@Post('accounting-payment-handoffs/:id/execute')", 'BMS cost plan controller must expose accounting/payment execution');
+assertIncludes(bmsCostPlanController, 'executeAccountingPayment', 'BMS cost plan controller must delegate accounting/payment execution to the service');
+assertIncludes(bmsCostPlanController, "@Post('accounting-payment-handoffs/:id/execution-evidence')", 'BMS cost plan controller must expose accounting/payment execution evidence recording');
+assertIncludes(bmsCostPlanController, 'recordAccountingPaymentExecutionEvidence', 'BMS cost plan controller must delegate accounting/payment execution evidence recording to the service');
+
+const bmsCostPlanDto = readText('apps/server/src/modules/bms/cost-plan/dto/cost-plan.dto.ts');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanInternalMonthlyInputDto', 'BMS cost plan DTOs must expose internal monthly input bodies');
+assertIncludes(bmsCostPlanDto, 'ArrayMinSize(12)', 'BMS cost plan internal monthly input must require 12 months');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanAmsVendorWbsMappingDto', 'BMS cost plan DTOs must expose AMS vendor-WBS mapping bodies');
+assertIncludes(bmsCostPlanDto, 'vendorName', 'BMS cost plan AMS mapping DTO must require a vendor name');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanAmsExternalMonthlyInputDto', 'BMS cost plan DTOs must expose AMS external monthly input bodies');
+assertIncludes(bmsCostPlanDto, '12개월 AMS 외부원가 계획 입력 금액', 'BMS cost plan AMS external monthly input must document monthly plan amounts');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanAccountingPaymentHandoffDto', 'BMS cost plan DTOs must expose accounting/payment handoff bodies');
+assertIncludes(bmsCostPlanDto, 'maxLength: 1000', 'BMS cost plan accounting/payment handoff memo must be bounded');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanAccountingPaymentExecutionDto', 'BMS cost plan DTOs must expose accounting/payment execution bodies');
+assertIncludes(bmsCostPlanDto, 'BmsCostPlanAccountingPaymentExecutionEvidenceDto', 'BMS cost plan DTOs must expose accounting/payment execution evidence bodies');
+assertIncludes(bmsCostPlanDto, 'BMS_COST_PLAN_ACCOUNTING_PAYMENT_EXECUTION_STEP_KEYS', 'BMS cost plan DTOs must restrict accounting/payment execution evidence steps');
+assertIncludes(bmsCostPlanDto, 'ArrayMinSize(1)', 'BMS cost plan execution evidence DTO must require at least one evidence step');
+
+const bmsCostPlanInternalMonthlyMigration = readText('packages/database/prisma/migrations/20260708123000_add_crm_cost_plan_internal_monthly/migration.sql');
+assertIncludes(bmsCostPlanInternalMonthlyMigration, 'crm_cost_plan_internal_monthly_d', 'BMS cost plan internal monthly migration must create the input ledger');
+assertIncludes(bmsCostPlanInternalMonthlyMigration, 'monthly_plan_amounts', 'BMS cost plan internal monthly migration must store monthly plan amounts');
+assertIncludes(bmsCostPlanInternalMonthlyMigration, 'monthly_actual_amounts', 'BMS cost plan internal monthly migration must store monthly actual amounts');
+assertIncludes(dbInitEntrypoint, '20260708123000_add_crm_cost_plan_internal_monthly', 'db-init must protect the BMS cost plan internal monthly migration');
+
+const bmsCostPlanInternalConfirmMigration = readText('packages/database/prisma/migrations/20260708150000_add_crm_cost_plan_internal_confirmation/migration.sql');
+assertIncludes(bmsCostPlanInternalConfirmMigration, 'status_code', 'BMS cost plan internal confirmation migration must add a status code');
+assertIncludes(bmsCostPlanInternalConfirmMigration, 'confirmed', 'BMS cost plan internal confirmation migration must add a confirmed flag');
+assertIncludes(bmsCostPlanInternalConfirmMigration, 'confirmed_at', 'BMS cost plan internal confirmation migration must add confirmation timestamps');
+assertIncludes(bmsCostPlanInternalConfirmMigration, 'confirmed_by', 'BMS cost plan internal confirmation migration must add confirmation actor tracking');
+assertIncludes(dbInitEntrypoint, '20260708150000_add_crm_cost_plan_internal_confirmation', 'db-init must protect the BMS cost plan internal confirmation migration');
+
+const bmsCostPlanAmsVendorWbsMigration = readText('packages/database/prisma/migrations/20260708133000_add_crm_cost_plan_ams_vendor_wbs_mapping/migration.sql');
+assertIncludes(bmsCostPlanAmsVendorWbsMigration, 'crm_cost_plan_ams_vendor_wbs_r', 'BMS cost plan AMS mapping migration must create the vendor-WBS ledger');
+assertIncludes(bmsCostPlanAmsVendorWbsMigration, 'vendor_name', 'BMS cost plan AMS mapping migration must store vendor names');
+assertIncludes(bmsCostPlanAmsVendorWbsMigration, 'vendor_contract_no', 'BMS cost plan AMS mapping migration must store vendor contract numbers');
+assertIncludes(dbInitEntrypoint, '20260708133000_add_crm_cost_plan_ams_vendor_wbs_mapping', 'db-init must protect the BMS cost plan AMS mapping migration');
+
+const bmsCostPlanAmsExternalMonthlyMigration = readText('packages/database/prisma/migrations/20260708143000_add_crm_cost_plan_ams_external_monthly/migration.sql');
+assertIncludes(bmsCostPlanAmsExternalMonthlyMigration, 'crm_cost_plan_ams_external_monthly_d', 'BMS cost plan AMS external monthly migration must create the input ledger');
+assertIncludes(bmsCostPlanAmsExternalMonthlyMigration, 'monthly_plan_amounts', 'BMS cost plan AMS external monthly migration must store monthly plan amounts');
+assertIncludes(bmsCostPlanAmsExternalMonthlyMigration, 'monthly_actual_amounts', 'BMS cost plan AMS external monthly migration must store monthly actual amounts');
+assertIncludes(dbInitEntrypoint, '20260708143000_add_crm_cost_plan_ams_external_monthly', 'db-init must protect the BMS cost plan AMS external monthly migration');
+
+const bmsCostPlanAmsExternalConfirmMigration = readText('packages/database/prisma/migrations/20260708160000_add_crm_cost_plan_ams_external_confirmation/migration.sql');
+assertIncludes(bmsCostPlanAmsExternalConfirmMigration, 'status_code', 'BMS cost plan AMS external confirmation migration must add a status code');
+assertIncludes(bmsCostPlanAmsExternalConfirmMigration, 'confirmed', 'BMS cost plan AMS external confirmation migration must add a confirmed flag');
+assertIncludes(bmsCostPlanAmsExternalConfirmMigration, 'confirmed_at', 'BMS cost plan AMS external confirmation migration must add confirmation timestamps');
+assertIncludes(bmsCostPlanAmsExternalConfirmMigration, 'confirmed_by', 'BMS cost plan AMS external confirmation migration must add confirmation actor tracking');
+assertIncludes(dbInitEntrypoint, '20260708160000_add_crm_cost_plan_ams_external_confirmation', 'db-init must protect the BMS cost plan AMS external confirmation migration');
+
+const bmsCostPlanAccountingHandoffMigration = readText('packages/database/prisma/migrations/20260709133000_add_crm_cost_plan_accounting_handoff/migration.sql');
+assertIncludes(bmsCostPlanAccountingHandoffMigration, 'crm_cost_plan_accounting_handoff_m', 'BMS cost plan accounting/payment handoff migration must create the snapshot ledger');
+assertIncludes(bmsCostPlanAccountingHandoffMigration, 'preview_snapshot', 'BMS cost plan accounting/payment handoff migration must store preview snapshots');
+assertIncludes(bmsCostPlanAccountingHandoffMigration, 'lines_snapshot', 'BMS cost plan accounting/payment handoff migration must store line snapshots');
+assertIncludes(bmsCostPlanAccountingHandoffMigration, 'Accounting voucher issuance and payment execution remain external', 'BMS cost plan accounting/payment handoff migration must keep external execution out of scope');
+assertIncludes(dbInitEntrypoint, '20260709133000_add_crm_cost_plan_accounting_handoff', 'db-init must protect the BMS cost plan accounting/payment handoff migration');
+
+const bmsCostPlanAccountingExecutionEvidenceMigration = readText('packages/database/prisma/migrations/20260709143000_add_crm_cost_plan_accounting_execution_evidence/migration.sql');
+assertIncludes(bmsCostPlanAccountingExecutionEvidenceMigration, 'execution_evidence_snapshot', 'BMS cost plan accounting/payment execution evidence migration must store external evidence snapshots');
+assertIncludes(bmsCostPlanAccountingExecutionEvidenceMigration, 'execution_evidence_updated_at', 'BMS cost plan accounting/payment execution evidence migration must store evidence update timestamps');
+assertIncludes(bmsCostPlanAccountingExecutionEvidenceMigration, 'voucher issuance and payment execution remain external', 'BMS cost plan accounting/payment execution evidence migration must keep external execution out of scope');
+assertIncludes(dbInitEntrypoint, '20260709143000_add_crm_cost_plan_accounting_execution_evidence', 'db-init must protect the BMS cost plan accounting/payment execution evidence migration');
+
+const bmsCustomerService = readText('apps/server/src/modules/bms/customer/customer.service.ts');
+assertIncludes(bmsCustomerService, 'queueBmsAiIndexJob', 'BMS customer service must centralize customer/activity AI index job queueing');
+assertIncludes(bmsCustomerService, 'queueAiIndexBackfill', 'BMS customer service must expose controlled customer/activity AI index backfill queueing');
+assertIncludes(bmsCustomerService, 'DEFAULT_CUSTOMER_AI_INDEX_BACKFILL_LIMIT', 'BMS customer/activity backfill must define a default limit');
+assertIncludes(bmsCustomerService, 'MAX_CUSTOMER_AI_INDEX_BACKFILL_LIMIT', 'BMS customer/activity backfill must define a maximum limit');
+assertIncludes(bmsCustomerService, 'bms_customer_activity_backfill_requested', 'BMS customer/activity backfill must use a stable default reason code');
+assertIncludes(bmsCustomerService, "sourceApp: 'bms'", 'BMS customer service must queue BMS source app jobs');
+assertIncludes(bmsCustomerService, "entityType,\n        entityId", 'BMS customer service must queue customer/activity entity jobs');
+assertIncludes(bmsCustomerService, "jobType === 'backfill'", 'BMS customer service must distinguish backfill job priority');
+assertIncludes(bmsCustomerService, 'priority: 30', 'BMS customer/activity backfill jobs must use controlled low-priority queueing');
+assertIncludes(bmsCustomerService, "'customer_created'", 'BMS customer create must queue AI index upsert');
+assertIncludes(bmsCustomerService, "'customer_updated'", 'BMS customer update must queue AI index upsert');
+assertIncludes(bmsCustomerService, "'customer_activity_created'", 'BMS customer activity create must queue AI index upsert');
+assertIncludes(bmsCustomerService, 'bmsCustomer.findMany', 'BMS customer service must read customer rows from BMS RDB');
+assertIncludes(bmsCustomerService, 'bmsCustomerActivity.findMany', 'BMS customer service must read activity rows for controlled backfill');
+assertIncludes(bmsCustomerService, 'bmsCustomerActivity.create', 'BMS customer service must persist customer activities in BMS RDB');
+
+const bmsCustomerController = readText('apps/server/src/modules/bms/customer/customer.controller.ts');
+assertIncludes(bmsCustomerController, '@UseGuards(RolesGuard, BmsOpportunityFeatureGuard, BmsCustomerFeatureGuard)', 'BMS customer controller must use shared auth plus BMS customer feature guard');
+assertIncludes(bmsCustomerController, 'RequireBmsCustomerFeature', 'BMS customer controller must use customer feature requirements');
+assertIncludes(bmsCustomerController, "@Get('access/me')", 'BMS customer controller must expose global customer access snapshot');
+assertIncludes(bmsCustomerController, "@Get(':id/access')", 'BMS customer controller must expose customer object access snapshot');
+assertIncludes(bmsCustomerController, "RequireBmsCustomerFeature('canViewCustomer')", 'BMS customer list/detail must require customer read capability');
+assertIncludes(bmsCustomerController, "RequireBmsCustomerFeature('canCreateCustomer')", 'BMS customer create must require customer create capability');
+assertIncludes(bmsCustomerController, "RequireBmsCustomerFeature('canEditCustomer'", 'BMS customer update must require customer edit capability');
+assertIncludes(bmsCustomerController, "RequireBmsCustomerFeature('canViewCustomerActivity'", 'BMS customer activity list must require activity read capability');
+assertIncludes(bmsCustomerController, "RequireBmsCustomerFeature('canCreateCustomerActivity'", 'BMS customer activity create must require activity create capability');
+assertIncludes(bmsCustomerController, 'BmsCustomerAiIndexBackfillDto', 'BMS customer controller must use the shared AI index backfill DTO');
+assertIncludes(bmsCustomerController, "@Post('ai-index/backfill')", 'BMS customer controller must expose a controlled AI index backfill endpoint');
+assertIncludes(bmsCustomerController, "@Roles('admin')", 'BMS customer/activity AI index backfill endpoint must require system override/admin access');
+assertIncludes(bmsCustomerController, 'queueAiIndexBackfill', 'BMS customer controller must delegate controlled backfill to CustomerService');
+
+const bmsCustomerModule = readText('apps/server/src/modules/bms/customer/customer.module.ts');
+assertIncludes(bmsCustomerModule, 'CommonAiIndexModule', 'BMS customer module must import CommonAiIndexModule for customer/activity write-hook queueing');
+assertIncludes(bmsCustomerModule, 'BmsAccessModule', 'BMS customer module must import BMS access guard/service module');
+
+const bmsSearchModule = readText('apps/server/src/modules/bms/search/search.module.ts');
+assertIncludes(bmsSearchModule, 'CommonAiIndexModule', 'BMS search module must import CommonAiIndexModule');
+assertIncludes(bmsSearchModule, 'BmsAiIndexAdapter', 'BMS search module must provide BmsAiIndexAdapter');
+assertIncludes(bmsSearchModule, 'CustomerModule', 'BMS search module must import CustomerModule for customer common search results');
+
+const bmsAiIndexAdapter = readText('apps/server/src/modules/bms/search/bms-ai-index.adapter.ts');
+assertIncludes(bmsAiIndexAdapter, "readonly sourceApp = 'bms'", 'BMS AI adapter must register BMS source app');
+assertIncludes(bmsAiIndexAdapter, "readonly adapterCode = 'bms.opportunity.ai-index'", 'BMS AI adapter must expose stable adapter code');
+assertIncludes(bmsAiIndexAdapter, "value === 'opportunity' || value === 'customer' || value === 'activity'", 'BMS AI adapter must explicitly scope supported BMS entity types');
+assertIncludes(bmsAiIndexAdapter, 'findOpportunityProjection', 'BMS AI adapter must project opportunity RDB rows');
+assertIncludes(bmsAiIndexAdapter, 'bmsOpportunity.findUnique', 'BMS AI adapter must read BMS opportunity rows from RDB');
+assertIncludes(bmsAiIndexAdapter, "entityType: 'opportunity'", 'BMS AI adapter projection must use opportunity entity type');
+assertIncludes(bmsAiIndexAdapter, 'findCustomerProjection', 'BMS AI adapter must project customer RDB rows');
+assertIncludes(bmsAiIndexAdapter, 'bmsCustomer.findUnique', 'BMS AI adapter must read BMS customer rows from RDB');
+assertIncludes(bmsAiIndexAdapter, "entityType: 'customer'", 'BMS AI adapter projection must use customer entity type');
+assertIncludes(bmsAiIndexAdapter, 'findActivityProjection', 'BMS AI adapter must project customer activity RDB rows');
+assertIncludes(bmsAiIndexAdapter, 'bmsCustomerActivity.findUnique', 'BMS AI adapter must read BMS customer activity rows from RDB');
+assertIncludes(bmsAiIndexAdapter, "entityType: 'activity'", 'BMS AI adapter projection must use activity entity type');
+assertIncludes(bmsAiIndexAdapter, "target: {\n          sourceApp: 'bms'", 'BMS AI adapter projection target must stay in BMS');
+assertIncludes(bmsAiIndexAdapter, "accessScope: 'policy'", 'BMS AI adapter must use policy-scoped projection');
+assertIncludes(bmsAiIndexAdapter, 'ownerUserIds', 'BMS AI adapter ACL snapshots must preserve object owner user candidates');
+assertIncludes(bmsAiIndexAdapter, 'bms-policy-or-owner', 'BMS AI adapter ACL snapshots must identify owner-aware BMS policy');
+assertIncludes(bmsAiIndexAdapter, "contextEligible: true", 'BMS AI adapter must make policy-filtered BMS context retrievable');
+assertIncludes(bmsAiIndexAdapter, "getStatus('default').ready", 'BMS AI adapter must gate semantic/vector/RAG capabilities on provider readiness');
+assertIncludes(bmsAiIndexAdapter, 'semantic: embeddingReady', 'BMS AI adapter semantic capability must follow provider readiness');
+assertIncludes(bmsAiIndexAdapter, 'vector: embeddingReady', 'BMS AI adapter vector capability must follow provider readiness');
+assertIncludes(bmsAiIndexAdapter, 'ragContext: embeddingReady', 'BMS AI adapter RAG context capability must follow provider readiness');
+
+const bmsAiIndexAdapterSpec = readText('apps/server/src/modules/bms/search/bms-ai-index.adapter.spec.ts');
+assertIncludes(bmsAiIndexAdapterSpec, 'provider-gated BMS opportunity domain adapter', 'BMS AI adapter spec must cover provider-gated capabilities');
+assertIncludes(bmsAiIndexAdapterSpec, 'projects BMS opportunity RDB rows', 'BMS AI adapter spec must cover RDB projection');
+assertIncludes(bmsAiIndexAdapterSpec, 'bms-opportunity-financials', 'BMS AI adapter spec must cover deterministic opportunity chunk keys');
+assertIncludes(bmsAiIndexAdapterSpec, 'projects BMS customer rows', 'BMS AI adapter spec must cover customer projection');
+assertIncludes(bmsAiIndexAdapterSpec, 'projects BMS customer activity rows', 'BMS AI adapter spec must cover customer activity projection');
+assertIncludes(bmsAiIndexAdapterSpec, 'bms-customer-activities', 'BMS AI adapter spec must cover deterministic customer chunk keys');
+assertIncludes(bmsAiIndexAdapterSpec, "ownerUserIds: ['77']", 'BMS AI adapter spec must cover customer owner ACL candidates');
+assertIncludes(bmsAiIndexAdapterSpec, "ownerUserIds: ['88', '77']", 'BMS AI adapter spec must cover activity and parent customer owner ACL candidates');
+
+const bmsOpportunityServiceSpec = readText('apps/server/src/modules/bms/opportunity/opportunity.service.spec.ts');
+assertIncludes(bmsOpportunityServiceSpec, 'BMS RDB ledger', 'BMS opportunity service spec must cover RDB ledger reads');
+assertIncludes(bmsOpportunityServiceSpec, 'read-only integration boundaries', 'BMS opportunity service spec must preserve BMS/PMS/DMS boundaries');
+assertIncludes(bmsOpportunityServiceSpec, 'calculated revenue and cost totals', 'BMS opportunity service spec must cover create totals');
+assertIncludes(bmsOpportunityServiceSpec, "sourceApp: 'bms'", 'BMS opportunity service spec must cover AI index write-hook queueing');
+assertIncludes(bmsOpportunityServiceSpec, 'rejects direct updates for confirmed opportunities', 'BMS opportunity service spec must cover confirmed row locking');
+assertIncludes(bmsOpportunityServiceSpec, 'confirms an active opportunity without creating a new version or contract handoff', 'BMS opportunity service spec must cover confirm locking');
+assertIncludes(bmsOpportunityServiceSpec, 'reopens a confirmed opportunity back to proposal editing', 'BMS opportunity service spec must cover reopen unlocking');
+assertIncludes(bmsOpportunityServiceSpec, 'lists all versions in an opportunity group in version order', 'BMS opportunity service spec must cover version listing');
+assertIncludes(bmsOpportunityServiceSpec, 'adds a draft version from the confirmed latest opportunity without contract handoff', 'BMS opportunity service spec must cover version addition');
+assertIncludes(bmsOpportunityServiceSpec, 'rejects direct updates for previous opportunity versions', 'BMS opportunity service spec must cover previous version read-only behavior');
+assertIncludes(bmsOpportunityServiceSpec, 'applies payment terms and rate-based special discounts', 'BMS opportunity service spec must cover payment terms and special discount calculations');
+assertIncludes(bmsOpportunityServiceSpec, 'remaps linked revenue rows from draft cost ids to persisted cost line codes', 'BMS opportunity service spec must cover linked cost id remapping');
+assertIncludes(bmsOpportunityServiceSpec, 'lists opportunity history from the BMS history ledger', 'BMS opportunity service spec must cover history ledger reads');
+assertIncludes(bmsOpportunityServiceSpec, 'derives a read-only quote preview from opportunity revenue lines without generating documents', 'BMS opportunity service spec must cover quote preview derivation');
+assertIncludes(bmsOpportunityServiceSpec, 'executes quote DMS lifecycle artifacts and records returned evidence on the active handoff', 'BMS opportunity service spec must cover quote DMS lifecycle execution');
+
+const bmsCustomerServiceSpec = readText('apps/server/src/modules/bms/customer/customer.service.spec.ts');
+assertIncludes(bmsCustomerServiceSpec, 'queues controlled BMS customer/activity AI index backfill jobs', 'BMS customer service spec must cover controlled customer/activity backfill queueing');
+assertIncludes(bmsCustomerServiceSpec, 'reports BMS customer/activity AI index backfill queue failures without aborting the batch', 'BMS customer service spec must cover backfill failure summaries');
+assertIncludes(bmsCustomerServiceSpec, 'rejects invalid BMS customer/activity AI index backfill ids before querying', 'BMS customer service spec must reject invalid backfill IDs');
+
+const bmsCustomerWorkspace = readText('apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx');
+assertIncludes(bmsCustomerWorkspace, 'BmsCustomerGlobalAccessSnapshot', 'BMS customer workspace must type global customer access responses through shared contracts');
+assertIncludes(bmsCustomerWorkspace, 'BmsCustomerAccessSnapshot', 'BMS customer workspace must type object customer access responses through shared contracts');
+assertIncludes(bmsCustomerWorkspace, '/api/bms/customers/access', 'BMS customer workspace must fetch global customer access snapshots');
+assertIncludes(bmsCustomerWorkspace, '/access', 'BMS customer workspace must fetch customer object access snapshots');
+assertIncludes(bmsCustomerWorkspace, 'canCreateCustomer', 'BMS customer workspace must gate customer create using BMS access snapshot');
+assertIncludes(bmsCustomerWorkspace, 'canEditCustomer', 'BMS customer workspace must gate customer update using BMS access snapshot');
+assertIncludes(bmsCustomerWorkspace, 'canViewCustomerActivity', 'BMS customer workspace must gate customer activity reads using BMS access snapshot');
+assertIncludes(bmsCustomerWorkspace, 'canCreateCustomerActivity', 'BMS customer workspace must gate customer activity create using BMS access snapshot');
+assertIncludes(bmsCustomerWorkspace, '고객 활동 조회 권한이 없습니다.', 'BMS customer workspace must show activity read denial state');
+assertIncludes(bmsCustomerWorkspace, '고객 저장 권한을 확인하는 중입니다.', 'BMS customer workspace must expose customer access loading state');
+
+const bmsOpportunityWorkspace = readText('apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
+assertIncludes(bmsOpportunityWorkspace, 'paymentTermLabels', 'BMS opportunity workspace must expose payment term choices');
+assertIncludes(bmsOpportunityWorkspace, 'Special DC', 'BMS opportunity workspace must show special discount controls and summary');
+assertIncludes(bmsOpportunityWorkspace, '최종 매출', 'BMS opportunity workspace must distinguish discounted final revenue');
+assertIncludes(bmsOpportunityWorkspace, 'syncLinkedRevenueLines', 'BMS opportunity workspace must sync linked cost rows into revenue rows');
+assertIncludes(bmsOpportunityWorkspace, '매출단가', 'BMS opportunity workspace must expose linked cost revenue unit price input');
+assertIncludes(bmsOpportunityWorkspace, 'BmsOpportunityHistoryListResponse', 'BMS opportunity workspace must type history responses through shared contracts');
+assertIncludes(bmsOpportunityWorkspace, '변경 이력', 'BMS opportunity workspace must show opportunity change history');
+assertIncludes(bmsOpportunityWorkspace, 'BmsOpportunityAccessSnapshot', 'BMS opportunity workspace must type object access responses through shared contracts');
+assertIncludes(bmsOpportunityWorkspace, 'canCreateOpportunity', 'BMS opportunity workspace must disable create using BMS access snapshot');
+assertIncludes(bmsOpportunityWorkspace, 'canEditOpportunity', 'BMS opportunity workspace must disable edit using BMS access snapshot');
+assertIncludes(bmsOpportunityWorkspace, '권한', 'BMS opportunity workspace must show opportunity capability state');
+assertIncludes(bmsOpportunityWorkspace, 'BmsOpportunityQuotePreview', 'BMS opportunity workspace must type quote preview responses through shared contracts');
+assertIncludes(bmsOpportunityWorkspace, '견적 후보', 'BMS opportunity workspace must show read-only quote candidate surface');
+assertIncludes(bmsOpportunityWorkspace, 'QuotePreviewSection', 'BMS opportunity workspace must render quote preview through a dedicated section');
+assertIncludes(bmsOpportunityWorkspace, 'BmsQuoteDmsDocumentDraft', 'BMS opportunity workspace must type quote DMS draft responses through shared contracts');
+assertIncludes(bmsOpportunityWorkspace, '/quote-dms-document-draft', 'BMS opportunity workspace must call the quote DMS draft proxy');
+assertIncludes(bmsOpportunityWorkspace, 'BmsQuoteDmsDocumentLifecycleExecutionResult', 'BMS opportunity workspace must type quote DMS lifecycle execution responses through shared contracts');
+assertIncludes(bmsOpportunityWorkspace, '/quote-dms-document-lifecycle-execution', 'BMS opportunity workspace must call the quote DMS lifecycle execution proxy');
+assertIncludes(bmsOpportunityWorkspace, 'DMS 견적 초안', 'BMS opportunity workspace must render quote DMS draft handoff readiness');
+assertIncludes(bmsOpportunityWorkspace, 'formatQuoteTemplateEvidence', 'BMS opportunity workspace must render quote DMS template evidence');
+assertIncludes(bmsOpportunityWorkspace, 'templateEvidence.sourcePath', 'BMS opportunity workspace must render quote template source path evidence');
+assertIncludes(bmsOpportunityWorkspace, 'DMS 견적 lifecycle', 'BMS opportunity workspace must render quote DMS lifecycle evidence');
+assertIncludes(bmsOpportunityWorkspace, 'formatQuoteLifecycleStatus', 'BMS opportunity workspace must format quote DMS lifecycle status');
+assertIncludes(bmsOpportunityWorkspace, 'latestHandoff', 'BMS opportunity workspace must show latest quote DMS handoff evidence');
+assertIncludes(bmsOpportunityWorkspace, 'DMS 초안 저장', 'BMS opportunity workspace must expose quote DMS markdown draft creation');
+assertIncludes(bmsOpportunityWorkspace, 'DMS 산출 실행', 'BMS opportunity workspace must expose quote DMS artifact execution');
+assertIncludes(bmsOpportunityWorkspace, 'dmsDocument.unavailableActions.map', 'BMS quote preview UI must render any server-declared unavailable boundary actions');
+
+const bmsOpportunityDetailRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/route.ts');
+assertIncludes(bmsOpportunityDetailRoute, 'export async function GET', 'BMS opportunity detail proxy must support selected row detail reads');
+
+const bmsOpportunityGlobalAccessRoute = readText('apps/web/bms/src/app/api/bms/opportunities/access/route.ts');
+assertIncludes(bmsOpportunityGlobalAccessRoute, '/access/me', 'BMS opportunity global access proxy must forward access snapshot reads');
+
+const bmsOpportunityAccessRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/access/route.ts');
+assertIncludes(bmsOpportunityAccessRoute, '/access', 'BMS opportunity object access proxy must forward access snapshot reads');
+
+const bmsCustomerGlobalAccessRoute = readText('apps/web/bms/src/app/api/bms/customers/access/route.ts');
+assertIncludes(bmsCustomerGlobalAccessRoute, '/access/me', 'BMS customer global access proxy must forward access snapshot reads');
+
+const bmsCustomerAccessRoute = readText('apps/web/bms/src/app/api/bms/customers/[id]/access/route.ts');
+assertIncludes(bmsCustomerAccessRoute, '/access', 'BMS customer object access proxy must forward access snapshot reads');
+
+const bmsBusinessPlanCarryForwardRoute = readText('apps/web/bms/src/app/api/bms/business-plan/plans/carry-forward/route.ts');
+assertIncludes(bmsBusinessPlanCarryForwardRoute, '/bms/business-plan/plans/carry-forward', 'BMS business plan carry-forward proxy must forward writes to the server API');
+
+const bmsBusinessPlanMonthlyInputRoute = readText('apps/web/bms/src/app/api/bms/business-plan/plans/[id]/lines/[lineId]/monthly-plan/route.ts');
+assertIncludes(bmsBusinessPlanMonthlyInputRoute, '/monthly-plan', 'BMS business plan monthly direct input proxy must forward writes to the server API');
+
+const bmsBusinessPlanWorkspace = readText('apps/web/bms/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx');
+assertIncludes(bmsBusinessPlanWorkspace, '/api/bms/business-plan/plans/carry-forward', 'BMS business plan UI must call the carry-forward proxy');
+assertIncludes(bmsBusinessPlanWorkspace, '/rows', 'BMS business plan UI must call the full source-row CRUD proxies');
+assertIncludes(bmsBusinessPlanWorkspace, 'toBusinessPlanRowRequest', 'BMS business plan UI must serialize three-year source-grid rows');
+assertIncludes(bmsBusinessPlanWorkspace, '12개월 매출·외부원가', 'BMS business plan UI must expose monthly revenue and external-cost inputs');
+assertIncludes(bmsBusinessPlanWorkspace, '붙여넣기 값을 그리드에 반영', 'BMS business plan UI must expose spreadsheet paste behavior');
+assertIncludes(bmsBusinessPlanWorkspace, '최신 차수 삭제', 'BMS business plan UI must expose draft version deletion');
+assertIncludes(bmsBusinessPlanWorkspace, 'sourceBaseYear: query.baseYear - 1', 'BMS business plan UI must default carry-forward source to the previous base year');
+assertIncludes(bmsBusinessPlanWorkspace, '전년 이월', 'BMS business plan UI must expose the previous-year carry-forward action');
+
+const bmsBusinessPlanFallback = readText('apps/web/bms/src/components/pages/business-plan/businessPlanPreviewFallback.ts');
+assertNotIncludes(bmsBusinessPlanFallback, '월별 직접 입력', 'BMS business plan fallback must not mark monthly direct input unavailable after implementation');
+assertNotIncludes(bmsBusinessPlanFallback, '전년 사업계획 이월', 'BMS business plan fallback must not mark previous-year carry-forward unavailable after implementation');
+
+const bmsBusinessPlanPerformanceRoute = readText('apps/web/bms/src/app/api/bms/business-plan/performance-preview/route.ts');
+assertIncludes(bmsBusinessPlanPerformanceRoute, '/bms/business-plan/performance-preview', 'BMS business plan performance proxy must forward preview reads to the server API');
+const bmsBusinessPlanPerformanceActualRoute = readText('apps/web/bms/src/app/api/bms/business-plan/performance-actual/monthly/route.ts');
+assertIncludes(bmsBusinessPlanPerformanceActualRoute, '/bms/business-plan/performance-actual/monthly', 'BMS business plan performance actual proxy must forward direct actual writes to the server API');
+assertIncludes(bmsBusinessPlanPerformanceActualRoute, "method: 'POST'", 'BMS business plan performance actual proxy must use POST for direct actual writes');
+
+const bmsBusinessPlanPerformanceWorkspace = readText('apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, "'confirmed-plan': '확정계획'", 'BMS business plan performance UI must label confirmed-plan source rows');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, "'confirmed-cost': '확정원가'", 'BMS business plan performance UI must label confirmed-cost source rows');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, "'manual-actual': '직접실적'", 'BMS business plan performance UI must label manual actual source rows');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'currentData.summary.confirmedPlanCode', 'BMS business plan performance UI must surface the confirmed plan code');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'currentData.summary.costBasisLabel', 'BMS business plan performance UI must surface the cost basis label');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'currentData.summary.confirmedCostInputCount', 'BMS business plan performance UI must surface confirmed cost input counts');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'saveDirectActual', 'BMS business plan performance UI must expose direct actual save behavior');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, '직접 실적 저장', 'BMS business plan performance UI must render the direct actual save action');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'currentData.summary.directActualInputCount', 'BMS business plan performance UI must surface direct actual input counts');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'currentData.summary.amsExternalCostAdjustedWbsCount', 'BMS business plan performance UI must surface AMS duplicate adjustment counts');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, 'AMS 중복조정', 'BMS business plan performance UI must label AMS duplicate external cost adjustments');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, '월 균등 배분', 'BMS business plan performance UI must disclose annual confirmed-plan monthly allocation');
+assertIncludes(bmsBusinessPlanPerformanceWorkspace, '확정 사업계획 차수 기준 읽기 전용 비교', 'BMS business plan performance UI must label confirmed-plan previews as read-only comparisons');
+
+const bmsBusinessPlanPerformanceFallback = readText('apps/web/bms/src/components/pages/business-plan-performance/businessPlanPerformancePreviewFallback.ts');
+assertIncludes(bmsBusinessPlanPerformanceFallback, '확정 사업계획 차수 기준 비교', 'BMS business plan performance fallback must keep confirmed-plan comparison unavailable without a confirmed plan');
+assertIncludes(bmsBusinessPlanPerformanceFallback, '계획·실적 계약 청구 외부원가', 'BMS business plan performance fallback must expose the default cost basis');
+assertIncludes(bmsBusinessPlanPerformanceFallback, 'directActualInputCount: 0', 'BMS business plan performance fallback must initialize direct actual input counts');
+assertIncludes(bmsBusinessPlanPerformanceFallback, 'amsExternalCostAdjustedWbsCount: 0', 'BMS business plan performance fallback must initialize AMS duplicate adjustment counts');
+
+const bmsReportsConfirmRoute = readText('apps/web/bms/src/app/api/bms/reports/confirm/route.ts');
+assertIncludes(bmsReportsConfirmRoute, '/bms/reports/confirm', 'BMS reports confirmation proxy must forward writes to the server API');
+assertIncludes(bmsReportsConfirmRoute, "method: 'POST'", 'BMS reports confirmation proxy must use POST');
+
+const bmsReportsReopenRoute = readText('apps/web/bms/src/app/api/bms/reports/confirmations/[id]/reopen/route.ts');
+assertIncludes(bmsReportsReopenRoute, '/bms/reports/confirmations/', 'BMS reports confirmation reopen proxy must forward writes to the server API');
+assertIncludes(bmsReportsReopenRoute, '/reopen', 'BMS reports confirmation reopen proxy must call the reopen server route');
+
+const bmsReportsWorkspace = readText('apps/web/bms/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx');
+assertIncludes(bmsReportsWorkspace, 'confirmReport', 'BMS reports UI must expose report confirmation behavior');
+assertIncludes(bmsReportsWorkspace, 'reopenReport', 'BMS reports UI must expose report confirmation reopen behavior');
+assertIncludes(bmsReportsWorkspace, '/api/bms/reports/confirm', 'BMS reports UI must call the report confirmation proxy');
+assertIncludes(bmsReportsWorkspace, '/api/bms/reports/confirmations/', 'BMS reports UI must call the report confirmation reopen proxy');
+assertIncludes(bmsReportsWorkspace, 'latestConfirmation', 'BMS reports UI must surface the latest confirmation status');
+assertIncludes(bmsReportsWorkspace, '보고 확정', 'BMS reports UI must render the report confirmation action');
+assertIncludes(bmsReportsWorkspace, '확정 해제', 'BMS reports UI must render the report confirmation reopen action');
+
+const bmsReportsFallback = readText('apps/web/bms/src/components/pages/reports/reportsPreviewFallback.ts');
+assertIncludes(bmsReportsFallback, 'latestConfirmation: null', 'BMS reports fallback must initialize confirmation state');
+
+const bmsCostPlanInternalMonthlyRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/route.ts');
+assertIncludes(bmsCostPlanInternalMonthlyRoute, '/bms/cost-plan/internal-cost/monthly', 'BMS cost plan internal monthly proxy must forward writes to the server API');
+
+const bmsCostPlanInternalConfirmRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/[id]/confirm/route.ts');
+assertIncludes(bmsCostPlanInternalConfirmRoute, '/bms/cost-plan/internal-cost/monthly/', 'BMS cost plan internal monthly confirm proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanInternalConfirmRoute, '/confirm', 'BMS cost plan internal monthly confirm proxy must call the confirm server route');
+
+const bmsCostPlanInternalReopenRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/internal-cost/monthly/[id]/reopen/route.ts');
+assertIncludes(bmsCostPlanInternalReopenRoute, '/bms/cost-plan/internal-cost/monthly/', 'BMS cost plan internal monthly reopen proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanInternalReopenRoute, '/reopen', 'BMS cost plan internal monthly reopen proxy must call the reopen server route');
+
+const bmsCostPlanAmsVendorWbsRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/ams/vendor-wbs/route.ts');
+assertIncludes(bmsCostPlanAmsVendorWbsRoute, '/bms/cost-plan/ams/vendor-wbs', 'BMS cost plan AMS mapping proxy must forward writes to the server API');
+
+const bmsCostPlanAmsExternalMonthlyRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/route.ts');
+assertIncludes(bmsCostPlanAmsExternalMonthlyRoute, '/bms/cost-plan/ams/external-cost/monthly', 'BMS cost plan AMS external monthly proxy must forward writes to the server API');
+
+const bmsCostPlanAmsExternalConfirmRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/[id]/confirm/route.ts');
+assertIncludes(bmsCostPlanAmsExternalConfirmRoute, '/bms/cost-plan/ams/external-cost/monthly/', 'BMS cost plan AMS external confirm proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanAmsExternalConfirmRoute, '/confirm', 'BMS cost plan AMS external confirm proxy must call the confirm server route');
+
+const bmsCostPlanAmsExternalReopenRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/ams/external-cost/monthly/[id]/reopen/route.ts');
+assertIncludes(bmsCostPlanAmsExternalReopenRoute, '/bms/cost-plan/ams/external-cost/monthly/', 'BMS cost plan AMS external reopen proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanAmsExternalReopenRoute, '/reopen', 'BMS cost plan AMS external reopen proxy must call the reopen server route');
+
+const bmsCostPlanAccountingPaymentPreviewRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-preview/route.ts');
+assertIncludes(bmsCostPlanAccountingPaymentPreviewRoute, '/bms/cost-plan/accounting-payment-preview', 'BMS cost plan accounting/payment preview proxy must forward reads to the server API');
+
+const bmsCostPlanAccountingPaymentHandoffRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoff/route.ts');
+assertIncludes(bmsCostPlanAccountingPaymentHandoffRoute, '/bms/cost-plan/accounting-payment-handoff', 'BMS cost plan accounting/payment handoff proxy must forward writes to the server API');
+
+const bmsCostPlanAccountingPaymentExecuteRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoffs/[id]/execute/route.ts');
+assertIncludes(bmsCostPlanAccountingPaymentExecuteRoute, '/bms/cost-plan/accounting-payment-handoffs/', 'BMS cost plan accounting/payment execute proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanAccountingPaymentExecuteRoute, '/execute', 'BMS cost plan accounting/payment execute proxy must call the execute server route');
+
+const bmsCostPlanAccountingPaymentExecutionEvidenceRoute = readText('apps/web/bms/src/app/api/bms/cost-plan/accounting-payment-handoffs/[id]/execution-evidence/route.ts');
+assertIncludes(bmsCostPlanAccountingPaymentExecutionEvidenceRoute, '/bms/cost-plan/accounting-payment-handoffs/', 'BMS cost plan accounting/payment execution evidence proxy must forward writes to the server API');
+assertIncludes(bmsCostPlanAccountingPaymentExecutionEvidenceRoute, '/execution-evidence', 'BMS cost plan accounting/payment execution evidence proxy must call the evidence server route');
+
+const bmsCostPlanWorkspace = readText('apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/internal-cost/monthly', 'BMS cost plan UI must call the internal monthly input proxy');
+assertIncludes(bmsCostPlanWorkspace, 'monthlyPlanAmounts', 'BMS cost plan UI must render monthly internal cost plan inputs');
+assertIncludes(bmsCostPlanWorkspace, 'monthlyActualAmounts', 'BMS cost plan UI must render monthly internal cost actual inputs');
+assertIncludes(bmsCostPlanWorkspace, '내부원가 월별 저장', 'BMS cost plan UI must expose internal monthly input saving');
+assertIncludes(bmsCostPlanWorkspace, 'runInternalCostWorkflow', 'BMS cost plan UI must expose internal monthly confirmation workflow calls');
+assertIncludes(bmsCostPlanWorkspace, 'internalCostConfirmedRowCount', 'BMS cost plan UI must surface confirmed internal monthly input counts');
+assertIncludes(bmsCostPlanWorkspace, 'internalCostInputStatus', 'BMS cost plan UI must render internal monthly input status');
+assertIncludes(bmsCostPlanWorkspace, '내부원가 확정', 'BMS cost plan UI must expose internal monthly input confirmation');
+assertIncludes(bmsCostPlanWorkspace, '확정 해제', 'BMS cost plan UI must expose internal monthly input reopen');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/ams/vendor-wbs', 'BMS cost plan UI must call the AMS vendor-WBS mapping proxy');
+assertIncludes(bmsCostPlanWorkspace, 'AMS 업체 매핑 저장', 'BMS cost plan UI must expose AMS vendor-WBS mapping saving');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/ams/external-cost/monthly', 'BMS cost plan UI must call the AMS external monthly input proxy');
+assertIncludes(bmsCostPlanWorkspace, 'amsExternalMonthlyPlanAmounts', 'BMS cost plan UI must render monthly AMS external cost plan inputs');
+assertIncludes(bmsCostPlanWorkspace, 'AMS 외부원가 월별 저장', 'BMS cost plan UI must expose AMS external monthly input saving');
+assertIncludes(bmsCostPlanWorkspace, 'runAmsExternalWorkflow', 'BMS cost plan UI must expose AMS external monthly confirmation workflow calls');
+assertIncludes(bmsCostPlanWorkspace, 'amsExternalCostConfirmedRowCount', 'BMS cost plan UI must surface confirmed AMS external monthly input counts');
+assertIncludes(bmsCostPlanWorkspace, 'amsExternalCostInputStatus', 'BMS cost plan UI must render AMS external monthly input status');
+assertIncludes(bmsCostPlanWorkspace, 'AMS 정산 확정', 'BMS cost plan UI must expose AMS external monthly settlement confirmation');
+assertIncludes(bmsCostPlanWorkspace, '정산 확정 해제', 'BMS cost plan UI must expose AMS external monthly settlement reopen');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-preview', 'BMS cost plan UI must call the accounting/payment preview proxy');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-handoff', 'BMS cost plan UI must call the accounting/payment handoff proxy');
+assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-handoffs/', 'BMS cost plan UI must call the accounting/payment execution proxy');
+assertIncludes(bmsCostPlanWorkspace, '/execute', 'BMS cost plan UI must call the accounting/payment execute route');
+assertIncludes(bmsCostPlanWorkspace, 'AccountingPaymentHandoffPanel', 'BMS cost plan UI must render accounting/payment handoff status');
+const bmsAccountingPaymentPanel = bmsCostPlanWorkspace.split('function AccountingPaymentHandoffPanel(')[1]?.split('function InputMetric(')[0] ?? '';
+assertIncludes(bmsAccountingPaymentPanel, '인계 자료 기록', 'BMS cost plan UI must expose accounting/payment handoff snapshot recording');
+assertIncludes(bmsAccountingPaymentPanel, '회계·지급 시험 실행', 'BMS cost plan UI must identify the existing demo execution action');
+assertIncludes(bmsAccountingPaymentPanel, 'onClick={onSave} disabled={!canRecord}', 'BMS accounting recording action must preserve its handler and current admission');
+assertIncludes(bmsAccountingPaymentPanel, 'onClick={onExecute} disabled={!canExecute}', 'BMS accounting trial action must preserve its handler and current admission');
+assertIncludes(bmsCostPlanWorkspace, 'onSave={() => void createAccountingPaymentHandoff()}', 'BMS accounting recording must remain connected to its owner');
+assertIncludes(bmsCostPlanWorkspace, 'onExecute={() => void executeAccountingPayment()}', 'BMS accounting trial execution must remain connected to its owner');
+assertIncludes(bmsAccountingPaymentPanel, '실제 전표 발행·지급·ERP 반영은 하지 않습니다.', 'BMS trial execution must preserve the visible external-system boundary');
+assertIncludes(bmsCostPlanWorkspace, 'latestHandoff?.executionEvidence', 'BMS cost plan UI must render accounting/payment execution evidence paths');
+assertIncludes(bmsCostPlanWorkspace, 'unavailableActions', 'BMS cost plan UI must show actual external system actions as unavailable');
+
+const bmsCostPlanFallback = readText('apps/web/bms/src/components/pages/cost-plan/costPlanPreviewFallback.ts');
+assertNotIncludes(bmsCostPlanFallback, '내부원가 월별 저장', 'BMS cost plan fallback must not mark internal monthly input unavailable after implementation');
+assertNotIncludes(bmsCostPlanFallback, '내부원가 계획/실적 확정', 'BMS cost plan fallback must not keep internal cost confirmation unavailable after implementation');
+assertNotIncludes(bmsCostPlanFallback, 'AMS 업체-WBS 매핑 저장', 'BMS cost plan fallback must not mark AMS vendor-WBS mapping unavailable after implementation');
+assertNotIncludes(bmsCostPlanFallback, 'AMS 외부원가 월별 저장', 'BMS cost plan fallback must not mark AMS external monthly input unavailable after implementation');
+assertIncludes(bmsCostPlanFallback, 'internalCostConfirmedRowCount', 'BMS cost plan fallback must expose confirmed internal monthly input counts');
+assertNotIncludes(bmsCostPlanFallback, 'AMS 외부원가 정산 확정', 'BMS cost plan fallback must not keep AMS external settlement confirmation unavailable after implementation');
+assertIncludes(bmsCostPlanFallback, 'amsExternalCostConfirmedRowCount', 'BMS cost plan fallback must expose confirmed AMS external monthly input counts');
+
+const bmsOpportunityHistoryRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/history/route.ts');
+assertIncludes(bmsOpportunityHistoryRoute, '/history', 'BMS opportunity history proxy must forward history reads to the server API');
+
+const bmsOpportunityQuotePreviewRoute = readText('apps/web/bms/src/app/api/bms/opportunities/[id]/quote-preview/route.ts');
+assertIncludes(bmsOpportunityQuotePreviewRoute, '/quote-preview', 'BMS opportunity quote preview proxy must forward quote preview reads to the server API');
 
 const pmsSearchModule = readText('apps/server/src/modules/pms/search/search.module.ts');
 assertIncludes(pmsSearchModule, 'CommonAiIndexModule', 'PMS search module must import CommonAiIndexModule');
@@ -1985,21 +1991,21 @@ assertIncludes(pmsProjectController, 'ProjectAiIndexBackfillRequest', 'PMS proje
 assertIncludes(pmsProjectController, '@Post("ai-index/backfill")', 'PMS project controller must expose a controlled AI index backfill endpoint');
 assertIncludes(pmsProjectController, "@Roles('admin')", 'PMS project AI index backfill endpoint must require system override/admin access');
 assertIncludes(pmsProjectController, 'queueAiIndexBackfill', 'PMS project controller must delegate controlled backfill to ProjectService');
-assertIncludes(pmsProjectController, 'ApplyCrmContractHandoffSnapshotDto', 'PMS project controller must type CRM handoff snapshot apply requests');
-assertIncludes(pmsProjectController, '@Post(":id/contracts/crm-handoff-snapshot")', 'PMS project controller must expose CRM handoff snapshot apply endpoint');
-assertIncludes(pmsProjectController, 'applyCrmContractHandoffSnapshot', 'PMS project controller must delegate CRM handoff snapshot application');
+assertIncludes(pmsProjectController, 'ApplyBmsContractHandoffSnapshotDto', 'PMS project controller must type BMS handoff snapshot apply requests');
+assertIncludes(pmsProjectController, '@Post(":id/contracts/bms-handoff-snapshot")', 'PMS project controller must expose BMS handoff snapshot apply endpoint');
+assertIncludes(pmsProjectController, 'applyBmsContractHandoffSnapshot', 'PMS project controller must delegate BMS handoff snapshot application');
 
 const pmsProjectHandoffContractService = readText('apps/server/src/modules/pms/project/project-handoff-contract.service.ts');
-assertIncludes(pmsProjectHandoffContractService, 'CRM_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE', 'PMS CRM handoff snapshot application must keep a boundary notice');
-assertIncludes(pmsProjectHandoffContractService, 'assertReadyCrmContractHandoffPreview', 'PMS CRM handoff snapshot application must validate ready CRM previews');
-assertIncludes(pmsProjectHandoffContractService, 'contractPayment.updateMany', 'PMS CRM handoff snapshot application must replace stale payment snapshots idempotently');
-assertIncludes(pmsProjectHandoffContractService, 'projectHandoff.create', 'PMS CRM handoff snapshot application must record an accepted handoff snapshot');
-assertIncludes(pmsProjectHandoffContractService, 'syncExecutionDetailFromPrimaryContract', 'PMS CRM handoff snapshot application must keep execution detail in sync with the primary contract snapshot');
-assertIncludes(pmsProjectHandoffContractService, "lastSource: 'crm'", 'PMS CRM handoff snapshot rows must identify CRM as the source');
+assertIncludes(pmsProjectHandoffContractService, 'BMS_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE', 'PMS BMS handoff snapshot application must keep a boundary notice');
+assertIncludes(pmsProjectHandoffContractService, 'assertReadyBmsContractHandoffPreview', 'PMS BMS handoff snapshot application must validate ready BMS previews');
+assertIncludes(pmsProjectHandoffContractService, 'contractPayment.updateMany', 'PMS BMS handoff snapshot application must replace stale payment snapshots idempotently');
+assertIncludes(pmsProjectHandoffContractService, 'projectHandoff.create', 'PMS BMS handoff snapshot application must record an accepted handoff snapshot');
+assertIncludes(pmsProjectHandoffContractService, 'syncExecutionDetailFromPrimaryContract', 'PMS BMS handoff snapshot application must keep execution detail in sync with the primary contract snapshot');
+assertIncludes(pmsProjectHandoffContractService, "lastSource: 'bms'", 'PMS BMS handoff snapshot rows must identify BMS as the source');
 
 const pmsProjectHandoffContractServiceSpec = readText('apps/server/src/modules/pms/project/project-handoff-contract.service.spec.ts');
-assertIncludes(pmsProjectHandoffContractServiceSpec, 'applies a ready CRM contract handoff preview', 'PMS CRM handoff snapshot spec must cover ready preview application');
-assertIncludes(pmsProjectHandoffContractServiceSpec, 'rejects a blocked CRM handoff preview', 'PMS CRM handoff snapshot spec must cover blocked preview rejection');
+assertIncludes(pmsProjectHandoffContractServiceSpec, 'applies a ready BMS contract handoff preview', 'PMS BMS handoff snapshot spec must cover ready preview application');
+assertIncludes(pmsProjectHandoffContractServiceSpec, 'rejects a blocked BMS handoff preview', 'PMS BMS handoff snapshot spec must cover blocked preview rejection');
 
 const pmsProjectService = readText('apps/server/src/modules/pms/project/project.service.ts');
 assertIncludes(pmsProjectService, 'AiIndexingService', 'PMS project service must use the common AI index job queue');
@@ -2014,20 +2020,20 @@ assertIncludes(pmsProjectService, "jobType === 'backfill'", 'PMS project service
 assertIncludes(pmsProjectService, 'priority: 30', 'PMS project backfill jobs must use controlled low-priority queueing');
 
 const pmsProjectsApi = readText('apps/web/pms/src/lib/api/endpoints/projects.ts');
-assertIncludes(pmsProjectsApi, 'ApplyCrmContractHandoffSnapshotRequest', 'PMS web API must expose CRM handoff snapshot apply request type');
-assertIncludes(pmsProjectsApi, 'applyCrmContractHandoffSnapshot', 'PMS web API must call the CRM handoff snapshot apply endpoint');
-assertIncludes(pmsProjectsApi, '/contracts/crm-handoff-snapshot', 'PMS web API must target the CRM handoff snapshot apply endpoint');
+assertIncludes(pmsProjectsApi, 'ApplyBmsContractHandoffSnapshotRequest', 'PMS web API must expose BMS handoff snapshot apply request type');
+assertIncludes(pmsProjectsApi, 'applyBmsContractHandoffSnapshot', 'PMS web API must call the BMS handoff snapshot apply endpoint');
+assertIncludes(pmsProjectsApi, '/contracts/bms-handoff-snapshot', 'PMS web API must target the BMS handoff snapshot apply endpoint');
 
 const pmsUseProjects = readText('apps/web/pms/src/hooks/queries/useProjects.ts');
-assertIncludes(pmsUseProjects, 'useApplyCrmContractHandoffSnapshot', 'PMS project hooks must expose CRM handoff snapshot apply mutation');
-assertIncludes(pmsUseProjects, 'projectContractKeys.all', 'PMS CRM handoff snapshot mutation must refresh contract snapshots');
-assertIncludes(pmsUseProjects, 'projectHandoffKeys.all', 'PMS CRM handoff snapshot mutation must refresh handoff snapshots');
+assertIncludes(pmsUseProjects, 'useApplyBmsContractHandoffSnapshot', 'PMS project hooks must expose BMS handoff snapshot apply mutation');
+assertIncludes(pmsUseProjects, 'projectContractKeys.all', 'PMS BMS handoff snapshot mutation must refresh contract snapshots');
+assertIncludes(pmsUseProjects, 'projectHandoffKeys.all', 'PMS BMS handoff snapshot mutation must refresh handoff snapshots');
 
 const pmsHandoffsTab = readText('apps/web/pms/src/components/pages/project/tabs/HandoffsTab.tsx');
-assertIncludes(pmsHandoffsTab, 'useApplyCrmContractHandoffSnapshot', 'PMS handoff tab must use the CRM handoff snapshot apply mutation');
-assertIncludes(pmsHandoffsTab, '명시 반영', 'PMS handoff tab must label CRM handoff snapshot application as explicit');
-assertIncludes(pmsHandoffsTab, '스냅샷 반영', 'PMS handoff tab must expose a CRM handoff snapshot apply action');
-assertIncludes(pmsHandoffsTab, "preview.readiness === 'ready'", 'PMS handoff tab must only enable CRM snapshot application for ready previews');
+assertIncludes(pmsHandoffsTab, 'useApplyBmsContractHandoffSnapshot', 'PMS handoff tab must use the BMS handoff snapshot apply mutation');
+assertIncludes(pmsHandoffsTab, '명시 반영', 'PMS handoff tab must label BMS handoff snapshot application as explicit');
+assertIncludes(pmsHandoffsTab, '스냅샷 반영', 'PMS handoff tab must expose a BMS handoff snapshot apply action');
+assertIncludes(pmsHandoffsTab, "preview.readiness === 'ready'", 'PMS handoff tab must only enable BMS snapshot application for ready previews');
 assertIncludes(pmsProjectService, "'project_created'", 'PMS project create must queue AI index upsert');
 assertIncludes(pmsProjectService, "'project_updated'", 'PMS project update must queue AI index upsert');
 assertIncludes(pmsProjectService, "'project_deleted'", 'PMS project delete must queue AI index delete');
@@ -2318,7 +2324,7 @@ assertIncludes(runtimeSmoke, 'AI_RAG_SMOKE_REPORT_PATH', 'runtime smoke must sup
 assertIncludes(runtimeSmoke, 'writeSmokeReport', 'runtime smoke must write a structured report after successful verification');
 assertIncludes(runtimeSmoke, 'assertPlannedSourceCoverage', 'runtime smoke must validate planned source coverage');
 assertIncludes(runtimeSmoke, 'sourceCoverage', 'runtime smoke report must include planned source coverage evidence');
-assertIncludes(runtimeSmoke, "REGISTERED_SOURCE_APPS = ['crm', 'dms', 'pms', 'sns']", 'runtime smoke must preserve registered source list');
+assertIncludes(runtimeSmoke, "REGISTERED_SOURCE_APPS = ['bms', 'dms', 'pms', 'sns']", 'runtime smoke must preserve registered source list');
 assertIncludes(runtimeSmoke, "MISSING_ADAPTER_SOURCE_APPS = ['admin']", 'runtime smoke must preserve planned missing adapter source list');
 assertIncludes(runtimeSmoke, 'legacyCommonComparison', 'runtime smoke report must include legacy/common comparison evidence');
 assertIncludes(runtimeSmoke, 'AI_RAG_SMOKE_PROVIDER_MODE', 'runtime smoke must support provider mode expectations');
@@ -2339,7 +2345,7 @@ assertIncludes(runtimeReportVerifier, 'validateSourceCoverage', 'runtime report 
 assertIncludes(runtimeReportVerifier, 'sourceCoverage.missingAdapters', 'runtime report summary must expose planned source adapter gaps');
 assertIncludes(runtimeReportVerifier, 'EXPECTED_REGISTERED_SOURCE_APPS', 'runtime report verifier must pin registered source apps');
 assertIncludes(runtimeReportVerifier, 'EXPECTED_MISSING_ADAPTER_SOURCE_APPS', 'runtime report verifier must pin planned missing adapter source apps');
-assertIncludes(runtimeReportVerifier, "EXPECTED_REGISTERED_SOURCE_APPS = ['crm', 'dms', 'pms', 'sns']", 'runtime report verifier must preserve registered source list');
+assertIncludes(runtimeReportVerifier, "EXPECTED_REGISTERED_SOURCE_APPS = ['bms', 'dms', 'pms', 'sns']", 'runtime report verifier must preserve registered source list');
 assertIncludes(runtimeReportVerifier, "EXPECTED_MISSING_ADAPTER_SOURCE_APPS = ['admin']", 'runtime report verifier must preserve planned missing adapter source list');
 assertIncludes(runtimeReportVerifier, 'schemaVersion', 'runtime report verifier must validate report schema version');
 assertIncludes(runtimeReportVerifier, 'providerMode', 'runtime report verifier must validate provider mode');

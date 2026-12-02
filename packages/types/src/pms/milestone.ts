@@ -18,6 +18,7 @@ export interface Milestone {
 }
 
 export interface CreateMilestoneDto {
+  statusCode?: string;
   objectiveId?: string | null;
   milestoneCode: string;
   milestoneName: string;

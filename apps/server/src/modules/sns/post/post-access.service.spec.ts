@@ -20,7 +20,7 @@ function fixture() {
     snsPost: { findFirst: jest.fn(async (query: { select?: { authorUserId?: boolean } }) => query.select?.authorUserId ? request.post : null) },
   } };
   const admission = { assertService: jest.fn(async () => undefined), isPlatformAdmin: async () => false };
-  const access = { hasSystemOverride: async () => false, buildVisiblePostWhere: async () => ({ isActive: true }), assertFeatures: async () => undefined };
+  const access = { getAccessSnapshot: async () => ({ features: { canCreatePost: true } }), hasSystemOverride: async () => false, buildVisiblePostWhere: async () => ({ isActive: true }), assertFeatures: async () => undefined };
   const queue = jest.fn(async () => undefined);
   const publish = jest.fn();
   const service = new PostAccessService(db as never, access as never, admission as never, { queueJob: queue } as never, { publishDomainEvent: publish } as never);
@@ -32,7 +32,7 @@ const requester = { userId: '2', loginId: 'requester' };
 describe('SNS individual sharing', () => {
   it('does not expose post content in the request surface', async () => {
     const { service } = fixture();
-    await expect(service.state(3n, requester)).resolves.toEqual({ postId: 3n, canRead: false, canManage: false, requests: [] });
+    await expect(service.state(3n, requester)).resolves.toEqual({ postId: 3n, canRead: false, canManage: false, canEdit: false, requests: [] });
   });
   it('rejects blank requests and write requests before read access without creating rows', async () => {
     const { service, create } = fixture();
@@ -75,5 +75,24 @@ describe('SNS individual sharing', () => {
     await expect(service.decide(7n, owner, { decision: 'revoke' })).resolves.toBe(request);
     expect(publish).toHaveBeenCalledWith('sns', 'sns.post-access.changed', { postId: '3' });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ statusCode: 'approved' }), data: expect.objectContaining({ statusCode: 'revoked' }) }));
+  });
+});
+
+
+describe('sharing state capabilities', () => {
+  it.each([
+    ['2099-01-01', true, true, 'approved'],
+    ['2000-01-01', true, false, 'expired'],
+    ['2099-01-01', false, false, 'approved'],
+  ])('keeps approval history distinct from effective edit permission (%s, feature %s)', async (date, feature, canEdit, effectiveStatus) => {
+    const row = { id: 9n, requesterUserId: 2n, requestedRole: 'write', statusCode: 'approved', expiresAt: new Date(date as string) };
+    const db = { user: { findMany: async () => [{ id: 2n, userName: '신청자', displayName: '개발 담당', departmentCode: 'DEV' }] }, client: {
+      snsPost: { findFirst: async () => ({ id: 3n, authorUserId: 1n }) },
+      snsPostAccessRequest: { findMany: async () => [row] },
+    } };
+    const service = new PostAccessService(db as never, { getAccessSnapshot: async () => ({ features: { canCreatePost: feature } }), hasSystemOverride: async () => false, buildVisiblePostWhere: async () => ({}) } as never,
+      { assertService: async () => undefined } as never, {} as never, {} as never);
+    await expect(service.state(3n, requester)).resolves.toMatchObject({ canRead: true, canManage: false, canEdit,
+      requests: [expect.objectContaining({ effectiveStatus, requester: { name: '개발 담당', department: 'DEV' } })] });
   });
 });

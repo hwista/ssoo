@@ -22,9 +22,11 @@ $script:Docker = 'fixture-docker'
 $script:Wsl = 'fixture-wsl'
 $script:calls = @()
 $script:healthy = $true
+$script:distroFail = $false
 function Start-Sleep([int]$Seconds) { }
 function Invoke-Native([string]$File, [string[]]$Arguments) {
     $script:calls += ($Arguments -join ' ')
+    if ($File -eq 'fixture-wsl' -and $script:distroFail) { throw 'WSL unavailable' }
     if ($Arguments[0] -eq 'inspect') {
         $status = if ($script:healthy) { 'healthy' } else { 'unhealthy' }
         return '[{"Id":"container","State":{"Running":true,"Health":{"Status":"' + $status + '"}}}]'
@@ -35,11 +37,19 @@ Restore-Runtime ([pscustomobject]@{ dockerRunning=$true; containers=@('container
 Assert ($script:calls -contains 'desktop start') 'Docker must be restored'
 Assert ($script:calls -contains 'start container') 'Previously running containers must be restored'
 Assert ($script:calls -contains '-d Ubuntu --exec /bin/true') 'Previously running distro must be restored'
+Assert ([array]::IndexOf($script:calls, '-d Ubuntu --exec /bin/true') -lt [array]::IndexOf($script:calls, 'desktop start')) 'WSL source distro must be ready before Docker starts'
+$script:calls = @()
+$script:distroFail = $true
+$failed = $false
+try { Restore-Runtime ([pscustomobject]@{ dockerRunning=$true; containers=@('container'); healthyContainers=@('container'); distros=@('Ubuntu') }) } catch { $failed = $true }
+Assert $failed 'WSL startup failure must fail restoration'
+Assert (-not ($script:calls -contains 'desktop start')) 'Do not start Docker before WSL is ready'
+$script:distroFail = $false
 $script:healthy = $false
 $failed = $false
 try { Restore-Runtime ([pscustomobject]@{ dockerRunning=$true; containers=@('container'); healthyContainers=@('container'); distros=@() }) } catch { $failed = $true }
 Assert $failed 'Unhealthy restoration must not be reported successful'
-Write-Output '14 Windows schedule/path/native/restore checks passed'
+Write-Output 'Windows schedule/path/native/restore checks passed'
 
 # Regression: scheduled tasks invoke -File, not dot-sourcing or -Command.
 $maintainer = Join-Path $PSScriptRoot '..\..\..\scripts\storage\windows\maintain.ps1'

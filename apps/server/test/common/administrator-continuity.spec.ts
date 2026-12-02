@@ -47,7 +47,7 @@ describe('Usable platform administrator continuity', () => {
 describe('Serializable account changes', () => {
   function setup() {
     const update = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
-    const tx = { user: { update }, userAuth: { count: async () => 1, updateMany: async () => ({ count: 1 }) }, userSession: { updateMany: async () => ({ count: 1 }) } };
+    const tx = { role: { count: async () => 0 }, user: { update }, userAuth: { count: async () => 1, updateMany: async () => ({ count: 1 }) }, userSession: { updateMany: async () => ({ count: 1 }) } };
     const isAdmin = jest.fn<() => Promise<boolean>>().mockResolvedValue(true);
     const continuity = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
     const transaction = jest.fn<(operation: (client: typeof tx) => Promise<unknown>, options: unknown) => Promise<unknown>>().mockImplementation(operation => operation(tx));

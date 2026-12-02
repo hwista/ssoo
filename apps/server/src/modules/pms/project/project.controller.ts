@@ -1,4 +1,4 @@
-﻿import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, NotFoundException } from "@nestjs/common";
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, NotFoundException } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { CurrentUser } from '../../common/auth/decorators/current-user.decorator.js';
 import { Roles } from '../../common/auth/decorators/roles.decorator.js';
@@ -28,7 +28,7 @@ import type {
   UpdateProjectContractDto,
   CreateContractPaymentDto,
   UpdateContractPaymentDto,
-  ApplyCrmContractHandoffSnapshotDto } from "@ssoo/types";
+  ApplyBmsContractHandoffSnapshotDto } from "@ssoo/types";
 import { ProjectDto } from './dto/project.dto.js';
 import { ApiError } from '../../../common/swagger/api-response.dto.js';
 import { ApiOkEnvelopeResponse, ApiOkPaginatedResponse } from '../../../common/swagger/api-response.decorator.js';
@@ -38,6 +38,8 @@ type FindProjectListQuery = PaginationParams & {
   stageCode?: string;
   customerId?: string;
   search?: string;
+  scope?: 'mine' | 'accessible';
+  recordStatus?: 'active' | 'completed' | 'all';
 };
 
 @ApiTags("projects")
@@ -73,6 +75,8 @@ export class ProjectController {
         stageCode: params.stageCode,
         customerId: params.customerId,
         search: params.search,
+        scope: params.scope,
+        recordStatus: params.recordStatus,
       },
       currentUser,
     );
@@ -285,7 +289,7 @@ export class ProjectController {
 
   @Put(":id/handoffs/:handoffId")
   @RequireProjectFeature('canEditProject', { projectIdParam: 'id' })
-  @ApiOperation({ summary: "프로젝트 핸드오프 수정" })
+  @ApiOperation({ summary: "프로젝트 핸드오프 수정", description: "내용 편집은 활성 대기 인계만 허용합니다. 조회 이후 다른 작업이 상태를 바꾸거나 삭제하면409로 거부합니다." })
   @ApiOkResponse({ description: "프로젝트 핸드오프" })
   async updateHandoff(
     @Param("id") id: string,
@@ -320,17 +324,17 @@ export class ProjectController {
     return success(serializeBigInt(contract));
   }
 
-  @Post(":id/contracts/crm-handoff-snapshot")
+  @Post(":id/contracts/bms-handoff-snapshot")
   @RequireProjectFeature('canEditProject', { projectIdParam: 'id' })
-  @ApiOperation({ summary: "CRM 계약 인계 스냅샷을 PMS 프로젝트 계약/핸드오프로 반영" })
-  @ApiBody({ description: "CRM PMS 인계 preview 스냅샷" })
-  @ApiOkResponse({ description: "PMS에 반영된 CRM 계약 인계 스냅샷" })
-  async applyCrmContractHandoffSnapshot(
+  @ApiOperation({ summary: "BMS 계약 인계 스냅샷을 PMS 프로젝트 계약/핸드오프로 반영" })
+  @ApiBody({ description: "BMS PMS 인계 preview 스냅샷" })
+  @ApiOkResponse({ description: "PMS에 반영된 BMS 계약 인계 스냅샷" })
+  async applyBmsContractHandoffSnapshot(
     @Param("id") id: string,
-    @Body() dto: ApplyCrmContractHandoffSnapshotDto,
+    @Body() dto: ApplyBmsContractHandoffSnapshotDto,
     @CurrentUser() currentUser: TokenPayload,
   ) {
-    const result = await this.projectHandoffContractService.applyCrmContractHandoffSnapshot(
+    const result = await this.projectHandoffContractService.applyBmsContractHandoffSnapshot(
       BigInt(id),
       dto,
       BigInt(currentUser.userId),

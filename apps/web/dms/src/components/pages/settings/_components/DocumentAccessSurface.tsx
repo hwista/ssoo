@@ -1,4 +1,5 @@
 'use client';
+import { SsooGridText, SsooDataGrid } from '@ssoo/web-shell';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, Eye, EyeOff, FileText, Inbox, Loader2, ShieldCheck, Trash2, UserCheck, Users, XCircle } from 'lucide-react';
@@ -14,14 +15,6 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateD
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import {
@@ -113,13 +106,13 @@ function SummaryCard({
   icon: ReactNode;
 }) {
   return (
-    <article className="rounded-lg border border-ssoo-content-border bg-card px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-badge text-ssoo-primary/70">{title}</p>
+    <article className="min-w-0 rounded-lg border border-ssoo-content-border bg-card px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 break-words">
+          <p className="break-keep text-badge text-ssoo-primary/70">{title}</p>
           <p className="mt-1 text-title-card text-ssoo-primary">{value}</p>
         </div>
-        <div className="rounded-full border border-ssoo-content-border bg-ssoo-content-bg p-2 text-ssoo-primary">
+        <div className="shrink-0 rounded-full border border-ssoo-content-border bg-ssoo-content-bg p-1 text-ssoo-primary">
           {icon}
         </div>
       </div>
@@ -161,9 +154,24 @@ function formatGrantRole(role: string) {
   }
 }
 
+function formatGrantPrincipal(grant: DocumentPermissionGrant) {
+  const name = grant.principalDisplayName?.trim();
+  const loginId = grant.principalLoginId?.trim();
+  if (name && loginId && name !== loginId) return `${name} (${loginId})`;
+  if (name || loginId) return name || loginId || '';
+  const kind = { user: '사용자', organization: '조직', team: '팀', group: '그룹' }[grant.principalType];
+  return `${kind} ${grant.principalId}`;
+}
+
+function formatGrantPeriod(grant: DocumentPermissionGrant) {
+  if (!grant.expiresAt) return '무기한';
+  return new Date(grant.expiresAt).getTime() <= Date.now() ? '만료' : '기간 내';
+}
+
 function formatGrantSource(source?: string) {
   switch (source) {
     case 'request': return '요청 승인';
+    case 'direct': return '직접 부여';
     case 'share': return '공유';
     case 'migration': return '마이그레이션';
     case 'owner-default': return '소유자 기본';
@@ -171,7 +179,7 @@ function formatGrantSource(source?: string) {
   }
 }
 
-function GrantRow({
+function GrantAction({
   grant,
   documentId,
   isOwnerGrant,
@@ -184,18 +192,11 @@ function GrantRow({
   onRevoke: (documentId: string, grantId: string) => void;
   isRevoking: boolean;
 }) {
-  return (
-    <TableRow className="border-ssoo-content-border/50 hover:bg-transparent">
-      <TableCell className="px-2 py-1.5 text-body-sm text-ssoo-primary/80">{grant.principalId}</TableCell>
-      <TableCell className="px-2 py-1.5 text-body-sm text-ssoo-primary/80">{formatGrantRole(grant.role)}</TableCell>
-      <TableCell className="px-2 py-1.5 text-caption text-ssoo-primary/60">{formatGrantSource(grant.source)}</TableCell>
-      <TableCell className="px-2 py-1.5 text-caption text-ssoo-primary/60">{grant.grantedAt ? formatDateTime(grant.grantedAt) : '-'}</TableCell>
-      <TableCell className="px-2 py-1.5 text-right">
+  return <>
         {grant.grantId && !isOwnerGrant ? (
           <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 gap-1 px-2 text-badge ssoo-tone-danger ssoo-tone-danger-hover hover:bg-ssoo-danger-bg"
+            variant="dangerGhost"
+            size="gridAction"
             disabled={isRevoking}
             onClick={() => onRevoke(documentId, grant.grantId!)}
           >
@@ -208,9 +209,7 @@ function GrantRow({
         ) : isOwnerGrant ? (
           <span className="text-badge text-ssoo-primary/40">소유자</span>
         ) : null}
-      </TableCell>
-    </TableRow>
-  );
+       </>;
 }
 
 function ManagedDocumentCard({
@@ -232,6 +231,7 @@ function ManagedDocumentCard({
   isRevoking: boolean;
   revokingGrantId: string | null;
 }) {
+  const gridUserId = useAuthStore((state) => state.user?.userId);
   const canToggle = document.visibilityScope !== 'legacy';
   const nextScope = document.visibilityScope === 'self' ? 'organization' : 'self';
   const accessToken = useAuthStore(state => state.accessToken);
@@ -439,33 +439,19 @@ function ManagedDocumentCard({
             권한 상세 목록
           </div>
           <div className="mt-2 overflow-x-auto">
-            <Table className="text-left">
-              <TableHeader>
-                <TableRow className="border-ssoo-content-border text-badge text-ssoo-primary/60 hover:bg-transparent">
-                  <TableHead className="h-auto px-2 py-1.5 text-ssoo-primary/60">사용자/대상</TableHead>
-                  <TableHead className="h-auto px-2 py-1.5 text-ssoo-primary/60">역할</TableHead>
-                  <TableHead className="h-auto px-2 py-1.5 text-ssoo-primary/60">출처</TableHead>
-                  <TableHead className="h-auto px-2 py-1.5 text-ssoo-primary/60">부여일</TableHead>
-                  <TableHead className="h-auto px-2 py-1.5 text-right text-ssoo-primary/60">작업</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {document.grants.map((grant, index) => (
-                  <GrantRow
-                    key={grant.grantId ?? `${grant.principalId}-${grant.role}-${index}`}
-                    grant={grant}
-                    documentId={document.documentId}
-                    isOwnerGrant={
-                      grant.principalType === 'user'
-                      && grant.principalId === document.owner.userId
-                      && grant.role === 'manage'
-                    }
-                    onRevoke={onRevokeGrant}
-                    isRevoking={isRevoking && revokingGrantId === grant.grantId}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <SsooDataGrid fitViewport heightMode="content" density="compact" gridId="dms.document.grants" preferenceScope={gridUserId} selectionScopeKey={document.documentId}
+              getRowId={(grant) => grant.grantId ?? `${document.documentId}:${grant.principalType}:${grant.principalId}:${grant.role}:${grant.source}`}
+              data={document.grants} mobileSummaryColumns={['principal', 'role', 'period', 'source', 'actions']} enableColumnFilters={true}
+              columns={[
+                { id: 'principal', header: '사용자/대상', accessorFn: formatGrantPrincipal, size: 170, minSize: 150, flex: 1, dataType: 'text' },
+                { id: 'role', header: '역할', accessorFn: (grant) => formatGrantRole(grant.role), size: 90, dataType: 'text', filterValues: ['읽기', '쓰기', '관리'].map(value => ({ label: value, value })) },
+                { id: 'period', header: '유효기간', accessorFn: formatGrantPeriod, size: 140, dataType: 'text', filterValues: ['무기한', '기간 내', '만료'].map(value => ({ label: value, value })), cell: ({ row: { original: grant } }) => <SsooGridText primary={formatGrantPeriod(grant)} secondary={grant.expiresAt ? `${formatDateTime(grant.expiresAt)}까지` : undefined} /> },
+                { id: 'source', header: '출처', accessorFn: (grant) => formatGrantSource(grant.source), size: 130, dataType: 'text', filterValues: ['요청 승인', '직접 부여', '공유', '마이그레이션', '소유자 기본', '-'].map(value => ({ label: value, value })) },
+                { id: 'grantedAt', header: '부여일', accessorFn: (grant) => grant.grantedAt ?? '', size: 170, dataType: 'dateString', cell: ({row:{original:grant}}) => grant.grantedAt ? formatDateTime(grant.grantedAt) : '-' },
+                { id: 'actions', header: '작업', size: 110, minSize: 100, enableSorting: false, enableColumnFilter: false, enableHiding: false, cell: ({row:{original:grant}}) => <GrantAction grant={grant} documentId={document.documentId}
+                  isOwnerGrant={grant.principalType === 'user' && grant.principalId === document.owner.userId && grant.role === 'manage'}
+                  onRevoke={onRevokeGrant} isRevoking={isRevoking && revokingGrantId === grant.grantId} /> },
+              ]} />
           </div>
         </div>
       )}
@@ -996,7 +982,7 @@ export function DocumentAccessSurface({ anchorIds = {} }: { anchorIds?: Record<s
         </p>
       </article>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2">
         {canManageDocumentAccess ? (
           <>
             <SummaryCard title="관리 가능 문서" value={counts.manageableDocuments} icon={<FileText className="h-5 w-5" />} />

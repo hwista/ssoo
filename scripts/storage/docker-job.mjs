@@ -5,6 +5,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { policy } from './retention.mjs';
+import { mountedWindowsFreeBytes } from './windows-mounted.mjs';
+import { deploymentContainer } from './deployment-container.mjs';
 
 const [profile, operation, ...extra] = process.argv.slice(2);
 if (!['local', 'local-test', 'production'].includes(profile) || !['build', 'up', 'cleanup', 'status'].includes(operation)) {
@@ -30,7 +32,7 @@ const stateDir = path.join(process.env.SSOO_STORAGE_STATE_DIR || path.join(os.ho
 fs.mkdirSync(stateDir, { recursive: true });
 const historyFile = path.join(stateDir, 'history.json');
 let history = fs.existsSync(historyFile) ? JSON.parse(fs.readFileSync(historyFile, 'utf8')) : [];
-const services = ['server', 'db-init', 'admin', 'crm', 'pms', 'dms', 'sns'];
+const services = ['server', 'db-init', 'admin', 'bms', 'pms', 'dms', 'sns'];
 const prefix = `ssoo-retained-${scope}-`;
 function save() {
   fs.writeFileSync(`${historyFile}.tmp`, JSON.stringify(history, null, 2));
@@ -44,7 +46,7 @@ function snapshot(required) {
   const all = containers().filter((c) => c.Config.Labels?.['com.docker.compose.project'] === config.name);
   const images = {};
   for (const service of services) {
-    const c = all.find((item) => item.Config.Labels?.['com.docker.compose.service'] === service && item.Config.Labels?.['com.docker.compose.oneoff'] !== 'True');
+    const c = deploymentContainer(all, config.name, service, config.services[service]?.container_name);
     const healthy = service === 'db-init' ? c?.State.Status === 'exited' && c.State.ExitCode === 0 : c?.State.Running && c.State.Health?.Status === 'healthy';
     if (!healthy) {
       if (required) throw new Error(`Deployment not verified: ${service} is not healthy/completed`);
@@ -64,7 +66,8 @@ function cleanup() {
   for (const record of history.slice(retained.length)) {
     if (!/^[a-f0-9]{24}$/.test(record.id)) throw new Error('Invalid local history identity');
     for (const [service, image] of Object.entries(record.images)) {
-      if (!services.includes(service)) throw new Error('Invalid local history service');
+      // Releases recorded before the BMS identity migration retain their original tag names.
+      if (!services.includes(service) && service !== 'crm') throw new Error('Invalid local history service');
       if (used.has(image) && !retainedImages.has(image)) continue;
       const ref = `${prefix}${service}:${record.id}`;
       const found = docker('image', 'ls', '--no-trunc', '--format', '{{.ID}}', ref);
@@ -86,8 +89,15 @@ function capacity() {
   if (!Number.isFinite(freeKiB) || freeKiB < policy.minimumFreeGiB * 1024 ** 2) throw new Error('Insufficient Docker disk space after cleanup');
   const powershell = '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe';
   if (fs.existsSync(powershell)) {
-    const free = Number(run(powershell, ['-NoProfile', '-NonInteractive', '-Command', '(Get-PSDrive C).Free']));
-    if (!Number.isFinite(free) || free < policy.minimumFreeGiB * 1024 ** 3) throw new Error('Insufficient actual C: space; run Windows storage maintenance');
+    let free;
+    try {
+      free = Number(run(powershell, ['-NoProfile', '-NonInteractive', '-Command', '(Get-PSDrive C).Free']));
+    } catch (error) {
+      if (!process.env.SSOO_WINDOWS_STORAGE_DIR) throw error;
+      free = Number(mountedWindowsFreeBytes(process.env.SSOO_WINDOWS_STORAGE_DIR));
+      console.warn(`[storage] Windows interop unavailable; actual C: mount reports ${free} free bytes`);
+    }
+    if (!Number.isSafeInteger(free) || free < policy.minimumFreeGiB * 1024 ** 3) throw new Error('Insufficient actual C: space; run Windows storage maintenance');
   }
 }
 const report = { startedAt: new Date().toISOString(), profile, operation, scope, deployment: 'not-run', status: 'running' };
@@ -100,7 +110,7 @@ try {
     capacity();
     if (operation === 'build') run('docker', [...compose, 'build', ...extra], true);
     if (operation === 'up') {
-      run('docker', [...compose, 'up', '-d', '--build', '--wait', '--wait-timeout', '300', ...extra], true);
+      run('docker', [...compose, 'up', '-d', ...(extra.includes('--no-build') ? [] : ['--build']), '--wait', '--wait-timeout', '300', ...extra], true);
       snapshot(true);
       report.deployment = 'verified';
     }

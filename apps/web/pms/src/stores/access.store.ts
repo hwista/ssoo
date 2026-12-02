@@ -31,10 +31,7 @@ let accessRequestVersion = 0;
 export const useAccessStore = create<AccessStoreState & AccessStoreActions>()((set, get) => ({
   ...INITIAL_STATE,
   hydrate: async () => {
-    if (get().isLoading) {
-      return;
-    }
-
+    // A permission change during a pending request must supersede its old snapshot.
     const requestVersion = ++accessRequestVersion;
     set({ isLoading: true });
 

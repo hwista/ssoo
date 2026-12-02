@@ -1,4 +1,4 @@
-import type { CrmContractPmsHandoffPreview } from '../crm/contract';
+import type { BmsContractPmsHandoffPreview } from '../bms/contract';
 import type { ProjectMemberAccessLevel } from './member';
 
 /**
@@ -377,16 +377,16 @@ export interface UpdateContractPaymentDto {
   memo?: string | null;
 }
 
-export interface ApplyCrmContractHandoffSnapshotDto {
-  preview: CrmContractPmsHandoffPreview;
+export interface ApplyBmsContractHandoffSnapshotDto {
+  preview: BmsContractPmsHandoffPreview;
   memo?: string;
 }
 
-export interface ApplyCrmContractHandoffSnapshotResult {
-  sourceApp: 'crm';
+export interface ApplyBmsContractHandoffSnapshotResult {
+  sourceApp: 'bms';
   projectId: string;
-  crmContractId: string;
-  crmContractCode: string;
+  bmsContractId: string;
+  bmsContractCode: string;
   appliedAt: string;
   handoff: ProjectHandoff;
   contract: ProjectContract;
@@ -521,7 +521,7 @@ export interface UpsertProposalDetailDto {
   proposalOwnerUserId?: string;
   proposalDueAt?: string;
   proposalSubmittedAt?: string;
-  proposalVersion?: number;
+  proposalVersion?: number | null;
   estimateAmount?: string;
   estimateUnitCode?: string;
   proposalScopeSummary?: string;
@@ -579,7 +579,7 @@ export interface TransitionResult {
 }
 
 export interface ProjectDashboardCostSummary {
-  source: 'crm_contract_snapshot';
+  source: 'bms_contract_snapshot';
   currencyCode: string;
   contractCount: number;
   paymentCount: number;

@@ -171,14 +171,14 @@ The DMS split creates follow-up work for `apps/web/admin`, but those surfaces mu
 | Microsoft 365 / Teams organization policy | Admin future integration settings | Teams organization integration policy and secret-reference metadata only | Not implemented. DMS may later consume DMS-specific ingest/drop mappings only after a common integration exists. SharePoint storage integration is out of scope. |
 | AI Control Plane | Admin `/ai-operations` + future settings | Provider readiness, index sources, queue/scheduler operations; later model routing, prompts/personas/agents, quotas and eval policy | Implemented operations bridge: secret-free provider readiness, source status, queue metrics, scheduler and bounded manual run. Provider/credential mutation stays deployment-secret managed; model/persona/agent policy is not implemented. |
 | SNS Profile and account entry | Shared user surface renderer + SNS profile APIs + common auth runtime entry points | Display name, avatar, headline, bio, skills, links, public/work profile, cross-app `ProfileSummary` projection, account/security entry cards backed by common auth | Not Admin-owned except operator moderation/audit if added later. No separate Account app is planned for launch. |
-| Domain app common settings entries | DMS/PMS/CRM/SNS domain apps | Semantic actions to Account/Auth, Profile, Admin/Organization, AI Control Plane where relevant | DMS common entry slot is the first baseline. Other apps should copy the boundary, not the DMS implementation blindly. |
+| Domain app common settings entries | DMS/PMS/BMS/SNS domain apps | Semantic actions to Account/Auth, Profile, Admin/Organization, AI Control Plane where relevant | DMS common entry slot is the first baseline. Other apps should copy the boundary, not the DMS implementation blindly. |
 | Domain app entry/link bridge | Admin overview links, if needed | Route links to the owning domain app and platform-level status summaries only | DMS observation/control pages are removed from Admin in the current baseline. DMS-owned changes happen in DMS. |
 
 ## Implementation notes
 
 The launch implementation keeps DMS diagnostics and document-domain controls in DMS while Admin provides platform account/session, organization, role-permission, audit, and AI-index operations. This does not move DMS runtime control into Admin. Admin AI operations never returns credential values and does not pretend that the future model/persona/agent policy console exists.
 
-The visual settings form is platform-common even when ownership is domain-specific. PMS/CRM/DMS/SNS/Admin settings pages should consume `@ssoo/web-shell` `SsooSettings*` primitives for the settings surface, inner section navigation, status banners, pending-change summary, and header action layout. Domain apps keep their own config schema, persistence API, access gates, custom slots, and validation rules.
+The visual settings form is platform-common even when ownership is domain-specific. PMS/BMS/DMS/SNS/Admin settings pages should consume `@ssoo/web-shell` `SsooSettings*` primitives for the settings surface, inner section navigation, status banners, pending-change summary, and header action layout. Domain apps keep their own config schema, persistence API, access gates, custom slots, and validation rules.
 
 ## Acceptance criteria
 

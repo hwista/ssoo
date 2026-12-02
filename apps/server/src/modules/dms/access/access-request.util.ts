@@ -166,6 +166,7 @@ export function toDocumentPermissionGrant(grant: AccessRequestGrantRecord): Docu
     expiresAt: toIsoString(grant.expiresAt),
     grantedAt: grant.grantedAt?.toISOString(),
     source: grant.grantSourceCode === 'request'
+      || grant.grantSourceCode === 'direct'
       || grant.grantSourceCode === 'share'
       || grant.grantSourceCode === 'migration'
       || grant.grantSourceCode === 'owner-default'
@@ -236,6 +237,7 @@ export function extractGrants(metadata: Record<string, unknown> | null): Documen
       grantedAt: typeof grant['grantedAt'] === 'string' ? grant['grantedAt'] : undefined,
       grantedBy: typeof grant['grantedBy'] === 'string' ? grant['grantedBy'] : undefined,
       source: grant['source'] === 'request'
+        || grant['source'] === 'direct'
         || grant['source'] === 'share'
         || grant['source'] === 'migration'
         || grant['source'] === 'owner-default'

@@ -59,7 +59,7 @@
 - `extras-verified.txt`: 모바일 추가 조건·폼, 사용자 상세 내부 소속/이용권 공용 목록, 오류 재시도, 대시보드·내 소속·서비스 이용·사용자 호환 화면까지 추가 검사 9건을 통과했다.
 - 상세창 스크린샷 검토에서 사용자 소속/이용권 표가 팝업의 암시적 grid 열을 확장하는 문제를 발견했다. 기존 조직·이력 상세와 같이 단일 `minmax(0, 1fr)` 열을 지정한 후 재배포했다. `dialog-width.txt`의 데스크톱·모바일 × 소속·이용권 4건에서 팝업 가로 넘침 0과 표 너비를 확인했다.
 - Admin lint·타입 검사, web-shell 빌드, 프레임/17개 recipe 회귀, 입력 40개·공용 UI 소비·스타일 경계, 문서·Codex 동기화·preflight 검사를 통과했다.
-- `codex:platform-guard`: 서버와 Admin/CRM/PMS/DMS/SNS 검사 통과. 서버 테스트 114 suites / 872 tests 통과. 테스트 종료 시 기존 worker teardown 경고가 출력되어 테스트 성공과 별도로 기록한다.
+- `codex:platform-guard`: 서버와 Admin/BMS/PMS/DMS/SNS 검사 통과. 서버 테스트 114 suites / 872 tests 통과. 테스트 종료 시 기존 worker teardown 경고가 출력되어 테스트 성공과 별도로 기록한다.
 
 ## Changelog
 

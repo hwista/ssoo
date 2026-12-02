@@ -10,9 +10,9 @@ DMS의 탭 기반 라우팅과 설정 모드 구조를 정의합니다.
 
 DMS는 Next.js App Router를 사용합니다. 문서·AI 같은 업무 화면 전환은 **workspace 탭 frame** 안에서 처리하고, 인증·검색과 운영자가 다시 열어야 하는 설정 화면은 브라우저 진입점으로 제공합니다.
 
-- 브라우저 공개 URL: `/`, `/login`, `/password-reset`, `/ssoo/search`, `/settings/{surface}/{sectionId}`
+- 브라우저 공개 URL: `/`, `/login`, `/password-reset`, `/ssoo/search`, `/settings/{surface}/{sectionId}`, `/doc/{encodedPath}`
 - 내부 탭 경로: `/home`, `/doc/...`, `/doc/new*`, `/ai/chat`, `/ssoo/search`, `/settings/{surface}/{sectionId}`
-- 정책: 문서·AI 내부 탭 경로는 주소창 deep link 대상이 아니며, settings 경로만 인증된 reload/bookmark/Admin handoff 대상으로 허용한다.
+- 정책: 기존 문서의 `/doc/{encodedPath}`와 settings 경로는 인증된 외부 진입·reload 대상으로 허용한다. 새 문서 생성 예약값과 AI 내부 탭 경로는 공개 문서 진입으로 처리하지 않는다.
 - `/settings` 는 현재 기준의 workspace 탭 경로가 아니라, stale session/tab migration 을 위한 legacy handoff 경로다.
 
 ``` 
@@ -22,7 +22,11 @@ URL 경로 → Next.js Route → (main)/layout → (main)/page → AppLayout
                                                                   └─ settings mode → settings tab paths + SettingsPage
 ```
 
-브라우저에서 `/doc/...` 같은 경로로 직접 들어오면 [`src/middleware.ts`](/home/a0122024330/src/ssoo/apps/web/dms/src/middleware.ts) 가 이를 내부 virtual path 로 간주하고 `/` 루트 셸로 복구한다. `/settings/...`는 [`settings/[[...path]]/page.tsx`](/home/a0122024330/src/ssoo/apps/web/dms/src/app/(main)/settings/[[...path]]/page.tsx)가 기존 `AppLayout`으로 진입시켜 URL의 surface/section을 settings tab에 handoff한다.
+브라우저의 유효한 `/doc/{encodedPath}`는 `src/middleware.ts`가 원주소와 query를 보존한 채 `/` 셸로 rewrite한다. 명시적인 `/doc/:path*` matcher로 `.md` 경로도 처리하며 정적 파일 전체의 matcher 범위는 넓히지 않는다. `AppLayout`은 경로를 한 번 decode하고 `highlight`를 기존 `useOpenDocumentTab`에 전달한다. 문서 조회·권한·403/404 표면은 기존 `DocumentPage`가 소유한다.
+
+생성 예약값 `new`, `new-doc`, `new-template`, `new-ai-summary`(인코딩형 포함)는 문서 진입에서 제외해 기존 루트 복귀를 유지한다. 잘못된 인코딩·빈 세그먼트·상위 경로·역슬래시·제어문자도 문서 탭에 전달하지 않는다. 같은 사용자·주소·강조어의 중복 렌더는 한 번만 입장을 시도한다. 탭 한도 확인을 취소해도 입장 성공으로 기록하거나 주소를 지우지 않으며, 재시도는 reload 또는 다른 주소 왕복으로 구분한다. 기존 탭의 미저장 문서는 기존 재조회 생략으로 초안을 보존한다. 기존 탭의 강조어 갱신과 신규 탭의 강조어 전달은 같은 동작으로 간주하지 않는다.
+
+`/settings/...`는 기존 `settings/[[...path]]/page.tsx`와 `AppLayout`으로 surface/section을 settings tab에 전달한다.
 
 ---
 
@@ -34,6 +38,7 @@ URL 경로 → Next.js Route → (main)/layout → (main)/page → AppLayout
 | `/password-reset` | public 비밀번호 찾기 진입점 | `app/(auth)/password-reset/page.tsx` |
 | `/` | 인증된 DMS 루트 shell | `app/(main)/layout.tsx`, `app/(main)/page.tsx` |
 | `/ssoo/search` | 인증된 공용 검색 진입점 | `middleware.ts`, `AppLayout` |
+| `/doc/{encodedPath}` | 인증된 기존 문서 외부 진입·reload | `middleware.ts`, `documentEntry.ts`, `AppLayout`, `useOpenDocumentTab` |
 | `/settings/{surface}/{sectionId}` | 인증된 설정 reload/bookmark/Admin handoff | `app/(main)/settings/[[...path]]/page.tsx`, `AppLayout` |
 | 그 외 브라우저 경로 | 내부 virtual path 로 간주하고 `/` 로 복구 | `middleware.ts`, `app/not-found.tsx` |
 

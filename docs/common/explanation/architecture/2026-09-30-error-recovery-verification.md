@@ -24,7 +24,7 @@
 - DMS 저장 실패가 조회 오류 상태를 덮어 편집기를 교체하는 결함을 수정했다. 저장은 `isSaving`/`saveError`를 사용하고 실제 편집기·초안과 기존 저장 동선을 유지한다. 본문 저장 후 메타데이터 저장이 실패해도 편집 모드를 닫지 않는다.
 - 실제 DMS 409 검증에서 서버 공통 예외 필터가 비교 정보를 버리는 결함을 발견했다. 인증·ACL 검사 후 발생하는 `/api/dms/file`, `/api/dms/content`의 `Document conflict`에 한해 본문·revision·hash 필드를 보존한다. 일반 오류 details는 전달하지 않는다. 서버 단위 검증 6개가 통과했다.
 - Admin 사용자 목록 503 후 재조회, 등록 503·중복 ID 409에서 양식 보존, 모바일·취소 복귀를 확인했다.
-- CRM 영업기회 저장 503에서 고객명·영업기회명·다음 행동 등 입력과 양식을 유지하고 자동 중복 제출이 없는 것을 확인했다.
+- BMS 영업기회 저장 503에서 고객명·영업기회명·다음 행동 등 입력과 양식을 유지하고 자동 중복 제출이 없는 것을 확인했다.
 - SNS 댓글 등록 실패 시 초안 유지, 실제 등록 성공 후 목록 503 안내, 목록 재조회 시 같은 댓글이 한 번만 저장된 것을 확인했다.
 - PMS 요청 등록 버튼의 native form 연결과 저장 중 양식 유지 문제를 수정했다. 생성된 프로젝트 ID를 부분 실패 동안 보관해 요청 상세 재시도에서 같은 프로젝트를 수정한다. 실제 생성 → 상세 저장 503 → 입력 수정 → 재시도로 중복 생성 없이 상세 저장을 확인했다.
 - 5앱의 실제 production layout JS 응답에서 `Providers` 함수에만 렌더 예외를 주입했다. 각 앱의 `global-error` 화면, 데스크톱·390px 모바일, 장애 해제 후 다시 시도로 로그인 화면 복귀가 통과했다. 제품 소스나 배포 번들에 테스트 오류 route를 추가하지 않았다.
@@ -36,7 +36,7 @@
 |---|---|
 | 공용·세션·권한·DMS 편집 상태 | 137개 통과. `unit.log` |
 | 서버 예외 필터 | 6개 통과. `server-test.log` |
-| 업무 CLI | Admin 3 / CRM 1 / PMS 3 / DMS 4 / SNS 3, 총 14개 묶음. 앱별 `*-errors.log`, `dms-save-conflict.log` |
+| 업무 CLI | Admin 3 / BMS 1 / PMS 3 / DMS 4 / SNS 3, 총 14개 묶음. 앱별 `*-errors.log`, `dms-save-conflict.log` |
 | 실제 root Provider CLI | 5앱 각각 fatal 화면·모바일·재시도 통과. `browser-root-errors.log` |
 | 실제 lazy chunk CLI | 파일 404·자동 reload 제한·수동 복귀 2개 묶음 통과. `browser-chunk-error.log` |
 | 기존 DMS 업무 회귀 재실행 | 10개 통과. 별도 opt-in 저장소 설정 mutation 1개는 미실행. `domain-regression.json` |
@@ -51,7 +51,7 @@
 
 사용자가 외부 환경 검증을 보류하고, 업무 오류 조합 전수 대신 모든 오류 처리·표시 경로의 공용 템플릿 경유를 완료 기준으로 확정했다.
 
-- 공용 `SsooErrorToast`/`ssooToast`를 추가하고 PMS/DMS toast adapter와 Admin/SNS 직접 toast를 연결했다. 오류·검증 경고·Promise 실패를 notice로 표시하며 ID·복구 action을 유지한다. 기존 native 오류 alert는 자동 닫힘 없는 확인 action으로 연결한다. CRM에도 공용 toaster를 제공한다.
+- 공용 `SsooErrorToast`/`ssooToast`를 추가하고 PMS/DMS toast adapter와 Admin/SNS 직접 toast를 연결했다. 오류·검증 경고·Promise 실패를 notice로 표시하며 ID·복구 action을 유지한다. 기존 native 오류 alert는 자동 닫힘 없는 확인 action으로 연결한다. BMS에도 공용 toaster를 제공한다.
 - 권한 안내·처리 이력의 실패 사유·수집 실패·SNS 이미지/작성자 조회·복사 실패·추천/저장 상태 등 남은 표시 경로를 공용 notice로 연결했다. 정상 empty/status와 성공 알림은 보존한다.
 - DMS 삭제·저장 후 파일 이동·대화 자동 저장·댓글 갱신·AI 요청/요약·수집 현황 polling에서 로그만 남기거나 무시하던 사용자 작업 실패를 공용 경로로 연결했다. 이미 저장한 본문·대화·목록을 유지한다.
 - 대화 검색·스트림 오류는 `AssistantMessage.error`로 구분하여 공용 notice로 렌더한다. 실패 전 부분 응답을 유지하고, 오류 메시지가 사용자 중단으로 덮이는 결함을 수정했다. 명시적 사용자 중단은 정상 안내로 유지한다.
@@ -77,7 +77,7 @@
 
 로컬 증거 위치는 `output/playwright/error-recovery-resume-20260930/`다. 로그·스크린샷·실행 fixture는 Git에서 제외되는 검증 산출물이다. 제품에 테스트 오류 발생 route를 추가하지 않았다.
 
-- 전용 서버 4100, DB 5542, 앱 Admin 3100 / CRM 3101 / PMS 3102 / DMS 3113 / SNS 3104를 사용했다. 기본 개발 컨테이너·데이터와 사업연도 이전 작업은 유지했다.
+- 전용 서버 4100, DB 5542, 앱 Admin 3100 / BMS 3101 / PMS 3102 / DMS 3113 / SNS 3104를 사용했다. 기본 개발 컨테이너·데이터와 사업연도 이전 작업은 유지했다.
 - production build를 `next start`로 실행했다. 초기 공통 앱 검증은 번들에 설정된 API 4000 요청을 실제 격리 API 4100으로 전달했다. 최종 빌드와 DMS guard는 API/WebSocket을 4100, 서비스 링크를 검증 포트로 지정했다.
 - Chromium Playwright CLI를 주 검증 경로로 사용했다. DMS 업무 회귀는 기존 저장소 Playwright suite를 추가 실행했다.
 - 모바일 390×844, 데스크톱 1440×1000에서 공용 복귀 화면을 확인했다. 한글 글꼴을 설정한 최종 스크린샷을 사용한다.
@@ -88,7 +88,7 @@
 | 모델·렌더·실제 adapter | 61개 통과. `verify:error-recovery` / `unit-final.log` |
 | 세션 복원·실패 로그아웃 | 53개 통과. `verify-anonymous-session.mjs` |
 | PMS/DMS/SNS 실제 access store | 12개 통과. 계정 전환 후 stale 성공/실패, snapshot 보존, 재시도. `verify-access-recovery.mjs` |
-| 5앱 CLI | 57개 묶음 통과: Admin 11, CRM 10, PMS/DMS/SNS 각 12. `browser-app-*.log` |
+| 5앱 CLI | 57개 묶음 통과: Admin 11, BMS 10, PMS/DMS/SNS 각 12. `browser-app-*.log` |
 | 공용 컴포넌트 CLI | 6개 묶음 통과. `browser-components.log` |
 | 공용 비밀번호 재설정 CLI | 3개 묶음 통과. request 503·confirm 400 입력 보존, 모바일·로그인 복귀. `browser-password-reset.log` |
 | Nginx 앞단 CLI | 502/503/504 document, API JSON 보존, 복구 후 정상 홈, 모바일·독립 서비스 목록. `edge.log` |
@@ -122,8 +122,8 @@
 | E15 | PMS StateDisplay/MasterDataPage 및 관리 화면 소비처 | 소스·panel 계약: 기존 refetch/탭 상태 유지 |
 | E16 | PMS project 하위 tabs/sections, request/CreatePage | 브라우저 추가: 요청 등록 실패 입력 유지·실제 부분 저장 후 동일 프로젝트 재시도. 다른 하위 탭은 소스 계약 |
 | E17 | Admin Dashboard/UserManagement/AccessManagement/AuthPolicy/Org/Code/AiOperations | 브라우저 추가: 사용자 목록 503/retry, 등록 503·409 입력 유지. 다른 관리 화면은 소스 계약 |
-| E18 | CRM 각 Workspace/Preview, [HTTP adapter](../../../../packages/web-auth/src/http-error.ts) | 소스·adapter 계약: status/code/details와 조회 retry 보존 |
-| E19 | CRM ContractUpsert/Approval/OpportunityContractDocument/고객 양식 | 브라우저 추가: 영업기회 저장 503 입력 유지. 승인·DMS 생성은 기존 소스 계약 |
+| E18 | BMS 각 Workspace/Preview, [HTTP adapter](../../../../packages/web-auth/src/http-error.ts) | 소스·adapter 계약: status/code/details와 조회 retry 보존 |
+| E19 | BMS ContractUpsert/Approval/OpportunityContractDocument/고객 양식 | 브라우저 추가: 영업기회 저장 503 입력 유지. 승인·DMS 생성은 기존 소스 계약 |
 | E20 | DMS ContentArea/Chat/Settings/DocumentPage | 소스·브라우저: 접근 snapshot 실패와 실제 기능 제한 분리 |
 | E21 | [DMS SettingsPage](../../../../apps/web/dms/src/components/pages/settings/SettingsPage.tsx) | 브라우저: 최초 settings 503 → 같은 화면 재조회 |
 | E22 | DMS StateDisplay, 공용 SidebarState, DocumentPagePanels | 소스: 파일 트리 강제 동기화/본문 handleRetry 보존. 도메인 회귀: 문서 재조회 |
@@ -157,7 +157,7 @@
 - 중간 실행에서 SNS 조회 대기 45초 초과 1회와 반복 인증에 따른 실제 login 429가 있었다. 실패 실행을 통과로 합산하지 않았다. SNS는 같은 코드/조건의 새 context에서 재검증했고, 로그인 제한은 서버 설정을 바꾸지 않고 대기 후 재실행했다.
 - 앞단 proxy는 독립 Docker 이미지/설정으로 제공한다. 기존 dev ingress나 운영 환경에 적용했다는 뜻은 아니다. 운영 URL/TLS 설정은 [배포 계약](error-recovery.md)의 절차를 따른다.
 - 테스트 로그인 보조 함수의 모호한 `아이디` 선택자와 오래된 DMS heading 탐색을 현재 화면 계약에 맞췄다. 업무 assertion을 제거하지 않았다.
-- 사업연도 이전의 서버/DB/CRM 변경은 다른 세션 소유다. 이 작업에서 원격 sync·커밋·push·운영 배포는 수행하지 않았다.
+- 사업연도 이전의 서버/DB/BMS 변경은 다른 세션 소유다. 이 작업에서 원격 sync·커밋·push·운영 배포는 수행하지 않았다.
 
 ## Changelog
 

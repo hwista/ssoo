@@ -38,6 +38,7 @@ export type UpdateSystemIntegrationRequest = UpdateSystemIntegrationDto;
 export type ImportPmsMasterRequest = PmsMasterImportRequest;
 
 export interface MasterFilters {
+  includeInactive?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;

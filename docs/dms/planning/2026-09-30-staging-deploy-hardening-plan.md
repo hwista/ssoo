@@ -4,7 +4,7 @@
 
 > 작성일: 2026-09-30\
 > 상태: 구현 대기 (승인된 방향, 세부 설계는 구현자가 이 문서 기준으로 확정)\
-> 대상: GitLab `development` shell runner(`ssoo-shell-runner`, `lsiddms01`) → 준운영 서버 `10.125.12.170` (Admin/CRM/PMS/DMS/SNS `3000~3004`, API `4000`)\
+> 대상: GitLab `development` shell runner(`ssoo-shell-runner`, `lsiddms01`) → 준운영 서버 `10.125.12.170` (Admin/BMS/PMS/DMS/SNS `3000~3004`, API `4000`)\
 > 기준 커밋: `704ea3b1` (2026-09-30 복구 작업 종료 시점)\
 > 작업 환경: WSL `~/dev/LSWIKI-src`에서만 개발·커밋·push한다. Windows checkout은 pnpm hook이 동작하지 않는다.
 
@@ -83,7 +83,7 @@
 - exact `CI_COMMIT_SHA` source sync, image provenance 검증, 7개 서비스 backup manifest, 실패한 deploy를 failed로 유지하는 계약.
 - 실행 container·volume·DB를 CI가 삭제하지 않는다. image 정리는 retention 정책과 `-f` 없는 삭제만 사용한다.
 - trace에 비밀값을 남기지 않는다. 새 출력은 URL userinfo·`*PASSWORD*`/`*SECRET*`/`*TOKEN*`/`*KEY*` fixture로 마스킹을 테스트한 뒤 추가한다.
-- 앱 포트 Admin/CRM/PMS/DMS/SNS = `3000/3001/3002/3003/3004`, staging DMS 역할 `prod`(`LSWIKI_DOC`).
+- 앱 포트 Admin/BMS/PMS/DMS/SNS = `3000/3001/3002/3003/3004`, staging DMS 역할 `prod`(`LSWIKI_DOC`).
 - 리허설 DB는 실제 운영 network·volume과 분리한다.
 
 ## 5. 실행 순서

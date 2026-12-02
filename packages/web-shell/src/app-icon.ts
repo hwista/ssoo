@@ -39,7 +39,7 @@ function isSsooThemePresetKey(value: string | null): value is SsooThemePresetKey
   return value !== null && value in {
     admin: true,
     amber: true,
-    crm: true,
+    bms: true,
     dms: true,
     forest: true,
     pms: true,

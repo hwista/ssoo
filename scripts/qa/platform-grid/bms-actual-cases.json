@@ -1,0 +1,200 @@
+[
+  {
+    "id": "bms-contracts-source",
+    "route": "/contracts?sourceSurface=list",
+    "kind": "grid",
+    "task": "계약등록",
+    "detail": true,
+    "port": 3001
+  },
+  {
+    "id": "bms-billing-contracts",
+    "route": "/contracts?sourceSurface=billing-actual&view=list",
+    "kind": "grid",
+    "detail": true,
+    "port": 3001
+  },
+  {
+    "id": "bms-contracts-workspace",
+    "route": "/contracts",
+    "kind": "grid",
+    "detail": true,
+    "port": 3001
+  },
+  {
+    "id": "bms-customers",
+    "route": "/customers",
+    "kind": "grid",
+    "detail": true,
+    "port": 3001
+  },
+  {
+    "id": "bms-business-years-source",
+    "route": "/business-years?mode=source-compatible",
+    "kind": "grid",
+    "task": "추가",
+    "port": 3001
+  },
+  {
+    "id": "bms-business-years",
+    "route": "/business-years",
+    "kind": "grid",
+    "task": "연도 추가",
+    "port": 3001
+  },
+  {
+    "id": "bms-reports-breakdown",
+    "route": "/reports",
+    "kind": "grid",
+    "report": true,
+    "port": 3001
+  },
+  {
+    "id": "bms-cost-plan-diagnostics",
+    "route": "/cost-plan",
+    "kind": "grid",
+    "task": "저장",
+    "port": 3001
+  },
+  {
+    "id": "bms-operation-attempts",
+    "route": "/operations",
+    "kind": "grid",
+    "confirm": "재시도",
+    "bound": "최근 최대 100건",
+    "port": 3001
+  },
+  {
+    "id": "bms-settings-history",
+    "route": "/operations/settings",
+    "kind": "grid",
+    "confirm": "복원",
+    "bound": "최근 최대 30건",
+    "task": "저장",
+    "port": 3001
+  },
+  {
+    "id": "bms-codes",
+    "route": "/operations/settings?view=codes",
+    "kind": "grid",
+    "confirm": "정보 수정",
+    "task": "코드 추가",
+    "export": true,
+    "port": 3001
+  },
+  {
+    "id": "opportunity-workspace",
+    "route": "/opportunities",
+    "kind": "retained",
+    "task": "저장",
+    "versions": true,
+    "port": 3001
+  },
+  {
+    "id": "opportunity-dashboard",
+    "route": "/opportunities?sourceSurface=dashboard",
+    "kind": "retained",
+    "versions": true,
+    "port": 3001
+  },
+  {
+    "id": "opportunity-list",
+    "route": "/opportunities?sourceSurface=list",
+    "kind": "retained",
+    "versions": true,
+    "port": 3001
+  },
+  {
+    "id": "opportunity-form",
+    "route": "/opportunities?sourceSurface=form",
+    "kind": "retained",
+    "task": "저장",
+    "inputs": true,
+    "port": 3001
+  },
+  {
+    "id": "opportunity-document",
+    "route": "/opportunities?sourceSurface=contract-document",
+    "kind": "retained",
+    "task": "생성",
+    "port": 3001
+  },
+  {
+    "id": "contract-form",
+    "route": "/contracts?sourceSurface=form",
+    "kind": "retained",
+    "task": "저장",
+    "inputs": true,
+    "port": 3001
+  },
+  {
+    "id": "business-plan",
+    "route": "/business-plan",
+    "kind": "retained",
+    "task": "저장",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "business-plan-source",
+    "route": "/business-plan?mode=source-compatible",
+    "kind": "retained",
+    "task": "저장",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "business-plan-performance",
+    "route": "/business-plan-performance",
+    "kind": "retained",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "business-plan-performance-source",
+    "route": "/business-plan-performance?mode=source-compatible",
+    "kind": "retained",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "contract-performance",
+    "route": "/contract-performance",
+    "kind": "retained",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "contract-performance-source",
+    "route": "/contract-performance?mode=source-compatible",
+    "kind": "retained",
+    "merged": true,
+    "port": 3001
+  },
+  {
+    "id": "internal-cost-source",
+    "route": "/cost-plan?sourceSurface=internal-cost",
+    "kind": "retained",
+    "task": "저장",
+    "merged": true,
+    "inputs": true,
+    "port": 3001
+  },
+  {
+    "id": "ams-cost-source",
+    "route": "/cost-plan?sourceSurface=ams-cost",
+    "kind": "retained",
+    "task": "저장",
+    "merged": true,
+    "inputs": true,
+    "port": 3001
+  },
+  {
+    "id": "ams-vendor-source",
+    "route": "/cost-plan?sourceSurface=ams-vendor",
+    "kind": "retained",
+    "task": "저장",
+    "inputs": true,
+    "port": 3001
+  }
+]

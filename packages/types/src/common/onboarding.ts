@@ -1,4 +1,4 @@
-export type OnboardingServiceCode = 'crm' | 'pms' | 'dms' | 'sns';
+export type OnboardingServiceCode = 'bms' | 'pms' | 'dms' | 'sns';
 export type OnboardingRoleCode = 'viewer' | 'user' | 'manager';
 export type OnboardingRequestKind = 'membership' | 'organization' | 'service';
 export type OnboardingRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';

@@ -37,7 +37,9 @@ export function parseSettingsTabPath(path: string): SettingsTabTarget | null {
     return null;
   }
 
-  const [, , scopeOrSurface, sectionId] = path.split('/');
+  const [, , scopeOrSurface, originalSectionId] = path.split('/');
+  const sectionId = originalSectionId === 'crmContractApprovalRoute' ? 'bmsContractApprovalRoute'
+    : originalSectionId === 'crmContractExportPolicy' ? 'bmsContractExportPolicy' : originalSectionId;
   const section = SETTING_SECTIONS.find((candidate) => (
     candidate.id === sectionId
     && (candidate.surface === scopeOrSurface || candidate.scope === scopeOrSurface)

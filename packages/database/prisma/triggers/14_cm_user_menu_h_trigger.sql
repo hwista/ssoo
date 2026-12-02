@@ -1,17 +1,17 @@
 -- ============================================
--- History Trigger: pms.cm_user_menu_r -> pms.cm_user_menu_h
--- Schema: pms
+-- History Trigger: common.cm_user_menu_r -> common.cm_user_menu_h
+-- Schema: common
 -- ============================================
 
 -- 시퀀스 (history_seq 생성용)
-CREATE SEQUENCE IF NOT EXISTS pms.cm_user_menu_h_seq;
+CREATE SEQUENCE IF NOT EXISTS common.cm_user_menu_h_seq;
 
 -- 트리거 함수
 CREATE OR REPLACE FUNCTION fn_cm_user_menu_r_history()
 RETURNS TRIGGER AS $$
 DECLARE
     v_event_type CHAR(1);
-    v_record pms.cm_user_menu_r%ROWTYPE;
+    v_record common.cm_user_menu_r%ROWTYPE;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         v_event_type := 'C';
@@ -24,7 +24,7 @@ BEGIN
         v_record := OLD;
     END IF;
 
-    INSERT INTO pms.cm_user_menu_h (
+    INSERT INTO common.cm_user_menu_h (
         user_menu_id, history_seq, event_type, event_at,
         user_id, menu_id, access_type, override_type,
         expires_at, granted_by, granted_at, grant_reason,
@@ -32,7 +32,7 @@ BEGIN
         last_source, last_activity, transaction_id
     ) VALUES (
         v_record.user_menu_id,
-        nextval('pms.cm_user_menu_h_seq'),
+        nextval('common.cm_user_menu_h_seq'),
         v_event_type,
         NOW(),
         v_record.user_id,
@@ -63,7 +63,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- 트리거 생성
-DROP TRIGGER IF EXISTS tr_cm_user_menu_r_history ON pms.cm_user_menu_r;
+DROP TRIGGER IF EXISTS tr_cm_user_menu_r_history ON common.cm_user_menu_r;
 CREATE TRIGGER tr_cm_user_menu_r_history
-    AFTER INSERT OR UPDATE OR DELETE ON pms.cm_user_menu_r
+    AFTER INSERT OR UPDATE OR DELETE ON common.cm_user_menu_r
     FOR EACH ROW EXECUTE FUNCTION fn_cm_user_menu_r_history();

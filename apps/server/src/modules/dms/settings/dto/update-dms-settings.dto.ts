@@ -378,14 +378,14 @@ class SystemSettingsUpdateDto {
   @IsObject()
   @ValidateNested()
   @Type(() => ApprovalRoutePolicyUpdateDto)
-  crmContractApprovalRoute?: ApprovalRoutePolicyUpdateDto;
+  bmsContractApprovalRoute?: ApprovalRoutePolicyUpdateDto;
 
   @ApiPropertyOptional({ type: () => ExportPolicyUpdateDto })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ExportPolicyUpdateDto)
-  crmContractExportPolicy?: ExportPolicyUpdateDto;
+  bmsContractExportPolicy?: ExportPolicyUpdateDto;
 }
 
 class PersonalIdentityUpdateDto {

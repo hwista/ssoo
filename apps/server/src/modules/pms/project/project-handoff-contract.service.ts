@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { isDeepStrictEqual } from 'node:util';
 import type {
-  ApplyCrmContractHandoffSnapshotDto,
+  ApplyBmsContractHandoffSnapshotDto,
   CreateContractPaymentDto,
   CreateProjectContractDto,
   CreateProjectHandoffDto,
@@ -12,28 +12,29 @@ import type {
 import type { ExtendedPrismaClient } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import { deriveProjectLifecycle } from './project-lifecycle.js';
-import { CrmAccessService } from '../../crm/access/access.service.js';
-import { ContractService } from '../../crm/contract/contract.service.js';
+import { BmsAccessService } from '../../bms/access/access.service.js';
+import { ContractService } from '../../bms/contract/contract.service.js';
 import { ProjectAccessService } from './project-access.service.js';
+import { isBmsContractSnapshot } from './contract-ownership.js';
 
 type TxClient = Omit<
   ExtendedPrismaClient,
   '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
 >;
 
-type CrmContractHandoffPreview = ApplyCrmContractHandoffSnapshotDto['preview'];
-type CrmContractHandoffBillingLine = CrmContractHandoffPreview['billingPlan'][number];
+type BmsContractHandoffPreview = ApplyBmsContractHandoffSnapshotDto['preview'];
+type BmsContractHandoffBillingLine = BmsContractHandoffPreview['billingPlan'][number];
 
-const CRM_HANDOFF_SNAPSHOT_ACTIVITY = 'crm-handoff-snapshot';
-const CRM_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE =
-  'CRM 계약 원장은 CRM이 소유하고 PMS는 확인된 계약 인계 스냅샷만 프로젝트 실행 참고값으로 저장합니다.';
+const BMS_HANDOFF_SNAPSHOT_ACTIVITY = 'bms-handoff-snapshot';
+const BMS_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE =
+  'BMS 계약 원장은 BMS이 소유하고 PMS는 확인된 계약 인계 스냅샷만 프로젝트 실행 참고값으로 저장합니다.';
 
 @Injectable()
 export class ProjectHandoffContractService {
   constructor(
     private readonly db: DatabaseService,
-    private readonly crmAccess?: CrmAccessService,
-    private readonly crmContracts?: ContractService,
+    private readonly bmsAccess?: BmsAccessService,
+    private readonly bmsContracts?: ContractService,
     private readonly projectAccess?: ProjectAccessService,
   ) {}
 
@@ -93,6 +94,11 @@ export class ProjectHandoffContractService {
     actorUserId: bigint,
   ) {
     const existing = await this.requireHandoff(projectId, handoffId);
+    const changesDetails = ['toPhaseCode', 'handoffTypeCode', 'fromUserId', 'toUserId', 'conditionNote', 'assignedRoleCode', 'memo']
+      .some(key => dto[key as keyof UpdateProjectHandoffDto] !== undefined);
+    if (changesDetails && existing.handoffStatusCode !== 'pending') {
+      throw new ConflictException('이미 처리된 인계는 내용을 편집할 수 없습니다. 최신 상태를 확인해 주세요.');
+    }
 
     return this.db.client.$transaction(async (tx) => {
       const handoffStatusCode = dto.handoffStatusCode ?? existing.handoffStatusCode;
@@ -100,8 +106,8 @@ export class ProjectHandoffContractService {
         && dto.handoffStatusCode !== existing.handoffStatusCode;
       const isResponded = handoffStatusCode !== 'pending';
 
-      const updated = await tx.projectHandoff.update({
-        where: { handoffId },
+      const changed = await tx.projectHandoff.updateMany({
+        where: { handoffId, projectId, isActive: true, handoffStatusCode: existing.handoffStatusCode },
         data: {
           ...(dto.toPhaseCode !== undefined && { toPhaseCode: dto.toPhaseCode }),
           ...(dto.handoffTypeCode !== undefined && { handoffTypeCode: dto.handoffTypeCode }),
@@ -118,9 +124,15 @@ export class ProjectHandoffContractService {
         },
       });
 
-      await this.syncProjectHandoffSummary(tx, projectId, updated);
+      if (changed.count !== 1) {
+        throw new ConflictException('인계가 다른 작업으로 변경되었거나 삭제되었습니다. 입력은 유지하고 최신 상태를 확인해 주세요.');
+      }
+      const updated = await tx.projectHandoff.findUniqueOrThrow({ where: { handoffId } });
+      if (statusChanged || (changesDetails && updated.handoffStatusCode === 'pending')) {
+        await this.syncProjectHandoffSummary(tx, projectId, updated);
+      }
 
-      if (updated.handoffStatusCode === 'accepted') {
+      if (statusChanged && updated.handoffStatusCode === 'accepted') {
         await this.applyAcceptedHandoff(tx, projectId, updated);
       }
 
@@ -148,6 +160,8 @@ export class ProjectHandoffContractService {
 
     return this.db.client.$transaction(async (tx) => {
       if (dto.isPrimary) {
+        const primary = await tx.projectContract.findFirst({ where: { projectId, isPrimary: true, isActive: true } });
+        if (primary) this.assertEditableContract(primary);
         await tx.projectContract.updateMany({
           where: { projectId, isPrimary: true },
           data: { isPrimary: false },
@@ -179,22 +193,22 @@ export class ProjectHandoffContractService {
     });
   }
 
-  async applyCrmContractHandoffSnapshot(
+  async applyBmsContractHandoffSnapshot(
     projectId: bigint,
-    dto: ApplyCrmContractHandoffSnapshotDto,
+    dto: ApplyBmsContractHandoffSnapshotDto,
     actorUserId: bigint,
   ) {
     const project = await this.requireProject(projectId);
-    const submitted = this.assertReadyCrmContractHandoffPreview(dto.preview);
-    const actor = await this.crmAccess!.actorForUser(actorUserId);
+    const submitted = this.assertReadyBmsContractHandoffPreview(dto.preview);
+    const actor = await this.bmsAccess!.actorForUser(actorUserId);
     await this.projectAccess!.assertProjectCapability(projectId, actor, 'canEditProject');
-    await this.crmAccess!.assertContractCapability(actor, 'canReadContract', submitted.contractId);
-    const preview = this.assertReadyCrmContractHandoffPreview(await this.crmContracts!.getPmsHandoffPreview(submitted.contractId));
+    await this.bmsAccess!.assertContractCapability(actor, 'canReadContract', submitted.contractId);
+    const preview = this.assertReadyBmsContractHandoffPreview(await this.bmsContracts!.getPmsHandoffPreview(submitted.contractId));
     if ((preview.ownerOrganizationId ?? null) !== (project.ownerOrganizationId?.toString() ?? null)) {
-      throw new BadRequestException('CRM 계약과 PMS 프로젝트의 업무 조직이 같아야 합니다.');
+      throw new BadRequestException('BMS 계약과 PMS 프로젝트의 업무 조직이 같아야 합니다.');
     }
     if (!isDeepStrictEqual(JSON.parse(JSON.stringify(submitted)), JSON.parse(JSON.stringify(preview)))) {
-      throw new ConflictException('CRM 계약 인계 정보가 변경되었습니다. 미리보기를 새로 조회한 뒤 다시 반영해 주세요.');
+      throw new ConflictException('BMS 계약 인계 정보가 변경되었습니다. 미리보기를 새로 조회한 뒤 다시 반영해 주세요.');
     }
     const now = new Date();
     const contractStartDate = this.toRequiredDate(preview.contractStartDate, 'contractStartDate');
@@ -219,8 +233,8 @@ export class ProjectHandoffContractService {
         data: {
           isPrimary: false,
           updatedBy: actorUserId,
-          lastSource: 'crm',
-          lastActivity: CRM_HANDOFF_SNAPSHOT_ACTIVITY,
+          lastSource: 'bms',
+          lastActivity: BMS_HANDOFF_SNAPSHOT_ACTIVITY,
         },
       });
 
@@ -234,13 +248,13 @@ export class ProjectHandoffContractService {
         contractDate: contractStartDate,
         startDate: contractStartDate,
         endDate: contractEndDate,
-        billingTypeCode: 'crm-billing-plan',
+        billingTypeCode: 'bms-billing-plan',
         deliveryMethodCode: preview.region,
         isPrimary: true,
-        memo: this.createCrmContractSnapshotMemo(preview, dto.memo),
+        memo: this.createBmsContractSnapshotMemo(preview, dto.memo),
         updatedBy: actorUserId,
-        lastSource: 'crm',
-        lastActivity: CRM_HANDOFF_SNAPSHOT_ACTIVITY,
+        lastSource: 'bms',
+        lastActivity: BMS_HANDOFF_SNAPSHOT_ACTIVITY,
       };
 
       const contract = existingContract
@@ -261,8 +275,8 @@ export class ProjectHandoffContractService {
         data: {
           isActive: false,
           updatedBy: actorUserId,
-          lastSource: 'crm',
-          lastActivity: `${CRM_HANDOFF_SNAPSHOT_ACTIVITY}-replace`,
+          lastSource: 'bms',
+          lastActivity: `${BMS_HANDOFF_SNAPSHOT_ACTIVITY}-replace`,
         },
       });
 
@@ -272,18 +286,18 @@ export class ProjectHandoffContractService {
           await tx.contractPayment.create({
             data: {
               contractId: contract.contractId,
-              paymentTypeCode: this.resolveCrmBillingPaymentType(index, preview.billingPlan.length),
+              paymentTypeCode: this.resolveBmsBillingPaymentType(index, preview.billingPlan.length),
               amount: this.toAmountBigInt(line.revenueAmount, `billingPlan.${index}.revenueAmount`),
-              triggerEvent: `${preview.contractCode} ${line.billingYm} CRM 청구계획`,
+              triggerEvent: `${preview.contractCode} ${line.billingYm} BMS 청구계획`,
               paymentStatusCode: 'scheduled',
               dueDate: this.toBillingDueDate(line),
               requestedByUserId: actorUserId,
               sortOrder: index + 1,
-              memo: `CRM 외부원가 ${line.externalCostAmount.toLocaleString('ko-KR')}원 · ${preview.boundaryNotice}`,
+              memo: `BMS 외부원가 ${line.externalCostAmount.toLocaleString('ko-KR')}원 · ${preview.boundaryNotice}`,
               createdBy: actorUserId,
               updatedBy: actorUserId,
-              lastSource: 'crm',
-              lastActivity: CRM_HANDOFF_SNAPSHOT_ACTIVITY,
+              lastSource: 'bms',
+              lastActivity: BMS_HANDOFF_SNAPSHOT_ACTIVITY,
             },
           }),
         );
@@ -298,15 +312,15 @@ export class ProjectHandoffContractService {
           fromUserId: project.currentOwnerUserId,
           requestedByUserId: actorUserId,
           handoffStatusCode: 'accepted',
-          conditionNote: this.createCrmHandoffConditionNote(preview),
-          memo: dto.memo?.trim() || `CRM 계약 ${preview.contractCode} 인계 스냅샷을 PMS 프로젝트에 반영했습니다.`,
+          conditionNote: this.createBmsHandoffConditionNote(preview),
+          memo: dto.memo?.trim() || `BMS 계약 ${preview.contractCode} 인계 스냅샷을 PMS 프로젝트에 반영했습니다.`,
           requestedAt: now,
           respondedAt: now,
           respondedByUserId: actorUserId,
           createdBy: actorUserId,
           updatedBy: actorUserId,
-          lastSource: 'crm',
-          lastActivity: CRM_HANDOFF_SNAPSHOT_ACTIVITY,
+          lastSource: 'bms',
+          lastActivity: BMS_HANDOFF_SNAPSHOT_ACTIVITY,
         },
       });
 
@@ -314,15 +328,15 @@ export class ProjectHandoffContractService {
       await this.syncExecutionDetailFromPrimaryContract(tx, projectId);
 
       return {
-        sourceApp: 'crm' as const,
+        sourceApp: 'bms' as const,
         projectId,
-        crmContractId: preview.contractId,
-        crmContractCode: preview.contractCode,
+        bmsContractId: preview.contractId,
+        bmsContractCode: preview.contractCode,
         appliedAt: now,
         handoff,
         contract,
         payments,
-        boundaryNotice: CRM_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
+        boundaryNotice: BMS_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
       };
     });
   }
@@ -332,10 +346,12 @@ export class ProjectHandoffContractService {
     contractId: bigint,
     dto: UpdateProjectContractDto,
   ) {
-    await this.requireContract(projectId, contractId);
+    this.assertEditableContract(await this.requireContract(projectId, contractId));
 
     return this.db.client.$transaction(async (tx) => {
       if (dto.isPrimary) {
+        const primary = await tx.projectContract.findFirst({ where: { projectId, isPrimary: true, isActive: true } });
+        if (primary) this.assertEditableContract(primary);
         await tx.projectContract.updateMany({
           where: { projectId, isPrimary: true, contractId: { not: contractId } },
           data: { isPrimary: false },
@@ -382,7 +398,7 @@ export class ProjectHandoffContractService {
     dto: CreateContractPaymentDto,
     actorUserId: bigint,
   ) {
-    await this.requireContract(projectId, contractId);
+    this.assertEditableContract(await this.requireContract(projectId, contractId));
 
     return this.db.client.contractPayment.create({
       data: {
@@ -406,7 +422,7 @@ export class ProjectHandoffContractService {
     paymentId: bigint,
     dto: UpdateContractPaymentDto,
   ) {
-    await this.requireContract(projectId, contractId);
+    this.assertEditableContract(await this.requireContract(projectId, contractId));
 
     const payment = await this.db.client.contractPayment.findFirst({
       where: { contractPaymentId: paymentId, contractId, isActive: true },
@@ -475,6 +491,10 @@ export class ProjectHandoffContractService {
     }
 
     return contract;
+  }
+
+  private assertEditableContract(contract: { billingTypeCode?: string | null; memo?: string | null }) {
+    if (isBmsContractSnapshot(contract)) throw new BadRequestException('BMS 계약·대금 스냅샷은 직접 변경할 수 없습니다. BMS 원본을 변경한 뒤 인계 내용을 새로 반영해 주세요.');
   }
 
   private async syncProjectHandoffSummary(
@@ -617,11 +637,11 @@ export class ProjectHandoffContractService {
     });
   }
 
-  private assertReadyCrmContractHandoffPreview(
-    preview: CrmContractHandoffPreview | undefined,
-  ): CrmContractHandoffPreview {
+  private assertReadyBmsContractHandoffPreview(
+    preview: BmsContractHandoffPreview | undefined,
+  ): BmsContractHandoffPreview {
     if (!preview) {
-      throw new BadRequestException('CRM 계약 인계 스냅샷이 필요합니다.');
+      throw new BadRequestException('BMS 계약 인계 스냅샷이 필요합니다.');
     }
 
     const billingRevenueTotal = preview.billingPlan.reduce(
@@ -633,13 +653,13 @@ export class ProjectHandoffContractService {
       0,
     );
     const blockedReasons = [
-      ...(!preview.contractId?.trim() ? ['CRM 계약 ID가 필요합니다.'] : []),
-      ...(!preview.contractCode?.trim() ? ['CRM 계약번호가 필요합니다.'] : []),
-      ...(!preview.contractName?.trim() ? ['CRM 계약명이 필요합니다.'] : []),
-      ...(!preview.confirmed ? ['확정된 CRM 계약만 PMS 인계 스냅샷으로 반영할 수 있습니다.'] : []),
-      ...(preview.readiness !== 'ready' ? ['CRM PMS 인계 preview가 ready 상태여야 합니다.'] : []),
+      ...(!preview.contractId?.trim() ? ['BMS 계약 ID가 필요합니다.'] : []),
+      ...(!preview.contractCode?.trim() ? ['BMS 계약번호가 필요합니다.'] : []),
+      ...(!preview.contractName?.trim() ? ['BMS 계약명이 필요합니다.'] : []),
+      ...(!preview.confirmed ? ['확정된 BMS 계약만 PMS 인계 스냅샷으로 반영할 수 있습니다.'] : []),
+      ...(preview.readiness !== 'ready' ? ['BMS PMS 인계 preview가 ready 상태여야 합니다.'] : []),
       ...(!preview.wbsCode?.trim() ? ['PMS 실행 기준 WBS 코드가 필요합니다.'] : []),
-      ...(preview.billingPlan.length === 0 ? ['CRM 청구계획이 필요합니다.'] : []),
+      ...(preview.billingPlan.length === 0 ? ['BMS 청구계획이 필요합니다.'] : []),
       ...(billingRevenueTotal !== preview.financials.billingRevenueTotal
         ? ['청구계획 매출 합계와 preview 매출 합계가 일치해야 합니다.']
         : []),
@@ -647,46 +667,46 @@ export class ProjectHandoffContractService {
         ? ['청구계획 외부원가 합계와 preview 외부원가 합계가 일치해야 합니다.']
         : []),
       ...(preview.financials.billingRevenueTotal !== preview.financials.revenueTotal
-        ? ['CRM 청구계획 매출 합계가 계약 매출과 일치해야 합니다.']
+        ? ['BMS 청구계획 매출 합계가 계약 매출과 일치해야 합니다.']
         : []),
       ...(preview.financials.billingExternalCostTotal !== preview.financials.externalCostTotal
-        ? ['CRM 청구계획 외부원가 합계가 계약 외부원가와 일치해야 합니다.']
+        ? ['BMS 청구계획 외부원가 합계가 계약 외부원가와 일치해야 합니다.']
         : []),
       ...preview.blockedReasons,
     ];
 
     if (blockedReasons.length > 0) {
-      throw new BadRequestException(`CRM 계약 인계 스냅샷을 반영할 수 없습니다: ${blockedReasons.join(' ')}`);
+      throw new BadRequestException(`BMS 계약 인계 스냅샷을 반영할 수 없습니다: ${blockedReasons.join(' ')}`);
     }
 
     return preview;
   }
 
-  private createCrmContractSnapshotMemo(
-    preview: CrmContractHandoffPreview,
+  private createBmsContractSnapshotMemo(
+    preview: BmsContractHandoffPreview,
     memo?: string,
   ): string {
     return [
-      `CRM 계약 ${preview.contractCode}(${preview.contractId}) 인계 스냅샷`,
+      `BMS 계약 ${preview.contractCode}(${preview.contractId}) 인계 스냅샷`,
       preview.sourceOpportunityCode ? `원천 영업기회 ${preview.sourceOpportunityCode}` : undefined,
       preview.wbsCode ? `WBS ${preview.wbsCode}` : undefined,
       memo?.trim() || undefined,
-      CRM_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
+      BMS_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
     ].filter((line): line is string => Boolean(line)).join('\n');
   }
 
-  private createCrmHandoffConditionNote(preview: CrmContractHandoffPreview): string {
+  private createBmsHandoffConditionNote(preview: BmsContractHandoffPreview): string {
     return [
-      `CRM 계약번호: ${preview.contractCode}`,
+      `BMS 계약번호: ${preview.contractCode}`,
       `계약명: ${preview.contractName}`,
       `고객사: ${preview.customerName}`,
       `WBS: ${preview.wbsCode}`,
       `청구계획: ${preview.financials.billingPlanCount}건`,
-      CRM_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
+      BMS_HANDOFF_SNAPSHOT_BOUNDARY_NOTICE,
     ].join('\n');
   }
 
-  private resolveCrmBillingPaymentType(
+  private resolveBmsBillingPaymentType(
     index: number,
     totalCount: number,
   ): 'advance' | 'interim' | 'final' | 'other' {
@@ -714,7 +734,7 @@ export class ProjectHandoffContractService {
     return date;
   }
 
-  private toBillingDueDate(line: CrmContractHandoffBillingLine): Date {
+  private toBillingDueDate(line: BmsContractHandoffBillingLine): Date {
     const match = /^(\d{4})[/-](\d{2})$/.exec(line.billingYm.trim());
     if (!match) {
       throw new BadRequestException(`청구월 형식이 올바르지 않습니다: ${line.billingYm}`);

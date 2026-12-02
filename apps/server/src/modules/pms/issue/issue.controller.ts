@@ -51,11 +51,29 @@ export class IssueController {
     return success(data);
   }
 
+  @Post(':id/canonicalize')
+  @RequireProjectFeature('canManageIssues')
+  async canonicalizeOne(@Param('projectId') projectId: string, @Param('id') id: string) {
+    return success(await this.issueService.canonicalizePendingCleanupRows(BigInt(projectId), BigInt(id)));
+  }
+
+  @Get('archive')
+  @RequireProjectFeature('canViewProject')
+  async findArchive(@Param('projectId') projectId: string) {
+    return success(serializeBigInt(await this.issueService.findArchive(BigInt(projectId))));
+  }
+
+  @Post('archive/:archiveId/restore')
+  @RequireProjectFeature('canManageIssues')
+  async restoreArchive(@Param('projectId') projectId: string, @Param('archiveId') archiveId: string) {
+    return success(serializeBigInt(await this.issueService.restoreArchive(BigInt(projectId), BigInt(archiveId))));
+  }
+
   @Get(':id')
   @RequireProjectFeature('canViewProject')
   @ApiOperation({ summary: '이슈 상세' })
-  async findOne(@Param('id') id: string) {
-    const result = await this.issueService.findOne(BigInt(id));
+  async findOne(@Param('id') id: string, @Param('projectId') projectId: string) {
+    const result = await this.issueService.findOne(BigInt(id), BigInt(projectId));
     return success(serializeBigInt(result));
   }
 
@@ -72,16 +90,16 @@ export class IssueController {
   @Put(':id')
   @RequireProjectFeature('canManageIssues')
   @ApiOperation({ summary: '이슈 수정' })
-  async update(@Param('id') id: string, @Body() dto: UpdateIssueDto) {
-    const result = await this.issueService.update(BigInt(id), dto);
+  async update(@Param('id') id: string, @Body() dto: UpdateIssueDto, @Param('projectId') projectId: string) {
+    const result = await this.issueService.update(BigInt(id), dto, BigInt(projectId));
     return success(serializeBigInt(result));
   }
 
   @Delete(':id')
   @RequireProjectFeature('canManageIssues')
   @ApiOperation({ summary: '이슈 삭제' })
-  async remove(@Param('id') id: string) {
-    const result = await this.issueService.remove(BigInt(id));
+  async remove(@Param('id') id: string, @Param('projectId') projectId: string) {
+    const result = await this.issueService.remove(BigInt(id), BigInt(projectId));
     return deleted(!!result);
   }
 }

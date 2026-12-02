@@ -1,6 +1,8 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { SsooProgramLink } from './program-link';
+import { SsooContextHelp } from './context-help';
 import { cn } from './cn';
 import {
   SSOO_PAGE_CHROME_CLASSES,
@@ -9,10 +11,12 @@ import {
 import { Button } from '@ssoo/web-ui';
 
 export type SsooPageHeaderMode = 'viewer' | 'editor' | 'create';
-export type SsooPageHeaderActionVariant = 'default' | 'secondary' | 'outline' | 'destructive' | 'ghost';
+export type SsooPageHeaderActionVariant = 'default' | 'secondary' | 'outline' | 'destructive' | 'ghost' | 'link';
 
 export interface SsooPageHeaderAction {
   ariaExpanded?: boolean;
+  href?: string;
+  external?: boolean;
   label: ReactNode;
   icon?: ReactNode;
   variant?: SsooPageHeaderActionVariant;
@@ -35,6 +39,8 @@ export interface SsooPageHeaderProps {
   mode: SsooPageHeaderMode;
   title?: ReactNode;
   description?: string;
+  /** Current decision-relevant state; remains visible when guidance is compact. */
+  status?: ReactNode;
   onEdit?: () => void;
   onDelete?: () => void;
   onHistory?: () => void;
@@ -43,6 +49,9 @@ export interface SsooPageHeaderProps {
   onBack?: () => void;
   saving?: boolean;
   saveDisabled?: boolean;
+  saveLabel?: string;
+  editLabel?: string;
+  cancelLabel?: string;
   isPreview?: boolean;
   extraActions?: SsooPageHeaderAction[];
   extraActionsPosition?: 'left' | 'right';
@@ -76,6 +85,7 @@ export function SsooPageHeader({
   mode,
   title,
   description,
+  status,
   onEdit,
   onDelete,
   onHistory,
@@ -84,6 +94,9 @@ export function SsooPageHeader({
   onBack,
   saving = false,
   saveDisabled = false,
+  saveLabel = '저장',
+  editLabel = '편집',
+  cancelLabel,
   isPreview = false,
   extraActions,
   extraActionsPosition = 'left',
@@ -94,12 +107,12 @@ export function SsooPageHeader({
   compact = false,
   className,
 }: SsooPageHeaderProps) {
-  const [guidanceOpen, setGuidanceOpen] = useState(false);
-  const guidanceId = useId();
+  const hasStatus = status !== undefined && status !== null && status !== false;
   const renderActionButton = (action: SsooPageHeaderAction, index: number) => {
-    const variant = action.variant ?? 'ghost';
+    const variant = action.variant ?? (action.href ? 'link' : 'ghost');
     const icon = action.loading ? iconSlots?.loading : action.icon;
 
+    if (action.href && !action.disabled && !action.loading) return <SsooProgramLink key={index} href={action.href} external={action.external} onNavigate={action.onClick} variant={variant}>{action.label}</SsooProgramLink>;
     return (
       <Button
         key={index}
@@ -128,10 +141,15 @@ export function SsooPageHeader({
       data-ssoo-page-header
     >
       <div className={cn("flex min-w-0 flex-1 items-center gap-3", wrapContent && !compact && "basis-full sm:basis-0", compact && "basis-full sm:basis-0 sm:min-w-64")}>
-        {title || description ? (
-          <div className={cn("min-w-0", compact && 'flex-1')}>
+        {title || description || hasStatus ? (
+          <div className="min-w-0">
             {title ? (
               <h1 className={cn("text-title-card text-ssoo-primary", wrapContent ? "break-words" : "truncate")}>{title}</h1>
+            ) : null}
+            {hasStatus ? (
+              <div data-ssoo-page-status className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 break-words text-body-sm text-ssoo-primary">
+                {status}
+              </div>
             ) : null}
             {description && !compact ? (
               <p className={cn(title ? (wrapContent ? 'mt-0.5 break-words' : 'mt-0.5 truncate') : '', 'text-body-sm ssoo-text-primary-70')}>
@@ -141,11 +159,11 @@ export function SsooPageHeader({
           </div>
         ) : null}
 
-        {compact && description ? <Button type="button" variant="ghost" size="pageAction" aria-expanded={guidanceOpen} aria-controls={guidanceId} onClick={() => setGuidanceOpen(open => !open)}>사용 안내</Button> : null}
+        {compact && description ? <SsooContextHelp label={`${typeof title === 'string' ? title : '화면'} 도움말`}>{description}</SsooContextHelp> : null}
 
         {mode === 'viewer' && onEdit ? (
           <Button variant="default" size="pageAction" type="button" onClick={onEdit} className={pageHeaderButtonFocusClass}>
-            <IconText icon={iconSlots?.edit}>편집</IconText>
+            <IconText icon={iconSlots?.edit}>{editLabel}</IconText>
           </Button>
         ) : null}
 
@@ -164,7 +182,7 @@ export function SsooPageHeader({
                 disabled={saving}
                 className={pageHeaderButtonFocusClass}
               >
-                <IconText icon={iconSlots?.cancel}>{mode === 'create' ? '작성취소' : '편집종료'}</IconText>
+                <IconText icon={iconSlots?.cancel}>{cancelLabel ?? (mode === 'create' ? '작성취소' : '편집종료')}</IconText>
               </Button>
             ) : null}
             {editorPreviewSlot}
@@ -204,7 +222,7 @@ export function SsooPageHeader({
                 disabled={saving || saveDisabled}
                 className={pageHeaderButtonFocusClass}
               >
-                <IconText icon={saving ? iconSlots?.loading : iconSlots?.save}>저장</IconText>
+                <IconText icon={saving ? iconSlots?.loading : iconSlots?.save}>{saving ? '저장 중…' : saveLabel}</IconText>
               </Button>
             ) : null}
             {onDelete ? (
@@ -224,7 +242,6 @@ export function SsooPageHeader({
 
         {extraActionsPosition === 'right' ? extraActions?.map(renderActionButton) : null}
       </div>
-      {compact && description && guidanceOpen ? <p id={guidanceId} className="w-full border-t pt-2 text-body-sm ssoo-text-primary-70">{description}</p> : null}
     </div>
   );
 }

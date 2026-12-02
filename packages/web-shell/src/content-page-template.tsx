@@ -1,4 +1,5 @@
 'use client';
+import { SSOO_WORKSPACE_RESULT_HEIGHT } from './workspace-layout';
 
 import React, {
   type CSSProperties,
@@ -16,6 +17,7 @@ import { SsooPageChromeStack } from './page-chrome';
 import { Button } from '@ssoo/web-ui';
 
 export const SSOO_CONTENT_PAGE_METRICS = {
+  platformContentWidthPx: 1325,
   mainContentWidthPx: 975,
   landscapeContentWidthPx: 1380,
   auxiliarySlotWidthPx: 340,
@@ -42,6 +44,8 @@ export interface SsooContentPageTemplateProps {
   headerSlot: ReactNode;
   mainContentSlot: ReactNode;
   leftSubContentSlot?: ReactNode;
+  leftSubContentNarrowSlot?: ReactNode;
+  leftSubContentWidthPx?: number;
   rightSubContentSlot?: ReactNode;
   sidecarSlot?: ReactNode;
   bottomPanelSlot?: ReactNode;
@@ -59,6 +63,10 @@ export interface SsooContentPageTemplateProps {
   sidecarExpandLabel?: string;
   sidecarOverlayCloseLabel?: string;
   compactMode?: boolean;
+  /** Apply a shared width preset to the whole frame, never only its body. */
+  frameWidth?: 'platform' | 'standard' | 'fluid';
+  /** Scroll the whole frame when chrome would leave no usable body viewport. */
+  preserveBodyViewport?: boolean;
   bottomPanelHeight?: number;
   bottomPanelOpen?: boolean;
   bottomPanelDefaultOpen?: boolean;
@@ -110,7 +118,10 @@ export function SsooContentPageTemplate({
   breadcrumbSlot,
   headerSlot,
   mainContentSlot,
+  preserveBodyViewport = false,
   leftSubContentSlot,
+  leftSubContentNarrowSlot,
+  leftSubContentWidthPx = SSOO_CONTENT_PAGE_METRICS.subContentWidthPx,
   rightSubContentSlot,
   sidecarSlot,
   bottomPanelSlot,
@@ -128,6 +139,7 @@ export function SsooContentPageTemplate({
   sidecarExpandLabel = '패널 펼치기',
   sidecarOverlayCloseLabel = '패널 닫기',
   compactMode = false,
+  frameWidth,
   bottomPanelHeight = SSOO_CONTENT_PAGE_METRICS.bottomPanelHeightPx,
   bottomPanelOpen: controlledBottomPanelOpen,
   bottomPanelDefaultOpen = false,
@@ -213,8 +225,9 @@ export function SsooContentPageTemplate({
     }
   }, [sidecarNarrowBehavior, sidecarOpen]);
 
-  const resolvedMainMaxWidth = isMainConstrained ? SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx : null;
-  const leftSubWidth = effectiveLeftSubContentSlot ? SSOO_CONTENT_PAGE_METRICS.subContentWidthPx : 0;
+  const isFormFrame = pageTone === 'settings' || pageTone === 'profile';
+  const resolvedMainMaxWidth = isMainConstrained && !isFormFrame ? SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx : null;
+  const leftSubWidth = effectiveLeftSubContentSlot ? leftSubContentWidthPx : 0;
   const rightSubWidth = effectiveRightSubContentSlot ? SSOO_CONTENT_PAGE_METRICS.subContentWidthPx : 0;
   const minWidthForSideBySide = (resolvedMainMaxWidth ?? SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx) + leftSubWidth + rightSubWidth + SSOO_CONTENT_PAGE_METRICS.sidecarWidthPx + 40;
   const canFitSideBySide = hasSidecar && !compactMode && shellWidth >= minWidthForSideBySide;
@@ -234,6 +247,11 @@ export function SsooContentPageTemplate({
     && (compactMode || (hasMeasured && shellWidth < 720))
   );
   const settingsGroupGapPx = 10;
+  const constrainWholeFrame = isMainConstrained && !hasSidecar && isFormFrame;
+  const resolvedFrameMaxWidthPx = frameWidth === 'fluid' ? undefined
+    : frameWidth === 'standard' ? SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx
+    : frameWidth === 'platform' || constrainWholeFrame ? SSOO_CONTENT_PAGE_METRICS.platformContentWidthPx
+    : undefined;
 
   useEffect(() => {
     if (canShowSideBySide && sidecarForcedOpen) {
@@ -249,7 +267,7 @@ export function SsooContentPageTemplate({
   );
   const settingsContentGroupStyle = useMemo<CSSProperties>(
     () => ({
-      maxWidth: `${SSOO_CONTENT_PAGE_METRICS.subContentWidthPx + SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx + settingsGroupGapPx}px`,
+      maxWidth: '100%',
       gap: `${settingsGroupGapPx}px`,
     }),
     [],
@@ -262,7 +280,7 @@ export function SsooContentPageTemplate({
 
   const collapseIcon = sidecarControlSlots?.collapseIcon ?? <DefaultCollapseIcon />;
   const expandIcon = sidecarControlSlots?.expandIcon ?? <DefaultExpandIcon />;
-  const pageClassName = cn('overflow-hidden', SSOO_CONTENT_PAGE_TONE_CLASSES[pageTone]);
+  const pageClassName = cn(preserveBodyViewport ? 'overflow-y-auto [&>*]:shrink-0' : 'overflow-hidden', SSOO_CONTENT_PAGE_TONE_CLASSES[pageTone]);
   const stateSurfaceClassName = cn(
     'flex flex-1 items-center justify-center rounded-lg border border-ssoo-content-border',
     SSOO_CONTENT_PAGE_STATE_TONE_CLASSES[pageTone],
@@ -294,7 +312,7 @@ export function SsooContentPageTemplate({
 
   if (stateSlot) {
     return (
-      <SsooPageChromeStack breadcrumbSlot={breadcrumbSlot} headerSlot={headerSlot} className={pageClassName}>
+      <SsooPageChromeStack breadcrumbSlot={breadcrumbSlot} headerSlot={headerSlot} className={pageClassName} contentMaxWidthPx={resolvedFrameMaxWidthPx}>
         <div className={stateSurfaceClassName} data-ssoo-content-page-state data-ssoo-content-page-tone={pageTone}>
           {stateSlot}
         </div>
@@ -303,10 +321,10 @@ export function SsooContentPageTemplate({
   }
 
   return (
-    <SsooPageChromeStack breadcrumbSlot={breadcrumbSlot} headerSlot={headerSlot} className={pageClassName}>
+    <SsooPageChromeStack breadcrumbSlot={breadcrumbSlot} headerSlot={headerSlot} className={pageClassName} contentMaxWidthPx={resolvedFrameMaxWidthPx}>
       <div
         ref={shellRef}
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+        className={cn('relative flex min-h-0 flex-1 flex-col overflow-hidden', preserveBodyViewport && SSOO_WORKSPACE_RESULT_HEIGHT)}
         data-ssoo-content-page-template
         data-ssoo-content-page-tone={pageTone}
       >
@@ -330,16 +348,17 @@ export function SsooContentPageTemplate({
             >
               {isSettingsGroupedLayout ? (
                 <div
-                  className="flex h-full min-w-0 flex-1 justify-center overflow-hidden px-3"
+                  className="flex h-full min-w-0 flex-1 justify-center overflow-hidden"
                   data-ssoo-content-page-settings-group
                 >
                   <div className="flex h-full min-w-0 flex-1 overflow-hidden" style={settingsContentGroupStyle}>
                     {shouldHideSettingsIndex
                       ? null
-                      : renderSubContentLane(effectiveLeftSubContentSlot, 'left', SSOO_CONTENT_PAGE_METRICS.subContentWidthPx, 'settings')}
+                      : renderSubContentLane(effectiveLeftSubContentSlot, 'left', leftSubContentWidthPx, 'settings')}
 
-                    <div className="h-full min-h-0 min-w-0 flex-1 overflow-hidden" data-ssoo-content-page-slot="main-content">
-                      <div className="flex h-full overflow-hidden">
+                    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" data-ssoo-content-page-slot="main-content">
+                      {shouldHideSettingsIndex && leftSubContentNarrowSlot ? <div className="shrink-0 pb-2">{leftSubContentNarrowSlot}</div> : null}
+                      <div className="flex min-h-0 flex-1 overflow-hidden">
                         <div className={cn('h-full w-full', mainSurfaceClassName)} style={resolvedMainMaxWidth ? { maxWidth: resolvedMainMaxWidth } : undefined}>
                           {mainContentSlot}
                         </div>
@@ -349,10 +368,10 @@ export function SsooContentPageTemplate({
                 </div>
               ) : (
                 <>
-                  {renderSubContentLane(effectiveLeftSubContentSlot, 'left', SSOO_CONTENT_PAGE_METRICS.subContentWidthPx)}
+                  {renderSubContentLane(effectiveLeftSubContentSlot, 'left', leftSubContentWidthPx)}
 
                   <div className="h-full min-h-0 min-w-0 flex-1 overflow-hidden" data-ssoo-content-page-slot="main-content">
-                    <div className={cn('flex h-full overflow-hidden', isMainConstrained && 'justify-center px-4')}>
+                    <div className={cn('flex h-full overflow-hidden', isMainConstrained && 'justify-center', isMainConstrained && !constrainWholeFrame && 'px-4')}>
                       <div className={cn('h-full w-full', mainSurfaceClassName)} style={resolvedMainMaxWidth ? { maxWidth: resolvedMainMaxWidth } : undefined}>
                         {mainContentSlot}
                       </div>

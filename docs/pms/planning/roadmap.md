@@ -18,12 +18,12 @@
 
 | # | 오브젝트 | 설명 |
 |---|----------|------|
-| 1 | Customer | 고객사 읽기용 조회. 원장 편집은 CRM/Admin/공용 조직 책임 |
+| 1 | Customer | 고객사 읽기용 조회. 원장 편집은 BMS/Admin/공용 조직 책임 |
 | 2 | Plant/Site | 플랜트/사이트 |
 | 3 | System Catalog | 시스템 종류/계층 |
 | 4 | System Instance | 고객/플랜트별 시스템 인스턴스 + 운영 주체 구분 |
 | 5 | Integration | 시스템 간 인터페이스 |
-| 6 | Project | PMS 실행 프로젝트 엔티티. `request/proposal` 상태는 CRM 기회 원장이 아니라 내부 접수/인계 호환 단계로 제한 |
+| 6 | Project | PMS 실행 프로젝트 엔티티. `request/proposal` 상태는 BMS 기회 원장이 아니라 내부 접수/인계 호환 단계로 제한 |
 | 7 | User | 사람 (내부 직원 + 외부 이해관계자, 시스템 사용 여부로 구분) |
 
 > MVP-0에서는 "단계/핸드오프/종료조건/산출물/태스크"를 강하게 도입하지 않는다.  
@@ -34,16 +34,16 @@
 ## MVP-1: 상태/단계 + 전환/종료 이벤트 적용
 
 - `status_code(request/proposal/execution/transition)` + `stage_code(waiting/in_progress/done)` 적용
-- 요청/제안 완료 시 `done_result(accepted/rejected/won/lost/hold)`로 결과 구분하되, CRM 영업 기회 원장과 동일시하지 않는다.
-- 계약 체결은 CRM 정본에서 확정되며, PMS는 실행 인계 또는 읽기용 계약 스냅샷을 받아 execution으로 전환한다.
+- 요청/제안 완료 시 `done_result(accepted/rejected/won/lost/hold)`로 결과 구분하되, BMS 영업 기회 원장과 동일시하지 않는다.
+- 계약 체결은 BMS 정본에서 확정되며, PMS는 실행 인계 또는 읽기용 계약 스냅샷을 받아 execution으로 전환한다.
 - 종료 시점에 운영 전환 여부 선택 (운영 전환이면 SM 지정)
 
 ---
 
 ## MVP-2: 핸드오프(Handoff) 트랙/로그 적용
 
-- CRM 확정/인계 → PM (실행 인계)
-- CRM 계약 스냅샷 → PMS 실행 참고 정보
+- BMS 확정/인계 → PM (실행 인계)
+- BMS 계약 스냅샷 → PMS 실행 참고 정보
 - 실행 → SM (운영 전환)
 - 필요 시 인계 패킷/체크리스트로 확장
 
@@ -65,7 +65,7 @@
 - 목표/WBS/작업/마일스톤은 프로젝트 상세에서 데스크톱 표와 모바일 카드 목록으로 상태 확인·변경이 가능하고, 작은 화면에서도 등록 다이얼로그를 사용할 수 있게 유지한다. 작업 탭은 작업별 예상/실제 공수 입력, 일일 공수 기록, 작업 실제 공수 자동 합산, 합계·소진율·차이·미기입 요약을 1차 제공한다.
 - 통제 객체 이슈/요구사항/리스크/변경/이벤트는 프로젝트 상세에서 데스크톱 표와 모바일 카드 목록으로 상태 확인·변경이 가능하도록 유지한다.
 - 기존 `Issue` 행은 신규 작성 경로가 아니라 호환성 cleanup 인박스로만 유지한다. 열린 정리 대상만 기본 표시하고 완료/전환 행은 선택 이력으로 접어 두며, 완료 상태 행은 프로젝트 단위 일괄 숨김 처리로 보존 아카이브 후 비활성화한다. 열린 행은 프로젝트 단위 일괄 정식 전환으로 이슈·리스크·변경요청을 생성한 뒤 `canonicalized_cleanup` 보존 아카이브 후 비활성화할 수 있다. cleanup 요약은 활성/열린/완료/숨김 보존 건수와 물리 제거 가능 여부를 서버 기준으로 표시한다. fresh seed 는 더 이상 활성 `Issue` demo 행을 만들지 않고, 열린 데모 업무는 정식 통제 객체에 seed 하며 원본 스냅샷은 legacy archive 로만 보존한다.
-- 프로젝트 상세에는 비용(CRM 계약 스냅샷), 일정, 성과, 통제/피드백을 한 번에 보는 통제 요약 패널과 `/dashboard/summary` API가 1차 구현됐다. 이 요약은 CRM 계약/대금 원장을 PMS가 소유한다는 의미가 아니며, 기존 PMS 전체 PMO/경영 대시보드와 전사 타임시트·노무비/회계 연동은 후속 범위다.
+- 프로젝트 상세에는 비용(BMS 계약 스냅샷), 일정, 성과, 통제/피드백을 한 번에 보는 통제 요약 패널과 `/dashboard/summary` API가 1차 구현됐다. 이 요약은 BMS 계약/대금 원장을 PMS가 소유한다는 의미가 아니며, 기존 PMS 전체 PMO/경영 대시보드와 전사 타임시트·노무비/회계 연동은 후속 범위다.
 - 데이터가 쌓이면 수작업 PPT 취합/보고 비용이 자연스럽게 감소한다.
 
 ---
@@ -74,34 +74,34 @@
 
 | 단계 | 상태 | 비고 |
 |------|------|------|
-| MVP-0 | 🔄 진행중 | `Customer`는 PMS 원장 편집이 아니라 프로젝트 생성·기준정보 선택용 읽기 조회로 축소됨. 공용 조직 앵커 메타데이터 응답/검색/선택지 표기 1차와 프로젝트 응답/상태별 목록/기본정보 읽기 화면의 앵커 노출 1차, 요청 등록/프로젝트 기본정보/기준정보 관리 고객사 선택지의 공용 조직명·코드 우선 표시 통일, 요청/제안/수행/전환 목록 고객 필터의 읽기용 고객 조회 선택 전환 1차, 프로젝트 조직 supplier/partner 연결의 공용 조직 lookup 선택 1차, 프로젝트 직접 관계 추가와 실행 상세 후속 프로젝트의 프로젝트명/번호 검색 선택 1차, 요청/제안/전환 상세 담당자의 프로젝트 멤버 선택 1차, 주요 런칭 표면의 내부 ID fallback 비노출 1차는 구현됐으나 고객사 원장 편집과 CRM/Admin/공용 조직 full cutover 는 미구현. `Project`, `User/Role/Menu`, 프로젝트 멤버 역할 코드 선택 축은 구현됐고, 멤버 추가는 숫자 사용자 ID 입력이 아니라 활성 공용 사용자 lookup 선택으로 전환됨. `Plant/Site`, `System Catalog`, `System Instance`, `Integration`은 PMS 실행 자산 기준정보 1차 스키마/API/조회 화면/시드/관리자 CRUD, JSON 기반 dry-run/apply 반입·기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 선택 검증 1차, 프로젝트 응답/상태별 목록/작업 큐/기본정보 읽기 화면의 실행 자산명 노출 1차까지 착수됨 |
+| MVP-0 | 🔄 진행중 | `Customer`는 PMS 원장 편집이 아니라 프로젝트 생성·기준정보 선택용 읽기 조회로 축소됨. 공용 조직 앵커 메타데이터 응답/검색/선택지 표기 1차와 프로젝트 응답/상태별 목록/기본정보 읽기 화면의 앵커 노출 1차, 요청 등록/프로젝트 기본정보/기준정보 관리 고객사 선택지의 공용 조직명·코드 우선 표시 통일, 요청/제안/수행/전환 목록 고객 필터의 읽기용 고객 조회 선택 전환 1차, 프로젝트 조직 supplier/partner 연결의 공용 조직 lookup 선택 1차, 프로젝트 직접 관계 추가와 실행 상세 후속 프로젝트의 프로젝트명/번호 검색 선택 1차, 요청/제안/전환 상세 담당자의 프로젝트 멤버 선택 1차, 주요 런칭 표면의 내부 ID fallback 비노출 1차는 구현됐으나 고객사 원장 편집과 BMS/Admin/공용 조직 full cutover 는 미구현. `Project`, `User/Role/Menu`, 프로젝트 멤버 역할 코드 선택 축은 구현됐고, 멤버 추가는 숫자 사용자 ID 입력이 아니라 활성 공용 사용자 lookup 선택으로 전환됨. `Plant/Site`, `System Catalog`, `System Instance`, `Integration`은 PMS 실행 자산 기준정보 1차 스키마/API/조회 화면/시드/관리자 CRUD, JSON 기반 dry-run/apply 반입·기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 선택 검증 1차, 프로젝트 응답/상태별 목록/작업 큐/기본정보 읽기 화면의 실행 자산명 노출 1차까지 착수됨 |
 | MVP-1 | 🔄 부분 구현 | `status/stage`, `doneResult`, 단계별 상세, 상태 전이 로직이 이미 구현됨 |
-| MVP-2 | 🔄 부분 구현 | handoff 서버 기반과 프로젝트 상세 인수인계 1차 화면은 존재. 인수 대상 담당자는 프로젝트 멤버 선택, 배정 역할은 활성 프로젝트 멤버 역할 코드 선택으로 전환됨. 인수인계 탭은 CRM 계약 후보 검색과 PMS 인계 preview 조회를 읽기 전용으로 제공한다. contract/payment는 CRM 정본의 읽기용 스냅샷으로 노출하며 PMS 편집 화면과 프로젝트 자동 생성은 런칭 범위에서 제외 |
+| MVP-2 | 🔄 부분 구현 | handoff 서버 기반과 프로젝트 상세 인수인계 1차 화면은 존재. 인수 대상 담당자는 프로젝트 멤버 선택, 배정 역할은 활성 프로젝트 멤버 역할 코드 선택으로 전환됨. 인수인계 탭은 BMS 계약 후보 검색과 PMS 인계 preview 조회를 읽기 전용으로 제공한다. contract/payment는 BMS 정본의 읽기용 스냅샷으로 노출하며 PMS 편집 화면과 프로젝트 자동 생성은 런칭 범위에서 제외 |
 | MVP-3 | 🔄 부분 구현 | 산출물/종료조건 CRUD와 완료 전 검증, 산출물 모바일 카드 목록, 산출물/종료조건 작은 화면 등록 다이얼로그, 현재 단계 기본 템플릿 적용 API/화면/검증, 저장된 그룹 템플릿 선택 적용, append/replace 적용 정책, 현재 목록 기반 그룹 템플릿 저장, 종료조건 그룹 항목 산출물 필요 여부 보존, 전용 템플릿 관리 화면, 초안·승인·보관, 버전 증가, 이력 조회·복구, 산출물 완료 상태 어휘 통합, 산출물/종료조건별 프로젝트 멤버 기반 1~5단계 승인선과 지정 승인자 승인/반려는 존재. DMS 파일 검토와 전사 결재 엔진 연동은 후속 |
-| MVP-4 | 🔄 부분 구현 | 목표/WBS/작업/마일스톤의 데스크톱 표·모바일 카드 목록·작은 화면 등록 다이얼로그, 작업별 예상/실제 공수 입력과 합계·소진율·차이·미기입 요약, 일일 작업 공수 기록과 작업 실제 공수 자동 합산, task/milestone/issue/basic dashboard와 통제 객체 이슈/요구사항/리스크/변경/이벤트의 데스크톱 표·모바일 카드 목록, 프로젝트 상세 비용(CRM 계약 스냅샷)·일정·성과·통제/피드백 요약 패널과 API, 기존 `Issue` 호환성 인박스의 모바일 카드 목록·정식 통제 객체 수동 전환·열린 행 일괄 정식 전환·완료 행 기본 접기·완료 행 일괄 숨김·soft-hide cleanup, 보존 아카이브, 서버 기준 cleanup 요약 지표, 기존 `Issue` 신규 생성 POST/웹 create 계약 폐기, 프로젝트 상세 보고/리뷰 이벤트 요약, 피드백 이슈/리뷰 이벤트 직접 등록 표면, 수집된 launch feedback 이슈의 상태 변경·해결 처리, 리뷰/피드백 탭의 모바일 카드 목록·작은 화면 등록 다이얼로그, 누적 데이터 환경에서 PMR/PRR 원장·런칭 피드백·보고 이벤트 최근 항목 렌더링, 런칭 피드백 공유용 스냅샷 다운로드, PMR/PRR 준비도 화면, PMR/PRR 초안 다운로드, 프로젝트 이벤트 기반 PMR/PRR 발행 원장, 주간/월간 반복 예약 생성, 만기 예약 자동 rollover, 프로젝트 멤버 승인자 지정, 결재선 정책 선택과 수신 정책 기반 PMS 공통 알림, 승인 요청·승인·반려·발행 완료 상태 전환, 승인·반려 지정 승인자 제한, 홈에서 리뷰/피드백 탭으로 바로 진입하는 동선, 홈의 열린 런칭 피드백 큐 패널, 홈 리스크/리포트/운영 집계 위젯은 존재. 기존 PMS 전체 PMO/경영 대시보드와 전사 타임시트·노무비/회계 연동은 후속 범위 |
+| MVP-4 | 🔄 부분 구현 | 목표/WBS/작업/마일스톤의 데스크톱 표·모바일 카드 목록·작은 화면 등록 다이얼로그, 작업별 예상/실제 공수 입력과 합계·소진율·차이·미기입 요약, 일일 작업 공수 기록과 작업 실제 공수 자동 합산, task/milestone/issue/basic dashboard와 통제 객체 이슈/요구사항/리스크/변경/이벤트의 데스크톱 표·모바일 카드 목록, 프로젝트 상세 비용(BMS 계약 스냅샷)·일정·성과·통제/피드백 요약 패널과 API, 기존 `Issue` 호환성 인박스의 모바일 카드 목록·정식 통제 객체 수동 전환·열린 행 일괄 정식 전환·완료 행 기본 접기·완료 행 일괄 숨김·soft-hide cleanup, 보존 아카이브, 서버 기준 cleanup 요약 지표, 기존 `Issue` 신규 생성 POST/웹 create 계약 폐기, 프로젝트 상세 보고/리뷰 이벤트 요약, 피드백 이슈/리뷰 이벤트 직접 등록 표면, 수집된 launch feedback 이슈의 상태 변경·해결 처리, 리뷰/피드백 탭의 모바일 카드 목록·작은 화면 등록 다이얼로그, 누적 데이터 환경에서 PMR/PRR 원장·런칭 피드백·보고 이벤트 최근 항목 렌더링, 런칭 피드백 공유용 스냅샷 다운로드, PMR/PRR 준비도 화면, PMR/PRR 초안 다운로드, 프로젝트 이벤트 기반 PMR/PRR 발행 원장, 주간/월간 반복 예약 생성, 만기 예약 자동 rollover, 프로젝트 멤버 승인자 지정, 결재선 정책 선택과 수신 정책 기반 PMS 공통 알림, 승인 요청·승인·반려·발행 완료 상태 전환, 승인·반려 지정 승인자 제한, 홈에서 리뷰/피드백 탭으로 바로 진입하는 동선, 홈의 열린 런칭 피드백 큐 패널, 홈 리스크/리포트/운영 집계 위젯은 존재. 기존 PMS 전체 PMO/경영 대시보드와 전사 타임시트·노무비/회계 연동은 후속 범위 |
 
 ### 현재 기준 정리
 
 - PMS는 아직 **MVP-0 전체 완료** 단계는 아니지만, 실제 구현은 MVP-1과 MVP-3 일부를 선행 포함하고 있습니다.
 - 동시에 worktree 기준으로는 lifecycle bridge / org-orgmember foundation / project membership-access / objective-WBS / control quartet+issue / project org-relation / handoff-contract foundation 이 구현 쪽까지 상당 부분 진행된 상태입니다.
-- CRM 분리 이후 PMS의 1차 런칭 범위는 [PMS-CRM Boundary Launch Rebaseline](./pms-crm-boundary-launch-rebaseline.md) 을 따른다.
-- 계약/청구/매출/원가 원장은 CRM 정본이며, PMS는 실행 프로젝트에서 필요한 스냅샷만 명시 반영한다. 프로젝트 상세 인수인계 탭은 CRM 계약 후보와 PMS 인계 preview를 조회하고 준비 완료 preview를 기존 프로젝트 계약/대금/accepted handoff 스냅샷으로 반영하지만, PMS 신규 프로젝트 자동 생성이나 계약/청구 직접 편집은 수행하지 않는다.
+- BMS 분리 이후 PMS의 1차 런칭 범위는 [PMS-BMS Boundary Launch Rebaseline](pms-bms-boundary-launch-rebaseline.md) 을 따른다.
+- 계약/청구/매출/원가 원장은 BMS 정본이며, PMS는 실행 프로젝트에서 필요한 스냅샷만 명시 반영한다. 프로젝트 상세 인수인계 탭은 BMS 계약 후보와 PMS 인계 preview를 조회하고 준비 완료 preview를 기존 프로젝트 계약/대금/accepted handoff 스냅샷으로 반영하지만, PMS 신규 프로젝트 자동 생성이나 계약/청구 직접 편집은 수행하지 않는다.
 - 프로젝트 멤버 역할은 `PROJECT_MEMBER_ROLE` 코드 그룹의 활성 코드만 선택지로 사용하며, 화면 fallback 정적 역할 목록은 런칭 기준에서 제거했다. 멤버 추가 대상자는 활성 공용 사용자 lookup 결과에서 선택하고, 인수인계 배정 역할도 텍스트 코드 입력이 아니라 활성 역할 코드 선택으로 저장한다. PMS는 사용자 원장을 생성/수정하지 않는다.
-- PMS 고객사 관리 CRUD 화면/API/mutation/쓰기 DTO export 는 제거됐고, PMS는 프로젝트 생성·수정 및 기준정보 선택에서 고객사 읽기 조회만 사용한다. 이 조회는 공용 조직 앵커 메타데이터를 함께 반환하고 공용 조직 코드/명 검색과 선택지 연결 표기를 1차 제공한다. 요청 등록, 프로젝트 기본정보, 기준정보 관리의 고객사 선택지는 같은 포매터를 사용해 고객사 코드와 공용 조직명/코드를 우선 표시하고, 조직 식별자만 있을 때는 숫자 ID 대신 정보 조회 필요 상태를 표시한다. 프로젝트 목록/상세 응답도 고객명과 공용 조직 앵커 메타데이터를 읽기 전용으로 반환하며, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면은 식별자 대신 고객/조직 연결 상태를 표시한다. 요청/제안/수행/전환 목록의 고객 필터는 숫자 고객 ID 입력이 아니라 읽기용 고객 조회 선택으로 동작하고, 고객/조직/실행 자산/프로젝트 관계/담당자 표시 fallback 도 숫자 내부 ID를 직접 노출하지 않는다. 프로젝트 조직 연결 화면은 supplier/partner 직접 연결 시 숫자 조직 ID 입력 대신 활성 공용 조직 lookup 결과를 선택한다. 프로젝트 간 직접 관계는 PMS 실행 프로젝트 간 연결 책임으로 유지하되, 추가 화면은 숫자 프로젝트 ID 입력 대신 프로젝트명/번호 검색 결과를 선택한다. 실행 상세의 후속 프로젝트도 숫자 프로젝트 ID 입력/표시가 아니라 프로젝트명/번호 검색 선택을 사용하며, `nextProjectId`는 successor 호환 동기화 필드로만 유지한다. 요청/제안/전환 상세 담당자는 숫자 사용자 ID 입력 대신 현재 프로젝트 멤버 중에서 선택한다. 고객사 원장 편집은 CRM/Admin/공용 조직 책임으로 남아 있으며, 공용 Organization full cutover 는 아직 남아 있다.
+- PMS 고객사 관리 CRUD 화면/API/mutation/쓰기 DTO export 는 제거됐고, PMS는 프로젝트 생성·수정 및 기준정보 선택에서 고객사 읽기 조회만 사용한다. 이 조회는 공용 조직 앵커 메타데이터를 함께 반환하고 공용 조직 코드/명 검색과 선택지 연결 표기를 1차 제공한다. 요청 등록, 프로젝트 기본정보, 기준정보 관리의 고객사 선택지는 같은 포매터를 사용해 고객사 코드와 공용 조직명/코드를 우선 표시하고, 조직 식별자만 있을 때는 숫자 ID 대신 정보 조회 필요 상태를 표시한다. 프로젝트 목록/상세 응답도 고객명과 공용 조직 앵커 메타데이터를 읽기 전용으로 반환하며, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면은 식별자 대신 고객/조직 연결 상태를 표시한다. 요청/제안/수행/전환 목록의 고객 필터는 숫자 고객 ID 입력이 아니라 읽기용 고객 조회 선택으로 동작하고, 고객/조직/실행 자산/프로젝트 관계/담당자 표시 fallback 도 숫자 내부 ID를 직접 노출하지 않는다. 프로젝트 조직 연결 화면은 supplier/partner 직접 연결 시 숫자 조직 ID 입력 대신 활성 공용 조직 lookup 결과를 선택한다. 프로젝트 간 직접 관계는 PMS 실행 프로젝트 간 연결 책임으로 유지하되, 추가 화면은 숫자 프로젝트 ID 입력 대신 프로젝트명/번호 검색 결과를 선택한다. 실행 상세의 후속 프로젝트도 숫자 프로젝트 ID 입력/표시가 아니라 프로젝트명/번호 검색 선택을 사용하며, `nextProjectId`는 successor 호환 동기화 필드로만 유지한다. 요청/제안/전환 상세 담당자는 숫자 사용자 ID 입력 대신 현재 프로젝트 멤버 중에서 선택한다. 고객사 원장 편집은 BMS/Admin/공용 조직 책임으로 남아 있으며, 공용 Organization full cutover 는 아직 남아 있다.
 - PMS 서버/웹 TypeDoc reference 도 최신 소스로 재생성해 제거된 고객사 쓰기 DTO, 고객사 mutation hook, 고객사 관리 화면을 더 이상 문서화하지 않는다. `verify:pms-launch` 는 이 stale reference 회귀까지 차단한다.
 - PMS 고객/프로젝트/실행 자산 목록 조회는 서버 계약에 맞춰 `pageSize`를 네트워크 요청에 남기지 않고 `limit`으로만 전달한다. PMS 앱 전역은 한국어 시스템 글꼴을 우선 사용하며, 런칭 브라우저 QA는 홈, 홈 런칭 피드백 큐, 프로젝트 상세, closeout 처리 큐와 조치 바로가기, 태스크/마일스톤/컨트롤/산출물/종료조건/인수인계/리뷰 탭, 기존 Issue 신규 생성 차단과 cleanup 인박스, 리뷰 탭의 피드백 이슈/리뷰 이벤트 실제 저장과 피드백 해결 처리, PMR/PRR 예약 행의 승인 요청·승인·발행 완료 상태 전환, 활성 헤더 브레드크럼, 사이드바 요청 등록 화면을 desktop/mobile 기준으로 확인한다. 설정 화면은 `/settings` 직접 진입 시에도 공용 PMS 셸에서 MDI 탭으로 열리며, ContentArea 실제 페이지 매핑과 헤더 브레드크럼을 `verify:pms-launch` 가 소스 기준으로 확인한다. 코드 관리, 메뉴 관리, 기준정보, 템플릿 관리의 destructive action 과 오류 피드백은 브라우저 기본 대화상자가 아니라 PMS 전역 확인 다이얼로그와 토스트를 사용하고, 같은 회귀를 `verify:pms-launch` 가 소스 기준으로 차단한다. 인수인계 탭과 셸 fallback 은 `미구현`, `페이지 준비 중` 같은 미완성형 문구 대신 인계 미구성 또는 등록되지 않은 경로 같은 운영 가능한 상태 표현을 사용한다. PMR/PRR 이벤트 생성·상태 변경 성공 응답은 이벤트 목록 캐시와 활성 PMR/PRR 행에 즉시 반영해 누적 데이터 Docker 환경에서도 같은 화면 행의 상태 전환을 바로 확인한다.
 - Docker 재빌드와 런타임 검증을 시작하기 전에는 `verify:pms-launch-host` 로 host 여유 공간, Windows host/Docker host 마운트, Docker CLI/Compose 응답을 먼저 확인한다. 이 점검은 PMS 기능 통과 증빙이 아니라, 현재 재빌드 차단 원인이 host 디스크 부족이나 Docker/WSL 상태인지 즉시 분리하기 위한 운영 게이트다.
 - PMS 런칭 화면의 날짜/일시/숫자/금액/건수 표시는 PMS 전용 공통 포맷 유틸로 정리했고, 전환 목록 운영 담당자 같은 사용자/조직 경계 표면은 숫자 내부 ID 대신 지정 여부나 이름 기반 정보만 노출하도록 `verify:pms-launch` 에서 회귀를 차단한다. PMS AI/RAG project/task/member/status projection 본문도 고객·플랜트·시스템·담당자·조직 내부 ID 라벨을 넣지 않고, 구조 식별자는 ACL/metadata 에만 남긴다.
-- PMS API 오류 응답은 런칭 경로에 한해 `PMS_*` 상세 코드, 실패 경로, HTTP 상태 메타데이터를 포함하도록 정리됐고, 대표 식별자 오류 응답은 `verify:pms-launch` 런타임 검증에 포함됐다. 이는 PMS API 오류 계약 안정화이지 CRM/Admin/공용 원장 오류 소유권 확장이 아니다.
-- `Plant/Site`, `System Catalog`, `System Instance`, `Integration`은 PMS 실행 자산 기준정보로 분리된 1차 조회/검색/관리자 생성·수정·비활성화 표면, JSON 기반 dry-run/apply 반입과 기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 흐름의 선택 검증 1차가 생겼다. 프로젝트 목록/상세/생성/수정 응답은 plant/site와 system instance 이름·코드를 읽기 전용 메타데이터로 반환하고, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면은 숫자 식별자 대신 실행 자산명을 우선 표시한다. 이는 CRM 기회/견적/계약/매출 원장을 대체하지 않는다.
-- PMS 실행 자산 기준정보, 공유 반입 프로필, core reconciliation foundation 은 formal migration 파일, db-init protected baseline 적용 경로, `verify:pms-launch` 소스 검증으로 1차 재현성을 고정했다. 기존 Issue 호환 인박스는 열린 cleanup 대상 중심으로 축소됐고 신규 생성 POST/웹 create 계약은 폐기됐으며, 숨김 cleanup 의 보존 아카이브 스냅샷과 이력 정책, 서버 기준 cleanup 요약 지표, 완료 행 일괄 숨김, 열린 행 일괄 정식 전환, fresh seed 의 활성 legacy Issue 재생성 차단과 전체 프로젝트 cleanup 활성 0건 런타임 검증도 고정됐다. PMS AI/RAG provider-ready report verifier/template/self-test 게이트, precheck → live evidence → report verification 완료 runner, provider-ready evidence recorder/dry-run 문서 기록 경로, provider-ready evidence bundle 생성/검증 경로는 생겼지만 실제 Azure-backed provider-ready 통과 report artifact 는 아직 없다. CRM/Admin/공용 Organization cutover, AI/RAG provider-ready live evidence, legacy Issue 물리 테이블 제거는 별도 잔여다.
+- PMS API 오류 응답은 런칭 경로에 한해 `PMS_*` 상세 코드, 실패 경로, HTTP 상태 메타데이터를 포함하도록 정리됐고, 대표 식별자 오류 응답은 `verify:pms-launch` 런타임 검증에 포함됐다. 이는 PMS API 오류 계약 안정화이지 BMS/Admin/공용 원장 오류 소유권 확장이 아니다.
+- `Plant/Site`, `System Catalog`, `System Instance`, `Integration`은 PMS 실행 자산 기준정보로 분리된 1차 조회/검색/관리자 생성·수정·비활성화 표면, JSON 기반 dry-run/apply 반입과 기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·브라우저 로컬 매핑 재사용 1차, 숫자 ID 컬럼의 기존 파일 호환 매핑, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 흐름의 선택 검증 1차가 생겼다. 프로젝트 목록/상세/생성/수정 응답은 plant/site와 system instance 이름·코드를 읽기 전용 메타데이터로 반환하고, 상태별 목록·작업 큐·프로젝트 기본정보 읽기 화면은 숫자 식별자 대신 실행 자산명을 우선 표시한다. 이는 BMS 기회/견적/계약/매출 원장을 대체하지 않는다.
+- PMS 실행 자산 기준정보, 공유 반입 프로필, core reconciliation foundation 은 formal migration 파일, db-init protected baseline 적용 경로, `verify:pms-launch` 소스 검증으로 1차 재현성을 고정했다. 기존 Issue 호환 인박스는 열린 cleanup 대상 중심으로 축소됐고 신규 생성 POST/웹 create 계약은 폐기됐으며, 숨김 cleanup 의 보존 아카이브 스냅샷과 이력 정책, 서버 기준 cleanup 요약 지표, 완료 행 일괄 숨김, 열린 행 일괄 정식 전환, fresh seed 의 활성 legacy Issue 재생성 차단과 전체 프로젝트 cleanup 활성 0건 런타임 검증도 고정됐다. PMS AI/RAG provider-ready report verifier/template/self-test 게이트, precheck → live evidence → report verification 완료 runner, provider-ready evidence recorder/dry-run 문서 기록 경로, provider-ready evidence bundle 생성/검증 경로는 생겼지만 실제 Azure-backed provider-ready 통과 report artifact 는 아직 없다. BMS/Admin/공용 Organization cutover, AI/RAG provider-ready live evidence, legacy Issue 물리 테이블 제거는 별도 잔여다.
 - 따라서 현재 우선순위는 새 feature 확장이 아니라 **baseline close** 입니다.
 - 프로젝트 상세 목표/WBS/작업/마일스톤은 데스크톱 표와 모바일 카드 목록으로 상태·연결·진척을 확인/변경하고, 작은 화면 등록 다이얼로그를 제공한다. 산출물/종료조건 탭은 산출물 모바일 카드 목록, 상태·이벤트 연결 선택, 현재 단계 기본 템플릿 적용 버튼, 저장된 템플릿 그룹 선택 적용, 현재 목록 기반 템플릿 저장, 프로젝트 멤버 기반 승인선 설정과 승인/반려, 작은 화면 등록 다이얼로그를 제공한다. 관리자 템플릿 관리 화면은 산출물·종료조건 그룹 목록, 편집 저장, 승인, 보관, 이력 조회·복구를 제공하고 보관 그룹도 감사/복구용으로 조회한다. 상세 closeout 패널은 다음 액션/막힌 조건/종료 가능 여부에서 현재 단계의 미해결 산출물·종료조건 처리 큐를 보여주고, 큐 항목 또는 조치 바로가기에서 산출물, 종료조건, 리뷰/피드백 탭으로 바로 전환한다. 통제 탭은 이슈/요구사항/리스크/변경/이벤트를 데스크톱 표와 모바일 카드 목록으로 표시하고, 작은 화면에서도 등록 다이얼로그를 스크롤해 사용할 수 있다. 기존 `Issue` 행은 호환성 cleanup 인박스로만 유지하며 열린 정리 대상만 기본 표시하고 완료/전환 행은 선택적으로 펼쳐 확인한다. 필요한 행은 정식 이슈·리스크·변경요청으로 수동 또는 프로젝트 단위 일괄 전환하고, 원본 행은 `canonicalized_cleanup` 보존 아카이브 후 비활성화할 수 있다. 완료 상태 행은 프로젝트 단위 일괄 숨김 액션으로 보존 아카이브 후 비활성화할 수 있다. cleanup 요약은 활성/열린/완료/숨김 보존 건수와 활성 0건 물리 제거 조건을 서버 기준으로 표시한다. 새 작성은 정식 통제 패널로 유도한다. 프로젝트 상세 리뷰/피드백 탭은 보고/리뷰 이벤트와 피드백 큐를 노출하고, 모바일에서는 카드 목록으로 읽게 하며, launch feedback 을 정식 이슈와 리뷰 이벤트로 바로 등록하고 수집된 피드백 이슈를 상태 변경·해결 처리할 수 있다. 누적 데이터 환경에서는 PMR/PRR 원장, 수집된 launch feedback, 보고/리뷰 이벤트를 최근 항목 중심으로 렌더링하고 전체 건수는 별도로 표시한다. 또한 현재 이벤트·피드백·확인 필요 신호를 런칭 피드백 공유용 스냅샷으로 다운로드하고, 현재 PMS 실행 데이터 기준 PMR/PRR 준비도 화면, 초안 다운로드, 프로젝트 이벤트 기반 발행 원장, 주간/월간 반복 예약 생성, 만기 예약 자동 rollover, 프로젝트 멤버 승인자 지정, 결재선 정책 선택, 수신 정책 기반 PMS 공통 알림, 승인 요청·승인·반려·발행 완료 상태 전환, 승인·반려 지정 승인자 제한을 제공한다. PMS 홈은 권한 있는 프로젝트의 리뷰/피드백 탭으로 바로 진입하는 동선, 열린 launch feedback 이슈의 피드백 지표·운영 신호, 리스크/리포트/운영 집계 위젯을 제공한다.
-- `verify:pms-launch` 는 인증 후 프로젝트 상세, access/readiness, 작업, 산출물, 종료조건, 산출물 완료 상태 어휘(`confirmed`/`approved`/`not_required`)와 종료조건 체크 가드, 산출물·종료조건 기본 템플릿 적용, 템플릿 그룹 저장·목록 조회·선택 적용, append/replace 적용 정책, 산출물·종료조건 승인선 저장과 지정 승인자 승인 결과, 관리자 템플릿 그룹 저장·승인·이력 조회·복구·보관, 인수인계, 계약 스냅샷 API smoke 와 CRM 계약 PMS 인계 preview 읽기·준비 완료 preview 의 PMS 스냅샷 반영 경계를 런타임에서 확인한다.
-- 2026-04-17 기준 PMS 병렬 축의 기준선은 [current-baseline-close-brief.md](./current-baseline-close-brief.md) 를 정본으로 삼습니다.
+- `verify:pms-launch` 는 인증 후 프로젝트 상세, access/readiness, 작업, 산출물, 종료조건, 산출물 완료 상태 어휘(`confirmed`/`approved`/`not_required`)와 종료조건 체크 가드, 산출물·종료조건 기본 템플릿 적용, 템플릿 그룹 저장·목록 조회·선택 적용, append/replace 적용 정책, 산출물·종료조건 승인선 저장과 지정 승인자 승인 결과, 관리자 템플릿 그룹 저장·승인·이력 조회·복구·보관, 인수인계, 계약 스냅샷 API smoke 와 BMS 계약 PMS 인계 preview 읽기·준비 완료 preview 의 PMS 스냅샷 반영 경계를 런타임에서 확인한다.
+- 2026-04-17 기준 PMS 병렬 축의 기준선은 [current-baseline-close-brief.md](current-baseline-close-brief.md) 를 정본으로 삼습니다.
 - 다음 PMS 작업은 아래 순서로 봅니다.
   1. `verify:pms-launch-host` 로 Docker 재빌드 가능 host 상태를 먼저 확인하고, 실패 시 디스크/Docker Desktop/WSL 상태를 복구
-  2. CRM/Admin/공용 Organization full cutover 범위 확정 및 잔여 direct anchor 정리
+  2. BMS/Admin/공용 Organization full cutover 범위 확정 및 잔여 direct anchor 정리
   3. PMS AI/RAG provider-ready evidence bundle 의 env template/request packet 을 채운 뒤 완료 runner와 evidence recorder로 live runtime report artifact 확보·기록
   4. legacy Issue cleanup 요약 기준 활성 대상 0건 확인 이후 물리 테이블 제거 migration 여부 결정
   5. 런칭 피드백을 받은 뒤 프로젝트 상세/홈 화면의 사용성 보강

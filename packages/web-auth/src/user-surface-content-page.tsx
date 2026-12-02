@@ -96,6 +96,7 @@ export function createSsooUserSurfaceRouteContentPageElement({
 
   if (userSurfaceRoute?.kind === 'personal-settings') {
     return createSsooSettingsPageContentPageElement({
+      title: userSurfaceRoute.title ?? title,
       breadcrumbItems: [
         { id: 'ssoo/shared-user-surface', label: rootLabel ?? '사용자' },
         { id: `ssoo-user-${userSurfaceRoute.kind}`, label: userSurfaceRoute.title ?? title },
@@ -105,6 +106,7 @@ export function createSsooUserSurfaceRouteContentPageElement({
       index: {
         ariaLabel: '계정 설정 항목 색인',
         items: [
+          { id: 'ssoo-user-settings-account', label: '계정 정보' },
           {
             id: 'ssoo-user-settings-basic',
             label: '기본 정보',
@@ -115,6 +117,7 @@ export function createSsooUserSurfaceRouteContentPageElement({
             label: '프로필 소개',
             description: '프로필 소개 문구를 관리합니다.',
           },
+          { id: 'ssoo-user-settings-password', label: '비밀번호 변경' },
         ],
         onItemSelect: (item) => {
           document.getElementById(item.id)?.scrollIntoView({

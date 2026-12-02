@@ -8,7 +8,7 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
 COPY apps/server/package.json apps/server/package.json
 COPY apps/web/admin/package.json apps/web/admin/package.json
-COPY apps/web/crm/package.json apps/web/crm/package.json
+COPY apps/web/bms/package.json apps/web/bms/package.json
 COPY apps/web/dms/package.json apps/web/dms/package.json
 COPY apps/web/pms/package.json apps/web/pms/package.json
 COPY apps/web/sns/package.json apps/web/sns/package.json

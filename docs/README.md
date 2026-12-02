@@ -67,7 +67,7 @@ docs/
 │   │   └── design/         # UI/UX 설계 (디자인 시스템, 레이아웃)
 │   ├── planning/           # 기획 및 로드맵 (backlog, changelog)
 │   └── tests/              # 테스트 문서
-├── crm/                    # 💼 CRM 문서
+├── bms/                    # 💼 BMS 문서
 │   └── planning/           # 외부 영업관리 데모 이식 PRD/백로그
 └── dms/                    # 📄 DMS 문서 (정본)
     ├── tutorials/          # Tutorial: 학습 자료
@@ -89,35 +89,35 @@ docs/
 
 | 문서 | 설명 |
 |------|------|
-| [공용 README](./common/README.md) | 공용 문서 인덱스 |
-| [**AGENTS 가이드**](./common/AGENTS.md) | 모노레포 에이전트 학습 가이드 |
-| [리팩토링 표준](./common/explanation/architecture/refactoring-audit-prompt.md) | 리팩토링 감사 기준 |
-| [공통 기술 스택](./common/explanation/architecture/tech-stack.md) | 백엔드, 데이터베이스, 공통 도구 |
-| [개발 표준](./common/explanation/architecture/development-standards.md) | 코딩 규칙 및 표준 |
-| [보안 표준](./common/explanation/architecture/security-standards.md) | 보안 정책 |
-| [설정/Admin/AI 경계](./common/explanation/architecture/settings-admin-control-plane.md) | SSOO 설정, Account/Auth, Profile, Admin/Organization, AI Control Plane, 도메인 앱 설정 책임 경계 |
-| [내부 페이지 조립 표준](./common/explanation/architecture/content-page-assembly-standard.md) | content-area 내부 페이지를 web-shell 재료와 recipe로 조립하는 표준 |
-| [로컬 포트 맵](./common/explanation/architecture/local-port-map.md) | SSOO 앱별 로컬/Docker 포트와 주변 프로젝트 충돌 회피 기준 |
-| [워크플로우](./common/explanation/architecture/workflow-process.md) | 개발 프로세스 |
+| [공용 README](common/README.md) | 공용 문서 인덱스 |
+| [**AGENTS 가이드**](common/AGENTS.md) | 모노레포 에이전트 학습 가이드 |
+| [리팩토링 표준](common/explanation/architecture/refactoring-audit-prompt.md) | 리팩토링 감사 기준 |
+| [공통 기술 스택](common/explanation/architecture/tech-stack.md) | 백엔드, 데이터베이스, 공통 도구 |
+| [개발 표준](common/explanation/architecture/development-standards.md) | 코딩 규칙 및 표준 |
+| [보안 표준](common/explanation/architecture/security-standards.md) | 보안 정책 |
+| [설정/Admin/AI 경계](common/explanation/architecture/settings-admin-control-plane.md) | SSOO 설정, Account/Auth, Profile, Admin/Organization, AI Control Plane, 도메인 앱 설정 책임 경계 |
+| [내부 페이지 조립 표준](common/explanation/architecture/content-page-assembly-standard.md) | content-area 내부 페이지를 web-shell 재료와 recipe로 조립하는 표준 |
+| [로컬 포트 맵](common/explanation/architecture/local-port-map.md) | SSOO 앱별 로컬/Docker 포트와 주변 프로젝트 충돌 회피 기준 |
+| [워크플로우](common/explanation/architecture/workflow-process.md) | 개발 프로세스 |
 
 ### PMS (Project Management System)
 
 | 문서 | 설명 |
 |------|------|
-| [PMS README](./pms/README.md) | PMS 문서 인덱스 |
-| [PMS 기술 스택](./pms/explanation/architecture/tech-stack.md) | PMS 프론트엔드 기술 |
-| [개발 환경 설정](./getting-started.md) | 개발 환경 설정 가이드 |
-| [디자인 시스템](./pms/explanation/design/design-system.md) | UI/UX 디자인 표준 |
-| [변경 이력](./pms/planning/changelog.md) | 최신 변경사항 |
-| [백로그](./pms/planning/backlog.md) | 작업 현황 |
+| [PMS README](pms/README.md) | PMS 문서 인덱스 |
+| [PMS 기술 스택](pms/explanation/architecture/tech-stack.md) | PMS 프론트엔드 기술 |
+| [개발 환경 설정](getting-started.md) | 개발 환경 설정 가이드 |
+| [디자인 시스템](pms/explanation/design/design-system.md) | UI/UX 디자인 표준 |
+| [변경 이력](pms/planning/changelog.md) | 최신 변경사항 |
+| [백로그](pms/planning/backlog.md) | 작업 현황 |
 
-### CRM (Customer / Sales Management)
+### BMS (Business Management System · 사업관리 시스템)
 
 | 문서 | 설명 |
 |------|------|
-| [CRM README](./crm/README.md) | CRM 문서 인덱스 |
-| [CRM 원천 데모 마이그레이션 PRD](./crm/planning/source-migration-prd.md) | 외부 영업관리 데모 기능 범위와 SSOO 이식 계획 |
-| [CRM 백로그](./crm/planning/backlog.md) | 단계별 실행 항목 |
+| [BMS README](bms/README.md) | BMS 문서 인덱스 |
+| [BMS 원천 데모 마이그레이션 PRD](bms/planning/source-migration-prd.md) | 외부 영업관리 데모 기능 범위와 SSOO 이식 계획 |
+| [BMS 백로그](bms/planning/backlog.md) | 단계별 실행 항목 |
 
 ### DMS (Document Management System)
 
@@ -126,9 +126,9 @@ docs/
 
 | 문서 | 설명 |
 |------|------|
-| [DMS AGENTS](./dms/AGENTS.md) | DMS 에이전트 가이드 (정본) |
-| [DMS 기술 스택](./dms/explanation/architecture/tech-stack.md) | DMS 기술 스택 |
-| [DMS 패키지 명세](./dms/explanation/architecture/package-spec.md) | DMS 패키지 구조 |
+| [DMS AGENTS](dms/AGENTS.md) | DMS 에이전트 가이드 (정본) |
+| [DMS 기술 스택](dms/explanation/architecture/tech-stack.md) | DMS 기술 스택 |
+| [DMS 패키지 명세](dms/explanation/architecture/package-spec.md) | DMS 패키지 구조 |
 
 ## 📋 문서 카테고리 설명
 
@@ -183,7 +183,7 @@ PMS와 DMS에서 공통으로 적용되는 문서들:
 
 ## 🚀 빠른 시작
 
-1. **신규 개발자**: [개발 환경 설정](./getting-started.md) → [개발 표준](./common/explanation/architecture/development-standards.md)
-2. **API 개발**: [API 가이드](./common/guides/api-guide.md) → [API 명세](./pms/api/README.md)
-3. **데이터베이스 작업**: [DB 가이드](./common/guides/database-guide.md) → [DB 규칙](./common/guides/rules.md)
-4. **프론트엔드 개발**: [PMS 기술 스택](./pms/explanation/architecture/tech-stack.md) → [UI 설계](./pms/explanation/design/README.md)
+1. **신규 개발자**: [개발 환경 설정](getting-started.md) → [개발 표준](common/explanation/architecture/development-standards.md)
+2. **API 개발**: [API 가이드](common/guides/api-guide.md) → [API 명세](./pms/api/README.md)
+3. **데이터베이스 작업**: [DB 가이드](common/guides/database-guide.md) → [DB 규칙](common/guides/rules.md)
+4. **프론트엔드 개발**: [PMS 기술 스택](pms/explanation/architecture/tech-stack.md) → [UI 설계](pms/explanation/design/README.md)

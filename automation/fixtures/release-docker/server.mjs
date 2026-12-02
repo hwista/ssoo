@@ -1,7 +1,7 @@
-// Tests Docker deployment orchestration, not CRM or real authentication.
+// Tests Docker deployment orchestration, not BMS or real authentication.
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
-const apps = ['admin', 'crm', 'pms', 'dms', 'sns'];
+const apps = ['admin', 'bms', 'pms', 'dms', 'sns'];
 const service = process.env.FIXTURE_SERVICE;
 http.createServer(async (req, res) => {
   const send = (data, status = 200, envelope = true) => {

@@ -11,7 +11,7 @@ SSOO reserves the local `3000-3009` web-app band plus `4000` for the API and `54
 The first five web ports are assigned to match the current operational deployment:
 
 1. `3000` Admin
-2. `3001` CRM
+2. `3001` BMS
 3. `3002` PMS
 4. `3003` DMS
 5. `3004` SNS
@@ -23,7 +23,7 @@ The first five web ports are assigned to match the current operational deploymen
 | Service | Workspace / compose service | Host port | Container/app port | URL | Notes |
 | --- | --- | ---: | ---: | --- | --- |
 | Admin web | `apps/web/admin` / `admin` | 3000 | 3000 | `http://localhost:3000` | Account, organization, admin configuration, and current control-plane entry surface. |
-| CRM web | `apps/web/crm` / `crm` | 3001 | 3001 | `http://localhost:3001` | Opportunity/contract/billing ledger surface. |
+| BMS web | `apps/web/bms` / `bms` | 3001 | 3001 | `http://localhost:3001` | Opportunity/contract/billing ledger surface. |
 | PMS web | `apps/web/pms` / `pms` | 3002 | 3002 | `http://localhost:3002` | Project execution surface and shell reference. |
 | DMS web | `apps/web/dms` / `dms` | 3003 | 3003 | `http://localhost:3003` | DMS launch/runtime validation target. |
 | SNS web | `apps/web/sns` / `sns` | 3004 | 3004 | `http://localhost:3004` | Standalone SNS surface. |
@@ -70,7 +70,7 @@ Expected SSOO full-stack bindings:
 
 ```text
 3000 -> ssoo-admin
-3001 -> ssoo-crm
+3001 -> ssoo-bms
 3002 -> ssoo-pms
 3003 -> ssoo-dms
 3004 -> ssoo-sns
@@ -84,7 +84,7 @@ If any `3000-3009` port is already bound by another project, move that project f
 ## Compose/env rules
 
 - `compose.yaml` should keep SSOO ports aligned with the package `dev` scripts and Dockerfile `PORT`/`EXPOSE` values.
-- Compose web ports are parameterized as `ADMIN_PORT`, `CRM_PORT`, `PMS_PORT`, `DMS_PORT`, and `SNS_PORT`. Keep the defaults aligned with this local map, and pin environment-specific overrides in that environment's `.env`.
+- Compose web ports are parameterized as `ADMIN_PORT`, `BMS_PORT`, `PMS_PORT`, `DMS_PORT`, and `SNS_PORT`. Keep the defaults aligned with this local map, and pin environment-specific overrides in that environment's `.env`.
 - Server `CORS_ORIGIN` defaults must include `3000,3001,3002,3003,3004`; add `3005` only when the split app actually exists.
 - If a one-off verification needs an alternate host port, use a temporary `3300+` host port override, but do not document it as canonical.
 - Unrelated projects should use their own band or explicit alternate host ports; do not occupy SSOO `3000-3009`.

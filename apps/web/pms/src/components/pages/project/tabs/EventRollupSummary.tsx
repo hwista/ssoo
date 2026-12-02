@@ -1,6 +1,7 @@
 'use client';
 
 import type { ProjectEventRollup } from '@ssoo/types/pms';
+import { Badge } from '@ssoo/web-ui';
 
 const PROJECT_STATUS_LABELS: Record<string, string> = {
   request: '요청',
@@ -52,28 +53,17 @@ export function EventRollupSummary({
   return (
     <div className={className}>
       <div className="flex flex-wrap items-center gap-1.5 text-caption-xs text-muted-foreground">
-        <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${
-            !hasLinkedOutputs
-              ? 'bg-muted text-muted-foreground'
-              : rollup.readiness.isReady
-                ? 'bg-ssoo-success-bg text-ssoo-success'
-                : 'bg-ssoo-warning-bg text-ssoo-warning'
-          }`}
-        >
+        <Badge variant={!hasLinkedOutputs ? 'muted' : rollup.readiness.isReady ? 'success' : 'warning'}>
           {!hasLinkedOutputs
             ? '연결 없음'
             : rollup.readiness.isReady
               ? '준비됨'
               : '대기 중'}
-        </span>
+        </Badge>
         {rollup.statusCodes.map((statusCode) => (
-          <span
-            key={statusCode}
-            className="inline-flex items-center rounded-full bg-ssoo-accent-bg px-2 py-0.5 font-medium text-ssoo-accent"
-          >
+          <Badge key={statusCode} variant="accent">
             {getProjectStatusLabel(statusCode)}
-          </span>
+          </Badge>
         ))}
         <span>산출물 {rollup.deliverables.completed}/{rollup.deliverables.total}</span>
         <span>종료조건 {rollup.closeConditions.checked}/{rollup.closeConditions.total}</span>
@@ -90,12 +80,9 @@ export function EventRollupSummary({
       {showByStatus && deliverableStatuses.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1 text-caption-xs text-muted-foreground">
           {deliverableStatuses.map(([statusCode, count]) => (
-            <span
-              key={statusCode}
-              className="inline-flex items-center rounded-full border border-border/60 px-2 py-0.5"
-            >
+            <Badge key={statusCode} variant="outline">
               {getDeliverableStatusLabel(statusCode)} {count}
-            </span>
+            </Badge>
           ))}
         </div>
       )}

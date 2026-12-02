@@ -14,7 +14,7 @@ interface TemplateDraft {
   content: string;
   scope: TemplateScope;
   kind: TemplateKind;
-  usage: 'general' | 'crm-quote-document' | 'crm-contract-document' | 'crm-opportunity-contract-document';
+  usage: 'general' | 'bms-quote-document' | 'bms-contract-document' | 'bms-opportunity-contract-document';
 }
 
 export function TemplateSection({
@@ -102,9 +102,9 @@ export function TemplateSection({
               }))}
             >
               <option value="general">일반 문서</option>
-              <option value="crm-quote-document">CRM 견적서</option>
-              <option value="crm-contract-document">CRM 계약서</option>
-              <option value="crm-opportunity-contract-document">CRM 영업기회 계약서</option>
+              <option value="bms-quote-document">BMS 견적서</option>
+              <option value="bms-contract-document">BMS 계약서</option>
+              <option value="bms-opportunity-contract-document">BMS 영업기회 계약서</option>
             </NativeSelect>
           </label>
         </div>
@@ -150,12 +150,12 @@ export function TemplateSection({
         ) : (
           <div className="mt-2 space-y-2">
             {templates.map((template) => {
-              const isCrmDocumentTemplate = template.id === 'crm-quote-v1'
-                || template.id === 'crm-contract-v1'
-                || template.id === 'crm-opportunity-contract-v1'
-                || template.generation?.taskKey === 'crm-quote-document'
-                || template.generation?.taskKey === 'crm-contract-document'
-                || template.generation?.taskKey === 'crm-opportunity-contract-document';
+              const isBmsDocumentTemplate = template.id === 'bms-quote-v1'
+                || template.id === 'bms-contract-v1'
+                || template.id === 'bms-opportunity-contract-v1'
+                || template.generation?.taskKey === 'bms-quote-document'
+                || template.generation?.taskKey === 'bms-contract-document'
+                || template.generation?.taskKey === 'bms-opportunity-contract-document';
               const isReviewConfirmed = template.reviewConfirmation?.status === 'confirmed';
               const isReviewConfirming = reviewConfirmingTemplateId === template.id;
               const isDocxUploading = uploadingDocxTemplateId === template.id;
@@ -176,7 +176,7 @@ export function TemplateSection({
                             : 'DOCX binary 미등록'}
                         </p>
                       )}
-                      {isCrmDocumentTemplate && (
+                      {isBmsDocumentTemplate && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ssoo-primary/70">
                           <span className={`rounded-full border px-2 py-0.5 ${isReviewConfirmed ? 'ssoo-tone-success-surface' : 'ssoo-tone-warning-surface'}`}>
                             {isReviewConfirmed ? '검토 확정' : '검토 대기'}
@@ -212,7 +212,7 @@ export function TemplateSection({
                           </label>
                         </Button>
                       )}
-                      {isCrmDocumentTemplate && onConfirmReview && (
+                      {isBmsDocumentTemplate && onConfirmReview && (
                         <Button
                           type="button"
                           variant="outline"

@@ -28,7 +28,7 @@ const VECTOR_PREFETCH_MULTIPLIER = 4;
 const KEYWORD_PREFETCH_MULTIPLIER = 3;
 const VECTOR_SIMILARITY_THRESHOLD = 0.15;
 
-const SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'crm', 'pms', 'dms', 'sns']);
+const SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'bms', 'pms', 'dms', 'sns']);
 const SEARCH_ENTITY_TYPES = new Set<CommonSearchEntityType>([
   'document',
   'person',

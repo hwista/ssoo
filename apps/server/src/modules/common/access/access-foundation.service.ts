@@ -1,4 +1,5 @@
-import type { OnboardingServiceCode } from '@ssoo/types/common';
+import type { AccessDecision, OnboardingServiceCode, SsooAppKey } from '@ssoo/types/common';
+import { ScopedAccessService, accessApplication } from './scoped-access.service.js';
 import { PlatformAdmissionService } from '../onboarding/platform-admission.service.js';
 import { Injectable } from '@nestjs/common';
 import type {
@@ -25,6 +26,8 @@ interface ResolveObjectPermissionContextOptions {
   user: TokenPayload;
   targetObjectType: string;
   targetObjectId: string;
+  /** Stable database ID for common bindings; legacy exception keys remain unchanged. */
+  scopedObjectId?: string;
   targetOrganizationId?: bigint | null;
   actionContext?: PermissionResolutionContext;
   domainGrantedPermissionCodes?: Iterable<string>;
@@ -32,9 +35,13 @@ interface ResolveObjectPermissionContextOptions {
 
 @Injectable()
 export class AccessFoundationService {
-  constructor(private readonly db: DatabaseService, private readonly admission: PlatformAdmissionService = new PlatformAdmissionService(db)) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly admission: PlatformAdmissionService = new PlatformAdmissionService(db),
+    private readonly scopedAccess: ScopedAccessService = new ScopedAccessService(db),
+  ) {}
 
-  async getBusinessOrganizationScope(userId: bigint, service: 'pms' | 'crm'): Promise<bigint[] | null> {
+  async getBusinessOrganizationScope(userId: bigint, service: 'pms' | 'bms'): Promise<bigint[] | null> {
     if (await this.admission.isPlatformAdmin(userId)) return null;
     const grants = (await this.admission.grants(userId)).filter((grant) => grant.serviceCode === service);
     // Explicit migration evidence preserves the pre-onboarding object policy.
@@ -48,6 +55,17 @@ export class AccessFoundationService {
     const currentRole = await this.getCurrentRoleCode(userId);
     return [...new Set(grants.map((grant) => grant.sourceCode === 'migration' || grant.sourceCode === 'bootstrap'
       ? currentRole ?? 'viewer' : grant.roleCode))];
+  }
+
+  /** Domains supply authoritative relationships; common storage owns the role's capabilities. */
+  async getScopedRolePermissionCodes(application: SsooAppKey, roleCodes: string[], scope: string): Promise<Set<string>> {
+    const rows = await this.db.client.rolePermission.findMany({
+      where: {
+        isActive: true, role: { roleCode: { in: roleCodes }, applicationCode: application, roleScopeCode: scope, isActive: true },
+        permission: { isActive: true, domainCode: application },
+      }, select: { permission: { select: { permissionCode: true } } },
+    });
+    return new Set(rows.map(row => row.permission.permissionCode));
   }
 
   async getUserOrganizationIds(userId: bigint, now: Date = new Date()): Promise<bigint[]> {
@@ -76,7 +94,7 @@ export class AccessFoundationService {
     return relations.map((relation) => relation.orgId);
   }
 
-  async resolveActionPermissionContext(user: TokenPayload, organizationScope?: { serviceCode: 'pms' | 'crm'; organizationId: bigint | null }): Promise<PermissionResolutionContext> {
+  async resolveActionPermissionContext(user: TokenPayload, organizationScope?: { serviceCode: 'pms' | 'bms'; organizationId: bigint | null }): Promise<PermissionResolutionContext> {
     const now = new Date();
     const userId = BigInt(user.userId);
     const [roleCode, userOrgIds, userPermissionExceptions] = await Promise.all([
@@ -114,7 +132,7 @@ export class AccessFoundationService {
     } else if (!grantedPermissionCodes.has(SYSTEM_OVERRIDE_PERMISSION_CODE)) {
       const serviceGrants = await this.admission.grants(userId);
       // Migrated accounts retain their original action policy. New app roles are
-      // resolved independently so a CRM manager is not a DMS/SNS manager.
+      // resolved independently so a BMS manager is not a DMS/SNS manager.
       const scopedPermissions = new Set<string>();
       for (const grant of serviceGrants) {
         if (organizationScope && grant.sourceCode === 'approval' && grant.serviceCode === organizationScope.serviceCode && grant.orgId !== organizationScope.organizationId) continue;
@@ -127,23 +145,42 @@ export class AccessFoundationService {
         }
       }
       for (const code of [...grantedPermissionCodes]) {
-        if (/^(crm|pms|dms|sns)\./.test(code)) grantedPermissionCodes.delete(code);
+        if (/^(bms|pms|dms|sns)\./.test(code)) grantedPermissionCodes.delete(code);
       }
       for (const code of scopedPermissions) if (!userPermissionExceptions.revokedPermissionCodes.has(code)) grantedPermissionCodes.add(code);
     }
+    const scopedDecisions: Record<string, AccessDecision> = {};
+    if (admissionState.status === 'active') {
+      const serviceGrants = await this.admission.grants(userId);
+      const applications: SsooAppKey[] = organizationScope ? [organizationScope.serviceCode] : ['admin', 'bms', 'pms', 'dms', 'sns'];
+      for (const application of applications) {
+        const resolved = await this.scopedAccess.resolve({
+          userId: user.userId, organizationIds: userOrgIds.map(id => id.toString()), application,
+          organizationId: organizationScope?.organizationId?.toString(), evaluatedAt: now.toISOString(),
+          admitted: application === 'admin' || grantedPermissionCodes.has(SYSTEM_OVERRIDE_PERMISSION_CODE)
+            || serviceGrants.some(grant => grant.serviceCode === application),
+        });
+        Object.assign(scopedDecisions, resolved.decisions);
+        for (const code of resolved.permissionCodes) {
+          // Platform administrator admission remains owned by its protected existing assignment path.
+          if (code !== SYSTEM_OVERRIDE_PERMISSION_CODE && !userPermissionExceptions.revokedPermissionCodes.has(code)) grantedPermissionCodes.add(code);
+        }
+      }
+    }
     const hasSystemOverride = grantedPermissionCodes.has(SYSTEM_OVERRIDE_PERMISSION_CODE);
+    this.reconcileScopedDecisions(scopedDecisions, grantedPermissionCodes, userPermissionExceptions.revokedPermissionCodes);
 
     return {
       grantedPermissionCodes,
       roleCode,
-      policy: this.createPolicyTrace({
+      policy: { ...this.createPolicyTrace({
         hasSystemOverride,
         grantedPermissionCodes,
         rolePermissionCodes,
         organizationPermissionCodes,
         userGrantedPermissionCodes: userPermissionExceptions.grantedPermissionCodes,
         userRevokedPermissionCodes: userPermissionExceptions.revokedPermissionCodes,
-      }),
+      }), scopedDecisions },
     };
   }
 
@@ -159,6 +196,22 @@ export class AccessFoundationService {
 
     for (const permissionCode of domainGrantedPermissionCodes) {
       grantedPermissionCodes.add(permissionCode);
+    }
+
+    const scopedDecisions = { ...actionContext.policy.scopedDecisions };
+    const application = accessApplication(options.targetObjectType.split('.')[0]);
+    if (application) {
+      const resolved = await this.scopedAccess.resolve({
+        userId: options.user.userId,
+        organizationIds: (await this.getUserOrganizationIds(userId, now)).map(id => id.toString()),
+        application, organizationId: options.targetOrganizationId?.toString(),
+        objectType: options.targetObjectType, objectId: options.scopedObjectId ?? options.targetObjectId,
+        evaluatedAt: now.toISOString(), admitted: (await this.admission.state(userId)).status === 'active',
+      });
+      Object.assign(scopedDecisions, resolved.decisions);
+      for (const code of resolved.permissionCodes) {
+        if (code !== SYSTEM_OVERRIDE_PERMISSION_CODE && !actionContext.policy.userRevokedPermissionCodes.includes(code)) grantedPermissionCodes.add(code);
+      }
     }
 
     const objectPermissionExceptions = await this.getUserPermissionExceptions({
@@ -183,16 +236,18 @@ export class AccessFoundationService {
       const grants = await this.admission.grants(userIdForAdmission);
       for (const code of [...grantedPermissionCodes]) {
         const prefix = code.split('.')[0];
-        if (!['crm', 'pms', 'dms', 'sns'].includes(prefix)) continue;
+        if (!['bms', 'pms', 'dms', 'sns'].includes(prefix)) continue;
         const serviceGrants = grants.filter((grant) => grant.serviceCode === prefix && (options.targetOrganizationId === undefined || grant.sourceCode !== 'approval' || grant.orgId === options.targetOrganizationId));
         if (!serviceGrants.length || (serviceGrants.every((grant) => grant.sourceCode === 'approval' && grant.roleCode === 'viewer') && !code.endsWith('.read'))) grantedPermissionCodes.delete(code);
       }
     }
+    this.reconcileScopedDecisions(scopedDecisions, grantedPermissionCodes, objectPermissionExceptions.revokedPermissionCodes);
     return {
       grantedPermissionCodes,
       roleCode: actionContext.roleCode,
       policy: {
         ...actionContext.policy,
+        scopedDecisions,
         grantedPermissionCodes: this.toSortedCodes(grantedPermissionCodes),
         domainGrantedPermissionCodes: this.toSortedCodes(domainGrantedPermissionCodes),
         objectGrantedPermissionCodes: this.toSortedCodes(
@@ -203,6 +258,13 @@ export class AccessFoundationService {
         ),
       },
     };
+  }
+
+  private reconcileScopedDecisions(decisions: Record<string, AccessDecision>, granted: Set<string>, revoked: Set<string>) {
+    for (const [code, decision] of Object.entries(decisions)) {
+      if (decision.allowed && !granted.has(code)) decisions[code] = { ...decision, allowed: false,
+        reason: revoked.has(code) ? 'explicit-revoke' : code === SYSTEM_OVERRIDE_PERMISSION_CODE ? 'protected-platform-role' : 'admission-restriction' };
+    }
   }
 
   private createPolicyTrace(options: {
@@ -251,6 +313,7 @@ export class AccessFoundationService {
         permission: { isActive: true },
         role: {
           roleCode,
+          applicationCode: null,
           isActive: true,
         },
       },

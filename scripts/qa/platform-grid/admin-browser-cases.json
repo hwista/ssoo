@@ -1,0 +1,222 @@
+{
+  "actual": [
+    {
+      "id": "admin-users",
+      "port": 3000,
+      "route": "/users",
+      "expected": [
+        "admin.users"
+      ]
+    },
+    {
+      "id": "admin-accounts",
+      "port": 3000,
+      "route": "/accounts",
+      "expected": [
+        "admin.accounts"
+      ]
+    },
+    {
+      "id": "admin-users-source",
+      "port": 3000,
+      "route": "/users?mode=source-compatible",
+      "expected": [
+        "admin.users.source-compatible"
+      ]
+    },
+    {
+      "id": "admin-organizations",
+      "port": 3000,
+      "route": "/organizations",
+      "expected": [
+        "admin.organizations"
+      ]
+    },
+    {
+      "id": "admin-memberships",
+      "port": 3000,
+      "route": "/memberships",
+      "expected": [
+        "admin.memberships"
+      ]
+    },
+    {
+      "id": "admin-grants",
+      "port": 3000,
+      "route": "/service-grants",
+      "expected": [
+        "admin.service-grants"
+      ]
+    },
+    {
+      "id": "admin-applications",
+      "port": 3000,
+      "route": "/applications",
+      "expected": [
+        "admin.applications"
+      ]
+    },
+    {
+      "id": "admin-org-permissions",
+      "port": 3000,
+      "route": "/organization-permissions",
+      "expected": [
+        "admin.permissions.organization"
+      ]
+    },
+    {
+      "id": "admin-user-permissions",
+      "port": 3000,
+      "route": "/user-permissions",
+      "expected": [
+        "admin.permissions.user"
+      ]
+    },
+    {
+      "id": "admin-exceptions",
+      "port": 3000,
+      "route": "/user-permissions?tab=exceptions",
+      "expected": [
+        "admin.exceptions"
+      ]
+    },
+    {
+      "id": "admin-roles",
+      "port": 3000,
+      "route": "/roles",
+      "expected": [
+        "admin.roles.impact"
+      ]
+    },
+    {
+      "id": "admin-catalog",
+      "port": 3000,
+      "route": "/roles?tab=catalog",
+      "expected": [
+        "admin.roles.catalog."
+      ]
+    },
+    {
+      "id": "admin-diagnosis",
+      "port": 3000,
+      "route": "/access-diagnosis",
+      "expected": [
+        "admin.diagnosis.exceptions."
+      ]
+    },
+    {
+      "id": "admin-history",
+      "port": 3000,
+      "route": "/operation-history",
+      "expected": [
+        "admin.history"
+      ]
+    },
+    {
+      "id": "admin-audit",
+      "port": 3000,
+      "route": "/operation-history?view=events",
+      "expected": [
+        "admin.audit"
+      ]
+    },
+    {
+      "id": "admin-registration",
+      "port": 3000,
+      "route": "/approvals?view=registration",
+      "expected": [
+        "admin.registration"
+      ]
+    },
+    {
+      "id": "admin-email-recent",
+      "port": 3000,
+      "route": "/email-operations",
+      "expected": [
+        "admin.email.recent"
+      ]
+    },
+    {
+      "id": "admin-email-records",
+      "port": 3000,
+      "route": "/email-operations",
+      "expected": [
+        "admin.email.history"
+      ]
+    },
+    {
+      "id": "admin-ai-jobs",
+      "port": 3000,
+      "route": "/ai-operations",
+      "expected": [
+        "admin.ai.jobs"
+      ]
+    },
+    {
+      "id": "admin-ai-sources",
+      "port": 3000,
+      "route": "/ai-operations",
+      "expected": [
+        "admin.ai.sources"
+      ]
+    },
+    {
+      "id": "admin-codes",
+      "port": 3000,
+      "route": "/codes",
+      "expected": [
+        "admin.codes"
+      ]
+    },
+    {
+      "id": "admin-codes-source",
+      "port": 3000,
+      "route": "/codes?mode=source-compatible",
+      "expected": [
+        "admin.codes"
+      ]
+    }
+  ],
+  "fixture": [
+    {
+      "id": "admin-memberships",
+      "port": 3000,
+      "route": "/memberships",
+      "expected": [
+        "admin.memberships"
+      ]
+    },
+    {
+      "id": "admin-grants",
+      "port": 3000,
+      "route": "/service-grants",
+      "expected": [
+        "admin.service-grants"
+      ]
+    },
+    {
+      "id": "admin-org-permissions",
+      "port": 3000,
+      "route": "/organization-permissions",
+      "expected": [
+        "admin.permissions.organization"
+      ]
+    },
+    {
+      "id": "admin-user-permissions",
+      "port": 3000,
+      "route": "/user-permissions",
+      "expected": [
+        "admin.permissions.user"
+      ]
+    },
+    {
+      "id": "admin-diagnosis",
+      "port": 3000,
+      "route": "/access-diagnosis",
+      "expected": [
+        "admin.diagnosis.exceptions."
+      ]
+    }
+  ]
+}

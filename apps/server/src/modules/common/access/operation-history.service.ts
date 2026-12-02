@@ -16,7 +16,7 @@ const sources: HistorySource[] = [
   { id: 'membership', label: '소속', table: 'cm_user_org_h', key: 'user_org_relation_id', path: '/organizations', fields: ['user_id', 'org_id', 'is_primary', 'is_leader', 'position_code', 'effective_from', 'effective_to', 'is_active', 'memo'] },
   { id: 'enrollment', label: '플랫폼 참여', table: 'cm_platform_enrollment_h', key: 'id', path: '/users', fields: ['user_id', 'status_code', 'source_code', 'is_active', 'memo'] },
   { id: 'service-grant', label: '서비스 이용권', table: 'cm_service_grant_h', key: 'id', path: '/applications', fields: ['user_id', 'org_id', 'service_code', 'role_code', 'scope_key', 'source_code', 'expires_at', 'is_active', 'memo'] },
-  { id: 'role', label: '역할', table: 'cm_role_h', key: 'role_id', path: '/roles?tab=grants', fields: ['role_code', 'role_name', 'role_scope_code', 'is_active', 'memo'] },
+  { id: 'role', label: '역할', table: 'cm_role_h', key: 'role_id', path: '/roles?tab=grants', fields: ['role_code', 'role_name', 'role_scope_code', 'application_code', 'is_active', 'memo'] },
   { id: 'permission', label: '권한 정의', table: 'cm_permission_h', key: 'permission_id', path: '/roles?tab=catalog', fields: ['permission_code', 'permission_name', 'is_active', 'memo'] },
   { id: 'role-permission', label: '역할 권한', table: 'cm_role_permission_h', key: 'role_permission_id', path: '/roles?tab=grants', fields: ['role_id', 'permission_id', 'is_active', 'memo'] },
   { id: 'organization-permission', label: '조직 권한', table: 'cm_org_permission_h', key: 'org_permission_id', path: '/roles?tab=organization-permissions', fields: ['org_id', 'permission_id', 'effective_from', 'effective_to', 'is_active', 'memo'] },
@@ -59,10 +59,14 @@ export class OperationHistoryService {
 
   private select(source: HistorySource) {
     const fields = source.fields.map(field => `'${field}', h.${field}::text`).join(', ');
+    // Role ownership is immutable. History remains resolvable after a role is
+    // removed; never infer its application from a user-defined role code.
+    const roleOwner = source.id === 'role-permission'
+      ? ", 'application_code', (SELECT r.application_code FROM common.cm_role_h r WHERE r.role_id = h.role_id ORDER BY r.history_seq DESC LIMIT 1)" : '';
     return `SELECT '${source.id}'::text AS category, h.${source.key}::text AS subject_id, h.history_seq::text AS history_sequence,
       h.event_type::text AS event_type, h.event_at, COALESCE(h.updated_by, h.created_by)::text AS operator_user_id,
       h.last_source AS source, h.last_activity AS activity, h.transaction_id::text AS transaction_id,
-      ${resultExpression(source)} AS result, jsonb_build_object(${fields}) AS details FROM common.${source.table} h`;
+      ${resultExpression(source)} AS result, jsonb_build_object(${fields}${roleOwner}) AS details FROM common.${source.table} h`;
   }
 
   private event(row: EventRow): CommonOperationEvent {
@@ -74,7 +78,9 @@ export class OperationHistoryService {
     return { id: `${row.category}:${row.subject_id}:${row.history_sequence}`, category: row.category, categoryLabel: source.label,
       subjectId: row.subject_id, historySequence: row.history_sequence, eventType: row.event_type, eventAt: row.event_at.toISOString(),
       operatorUserId: row.operator_user_id, source: row.source, activity: row.activity, transactionId: row.transaction_id,
-      result: row.result, details, programPath: source.path };
+      result: row.result, details, programPath: ['role', 'role-permission'].includes(source.id) && ['admin', 'pms', 'bms'].includes(details.application_code ?? '')
+        ? `/roles?tab=application-access&accessApp=${details.application_code}&accessView=roles`
+        : source.path };
   }
 
   async list(query: OperationHistoryQueryDto): Promise<CommonOperationHistoryPage> {

@@ -1,25 +1,39 @@
 'use client';
+import { SsooField } from '@ssoo/web-shell';
+import { useId } from 'react';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { SsooWorkspaceResults } from '@ssoo/web-shell';
+
+import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { MemberRecordEditor } from './MemberRecordEditor';
+import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
+import { useTabValue } from '@/hooks/useTabValue';
+import { NativeSelect } from '@ssoo/web-ui';
+import { useProjectMemberRecords, useUpdateMember } from '@/hooks/queries/useProjects';
+
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
+
+import { Badge } from '@ssoo/web-ui';
+
+import { DataGrid } from '@/components/common/datagrid';
 
 import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Users, Plus, X } from 'lucide-react';
 import {
   useAddMember,
   useProjectAccess,
-  useProjectMembers,
   useProjectMemberUserLookup,
   useRemoveMember,
 } from '@/hooks/queries/useProjects';
 import { useCodesByGroup } from '@/hooks/queries/useCodes';
 import type { CodeItem } from '@/lib/api/endpoints/codes';
-import type { ProjectMember } from '@/lib/api/endpoints/projects';
 import { formatPmsDate } from '@/lib/pms-format';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
-  DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -32,7 +46,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
+
 import { SsooSearchInput } from '@ssoo/web-shell';
 
 const PROJECT_MEMBER_ROLE_GROUP = 'PROJECT_MEMBER_ROLE';
@@ -75,10 +89,17 @@ interface Props {
 }
 
 export function MembersTab({ projectId }: Props) {
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data, isLoading } = useProjectMembers(projectId);
-  const members = data?.data ?? [];
-  const canManageMembers = accessResponse?.data?.features.canManageMembers ?? false;
+  const phaseOwnerId = useId();
+  const projectAccessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = projectAccessQuery;
+  const projectMembersQuery = useProjectMemberRecords(projectId);
+  const [recordScope, setRecordScope] = useTabValue<'current' | 'all'>('memberScope', 'current');
+  const restoreMember = useUpdateMember();
+  const { data } = projectMembersQuery;
+  const allMembers = data?.data ?? [];
+  const participation = (member: (typeof allMembers)[number]) => !member.isActive || (member.releasedAt && new Date(member.releasedAt).getTime() < Date.now()) ? '종료' : new Date(member.assignedAt).getTime() > Date.now() ? '예정' : '현재 참여';
+  const members = recordScope === 'all' ? allMembers : allMembers.filter(member => participation(member) === '현재 참여');
+  const canManageMembers = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageMembers ?? false);
   const {
     data: roleCodesResponse,
     isLoading: isLoadingRoleCodes,
@@ -91,6 +112,8 @@ export function MembersTab({ projectId }: Props) {
   const [userSearch, setUserSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState('');
   const [formData, setFormData] = useState(createInitialForm());
+  const memberBaseline = useRef(createInitialForm());
+  const adding = useRef(false);
   const addMember = useAddMember();
   const removeMember = useRemoveMember();
   const {
@@ -136,25 +159,20 @@ export function MembersTab({ projectId }: Props) {
       ? '프로젝트 멤버 역할 코드가 없습니다. 코드 관리에서 PROJECT_MEMBER_ROLE 그룹을 먼저 활성화하세요.'
       : null;
 
-  useEffect(() => {
-    if (!hasRoleOptions) {
-      return;
-    }
-
-    if (!roleOptions.some((option) => option.code === formData.roleCode)) {
-      setFormData((prev) => ({
-        ...prev,
-        roleCode: roleOptions[0]?.code ?? '',
-      }));
-    }
-  }, [formData.roleCode, hasRoleOptions, roleOptions]);
+  const memberDirty = showAddDialog && (Boolean(selectedUserId) || JSON.stringify(formData) !== JSON.stringify(memberBaseline.current));
+  const allocationValid = Number.isFinite(formData.allocationRate) && formData.allocationRate >= 0 && formData.allocationRate <= 100;
+  const roleValid = roleOptions.some(option => option.code === formData.roleCode);
+  useSsooUnsavedChanges(memberDirty, addMember.isPending || removeMember.isPending || restoreMember.isPending);
+  const memberExit = useSsooEditorExit({ scopeKey: showAddDialog ? `member-add:${projectId}` : null, dirty: memberDirty, busy: addMember.isPending });
+  const closeMember = () => { void memberExit.requestExit(() => setShowAddDialog(false)); };
 
   const handleAdd = async () => {
-    if (!canManageMembers || !selectedUserId || !formData.roleCode || !hasRoleOptions) {
+    if (adding.current || addMember.isPending || !canManageMembers || !selectedUser || isUserLookupError || !roleValid || !allocationValid) {
       return;
     }
 
-    await addMember.mutateAsync({
+    adding.current = true;
+    try { await addMember.mutateAsync({
       projectId,
       data: {
         userId: selectedUserId,
@@ -164,7 +182,7 @@ export function MembersTab({ projectId }: Props) {
         isPhaseOwner: formData.isPhaseOwner,
         allocationRate: formData.allocationRate,
       },
-    });
+    }); } catch { return; } finally { adding.current = false; }
     setShowAddDialog(false);
     setUserSearch('');
     setSelectedUserId('');
@@ -175,10 +193,10 @@ export function MembersTab({ projectId }: Props) {
     await removeMember.mutateAsync({ projectId, userId, roleCode });
   };
 
-  if (isLoading) return <div className="p-4 text-muted-foreground">로딩 중...</div>;
 
   return (
-    <div className="space-y-4">
+    <><QueryReadState layout="workspace" queries={[projectAccessQuery, projectMembersQuery]}>
+    <>
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Users className="h-4 w-4" />
@@ -189,7 +207,10 @@ export function MembersTab({ projectId }: Props) {
             size="sm"
             disabled={!canOpenAddDialog}
             onClick={() => {
-              setFormData(createInitialForm(roleOptions[0]?.code ?? ''));
+              if (adding.current || addMember.isPending) return;
+              addMember.reset();
+              memberBaseline.current = createInitialForm(roleOptions[0]?.code ?? '');
+              setFormData(memberBaseline.current);
               setUserSearch('');
               setSelectedUserId('');
               setShowAddDialog(true);
@@ -201,6 +222,11 @@ export function MembersTab({ projectId }: Props) {
         )}
       </div>
 
+      <label className="flex flex-wrap items-center gap-2 text-sm">참여 범위
+        <NativeSelect className="w-auto" value={recordScope} onChange={event => setRecordScope(event.target.value as 'current' | 'all')}>
+          <option value="current">현재 참여</option><option value="all">전체·예정·종료 기록</option>
+        </NativeSelect><span>현재 표시 {members.length}명 / 전체 {allMembers.length}건</span>
+      </label>
       {canManageMembers && roleCodeStatusMessage && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-sm text-ssoo-warning">
           <span>{roleCodeStatusMessage}</span>
@@ -212,75 +238,140 @@ export function MembersTab({ projectId }: Props) {
         </div>
       )}
 
-      {members.length === 0 ? (
-        <div className="text-sm text-muted-foreground py-8 text-center">
-          아직 등록된 멤버가 없습니다.
-        </div>
-      ) : (
-        <div className="border rounded-lg overflow-hidden">
-          <Table className="w-full text-sm">
-            <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableHead className="text-left p-3 font-medium">이름</TableHead>
-                  <TableHead className="text-left p-3 font-medium">역할</TableHead>
-                  <TableHead className="text-left p-3 font-medium">권한등급</TableHead>
-                  <TableHead className="text-center p-3 font-medium">Phase 담당</TableHead>
-                  <TableHead className="text-left p-3 font-medium">부서</TableHead>
-                  <TableHead className="text-center p-3 font-medium">투입률</TableHead>
-                  <TableHead className="text-left p-3 font-medium">배정일</TableHead>
-                <TableHead className="text-center p-3 font-medium w-16">삭제</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y">
-              {members.map((m: ProjectMember) => (
-                <TableRow key={`${m.userId}-${m.roleCode}`} className="hover:bg-muted/30">
-                  <TableCell className="p-3">{m.user?.displayName || m.user?.userName || '-'}</TableCell>
-                  <TableCell className="p-3">
-                    <span className="inline-flex items-center rounded-full bg-ssoo-info-bg px-2 py-0.5 text-xs font-medium text-ssoo-info">
-                      {roleLabels[m.roleCode] || m.roleCode}
-                    </span>
-                  </TableCell>
-                  <TableCell className="p-3">
-                    <span className="inline-flex items-center rounded-full bg-ssoo-success-bg px-2 py-0.5 text-xs font-medium text-ssoo-success">
-                      {ACCESS_LEVEL_LABELS[m.accessLevel]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="p-3 text-center">{m.isPhaseOwner ? '예' : '-'}</TableCell>
-                  <TableCell className="p-3 text-muted-foreground">{m.user?.departmentCode || '-'}</TableCell>
-                  <TableCell className="p-3 text-center">{m.allocationRate}%</TableCell>
-                  <TableCell className="p-3 text-muted-foreground">
-                    {formatPmsDate(m.assignedAt)}
-                  </TableCell>
-                  <TableCell className="p-3 text-center">
-                    {canManageMembers ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        disabled={removeMember.isPending}
-                        onClick={() => handleRemove(String(m.userId), m.roleCode)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      {(removeMember.isError || restoreMember.isError) && <SsooErrorNotice>멤버 배정을 변경하지 못했습니다. 권한과 최신 상태를 확인한 뒤 다시 시도해 주세요.</SsooErrorNotice>}
+      <SsooWorkspaceResults>
+            <DataGrid<(typeof members)[number],unknown>
+              gridId="pms.project.members"
+              density="comfortable"
+              enableColumnFilters
+              enableSorting
+              data={members}
+              getRowId={(m) => `${m.userId}-${m.roleCode}`}
+              selectionScopeKey={String(projectId)}
+              heightMode="fill"
+              emptyState="선택한 범위에 멤버가 없습니다. 전체 기록에서 예정·종료 내역을 확인할 수 있습니다."
+              mobileSummaryColumns={["name","role","participation","access","actions"]}
 
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent>
+              columns={[
+                {
+                  id: 'name',
+                  header: "이름",
+                  accessorFn: (m) => m.user?.displayName||m.user?.userName||'-',
+                  enableHiding: false,
+                  size: 160,
+                  dataType: "text",
+                  minSize: 136,
+                  flex: 1,
+                  wrapText: true,
+                  cell: ({ row: { original: member } }) => <div className="min-w-0">
+                    <span className="block break-words">{member.user?.displayName || member.user?.userName || '-'}</span>
+                    {canManageMembers && <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <MemberRecordEditor projectId={projectId} member={member} />
+                      <Button asChild variant="link" size="gridLink"><a target="_blank" rel="noopener noreferrer" href={resolveCommonSearchResultHref({ sourceApp: 'admin', target: { sourceApp: 'admin', path: `/users?userId=${encodeURIComponent(String(member.userId))}` } }) ?? undefined}>Admin 사용자 열기 (새 창)</a></Button>
+                    </div>}
+                  </div>,
+
+                },
+                {
+                  id: 'role',
+                  header: "역할",
+                  accessorFn: (m) => roleLabels[m.roleCode]||m.roleCode,
+                  filterValues: [...new Set(members.map((member) => roleLabels[member.roleCode] || member.roleCode))].map((label) => ({ label, value: label })),
+                  size: 132,
+                  dataType: "text",
+                  minSize: 112,
+                  cell: ({ row: { original: m } }) => (<><Badge variant="info">
+                    {roleLabels[m.roleCode]||m.roleCode}
+                  </Badge></>)
+                },
+                {
+                  id: 'access',
+                  header: "권한등급",
+                  accessorFn: (m) => ACCESS_LEVEL_LABELS[m.accessLevel],
+                  filterValues: Object.values(ACCESS_LEVEL_LABELS).map((label) => ({ label, value: label })),
+                  size: 112,
+                  dataType: "text",
+                  minSize: 96,
+                  cell: ({ row: { original: m } }) => (<><Badge variant="success">
+                    {ACCESS_LEVEL_LABELS[m.accessLevel]}
+                  </Badge></>)
+                },
+                { id: 'participation', header: '참여 상태', accessorFn: participation, size: 120, dataType: 'text', minSize: 112 },
+                {
+                  id: 'phase',
+                  header: "Phase 담당",
+                  accessorFn: (m) => m.isPhaseOwner? '예':'-',
+                  size: 112,
+                  dataType: "text",
+                  minSize: 96,
+                  filterValues: [{"label":"담당","value":"예"},{"label":"미담당","value":"-"}],
+
+                },
+                {
+                  id: 'department',
+                  header: "부서",
+                  accessorFn: (m) => m.user?.departmentCode||'-',
+                  size: 140,
+                  dataType: "text",
+                  minSize: 112,
+                  flex: 1,
+
+                },
+                {
+                  id: 'allocation',
+                  header: "투입률",
+                  accessorFn: (m) => m.allocationRate,
+                  size: 88,
+                  dataType: "number",
+                  minSize: 80,
+                  maxSize: 112,
+                  cell: ({ row: { original: m } }) => (<>{m.allocationRate}%</>)
+                },
+                {
+                  id: 'assigned',
+                  header: "배정일",
+                  accessorFn: (m) => m.assignedAt,
+                  size: 112,
+                  dataType: "dateString",
+                  minSize: 104,
+                  cell: ({ row: { original: m } }) => (<>{formatPmsDate(m.assignedAt)}</>)
+                },
+                {
+                  id: 'actions',
+                  header: "배정 관리",
+                  enableSorting: false,
+                  enableColumnFilter: false,
+                  enableHiding: false,
+                  size: 136,
+                  dataType: "text",
+                  minSize: 128,
+                  cell: ({ row: { original: m } }) => (<>{canManageMembers? (participation(m) === '종료' ?
+                    <Button variant="outline" size="gridAction" disabled={restoreMember.isPending}
+                      onClick={() => restoreMember.mutate({ projectId, userId: String(m.userId), roleCode: m.roleCode, data: { isActive: true, releasedAt: null } })}>다시 배정</Button> :
+                    <Button
+                      variant="ghost"
+                      size="gridAction"
+                      disabled={removeMember.isPending}
+                      onClick={() => handleRemove(String(m.userId),m.roleCode)}
+                    >
+                      <X className="h-4 w-4" /> 배정 해제
+                    </Button>
+                  ):(
+                    <span className="text-xs text-muted-foreground">-</span>
+                  )}</>)
+                }
+              ]}
+            />
+      </SsooWorkspaceResults>
+
+      <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeMember(); }}>
+        <SsooWorkspaceDialogContent size="form">
           <DialogHeader>
             <DialogTitle>멤버 추가</DialogTitle>
             <DialogDescription>프로젝트에 새 멤버를 배정합니다.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <fieldset disabled={addMember.isPending} className="space-y-4 py-2">
             <div className="space-y-2">
               <label className="text-sm font-medium">사용자 검색</label>
               <SsooSearchInput
@@ -298,13 +389,12 @@ export function MembersTab({ projectId }: Props) {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">추가할 사용자</label>
-              <Select
+              <SsooField label="추가할 사용자" required>{controlProps => (<Select
                 value={selectedUserId}
                 onValueChange={setSelectedUserId}
                 disabled={isLoadingUserLookup || userOptions.length === 0}
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue
                     placeholder={isLoadingUserLookup ? '조회 중...' : '사용자 선택'}
                   />
@@ -324,7 +414,7 @@ export function MembersTab({ projectId }: Props) {
                     ))
                   )}
                 </SelectContent>
-              </Select>
+              </Select>)}</SsooField>
               {isUserLookupError ? (
                 <SsooErrorNotice className="gap-3 px-3 py-2">
                   <span>{userLookupError?.message ?? '사용자 목록을 불러오지 못했습니다.'}</span>
@@ -346,12 +436,11 @@ export function MembersTab({ projectId }: Props) {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">역할</label>
-              <Select
+              <SsooField label="역할" required>{controlProps => (<Select
                 value={formData.roleCode}
                 onValueChange={(value) => setFormData({ ...formData, roleCode: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -361,18 +450,17 @@ export function MembersTab({ projectId }: Props) {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+              </Select>)}</SsooField>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">권한 등급</label>
-              <Select
+              <SsooField label="권한 등급" required>{controlProps => (<Select
                 value={formData.accessLevel}
                 onValueChange={(value: MemberAccessLevel) =>
                   setFormData({ ...formData, accessLevel: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -382,25 +470,24 @@ export function MembersTab({ projectId }: Props) {
                     </SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+              </Select>)}</SsooField>
             </div>
 
             <div className="flex items-center gap-2 rounded-md border px-3 py-2">
               <Checkbox
-                id="phase-owner"
+                id={phaseOwnerId}
                 checked={formData.isPhaseOwner}
                 onCheckedChange={(checked) =>
                   setFormData({ ...formData, isPhaseOwner: checked === true })
                 }
               />
-              <label htmlFor="phase-owner" className="text-sm font-medium">
-                현재 phase 담당자로 지정
+              <label htmlFor={phaseOwnerId} className="text-sm font-medium">
+                현재 단계 담당자로 지정
               </label>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">투입률 (%)</label>
-              <Input
+              <SsooField label="투입률 (%)" required error={allocationValid ? undefined : '0부터 100 사이의 투입률을 입력해 주세요.'}><Input
                 type="number"
                 min={0}
                 max={100}
@@ -408,19 +495,21 @@ export function MembersTab({ projectId }: Props) {
                 onChange={(e) =>
                   setFormData({ ...formData, allocationRate: Number(e.target.value) })
                 }
-              />
+              /></SsooField>
             </div>
-          </div>
+          </fieldset>
+          {addMember.isError && <SsooErrorNotice error={addMember.error} />}
+          {!roleValid && formData.roleCode && <SsooErrorNotice error="선택한 역할을 사용할 수 없습니다. 입력을 유지한 채 역할을 다시 선택해 주세요." />}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+            <Button variant="outline" onClick={closeMember}>
               취소
             </Button>
             <Button
               onClick={handleAdd}
               disabled={
                 !selectedUserId
-                || !formData.roleCode
+                || !roleValid || !allocationValid || !selectedUser || isUserLookupError
                 || addMember.isPending
                 || !canManageMembers
                 || !hasRoleOptions
@@ -429,8 +518,9 @@ export function MembersTab({ projectId }: Props) {
               {addMember.isPending ? '추가 중...' : '추가'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
-    </div>
+    </>
+    </QueryReadState>{memberExit.dialog}</>
   );
 }

@@ -29,13 +29,13 @@ BEGIN
   INSERT INTO pms.pr_event_h (
     event_id, history_seq, event_type, event_at,
     project_id, event_code, event_name, description,
-    event_type_code, status_code, scheduled_at, occurred_at, summary, owner_user_id, sort_order,
+    event_type_code, status_code, scheduled_at, occurred_at, summary, owner_user_id, sort_order, approval_workflow,
     is_active, memo, created_by, created_at, updated_by, updated_at,
     last_source, last_activity, transaction_id
   ) VALUES (
     v_record.event_id, v_history_seq, v_event_type, NOW(),
     v_record.project_id, v_record.event_code, v_record.event_name, v_record.description,
-    v_record.event_type_code, v_record.status_code, v_record.scheduled_at, v_record.occurred_at, v_record.summary, v_record.owner_user_id, v_record.sort_order,
+    v_record.event_type_code, v_record.status_code, v_record.scheduled_at, v_record.occurred_at, v_record.summary, v_record.owner_user_id, v_record.sort_order, v_record.approval_workflow,
     v_record.is_active, v_record.memo, v_record.created_by, v_record.created_at, v_record.updated_by, v_record.updated_at,
     v_record.last_source, v_record.last_activity, v_record.transaction_id
   );

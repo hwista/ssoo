@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useCallback } from 'react';
+import { useSsooMobileViewport } from '@ssoo/web-shell';
 import { ChevronUp, ChevronDown, Search, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,8 @@ export interface HeaderProps {
   actions?: ActionItem[];
   /** 검색 필터 필드 (옵션) */
   filters?: FilterField[];
+  defaultFilterValues?: FilterValues;
+  filterNotice?: React.ReactNode;
   /** 검색 실행 */
   onSearch?: (values: FilterValues) => void;
   /** 검색 초기화 */
@@ -51,9 +54,9 @@ export type { FilterField, FilterValues };
 
 /**
  * Header 컴포넌트 (page/Header)
- * 
+ *
  * 액션 버튼(좌측 정렬) + 검색 필터로 구성되며, 접기/펼치기 가능
- * 
+ *
  * @example
  * ```tsx
  * <Header
@@ -74,14 +77,18 @@ export type { FilterField, FilterValues };
 export function Header({
   actions,
   filters,
+  defaultFilterValues = {},
+  filterNotice,
   onSearch,
   onReset,
   collapsible = true,
-  defaultCollapsed = false,
+  defaultCollapsed,
   className,
 }: HeaderProps) {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-  const [filterValues, setFilterValues] = useState<FilterValues>({});
+  const mobile = useSsooMobileViewport();
+  const [collapsed, setCollapsed] = useState<boolean | undefined>(defaultCollapsed);
+  const isCollapsed = collapsed ?? (collapsible && mobile);
+  const [filterValues, setFilterValues] = useState<FilterValues>(defaultFilterValues);
 
   const handleFilterChange = useCallback((key: string, value: string) => {
     setFilterValues(prev => ({ ...prev, [key]: value }));
@@ -97,8 +104,8 @@ export function Header({
   }, [onReset]);
 
   const toggleCollapse = useCallback(() => {
-    setIsCollapsed(prev => !prev);
-  }, []);
+    setCollapsed(!isCollapsed);
+  }, [isCollapsed]);
 
   const hasFilters = filters && filters.length > 0;
   const hasActions = actions && actions.length > 0;
@@ -106,10 +113,11 @@ export function Header({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg border border-ssoo-content-border bg-card',
+        'shrink-0 overflow-hidden rounded-lg border border-ssoo-content-border bg-card',
         className
       )}
     >
+      {filterNotice}
       {/* 액션 바 */}
       <div className="ssoo-settings-subtle-surface flex min-h-[52px] items-center justify-between border-b ssoo-border-content-70 px-4 py-2">
         {/* 좌측: 액션 버튼들 */}
@@ -139,16 +147,17 @@ export function Header({
             variant="ghost"
             size="sm"
             onClick={toggleCollapse}
+            aria-expanded={!isCollapsed}
             className="h-8 px-2 text-muted-foreground"
           >
             {isCollapsed ? (
               <>
-                <span className="mr-1 text-xs">펼치기</span>
+                <span className="mr-1 text-xs">검색 조건 펼치기</span>
                 <ChevronDown className="h-4 w-4" />
               </>
             ) : (
               <>
-                <span className="mr-1 text-xs">접기</span>
+                <span className="mr-1 text-xs">검색 조건 접기</span>
                 <ChevronUp className="h-4 w-4" />
               </>
             )}
@@ -156,17 +165,24 @@ export function Header({
         )}
       </div>
 
+      {isCollapsed && hasFilters ? <p className="px-4 py-2 text-caption text-muted-foreground">
+        {filters.flatMap(field => {
+          const value = defaultFilterValues[field.key];
+          if (value == null || value === '') return [];
+          return [field.type === 'select' ? field.options?.find(option => option.value === String(value))?.label ?? String(value) : String(value)];
+        }).join(' · ') || '전체 조건'}
+      </p> : null}
       {/* 필터 바 (접힘 상태가 아닐 때만 표시) */}
       {!isCollapsed && hasFilters && (
         <div className="ssoo-settings-subtle-surface min-h-[52px] px-4 py-2">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <FilterBar
               fields={filters}
               values={filterValues}
               onChange={handleFilterChange}
-              className="flex-1"
+              className="min-w-0 basis-full sm:basis-0 sm:flex-1"
             />
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <Button
                 variant="default"
                 size="default"

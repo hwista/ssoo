@@ -13,37 +13,38 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
 
 - shell/frame/page recipe 공용 컴포넌트는 `web-shell`이 소유하고, Tailwind preset과 원자 UI primitive inventory는 `web-ui`가 소유한다.
 - 도메인 서비스는 메뉴, 검색, 액션, 탭, 본문 같은 서비스별 바인딩을 slot/data로 주입한다.
-- 5개 앱(PMS/CRM/DMS/SNS/Admin)의 sidebar는 하나의 동작으로 통일한다. 토글로 접기/펼치기를 전환하고, 접힌 상태에서는 rail을 보이다가 마우스 hover 시 전체 sidebar가 펼쳐진다.
+- 5개 앱(PMS/BMS/DMS/SNS/Admin)의 sidebar는 하나의 동작으로 통일한다. 토글로 접기/펼치기를 전환하고, 접힌 상태에서는 rail을 보이다가 마우스 hover 시 전체 sidebar가 펼쳐진다.
 - sidebar 동작 차이를 서비스별 optional mode로 만들지 않는다. 도메인 차이는 slot/data로만 표현한다.
 - 5개 앱의 sidebar 표현/동작 계층은 `SsooSidebarSurface`가 소유한다. 앱은 공용 visible identity의 brand title, brand action icon/event, search value/change/clear handler, refresh action, section 정의, tree node data, item click action만 주입한다.
-- mobile breakpoint에서는 Admin/CRM/PMS/SNS가 `useSsooMobileViewport`와 `SsooMobileSidebarOverlay`를 사용해 같은 modal sidebar 계약을 따른다. overlay는 backdrop 클릭과 Escape 닫기, `dialog`/`aria-modal` 시맨틱, body scroll lock을 소유하고 앱은 열림 상태와 sidebar content만 주입한다. DMS의 기존 모바일 준비 안내는 별도 제품 지원 게이트이므로 명시적인 지원 전환 없이 overlay로 대체하지 않는다.
+- mobile breakpoint에서는 Admin/BMS/PMS/SNS가 `useSsooMobileViewport`와 `SsooMobileSidebarOverlay`를 사용해 같은 modal sidebar 계약을 따른다. overlay는 backdrop 클릭과 Escape 닫기, `dialog`/`aria-modal` 시맨틱, body scroll lock을 소유하고 앱은 열림 상태와 sidebar content만 주입한다. DMS의 기존 모바일 준비 안내는 별도 제품 지원 게이트이므로 명시적인 지원 전환 없이 overlay로 대체하지 않는다.
 - 전역 CSS/token 정본은 `packages/web-shell/src/styles/ssoo-global.css`이며, 앱별 theme token도 `body[data-ssoo-theme]` 기준으로 이 파일이 소유한다. 각 앱의 `globals.css`는 Tailwind directive/공통 utility를 복제하지 않고, 도메인 전용 CSS 또는 theme token이 공용 CSS에서 제공된다는 짧은 표식만 둔다.
 - Tailwind theme extension 정본은 `@ssoo/web-ui/tailwind-preset`이다. 5개 웹 앱은 앱별 `tailwind.config.*`에 typography/spacing/radius/color extension을 재선언하지 않고, preset과 content scan 대상만 선언한다.
 - 내부 페이지 primitive 적용은 `apps/web`, `packages/web-shell`, `packages/web-auth` 전역 TSX surface 기준으로 강제한다. 원시 `button/input/textarea/select/table/thead/tbody/tfoot/tr/th/td` 소비는 `verify:ui-consumption`에서 실패한다.
 - 검색 입력의 목적·autofill 경계는 `packages/web-shell/src/search-input.tsx`의 `SsooSearchInput`이 소유한다. 공용 `Input`은 목적 중립으로 유지하고, header/sidebar/DataGrid/viewer와 5앱 화면별 검색·filter·lookup은 안정적인 `id/name`, accessible label, `type="search"`, intent marker와 non-credential autofill hint를 공용 계약에서 받는다. 앱은 기존 query state, GET query, API, Enter, clear, 선택 로직을 그대로 소유한다.
-- `SsooSearchInput`의 2차 guard는 앱 source와 다른 native-autofill 값만, 실제 텍스트 입력 의도가 없을 때 거부한다. 따라서 URL·persisted 초기값과 사용자가 직접 입력·paste·drop·IME로 넣은 `admin`은 보존한다. 비제어 field의 `defaultValue`가 URL·탭 상태 변경으로 바뀌면 DOM과 guard 기준값도 함께 동기화한다. 구조상 검색 시설인 header/sidebar/독립 검색 페이지만 고유 label의 search landmark를 사용하고, 화면 내부 조건·lookup에는 새 form/landmark를 만들지 않는다. 공용 DataWorkspace와 PMS page filter의 동적 text renderer를 포함한 현행 42개 inventory와 신규 raw 검색 우회는 `verify:input-intent`가 강제한다.
+- `SsooSearchInput`의 2차 guard는 앱 source와 다른 native-autofill 값만, 실제 텍스트 입력 의도가 없을 때 거부한다. 따라서 URL·persisted 초기값과 사용자가 직접 입력·paste·drop·IME로 넣은 `admin`은 보존한다. 비제어 field의 `defaultValue`가 URL·탭 상태 변경으로 바뀌면 DOM과 guard 기준값도 함께 동기화한다. 구조상 검색 시설인 header/sidebar/독립 검색 페이지만 고유 label의 search landmark를 사용하고, 화면 내부 조건·lookup에는 새 form/landmark를 만들지 않는다. 공용 DataWorkspace와 PMS page filter의 동적 text renderer를 포함한 고객·활동 담당자 후보의 entity-lookup 1개를 포함한 현행 49개 inventory와 신규 raw 검색 우회는 `verify:input-intent`가 강제한다.
 - DMS의 통합 검색은 루트 `AppLayout`을 유지한 채 header 또는 홈 `AI 검색` 액션으로 여는 MDI 탭이다. 브라우저 회귀는 direct page navigation으로 이 상태를 대체하지 않고 실제 UI 액션을 사용하며, 입력 계약 변경이 DMS route/MDI 소유권을 함께 바꾸지 않게 한다.
 - 원자 UI inventory 정본은 `packages/web-ui/primitive-inventory.json`이다. inventory에 등록된 모든 원자는 `platform` 상태여야 하며, `verify:ui-primitives`는 inventory 밖 앱 로컬 primitive 추가, 중간/local-only 상태, 앱 로컬 재정의를 preflight/build/push guard에서 차단한다. 두 gate의 자세한 기준은 [UI Primitive Inventory](ui-primitive-inventory.md)를 따른다.
 - 전역 디자인 경험 표준은 `web-shell`/`web-ui`에 한정하지 않는다. app `globals.css`, 공용 원자 UI, 페이지 템플릿, shared auth surface와 도메인 앱이 보유한 `components/templates`, `components/common/{page,datagrid,form}`, DMS settings surface 같은 재사용 surface, 그리고 `apps/web/*/src/components/pages/**` 최종 페이지 내부와 주요 App Router page/error surface도 같은 표준 대상이다. 공용/도메인 surface 및 최종 페이지 style drift, raw `white`/`black` visual token 직접 사용은 `verify:ui-style-boundary`가 build/preflight/push guard에서 차단한다.
 - 제어 가능한 editor/viewer/export renderer는 플랫폼 font token(`--font-sans`, `--font-mono`)과 semantic class를 소비해야 한다. 제어 불가능한 third-party 내부/shadow/native style만 명시 예외로 남길 수 있다.
 - shell metric 정본은 `packages/web-shell/src/shell-metrics.ts`의 `SSOO_SHELL_METRICS`다. sidebar width, header height, tabbar height/min/max, overlay inset/panel width, desktop/mobile breakpoint 같은 frame 표현 수치는 앱 상수로 재선언하지 않는다.
-- theme preset 정본은 `packages/web-shell/src/theme.ts`의 `SSOO_THEME_PRESETS`와 `SSOO_APP_DEFAULT_THEME_KEYS`다. 앱은 기본 theme key를 `body[data-ssoo-theme]`로 선택하고, 색상 token 값과 light/dark 변형은 `web-shell`이 소유한다. CRM theme은 확정 전까지 `crm` preset의 임시 Sales Blue 기준을 사용한다.
+- theme preset 정본은 `packages/web-shell/src/theme.ts`의 `SSOO_THEME_PRESETS`와 `SSOO_APP_DEFAULT_THEME_KEYS`다. 앱은 기본 theme key를 `body[data-ssoo-theme]`로 선택하고, 색상 token 값과 light/dark 변형은 `web-shell`이 소유한다. BMS theme은 확정 전까지 `bms` preset의 임시 Business Blue 기준을 사용한다.
 - 향후 Admin이 플랫폼 기본 theme을 설정하거나 사용자가 앱별 개인 설정에서 theme을 바꾸는 경우에도 저장/권한/선택 UI는 앱/Admin이 소유하고, 저장값은 `SsooThemePresetKey`만 참조한다. 새 색상 세트는 앱 CSS가 아니라 `SSOO_THEME_PRESETS`와 `ssoo-global.css` preset block에 추가한다.
-- 전 앱 Next config 정본은 `packages/web-shell/next-config.cjs` 이다. 이 factory가 standalone/output tracing, 공통 transpile package, 전역 Gravatar image remote pattern, `packages/web-shell/next-security-headers.cjs` 보안 헤더를 소유한다. Admin/CRM/PMS/DMS/SNS `next.config.*` 는 factory를 소비하고, 앱별로 CSP/frame/MIME/referrer/permissions header를 복제하지 않는다.
+- 전 앱 Next config 정본은 `packages/web-shell/next-config.cjs` 이다. 이 factory가 standalone/output tracing, 공통 transpile package, 전역 Gravatar image remote pattern, `packages/web-shell/next-security-headers.cjs` 보안 헤더를 소유한다. Admin/BMS/PMS/DMS/SNS `next.config.*` 는 factory를 소비하고, 앱별로 CSP/frame/MIME/referrer/permissions header를 복제하지 않는다.
 - DMS의 `@napi-rs/canvas`, `pdfjs-dist` 같은 문서/PDF 런타임 전용 `serverExternalPackages` 는 공통 factory override로만 선언한다.
 - 전 앱 route middleware의 허용 경로/복구 결정은 `@ssoo/web-shell/route-policy`의 순수 helper를 사용한다. 앱은 허용 route data와 redirect/rewrite mode만 소유한다. 단, Next middleware `config.matcher`는 정적 분석 가능한 리터럴이어야 하므로 각 앱 middleware에 같은 리터럴 matcher를 둔다.
 - 표면 제품명은 확정 전까지 `SSOT`를 사용한다. 내부 프로젝트/문서 맥락의 SSOO 명칭과 달리 브라우저 제목 표시줄, 탭 아이콘, 사이드바 브랜드, footer 같은 사용자 노출 surface는 SSOT로 통일한다. 브라우저 제목 표시줄과 5개 앱 main sidebar brand title은 `packages/web-shell/src/app-identity.ts`가 소유하고, 탭 아이콘 SVG와 route 응답은 `packages/web-shell/src/app-icon.ts`가 소유하며 Docker/runtime HTML까지 검증 대상이다.
-- 브라우저 제목 표시줄은 `SSOT {서비스명}` 형식을 기준으로 한다. 현재 5개 앱 표기는 `SSOT Platform`, `SSOT Sales`, `SSOT Project`, `SSOT Document`, `SSOT Connect`이다.
+- 브라우저 제목 표시줄은 `SSOT {서비스명}` 형식을 기준으로 한다. 현재 5개 앱 표기는 `SSOT Platform`, `SSOOT Business`, `SSOT Project`, `SSOT Document`, `SSOT Connect`이다.
 - 브라우저 탭 아이콘은 5개 앱 모두 같은 `/ssot-icon.svg` route를 사용한다. 앱은 개별 `src/app/icon.svg`를 두지 않고, route handler에서 `getSsooAppIconResponse('{app}', request)`만 재노출한다. `/favicon.ico` 요청은 공용 Next rewrite로 `/ssot-icon.svg`에 연결해 기본 브라우저 탐색에서도 404를 남기지 않는다. favicon accent는 앱 기본 theme의 `ssooPrimary`와 런타임 `--ssoo-primary` 값을 기준으로 `packages/web-shell/src/app-icon.ts`가 생성하고, root layout의 `SsooFaviconSync`가 사용자 커스텀 theme 반영 시 favicon link를 `accent` 쿼리로 갱신한다.
 - 5개 앱의 main sidebar brand는 같은 `SSOT {서비스명}` 단일 줄만 노출하고, 도메인 설명 보조 문구는 sidebar brand subtitle으로 반복하지 않는다. 도메인 설명은 metadata description, 메뉴/페이지 문맥, 문서 설명에만 둔다.
 - 앱별 색상 theme은 의도된 식별 장치다. 공용화 대상은 색 자체의 단일화가 아니라 theme preset registry, header/sidebar/tabbar/content primitive의 형태, slot 구조, 직접 상호작용 계약이다.
 - 눈으로 다른 shell surface가 남아 있으면 공용화 미완료로 본다. `SsooAppFrame`을 사용하는 것만으로는 완료가 아니며, header/sidebar/tabbar 표면은 실제 shared primitive를 소비해야 한다.
 - 5개 앱의 header entrypoint는 `SsooAppHeader`다. 앱 메인 header는 검색/새로 만들기/알림/사용자 메뉴 surface를 같은 순서와 크기로 노출한다. header 검색 placeholder는 `SSOO_HEADER_SEARCH_PLACEHOLDER`/`SSOO_GLOBAL_SEARCH_PLACEHOLDER`의 “무엇이든 찾아드릴게요! 무엇이 필요하신가요?”로 통일한다. header 검색의 입력 상태, Enter submit 처리, `/ssoo/search?q=` 경로 생성, 검색 아이콘 주입은 `packages/web-shell/src/global-header-search.tsx`의 `useSsooGlobalHeaderSearch`가 소유한다. 앱은 검색 가능 여부와 통합 검색 탭을 여는 navigation adapter만 주입한다. header 내부 button/input/icon size, action spacing, 사용자 메뉴 폭 측정, notification trigger/badge shape를 직접 소유하지 않는다.
 - header 검색 submit은 공용 `/ssoo/search` 통합 검색 탭으로 연결한다. 검색 실행 query와 결과 내 재검색 분리, toolbar, 결과 panel, blocked source summary, 결과 card renderer slot, 기존 DMS AI 검색의 sidecar/검색 기록/인기 검색어/AI 첨부 표면은 `@ssoo/web-shell`의 `SsooAiSearchPage` 계열 공용 모듈이 소유한다. 통합 검색 표면인 `SsooGlobalSearchPage`는 새 화면 복제가 아니라 이 공통 `SsooAiSearchPage`를 소비하면서 source-app filter chip과 전역 검색 adapter만 주입한다. DMS 검색 진입점은 `/ssoo/search` 하나이며 `/ai/search` 호환 alias를 유지하지 않는다. 기본 검색 요청에는 `sourceApp`을 넣지 않고 모든 provider를 대상으로 검색하며, source filter chip을 선택한 경우에만 `sourceApp` query와 요청 filter를 적용한다. 앱은 `@ssoo/web-auth`의 `useCommonGlobalSearchAdapter`에 현재 앱, 탭 path, 앱별 결과 열기 action만 주입하고 API 호출, API base URL, cross-app app URL map, 초기 query/source filter parsing, cross-app URL routing을 다시 구현하지 않는다.
-- 서버 `/api/search`는 앱별 검색 provider registry를 조합하는 platform endpoint다. common search service/module은 DMS `SearchService`, CRM opportunity service, PMS/SNS/Admin 도메인 DB 조회를 직접 import하지 않는다. DMS provider는 DMS DB를 직접 keyword 조회하지 않고 기존 DMS `SearchService`를 재사용해 semantic/vector 시도, keyword fallback, ACL/redaction, read request state, blocked source summary를 유지한다. CRM provider는 CRM `OpportunityService`를 재사용해 영업기회 결과를 등록한다. PMS provider는 owner/member project만, SNS provider는 public/own post만, Admin provider는 `system.override` access foundation 권한이 있는 사용자에게만 결과를 반환한다. 응답 capability는 `keyword`, `metadata`, `semantic`, `vector`, `ragContext`를 분리해 표시하며, `ragReady`는 `ragContext` 조립까지 제공되는 경우에만 true로 둔다.
+- 서버 `/api/search`는 앱별 검색 provider registry를 조합하는 platform endpoint다. common search service/module은 DMS `SearchService`, BMS opportunity service, PMS/SNS/Admin 도메인 DB 조회를 직접 import하지 않는다. DMS provider는 DMS DB를 직접 keyword 조회하지 않고 기존 DMS `SearchService`를 재사용해 semantic/vector 시도, keyword fallback, ACL/redaction, read request state, blocked source summary를 유지한다. BMS provider는 BMS `OpportunityService`를 재사용해 영업기회 결과를 등록한다. PMS provider는 owner/member project만, SNS provider는 public/own post만, Admin provider는 `system.override` access foundation 권한이 있는 사용자에게만 결과를 반환한다. 응답 capability는 `keyword`, `metadata`, `semantic`, `vector`, `ragContext`를 분리해 표시하며, `ragReady`는 `ragContext` 조립까지 제공되는 경우에만 true로 둔다.
 - 공통 검색 결과 카드 표시(2026-09-22 승인): `global-search-presentation`에서 결과 종류별 업무 명칭·선별 메타정보를 구성하고 원본 결과/이동/권한 계약은 보존한다. 내부 식별번호는 숨기고 이동 주소는 서비스 이름으로 표시하며 문서 실제 위치는 유지한다. 미확인 코드·자유 본문을 임의 번역하지 않는다. 서비스 선택 탭과 DMS 전용 문서 카드는 변경하지 않는다. [적용·검증 핸드오프](2026-09-22-search-results-handoff.md).
 - AI 검색 공용화 이후의 vector DB, embedding, RAG context, AI 대화, domain task adapter 공용화는 [AI/RAG Platform Roadmap](ai-rag-platform-roadmap.md)을 따른다. 현재 `/api/search`와 `SsooGlobalSearchPage`는 통합 검색 표면 기준선이며, 플랫폼 공용 RAG data plane 완료로 간주하지 않는다.
 - Header 알림센터는 5개 앱 모두 `SsooHeaderNotificationCenter`/`SsooNotificationPanel`을 소비한다. 패널 문구, dim/backdrop, source-app 카테고리, 상단 `전체`/앱별 filter chip과 unread badge, read/unread, 모두 읽음, pagination, 열기/확인 action, typography 표면은 공용이고, 앱은 현재 앱 chip 우선순위, notification source/query/mutation과 action data/handler만 주입한다.
+- 수신 알림 toast의 제목·본문 미리보기는 `SsooNotificationToastTitle`/`SsooNotificationToastDescription`의 각2줄 표현을 소비한다. 알림 원문·수신자·권한·참조는 도메인에 유지하며 일반 작업 오류 toast를 일괄 축소하지 않는다. 공용 알림센터의 `전체 내용`/`내용 접기`는 제목·본문을 원문 그대로 펼치고 패널 스크롤로 끝까지 읽게 한다. 펼침은 읽음 처리나 대상 이동과 별도이며 기존 열기/확인·읽음 action을 유지한다. 수신 toast 미사용 앱에 자동 toast를 새로 도입하지 않는다.
 - DMS settings context는 앱 상단 header slot을 유지하되 `SsooAppHeader` shell 내부 content를 비우고, 설정 sidebar brand 영역의 뒤로가기 action과 `설정` title만 노출한다. 설정 검색은 header가 아니라 settings sidebar 검색 슬롯에서만 처리한다.
 - 메뉴/프로젝트/문서/사용자 같은 실제 데이터와 클릭 시 주입되는 도메인 action 함수는 각 앱이 소유한다. 데이터 차이나 action 구현 차이는 공용 component를 fork하는 사유가 아니다.
 - tabbar는 full MDI 탭바가 유일한 목적이다. 5개 앱 tabbar는 모두 `SsooMdiTabBar` full MDI 탭바를 사용한다. route/static/none 같은 tabbar mode를 만들지 않고, route-backed section 이동이나 단일 home tab adapter도 별도 표현으로 두지 않는다. route 진입은 탭을 여는 입력이고, 화면 표면은 열린 탭 목록/active tab/close/reorder를 가진 같은 MDI 탭바여야 한다.
@@ -55,7 +56,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
 - `@ssoo/web-ui/tailwind-preset`
   - SSOO semantic typography, control height, icon size, radius, theme token color alias를 공통 Tailwind preset으로 제공한다.
   - `cn()` class merge 정본은 SSOO custom typography token을 font-size로 인식해 `text-body-sm text-ssoo-primary` 같은 typography/color 조합을 동시에 보존한다.
-  - Admin/CRM/PMS/DMS/SNS는 이 preset을 소비하고, 앱별 Tailwind config에서 같은 fontSize/spacing/colors/borderRadius map을 복제하지 않는다.
+  - Admin/BMS/PMS/DMS/SNS는 이 preset을 소비하고, 앱별 Tailwind config에서 같은 fontSize/spacing/colors/borderRadius map을 복제하지 않는다.
   - DMS 문서 prose/editor처럼 도메인 콘텐츠 해석에 필요한 CSS는 앱 local CSS에 남길 수 있지만, Button/Input/Table 같은 기본 UI token은 preset을 따른다.
 
 - `Button`, `Badge`, `Card`, `Input`, `NativeSelect`, `Table`, `Textarea`
@@ -74,7 +75,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - 앱은 모바일 판정, toast/overlay top offset, sidebar main offset, tabbar 너비 계산에 같은 metric을 소비하고 `LAYOUT_SIZES`, `SNS_SHELL_SIZES` 같은 앱별 shell metric 상수를 두지 않는다.
 
 - `SSOO_THEME_PRESETS`, `SSOO_APP_DEFAULT_THEME_KEYS`, `SsooThemePresetKey`
-  - PMS/CRM/DMS/SNS/Admin과 여분 theme preset의 light/dark token registry다.
+  - PMS/BMS/DMS/SNS/Admin과 여분 theme preset의 light/dark token registry다.
   - 앱 root layout은 `body[data-ssoo-theme]`로 preset key만 선택한다.
   - app `globals.css`는 `--background`, `--foreground`, `--ssoo-primary` 같은 shell theme token 값을 직접 소유하지 않는다.
   - Admin 기본 설정이나 사용자별 앱 theme preference는 preset key를 저장하는 domain/application state이며, 실제 token 값과 dark-mode 변형은 `web-shell` registry가 소유한다.
@@ -111,12 +112,13 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
 - `SsooHeaderSearchBox`
   - 공통 header 검색 입력 primitive.
   - placeholder 문구는 공용 기본값을 사용한다.
+  - 자동완성 시각 처리는 `web-shell`의 `data-ssoo-header-search`와 공용 CSS가 소유한다. 브라우저 자동완성 배경은 테마의 헤더색과 전경색 10%를 합성한 불투명 inset shadow로 덮고, 테두리는 그 배경에 전경색 20%를 합성해 원래 반투명 테두리의 외형을 유지한다. 입력 글자·커서·placeholder 색상과 기존 focus ring을 보존하며, 앱별 예외나 범용 Input/로그인 입력 스타일 변경 없이 기존 검색 값 복구와 분리한다.
   - 실제 입력 상태, Enter submit, 검색 path/title 생성은 `useSsooGlobalHeaderSearch`가 소유하고, 각 서비스 adapter는 통합 검색 탭 open action만 소유한다.
 
 - `SsooAiSearchPage`, `SsooGlobalSearchPage`, `SsooGlobalSearchResultCard`, `SsooSourceFilterBar`
   - 검색 content page 조립, toolbar, 결과 내 재검색, 결과 panel, blocked source summary, loading/empty/error 표면은 `SsooAiSearchPage` 계열 공용 모듈이 소유한다.
   - SSOO 통합 검색 화면은 `SsooGlobalSearchPage`가 `SsooAiSearchPage`를 소비하는 adapter로 제공한다. source-app filter chip은 main content slot의 toolbar 아래 결과 영역 첫 상단에 `SsooSourceFilterBar`로 주입하고, source filter 선택 전 기본 검색 범위는 모든 provider다.
-  - 검색 보조 영역은 `sidecarNarrowBehavior` 선택값을 기존 content page에 전달한다. 기본값은 `overlay`로 유지하며, 사용자 승인-16(CRM)·승인-17(Admin/PMS/SNS/DMS)에 따라 다섯 앱의 통합 검색 화면이 명시적으로 `auto-close`를 선택해 작업공간이 부족하면 결과를 우선 표시한다. 기존 패널 열기/닫기·충분히 넓은 화면의 나란히 배치와 문서 본문 패널은 보존한다. 공용 기본값 자체는 바꾸지 않는다.
+  - 검색 보조 영역은 `sidecarNarrowBehavior` 선택값을 기존 content page에 전달한다. 기본값은 `overlay`로 유지하며, 사용자 승인-16(BMS)·승인-17(Admin/PMS/SNS/DMS)에 따라 다섯 앱의 통합 검색 화면이 명시적으로 `auto-close`를 선택해 작업공간이 부족하면 결과를 우선 표시한다. 기존 패널 열기/닫기·충분히 넓은 화면의 나란히 배치와 문서 본문 패널은 보존한다. 공용 기본값 자체는 바꾸지 않는다.
   - 앱별 `/ssoo/search` 페이지는 `useCommonGlobalSearchAdapter`만 소비한다. 앱은 현재 앱 탭 열기 action만 주입하고 `createCommonSearchApi`, API base URL, app URL config, `resolveCommonSearchResultHref`, query/source filter parsing을 페이지 안에서 반복하지 않는다.
   - 승인-18에 따라 PMS/DMS의 공식 `/ssoo/search` 진입점은 기존 보호 레이아웃 안에서 앱의 기존 화면 틀을 렌더한다. 직접 검색 주소에서 헤더 재검색·필터 선택은 주소와 탭 경로를 맞추고, 루트 주소에서 시작한 기존 검색은 주소를 고정한다. DMS는 루트 새로고침 시 홈 활성화·저장 검색 탭 재선택 동작을 보존한다. PMS는 같은 사용자 저장 검색 탭을 복원하며 사용자 변경·로그아웃 상태 정리는 유지한다.
   - DMS 문서 결과처럼 도메인 특화 card가 이미 존재하는 경우 앱은 `renderResult` slot으로 자기 카드만 주입한다. 공용 recipe는 renderer slot을 제공하고, 앱은 새 page shell을 만들지 않는다.
@@ -137,7 +139,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - 스크롤 버튼, home tab, 일반 tab, drag reorder, close/minimize action hit-area, active/dirty/status/icon 양식을 공통화한다.
   - 앱은 열린 탭 배열, active tab id, icon/status/action 데이터, activate/close/reorder handler만 주입한다.
   - tabbar container height, shell class, scroll area class는 공용 metric/style로 고정하며 앱별 override prop을 제공하지 않는다.
-  - PMS/DMS/SNS/CRM/Admin은 `SsooTabBarShell`과 `SsooTabBarItem`을 직접 조립하지 않고 이 컴포넌트를 통해 full MDI 표면을 소비한다.
+  - PMS/DMS/SNS/BMS/Admin은 `SsooTabBarShell`과 `SsooTabBarItem`을 직접 조립하지 않고 이 컴포넌트를 통해 full MDI 표면을 소비한다.
 
 - `SsooTabBarShell`
   - `SsooMdiTabBar`가 내부에서 사용하는 MDI tabbar container primitive다.
@@ -157,7 +159,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - 앱 ContentArea는 `SsooRegisteredMdiContentArea`와 `defineSsooMdiPageRegistry`만 root public API로 소비한다. 저수준 `SsooMdiTabbedContentArea`는 `web-shell` 내부 구현으로 남기고 root public API로 export하지 않는다.
   - 앱 TS/TSX 소스 전체에서 저수준 `SsooMdiContentArea`, `SsooMdiContentPane`, `SsooMdiTabbedContentArea` 직접 소비를 금지한다. 이 우회는 `verify:ssoo-frame`가 앱 소스 전역 스캔으로 차단한다.
   - 5개 앱은 content slot을 route `children` fallback이나 local `<main>` 중첩으로 처리하지 않고, 열린 탭 배열과 registry를 기준으로 `SsooRegisteredMdiContentArea`를 소비해 공용 MDI pane을 간접 소비한다.
-  - page route는 `contentPage`만 사용한다. `contentPage`는 `SsooContentPageTemplate` 또는 이를 감싼 domain/shared-surface/settings/handoff adapter를 거쳐야 하고, 공용 user profile/settings surface도 `@ssoo/web-auth`의 `createSsooUserSurfaceRouteContentPageElement()`를 통해 `contentPage`로 렌더링한다. 이 route-level user-surface helper는 profile route를 shared-surface content page helper로, account settings route를 `SsooSettingsPage` content page helper로 분기하므로 앱 ContentArea가 user-surface body, profile/settings tab path, page description, page tone을 직접 조립하지 않는다. profile shared-surface adapter는 기본 constrained 폭을 유지하고 `contentSurface="plain"`으로 `profile` page tone을 노출한다. account settings는 `SsooSettingsPage`가 `settings` page tone, settings index rail, settings body shell을 소유하고 `SsooUserSurfacePage`는 계정 설정 필드 body만 주입한다. `mainContentLayout`, `mainContentMaxWidth`, `mainContentSurface` 같은 raw opt-out을 사용하지 않는다. shared user profile/settings 내부 root도 `max-w-*`/`mx-auto`로 폭을 다시 정의하거나 page-level `h1`/description을 중복 렌더링하지 않는다. 저장/편집/취소 같은 page-level action은 profile route에서는 `useSsooSharedSurfacePageHeaderActions()`, account settings route에서는 `useSsooSettingsPageHeaderActions()`로 header action bridge에 등록하고, 본문 내부 page action button으로 다시 렌더링하지 않는다. canonical `/__user/*` path는 `SSOO_SHARED_USER_SURFACE_PATH_PREFIX` route-policy 상수와 5앱 middleware rewrite로 루트 셸에 연결하고, 실제 렌더링은 각 앱 ContentArea registry가 수행한다. `@ssoo/web-auth` account center resolver의 기본 profile/settings href도 `/__user/profile/me`, `/__user/settings`를 사용하고 `/profile/*`, `/settings` 입력은 `normalizeSsooUserSurfaceRouteEntryPath()`/`parseSsooUserSurfaceRouteEntry()` shared route-entry helper boundary에서 canonical path로 정규화한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하며, Admin/CRM/PMS/DMS middleware가 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채면 안 된다. direct `/__user/*` browser entry는 각 앱 layout bootstrap에서 `parseSsooUserSurfaceRouteEntry()`/`getSsooUserSurfaceTabId()`로 canonical user-surface MDI tab을 열어야 하며, PMS/DMS 같은 탭 전용 앱도 홈/local adapter tab을 active로 유지하면 안 된다. stale route redirect는 `routeHandoffPage` adapter boundary를 통과하는 `contentPage`로만 허용한다. `legacyException` route kind는 public page assembly contract가 아니다. `shellPage` route kind와 `ShellPageContainer`는 public page assembly contract가 아니다.
+  - page route는 `contentPage`만 사용한다. `contentPage`는 `SsooContentPageTemplate` 또는 이를 감싼 domain/shared-surface/settings/handoff adapter를 거쳐야 하고, 공용 user profile/settings surface도 `@ssoo/web-auth`의 `createSsooUserSurfaceRouteContentPageElement()`를 통해 `contentPage`로 렌더링한다. 이 route-level user-surface helper는 profile route를 shared-surface content page helper로, account settings route를 `SsooSettingsPage` content page helper로 분기하므로 앱 ContentArea가 user-surface body, profile/settings tab path, page description, page tone을 직접 조립하지 않는다. profile shared-surface adapter는 기본 constrained 폭을 유지하고 `contentSurface="plain"`으로 `profile` page tone을 노출한다. account settings는 `SsooSettingsPage`가 `settings` page tone, settings index rail, settings body shell을 소유하고 `SsooUserSurfacePage`는 계정 설정 필드 body만 주입한다. `mainContentLayout`, `mainContentMaxWidth`, `mainContentSurface` 같은 raw opt-out을 사용하지 않는다. shared user profile/settings 내부 root도 `max-w-*`/`mx-auto`로 폭을 다시 정의하거나 page-level `h1`/description을 중복 렌더링하지 않는다. 저장/편집/취소 같은 page-level action은 profile route에서는 `useSsooSharedSurfacePageHeaderActions()`, account settings route에서는 `useSsooSettingsPageHeaderActions()`로 header action bridge에 등록하고, 본문 내부 page action button으로 다시 렌더링하지 않는다. canonical `/__user/*` path는 `SSOO_SHARED_USER_SURFACE_PATH_PREFIX` route-policy 상수와 5앱 middleware rewrite로 루트 셸에 연결하고, 실제 렌더링은 각 앱 ContentArea registry가 수행한다. `@ssoo/web-auth` account center resolver의 기본 profile/settings href도 `/__user/profile/me`, `/__user/settings`를 사용하고 `/profile/*`, `/settings` 입력은 `normalizeSsooUserSurfaceRouteEntryPath()`/`parseSsooUserSurfaceRouteEntry()` shared route-entry helper boundary에서 canonical path로 정규화한다. legacy `/profile/*`, `/settings` direct entry redirect는 SNS compatibility boundary에 한정하며, Admin/BMS/PMS/DMS middleware가 `/settings` 같은 도메인 route를 공용 사용자 표면으로 가로채면 안 된다. direct `/__user/*` browser entry는 각 앱 layout bootstrap에서 `parseSsooUserSurfaceRouteEntry()`/`getSsooUserSurfaceTabId()`로 canonical user-surface MDI tab을 열어야 하며, PMS/DMS 같은 탭 전용 앱도 홈/local adapter tab을 active로 유지하면 안 된다. stale route redirect는 `routeHandoffPage` adapter boundary를 통과하는 `contentPage`로만 허용한다. `legacyException` route kind는 public page assembly contract가 아니다. `shellPage` route kind와 `ShellPageContainer`는 public page assembly contract가 아니다.
   - `contentPage.render`는 임의 `ReactNode`를 반환하지 않고 branded `SsooMdiContentPageElement`를 반환한다. 직접 recipe는 `createSsooContentPageTemplateElement()`, 승인된 domain adapter는 `SSOO_CONTENT_PAGE_ADAPTER_NAMES`에 등록된 `adapterName`과 `createSsooContentPageAdapterElement()`를 사용한다.
   - 앱은 page registry, tab context/provider, route path를 탭 옵션으로 바꾸는 adapter만 소유하고 pane positioning/display/overflow/background/hidden 처리는 `web-shell` primitive가 소유한다.
   - 저수준 MDI mapper는 앱별 `paneClassName`/`paneScroll`/`paneTone` 같은 format override를 받지 않는다. 페이지 여백, 폭, 세부 스크롤은 content pane 밖의 frame 형식이 아니라 각 page/template component가 소유한다.
@@ -207,6 +209,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - breadcrumb/header/settings tone, left sub-content index rail, settings body shell, state surface, header action bridge는 `web-shell`이 소유한다.
   - 설정 page recipe는 기본 page title/description을 자동 생성하지 않는다. 소비 앱이 명시적으로 주입한 title/description만 header에 노출한다.
   - 도메인 앱은 section/group/item 데이터, 저장/검증/권한 바인딩, field/custom slot body만 주입한다.
+  - 선택적 `headerSlot`은 제목·주 작업 아래, 독립 스크롤하는 설정 본문 밖에 작업 결과·오류·복구 표면을 주입한다. 직접 컴포넌트와 MDI content-page helper는 같은 조립 함수를 사용한다. 기존 `bannerSlot`/`pendingSummarySlot`/`topSlot`은 본문 위치를 유지한다. 업무 메시지·권한·재시도는 소비 모듈 소유이며, 이 슬롯이 외곽 스크롤에서도 항상 고정된다는 보장은 없다. 작은 창에서 결과 인지와 본문 재도달을 실제 검수한다.
 
 - `SsooSettingsSurface`, `SsooSettingsMainPanel`
   - `SsooSettingsPage` 내부에서 설정 본문 layout을 공통화한다.
@@ -226,14 +229,16 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - 공용 컴포넌트는 item/action/icon slot만 받으며, file path parsing, 저장/삭제/검증 같은 도메인 action은 소비 앱이 소유한다.
   - breadcrumb/header/top-stack과 content page slot의 폭, gap, padding, border, overflow, page tone/state는 `web-shell`이 소유한다. `SSOO_PAGE_CHROME_METRICS`, `SSOO_PAGE_CHROME_CLASSES`, `SSOO_CONTENT_PAGE_METRICS`, `SSOO_CONTENT_PAGE_TONE_CLASSES`가 플랫폼 전역 page render metric source다.
   - page tone/state/header/index/panel 보조 색은 `packages/web-shell/src/styles/ssoo-global.css`의 `ssoo-content-page-tone-*`, `ssoo-content-page-state-tone-*`, `ssoo-sectioned-shell-toolbar-tone`, `ssoo-settings-subtle-surface` 같은 CSS-backed class를 사용한다. page recipe 재료에서 `bg-ssoo-content-bg/30`, `bg-ssoo-primary/15`, `text-ssoo-primary/70` 같은 CSS-variable slash opacity utility를 쓰지 않는다.
-  - 기본 main content 폭은 975px, left/right sub-content rail과 sidecar 폭은 340px로 맞춘다. raw `contentMaxWidth={null}` 대신 비교형 화면은 `pageVariant="fluid"`, main-only 자율 캔버스형 화면은 `pageVariant="canvas"` recipe variant를 사용한다.
+  - 문서형 main content 폭은 975px이며 업무·설정·프로필 외곽 프레임은 공용1325px, left/right sub-content rail과 sidecar 폭은 340px로 맞춘다. raw `contentMaxWidth={null}` 대신 비교형 화면은 `pageVariant="fluid"`, main-only 자율 캔버스형 화면은 `pageVariant="canvas"` recipe variant를 사용한다.
   - Breadcrumb row는 24px, page header는 54px 기준으로 시작해 문서 페이지와 설정 페이지의 상단 위치를 맞춘다. 소비 앱이 설정 색인 rail, 문서 sidecar, 본문 surface에 별도 `min-h-*`, `px-*`, `py-*`, `border-*`, `bg-*` page recipe class를 직접 두지 않는다.
   - 설정 본문 내부 색인이나 페이지 목차형 필수 rail은 `SsooPageIndexRail`을 사용하고, 앱 page가 nav/button/meta chip surface class를 다시 정의하지 않는다. rail header와 item meta chip은 opt-in이며 기본 설정 화면에서는 field/custom anchor label만 노출한다.
 
 - `SsooWorkspacePage`, `SsooDataWorkspacePage`, `SsooDataGrid`
-  - `SsooWorkspacePage`는 일반 업무/데이터 작업 surface의 범용 page recipe다. breadcrumb, full-width header chrome, main content lane 폭 정책, 빈 main slot만 소유한다.
+  - `SsooWorkspacePage`는 일반 업무/데이터 작업 surface의 범용 page recipe다. breadcrumb, 제목·조건·본문의 공통 폭과 본문 스크롤, 빈 main slot을 소유한다. `contentWidth` 기본값은 `platform`(1325px)이며 제목·조건·본문 전체에 같은 제한 폭과 외곽16px 패딩을 적용한다. `fluid`는 명시적으로 선택한 비교형 화면에만 적용한다. `scrollBody`는 별도 테두리·패딩을 만들지 않는다. 구역/요약/접힘은 `SsooWorkspaceSection`/`SsooWorkspaceSummary`/`SsooWorkspaceDisclosure`, 카드형 목록 조립은 `SsooWorkspaceCollection`, 목록 표면과 작업 열·필터 기본 상태는 `SsooDataGrid`가 소유한다.
   - `SsooDataWorkspacePage`는 `SsooWorkspacePage` 위에 얹는 데이터/grid preset이다. header 내부 action/filter controls, 접힘 필터, data content shell, grid/pagination/second-grid 조립을 제공하되 도메인 데이터와 action은 소비 앱이 주입한다.
-  - 업무 화면의 main slot에는 grid뿐 아니라 form, chart, summary panel, preview 같은 컴포넌트를 넣을 수 있다. `contentWidth`는 이 main content lane에만 적용하고 header 폭은 제한하지 않는다.
+  - `SsooDataGrid`는 AG Grid Community 36.3.0(MIT)의 정렬·필터·가상화·열 조작을 사용하는 공용 어댑터다. 앱은 독립 `SsooGridColumnDef`, 업무 ID, 사용자/조회 범위, 기존 업무 셀과 동작을 주입한다. 서버 페이지의 정렬·검색과 업무 변경은 앱 소유이며, 병합·계층·붙여넣기 업무 시트를 평면 목록으로 대체하지 않는다. [그리드 설계와 적용 기준](2026-11-10-platform-grid-design.md), [전수 대장](2026-11-10-platform-grid-inventory.json), [검증 기록](2026-11-10-platform-grid-verification.md)을 함께 관리한다. 셀 안의 작업·링크·보조 문구·상태, 입력 표, 밀도와 실제 여백은 [그리드 표현 공용 계약](2026-11-13-platform-grid-presentation-standard.md)을 따른다. 엔진 재사용만으로 표현 표준화 완료를 선언하지 않으며 직접 셀 밖의 helper와 조건부 표도 검수한다.
+  - 열의 `flex`·`dataType`·`filterValues`·`wrapText`와 목록의 `heightMode`·`density`·`dataScopeLabel`로 폭·조건·높이·범위를 명시한다. 내용 맞춤은 측정한 폭을 유지하고 화면 맞춤/기본 보기는 가변 배분을 복원한다. 사용자 저장 폭과 보기 이름은 분리해 보존하며, 서버 페이지 내부 필터로 전체 검색을 대신하지 않는다. [사용성 계약과 검증 계획](2026-11-12-platform-grid-usability-plan.md)을 따른다.
+  - 업무 화면의 main slot에는 grid뿐 아니라 form, chart, summary panel, preview 같은 컴포넌트를 넣을 수 있다. `contentWidth`는 breadcrumb·header·조건·본문을 포함한 전체 frame에 적용한다. 본문만 별도 폭으로 제한하지 않는다.
 
 - `SsooSectionedShell`, `SsooPanelFrame`, `SsooCollapsibleSection`
   - page 본문 toolbar/body/footer 구획, 우측 panel frame, panel section 접기/펼치기 동작을 공통화한다.
@@ -260,7 +265,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
 
 ## PMS 100% 기준
 
-PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는 기능 수량이 아니라, 이후 CRM/SNS/Admin/DMS가 따라올 수 있는 `공용 frame + 도메인 slot/data` 계약이 소스와 런타임에서 동시에 성립한 상태를 뜻한다.
+PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는 기능 수량이 아니라, 이후 BMS/SNS/Admin/DMS가 따라올 수 있는 `공용 frame + 도메인 slot/data` 계약이 소스와 런타임에서 동시에 성립한 상태를 뜻한다.
 
 ### 100% 완료 조건
 
@@ -280,6 +285,9 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
    - 검색 input, primary action, notification trigger/badge, 사용자 메뉴 dropdown 폭의 shape와 검색 placeholder는 공용이고, 검색 상태/submit action/알림 수/사용자 세션은 PMS가 소유한다.
    - 앱 메인 header의 주요 도메인 CTA는 실제 생성 동작으로 연결되어야 하며 장식 버튼, 새로고침, disabled status chip으로 남기지 않는다.
 4. tabbar는 MDI workbench 기준 동작을 제공한다.
+   - 상태 전이는 `mdi-lifecycle.ts`의 `createSsooMdiActions`, 확인창은 `mdi-prompt.tsx`, 노출·스크롤은 `SsooMdiTabBar`가 단독 소유한다. 홈 포함 16개 한도에서 기존 탭은 재선택하고, 신규 화면은 닫을 탭을 명시적으로 선택한 뒤 원자적으로 교체한다. 취소 시 탭·활성 화면·입력을 유지한다. 미저장 정보는 담당 앱에서 주입하며 일반 닫기와 교체 모두 공통 확인을 따른다.
+   - 같은 탭의 다른 대상으로 명시 이동하면서 미저장 폐기를 확정한 경우, 경로와 `refreshVersion`을 함께 갱신해 해당 pane의 편집 범위만 재생성한다. 취소·동일 대상 재선택·clean 이동·초안 보존 보기 전환은 재생성하지 않는다. 같은 대상에서 진행하던 이전 새로고침의 늦은 완료는 이동 후 pane을 초기화할 수 없으며 다른 탭의 새로고침은 유지한다.
+   - 앱은 도메인 탭 식별·파라미터·권한·URL 연결·저장 키를 소유한다. 앱별 한도 처리, 가장 오래된 탭 자동 닫기, 별도 확인창, 스크롤 복제를 금지한다. 상세 검수: [공통 탭 수명주기](2026-11-23-shared-mdi-lifecycle.md).
    - 앱 tabbar adapter는 `SsooMdiTabBar`를 사용한다.
    - 홈 탭은 고정이고, 업무 탭은 열기/활성화/닫기/순서변경/스크롤 컨트롤이 동작한다.
    - tab icon, close action, dirty/status affordance는 `SsooMdiTabBar` 내부 보조 primitive가 소유하고 PMS는 icon 종류와 click action만 주입한다.
@@ -313,16 +321,16 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 - header와 MDI tabbar의 frame/shape는 `SsooAppHeader`, `SsooMdiTabBar`를 소비한다.
 - `ContentArea`는 `SsooRegisteredMdiContentArea`를 소비하는 keep-alive MDI 기준 구현이며 PMS가 SSOO workbench 앱의 100% 기준이다.
 
-### CRM
+### BMS
 
-- 2026-09-30 [홈/좌측 탐색 공용 계약](2026-09-30-home-navigation-review.md): `web-shell`의 `defineSsooHomeEntry`, `isSsooHomeEntry`, `isSsooSidebarDestination`, `normalizeSsooHomeTabs`로 앱별 고정 홈 하나와 기본 좌측 업무 메뉴를 구분한다. 홈은 닫기·복제·재정렬 대상이 아니며 저장된 별칭만 병합하고 업무 탭/편집 상태는 보존한다. CRM 홈 `/`는 대시보드, 영업기회 작업공간은 `/opportunities`다. 메뉴 데이터와 권한 판정은 각 서비스 소유이며 홈 제외를 권한 삭제로 구현하지 않는다. 회귀 게이트는 `verify:home-navigation`과 이를 포함하는 `verify:ssoo-frame`이다.
+- 2026-09-30 [홈/좌측 탐색 공용 계약](2026-09-30-home-navigation-review.md): `web-shell`의 `defineSsooHomeEntry`, `isSsooHomeEntry`, `isSsooSidebarDestination`, `normalizeSsooHomeTabs`로 앱별 고정 홈 하나와 기본 좌측 업무 메뉴를 구분한다. 홈은 닫기·복제·재정렬 대상이 아니며 저장된 별칭만 병합하고 업무 탭/편집 상태는 보존한다. BMS 홈 `/`는 대시보드, 영업기회 작업공간은 `/opportunities`다. 메뉴 데이터와 권한 판정은 각 서비스 소유이며 홈 제외를 권한 삭제로 구현하지 않는다. 회귀 게이트는 `verify:home-navigation`과 이를 포함하는 `verify:ssoo-frame`이다.
 - `SsooWorkbenchShell sidebarMode="collapsible"`를 사용한다.
-- CRM은 opportunity/quote/contract/billing/PMS handoff 메뉴 데이터를 slot으로 바인딩한다.
+- BMS은 opportunity/quote/contract/billing/PMS handoff 메뉴 데이터를 slot으로 바인딩한다.
 - collapse toggle, collapsed rail, search toolbar, refresh affordance, section chevron은 `SsooSidebarSurface`를 통해 PMS/Admin/SNS/DMS와 같은 공용 동작을 따른다.
-- 전체 메뉴 row/tree 렌더링은 CRM content adapter가 `SsooSidebarSearchableTree`로 주입한다.
+- 전체 메뉴 row/tree 렌더링은 BMS content adapter가 `SsooSidebarSearchableTree`로 주입한다.
 - header/tabbar는 PMS 복사본이 아니라 같은 `SsooAppHeader`/`SsooMdiTabBar` primitive를 소비한다.
-- CRM header primary CTA는 새 기회/새 프로젝트 계열의 생성 진입점이어야 하며, 목록 새로고침은 header primary CTA로 쓰지 않는다.
-- tabbar는 `useTabStore`의 열린 탭 배열과 `SsooMdiTabBar`를 사용한다. CRM 화면이 현재 영업기회 중심이어도 단일 static/home adapter를 두지 않고 full MDI 탭 store/activate/close/reorder 계약을 유지한다.
+- BMS header primary CTA는 새 기회/새 프로젝트 계열의 생성 진입점이어야 하며, 목록 새로고침은 header primary CTA로 쓰지 않는다.
+- tabbar는 `useTabStore`의 열린 탭 배열과 `SsooMdiTabBar`를 사용한다. BMS 화면이 현재 영업기회 중심이어도 단일 static/home adapter를 두지 않고 full MDI 탭 store/activate/close/reorder 계약을 유지한다.
 - content는 route `children` fallback이 아니라 `SsooRegisteredMdiContentArea`를 통해 frame content slot에 명시 주입하고, 페이지 컴포넌트가 frame-level `<main>`/padding/scroll ownership을 다시 소유하지 않는다.
 
 ### DMS
@@ -372,7 +380,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 - `pnpm --filter @ssoo/web-shell build`
 - `pnpm --filter @ssoo/web-auth build`
-- 변경 소비 앱 build, 예: `pnpm --filter web-pms build`, `pnpm --filter web-crm build`, `pnpm --filter web-sns build`, `pnpm --filter web-admin build`, `pnpm --filter web-dms build`
+- 변경 소비 앱 build, 예: `pnpm --filter web-pms build`, `pnpm --filter web-bms build`, `pnpm --filter web-sns build`, `pnpm --filter web-admin build`, `pnpm --filter web-dms build`
 - source contract: `pnpm run verify:ssoo-frame -- --skip-runtime`
 - repo preflight/push guard: `pnpm run codex:preflight`, `pnpm run codex:push-guard`
 - shared `web-shell` 변경이 런타임에 영향을 주면 affected Docker web surface를 함께 rebuild/restart하고 HTTP status를 확인한다.
@@ -381,7 +389,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 ```tsx
 <SsooSidebar app="pms" />
-<SsooSidebar app="crm" />
+<SsooSidebar app="bms" />
 ```
 
 서비스명을 `app` prop으로 받아 자체 분기하는 공용 sidebar primitive는 금지한다. 사용자 노출 서비스명은 `packages/web-shell/src/app-identity.ts`의 visible identity registry가 소유하고, sidebar primitive는 앱이 주입한 title/slot/data만 렌더링한다. 서비스별 의미/권한/데이터는 앱이 소유하고, `web-shell`의 shell primitive는 mode/slot/primitive invariant만 소유한다.
@@ -394,10 +402,32 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 공용 로그아웃은 쿠키 세션을 확인한 뒤 반환된 Access Token으로 서버 세션을 회수하고 로컬 인증 상태를 정리한다. 30분 비활동 종료도 같은 명령을 사용한다. 쿠키 세션이 없더라도 로컬 Access Token이 있으면 그 토큰의 서버 세션 회수를 요청한다. 쿠키 세션과 로컬 토큰이 모두 없는 경우에만 서버 회수 요청을 생략한다. 세션 확인이나 서버 회수가 실패하면 기존 로그인 상태와 수동 복구 동선을 유지하고 `sessionError`를 표시한다. 비활동 콜백은 이 실패를 처리해 미처리 Promise 예외를 남기지 않는다. 다른 로그인 작업이 시작된 뒤 돌아온 오래된 로그아웃 응답은 새 인증 상태를 변경하지 않는다.
 
+공통 탭 도구의 검색·일괄 정리·고정·최근 화면·키보드·새로고침 소유권과 인수 시나리오는 [공통 탭 작업 도구](2026-11-24-shared-tab-tools.md)를 따른다.
+
+## 편집 종료·필드·가상화 행의 소유 계약
+
+- `useSsooEditorExit({ scopeKey, dirty, busy, confirmation? })`는 로컬 창 닫기·목록 복귀·대상 이동의 확인과 최신 대상/busy 재검사를 소유한다. `requestExit(callback)`은 비동기 콜백 완료를 기다리고 실행 결과를 반환한다. 초안·기준선·저장·reset은 업무 모듈에 남긴다. 닫힌 편집기는 scopeKey를 null로 두고, MDI/브라우저 이탈에는 같은 dirty/busy를 `useSsooUnsavedChanges`로 등록한다. 저장 성공 뒤 종료는 해당 요청과 대상이 유효한지 업무 소유부가 확인한다.
+- 호출 버튼이 가상화로 재생성될 수 있으면 `SsooWorkspaceDialogContent.returnFocus`에서 최신 동일 대상 버튼을 반환한다. 표시·inert·비활성 및 새 팝업의 초점 우선권은 공용 복원 정책에 맡긴다.
+- `SsooField`는 직접 Input/NativeSelect/Textarea의 기존 이름·설명 연결을 유지한다. RHF Controller나 복합 선택기는 `children={(controlProps) => ...}`로 id/aria-labelledby/aria-describedby/required/aria-required/aria-invalid를 실제 입력·trigger에 전달한다. `required` 표시와 접근성 속성은 업무 검증을 대신하지 않으며, 복합 Select의 제출 검증은 Select/RHF 소유부에 유지한다. 여러 입력 그룹에는 group 계약을 사용한다.
+- `SsooGridColumnDef.cell`은 render callback이며 함수 identity를 React 컴포넌트 identity로 사용하지 않는다. Hook이 필요하면 반환하는 별도 컴포넌트에서 사용한다. 같은 행의 조회·열 재구성으로 불필요한 재마운트를 만들지 않지만 가상화·모바일 전환은 셀을 정상적으로 unmount할 수 있다. 편집 대상·초안·pending·장기 Dialog는 행 밖의 업무 소유부가 유지하고 셀은 안정된 대상 키로 편집을 요청한다.
+- 미저장 훅은 clean/idle 상태를 불필요하게 등록하지 않으며, dirty/busy 종료·unmount 시 자기 등록만 해제한다. 이 구조의 코드·후보 증거와 앱별 미검증 범위는 [공용 UX 적용 대장](2026-11-26-pms-bms-sns-ux-rollout.md)에 기록한다. 공용 사용 자체를 실제 편집 보존의 증명으로 보지 않는다.
+
+### 제목의 현재 상태와 일반 도움말
+
+`SsooPageHeader`와 `SsooWorkspacePage`의 `status?: ReactNode`는 현재 단계·진행 상태처럼 판단에 필요한 짧은 상태를 제목 아래에 항상 표시한다. `compact`에서도 이 영역은 숨기거나 말줄임하지 않는다. 일반 사용 설명은 기존 `description`을 통해 compact 도움말로 제공한다. 업무 값과 배지는 소비 모듈이 소유하며, 상태 슬롯에 관련 편집 기능이나 장문 설명을 중첩하지 않는다. 상태/권한 경고를 도움말로 옮겨 본문 높이를 확보하는 방식은 허용하지 않는다.
+
 ## Changelog
+
+- 2026-11-27: BMS CustomerOwnerField의 entity-lookup을 포함해 입력 inventory49개 및 Codex/GitHub 동기화 계약을 갱신했다. 신규 소비부의 후보 검수와 공용 제품 계약 변경을 구분한다.
 
 | 날짜 | 변경 내용 |
 |------|-----------|
+| 2026-11-27 | 설정 화면의 본문 스크롤 밖 결과·복구 표면을 위한 선택적 headerSlot 추가, 기존 본문 슬롯·변경 소유 유지 |
+| 2026-11-27 | MDI 명시 이동의 미저장 폐기 시 대상 pane 초기화 및 이전 새로고침 완료 무효화 계약 기록 |
+| 2026-11-26 | 공용 프로필의 삭제 확정 이벤트 소비와 조회 실패 시 초안을 유지하는 읽기 복구 계약 추가 |
+| 2026-11-26 | 편집 종료와 복합 필드 메타데이터, 가상화 행 밖의 편집 소유 및 제목의 현재 상태·일반 도움말 분리 계약 추가 |
+| 2026-11-20 | 설정·프로필 외곽 폭을 업무 프레임과 통일하고 Admin 카드형 목록·구역 조립과 정적 경계 검사를 공용화 |
+| 2026-11-20 | Workspace 기본 platform1325px 복원, 프레임 공통 여백과 본문 경계 기반 높이 계약 정정 |
 | 2026-11-05 | 공용 로그아웃의 쿠키 세션 확인·서버 회수 순서와 비활동 종료 실패 시 복구 안내 계약 추가 |
 | 2026-09-22 | 사용자 승인에 따라 다섯 서비스 좁은 데스크톱의 상단 검색을 두 줄로 배치하고 PMS 중복 제목을 정리. 알림 panel은 실제 header 하단에 맞추며 모바일·검색 없는 설정 상단은 기존 기준 유지 |
 | 2026-07-16 | Admin/CRM/PMS/SNS 모바일 sidebar를 `useSsooMobileViewport` + `SsooMobileSidebarOverlay` 계약으로 통합하고 390px 실제 브라우저에서 메뉴 열기/Escape 닫기/가로 overflow 없음 기준을 검증. DMS 모바일 준비 안내는 기존 지원 게이트로 유지 |
@@ -469,3 +499,13 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 | 2026-09-14 | 승인-17로 나머지 네 앱 통합 검색도 기존 접기 선택값 지정. 공용 기본값·문서 본문·검색 및 저장 계약 보존 |
 
 | 2026-09-15 | 승인-18 PMS/DMS 검색 직접 진입·필터/주소 정합 및 PMS 사용자별 탭 복원 경계 반영 |
+
+
+## SNS 정비 공용 계약 (2026-11-24)
+
+- `SsooActivityLayout`은 가용 본문 폭으로 선택적 보조 영역을 배치한다. 피드·게시판 데이터는 SNS가 소유하며 앱별 미디어 분기로 최소 본문 폭을 덮어쓰지 않는다.
+- `useSsooUnsavedChanges`는 도메인이 계산한 변경 여부를 브라우저 이탈과 MDI 닫기 보호에 연결한다. `SsooRegisteredMdiContentArea.registerModifiedTabs`가 탭별 범위를 제공하고, 여러 폼의 등록·해제는 서로의 보호를 제거하지 않는다.
+- `SsooMobileSidebarOverlay.navigationKey`는 성공한 이동 후 메뉴를 닫는다. SNS는 같은 목적지 재선택도 이동 시각으로 구분한다.
+- 공용 개인 프로필의 기술·경력 편집은 SNS API를 사용한다. 기술 사전 등록, 게시판·게시물·공유 승인은 SNS 도메인에 남는다. 공용 프로필은 게시물 추가 조회와 SNS 상세 목적지를 제공하며 다른 앱의 게시물 편집기를 복제하지 않는다.
+- 게시물 삭제가 확정되면 SNS 소유부는 기존 `sns.feed.changed`의 선택적 `deleted: true`와 `postId`를 전달한다. 공용 프로필은 로컬/SSE 이벤트에서 그 ID만 제외하고 조회 revision을 무효화한다. 일반 변경 이벤트나 삭제 실패를 삭제 확정으로 해석하지 않으며, 뒤늦은 이전 응답·재조회 실패가 삭제 카드를 복원하지 않게 한다. 다른 카드·커서·편집 초안과 조회 오류는 보존한다. 프로필 조회 오류의 `프로필 다시 조회`는 기존 공용 오류 actions로 읽기만 재시도하며 저장 오류의 재전송과 구별한다. 후속 후보와 실제 적용 검증은 [공용 UX 적용 대장](2026-11-26-pms-bms-sns-ux-rollout.md)에 기록한다.
+- 적용 범위와 브라우저 증거는 [SNS 정비 대장](../../../sns/planning/2026-11-24-maintenance.md)에 기록한다.

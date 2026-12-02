@@ -15,6 +15,7 @@ export interface RegistrationRequestListParams {
   page?: number;
   limit?: number;
   statusCode?: string;
+  requestId?: string;
 }
 
 export interface AuthAdminSessionItem {

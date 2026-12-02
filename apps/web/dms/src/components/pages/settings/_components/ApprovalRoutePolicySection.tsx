@@ -4,8 +4,8 @@ import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import {
-  DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY,
-  type DmsCrmContractApprovalRoutePolicy,
+  DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY,
+  type DmsBmsContractApprovalRoutePolicy,
 } from '@ssoo/types/dms';
 import { LoadingSpinner } from '@/components/common/StateDisplay';
 import { Button } from '@/components/ui/button';
@@ -15,16 +15,16 @@ import type { DeepPartialClient, DmsSettingsConfigClient } from '@/lib/api/endpo
 type ApprovalRoutePolicyAnchorKey = 'status' | 'policy' | 'roles';
 
 interface ApprovalRoutePolicySectionProps {
-  policy?: DmsCrmContractApprovalRoutePolicy | null;
+  policy?: DmsBmsContractApprovalRoutePolicy | null;
   isSavingSettings?: boolean;
   onUpdateSettings?: (partial: DeepPartialClient<DmsSettingsConfigClient>) => Promise<boolean>;
   anchorIds?: Partial<Record<ApprovalRoutePolicyAnchorKey, string>>;
 }
 
-function cloneDefaultPolicy(): DmsCrmContractApprovalRoutePolicy {
+function cloneDefaultPolicy(): DmsBmsContractApprovalRoutePolicy {
   return {
-    ...DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY,
-    requiredRoles: [...DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY.requiredRoles],
+    ...DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY,
+    requiredRoles: [...DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY.requiredRoles],
   };
 }
 
@@ -32,7 +32,7 @@ function normalizeRoles(roles: readonly string[]): string[] {
   return Array.from(new Set(roles.map((role) => role.trim()).filter(Boolean)));
 }
 
-function normalizePolicy(policy: DmsCrmContractApprovalRoutePolicy): DmsCrmContractApprovalRoutePolicy {
+function normalizePolicy(policy: DmsBmsContractApprovalRoutePolicy): DmsBmsContractApprovalRoutePolicy {
   const fallback = cloneDefaultPolicy();
   return {
     routeKey: policy.routeKey.trim() || fallback.routeKey,
@@ -45,11 +45,11 @@ function normalizePolicy(policy: DmsCrmContractApprovalRoutePolicy): DmsCrmContr
   };
 }
 
-function toPolicyDraft(policy?: DmsCrmContractApprovalRoutePolicy | null): DmsCrmContractApprovalRoutePolicy {
+function toPolicyDraft(policy?: DmsBmsContractApprovalRoutePolicy | null): DmsBmsContractApprovalRoutePolicy {
   return normalizePolicy(policy ?? cloneDefaultPolicy());
 }
 
-function getValidationError(policy: DmsCrmContractApprovalRoutePolicy): string | null {
+function getValidationError(policy: DmsBmsContractApprovalRoutePolicy): string | null {
   if (!policy.routeKey.trim()) return '정책 식별자를 입력하세요.';
   if (!policy.routeName.trim()) return '정책 이름을 입력하세요.';
   if (!policy.policyVersion.trim()) return '정책 버전을 입력하세요.';
@@ -58,7 +58,7 @@ function getValidationError(policy: DmsCrmContractApprovalRoutePolicy): string |
   return null;
 }
 
-function isSamePolicy(left: DmsCrmContractApprovalRoutePolicy, right: DmsCrmContractApprovalRoutePolicy): boolean {
+function isSamePolicy(left: DmsBmsContractApprovalRoutePolicy, right: DmsBmsContractApprovalRoutePolicy): boolean {
   return JSON.stringify(normalizePolicy(left)) === JSON.stringify(normalizePolicy(right));
 }
 
@@ -69,7 +69,7 @@ export function ApprovalRoutePolicySection({
   anchorIds = {},
 }: ApprovalRoutePolicySectionProps) {
   const persistedPolicy = useMemo(() => toPolicyDraft(policy), [policy]);
-  const [draft, setDraft] = useState<DmsCrmContractApprovalRoutePolicy>(persistedPolicy);
+  const [draft, setDraft] = useState<DmsBmsContractApprovalRoutePolicy>(persistedPolicy);
   const [roleDraft, setRoleDraft] = useState('');
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'failed'>('idle');
 
@@ -82,7 +82,7 @@ export function ApprovalRoutePolicySection({
   const validationError = getValidationError(draft);
   const hasChanges = !isSamePolicy(draft, persistedPolicy);
 
-  const updateDraftField = (field: keyof Omit<DmsCrmContractApprovalRoutePolicy, 'requiredRoles'>, value: string) => {
+  const updateDraftField = (field: keyof Omit<DmsBmsContractApprovalRoutePolicy, 'requiredRoles'>, value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
     setSaveState('idle');
   };
@@ -123,7 +123,7 @@ export function ApprovalRoutePolicySection({
     const nextPolicy = normalizePolicy(draft);
     const partial = {
       system: {
-        crmContractApprovalRoute: nextPolicy,
+        bmsContractApprovalRoute: nextPolicy,
       },
     } as DeepPartialClient<DmsSettingsConfigClient>;
     const success = await onUpdateSettings(partial);
@@ -184,7 +184,7 @@ export function ApprovalRoutePolicySection({
             <Input
               value={draft.routeKey}
               onChange={(event) => updateDraftField('routeKey', event.target.value)}
-              placeholder="dms-crm-contract-standard"
+              placeholder="dms-bms-contract-standard"
             />
           </label>
           <label className="min-w-0 space-y-1">
@@ -192,7 +192,7 @@ export function ApprovalRoutePolicySection({
             <Input
               value={draft.routeName}
               onChange={(event) => updateDraftField('routeName', event.target.value)}
-              placeholder="DMS CRM contract standard approval route"
+              placeholder="DMS BMS contract standard approval route"
             />
           </label>
           <label className="min-w-0 space-y-1">
@@ -200,7 +200,7 @@ export function ApprovalRoutePolicySection({
             <Input
               value={draft.policyVersion}
               onChange={(event) => updateDraftField('policyVersion', event.target.value)}
-              placeholder="dms-crm-contract-standard@2026-07-09"
+              placeholder="dms-bms-contract-standard@2026-07-09"
             />
           </label>
           <label className="min-w-0 space-y-1">

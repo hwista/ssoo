@@ -77,3 +77,39 @@ describe('ProfileService active state', () => {
     expect(f.calls.events).toBe(1);
   });
 });
+
+
+describe('personal career ownership', () => {
+  const draft = { projectName: '검수 경력', roleName: '개발', startDate: '2026-01-01' };
+  function setup(count: number) {
+    const writes: unknown[] = [];
+    let events = 0;
+    const db = { user: { findUnique: async () => ({ id: 1n, isActive: true }) }, client: {
+      snsUserProfile: { findUnique: async () => ({ id: 10n, userId: 1n, isActive: true }) },
+      snsUserCareer: { updateMany: async (query: unknown) => { writes.push(query); return { count }; }, findUnique: async () => ({ id: 20n }) },
+    } } as unknown as DatabaseService;
+    const service = new ProfileService(db, { publishDomainEvent: () => { events++; } } as unknown as CommonNotificationService);
+    return { service, writes, events: () => events };
+  }
+  it('scopes both update and removal to my active career and clears an omitted end date', async () => {
+    const f = setup(1);
+    await f.service.updateCareer(1n, 20n, draft);
+    await f.service.removeCareer(1n, 20n);
+    expect(f.writes).toEqual([
+      expect.objectContaining({ where: { id: 20n, profileId: 10n, isActive: true }, data: expect.objectContaining({ endDate: null, updatedBy: 1n }) }),
+      { where: { id: 20n, profileId: 10n, isActive: true }, data: { isActive: false, updatedBy: 1n } },
+    ]);
+    expect(f.events()).toBe(2);
+  });
+  it('rejects another owner or removed career without success notifications', async () => {
+    const f = setup(0);
+    await expect(f.service.updateCareer(1n, 20n, draft)).rejects.toMatchObject({ status: 404 });
+    await expect(f.service.removeCareer(1n, 20n)).rejects.toMatchObject({ status: 404 });
+    expect(f.events()).toBe(0);
+  });
+  it('rejects an end date before the start before writing', async () => {
+    const f = setup(1);
+    await expect(f.service.updateCareer(1n, 20n, { ...draft, endDate: '2025-01-01' })).rejects.toMatchObject({ status: 400 });
+    expect(f.writes).toHaveLength(0);
+  });
+});

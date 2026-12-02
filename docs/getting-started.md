@@ -389,8 +389,8 @@ done
 
 **시드 계정 (개발 전용):**
 - 관리자: ID `admin` / Password `admin123!` (`99_user_initial_admin.sql`)
-- 데모 사용자(`pm.kim`, `am.park` 등)와 CRM UI/UX 참조 계정(`crm.uiux.*`): Password `user123!` (`11_demo_users_customers.sql`, `58_crm_source_uiux_reference.sql`)
-- `40_platform_onboarding_bootstrap.sql`은 `admin`과 데모 사용자 8개만 플랫폼 이용 상태로 등록하고 CRM/PMS/DMS/SNS 이용권을 부여합니다. `crm.uiux.*`와 새로 만든 계정은 온보딩 신청·승인을 거칩니다. 이 시드가 빠지면 `admin`도 승인 대기 상태가 되어 `/?onboarding=1` 승인함이 보이지 않습니다.
+- 데모 사용자(`pm.kim`, `am.park` 등)와 BMS UI/UX 참조 계정(`bms.uiux.*`): Password `user123!` (`11_demo_users_customers.sql`, `58_bms_source_uiux_reference.sql`)
+- `40_platform_onboarding_bootstrap.sql`은 `admin`과 데모 사용자 8개만 플랫폼 이용 상태로 등록하고 BMS/PMS/DMS/SNS 이용권을 부여합니다. `bms.uiux.*`와 새로 만든 계정은 온보딩 신청·승인을 거칩니다. 이 시드가 빠지면 `admin`도 승인 대기 상태가 되어 `/?onboarding=1` 승인함이 보이지 않습니다.
 
 ---
 
@@ -406,7 +406,7 @@ pnpm dev
 이 명령어는 다음을 동시에 실행합니다:
 - 백엔드 서버 (port 4000)
 - Admin 서버 (port 3000)
-- CRM 서버 (port 3001)
+- BMS 서버 (port 3001)
 - PMS 서버 (port 3002)
 - DMS 서버 (port 3003)
 - SNS 서버 (port 3004)
@@ -455,12 +455,12 @@ pnpm dev
 
 ## 포트 설정
 
-정본 포트 맵은 [로컬 포트 맵](./common/explanation/architecture/local-port-map.md)을 따릅니다. SSOO는 웹 앱 `3000-3009`, API `4000`, PostgreSQL `5432`를 예약하므로 다른 로컬 프로젝트는 이 범위를 점유하지 않습니다.
+정본 포트 맵은 [로컬 포트 맵](common/explanation/architecture/local-port-map.md)을 따릅니다. SSOO는 웹 앱 `3000-3009`, API `4000`, PostgreSQL `5432`를 예약하므로 다른 로컬 프로젝트는 이 범위를 점유하지 않습니다.
 
 | 서비스 | 포트 | URL |
 |--------|------|-----|
 | **Admin** | 3000 | http://localhost:3000 |
-| **CRM** | 3001 | http://localhost:3001 |
+| **BMS** | 3001 | http://localhost:3001 |
 | **PMS** | 3002 | http://localhost:3002 |
 | **DMS** | 3003 | http://localhost:3003 |
 | **SNS** | 3004 | http://localhost:3004 |
@@ -582,7 +582,7 @@ GitHub Copilot 또는 AI 에이전트와 작업할 때:
 3. **검증 실행**: 커밋 전 `pnpm lint` 실행
 
 👉 **AI 에이전트 가이드**: [.github/README.md](../.github/README.md)  
-👉 **개발 표준**: [development-standards.md](./common/explanation/architecture/development-standards.md)
+👉 **개발 표준**: [development-standards.md](common/explanation/architecture/development-standards.md)
 
 ---
 
@@ -726,9 +726,9 @@ cat .npmrc
 ### 관련 문서
 
 - [README.md](../README.md) - 프로젝트 개요
-- [AGENTS.md](./common/AGENTS.md) - 에이전트 학습 가이드
-- [tech-stack.md](./common/explanation/architecture/tech-stack.md) - 기술 스택
-- [development-standards.md](./common/explanation/architecture/development-standards.md) - 개발 표준
+- [AGENTS.md](common/AGENTS.md) - 에이전트 학습 가이드
+- [tech-stack.md](common/explanation/architecture/tech-stack.md) - 기술 스택
+- [development-standards.md](common/explanation/architecture/development-standards.md) - 개발 표준
 
 ### 지원
 
@@ -763,9 +763,9 @@ cat .npmrc
    - ID: `admin` / PW: `admin123!`
 
 2. **문서 확인**:
-   - [backlog.md](./pms/planning/backlog.md) - 진행 상황
-   - [Design System](./pms/explanation/design/design-system.md) - 디자인 표준
-   - [UI Components](./pms/explanation/design/ui-components.md) - UI 컴포넌트
+   - [backlog.md](pms/planning/backlog.md) - 진행 상황
+   - [Design System](pms/explanation/design/design-system.md) - 디자인 표준
+   - [UI Components](pms/explanation/design/ui-components.md) - UI 컴포넌트
 
 3. **개발 시작**:
    - 새 기능 개발 전 BACKLOG 확인

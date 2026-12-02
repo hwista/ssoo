@@ -172,6 +172,7 @@ export function SsooHeaderSearchBox({
         </div>
       ) : null}
       <SsooSearchInput
+        data-ssoo-header-search="true"
         id={id}
         name={name}
         ariaLabel={ariaLabel}

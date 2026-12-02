@@ -9,7 +9,7 @@ const ast = ts.createSourceFile('user-surface.tsx', source, ts.ScriptTarget.Late
 const names = new Set([
   'DEFAULT_API_BASE_URL', 'PROFILE_FEED_LIMIT', 'GET_REQUEST_DEDUPE_TTL_MS', 'getRequestCache',
   'normalizeApiBaseUrl', 'getErrorMessage', 'unwrapApiResponse', 'performJsonRequest',
-  'requestJson', 'createSsooUserSurfaceApi',
+  'requestJson', 'createSsooUserSurfaceApi', 'reconcileProfileFeedEvent',
 ]);
 const selected = ast.statements.filter((node) => {
   if (ts.isFunctionDeclaration(node)) return names.has(node.name?.text);
@@ -37,6 +37,7 @@ function setup() {
   return {
     api: context.createSsooUserSurfaceApi('https://example.test/api/'),
     otherApi: context.createSsooUserSurfaceApi('https://other.test/api'),
+    reconcileFeed: context.reconcileProfileFeedEvent,
     calls,
     advance: (ms) => { now += ms; },
     respond: (fn) => { respond = fn; },
@@ -103,5 +104,25 @@ await check('failed writes preserve last successful read and do not fake success
   assert.equal(await api.getProfile('1'), before);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].method, 'POST');
+});
+await check('confirmed deletion removes only that profile card even when refresh fails', async ({ reconcileFeed, api, respond }) => {
+  const removed = { post: { id: '11' } };
+  const retained = { post: { id: '12' } };
+  const before = [removed, retained];
+  const event = { postId: '11', deleted: true };
+  const after = reconcileFeed(before, 'sns.feed.changed', event);
+  respond(async () => ({ ok: false, status: 503, json: async () => ({ message: 'refresh failed' }) }));
+  await assert.rejects(api.getProfileFeed('1'), error => error.status === 503);
+  assert.equal(after.length, 1);
+  assert.equal(after[0], retained);
+  assert.equal(before.length, 2, 'do not mutate a prior response or another consumer');
+  assert.equal(reconcileFeed(after, 'sns.feed.changed', event), after, 'local and SSE duplicate is idempotent');
+});
+await check('ordinary and malformed events cannot remove profile cards', async ({ reconcileFeed }) => {
+  const items = [{ post: { id: '11' } }];
+  for (const payload of [undefined, { postId: '11' }, { postId: '11', deleted: false }, { postId: '11', deleted: 'true' }, { postId: 11, deleted: true }, { postId: 'other', deleted: true }]) {
+    assert.equal(reconcileFeed(items, 'sns.feed.changed', payload), items);
+  }
+  assert.equal(reconcileFeed(items, 'user.profile.updated', { postId: '11', deleted: true }), items);
 });
 console.log(JSON.stringify({ passed: results.length, results }, null, 2));

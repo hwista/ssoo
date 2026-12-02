@@ -92,8 +92,8 @@ NEED_PRODUCTION_COMPOSE=0
 NEED_DATABASE_CONTRACT=0
 NEED_SUPPLY_CHAIN_RUNTIME=0
 NEED_DMS_LAUNCH_CONTRACT=0
-NEED_CRM_GO_LIVE_CONTRACT=0
-NEED_CRM_DEMO_CONTRACT=0
+NEED_BMS_GO_LIVE_CONTRACT=0
+NEED_BMS_DEMO_CONTRACT=0
 PATTERN_FILES=()
 
 if changed_matches '\.md$|^docs/|^\.github/'; then
@@ -104,11 +104,11 @@ if changed_matches '\.tsx?$|^apps/|^packages/'; then
   NEED_PATTERNS=1
 fi
 
-if changed_matches '^apps/server/src/modules/common/ai-index/|^apps/server/src/modules/dms/(ask|search)/|^packages/types/src/common/ai(-index|-retrieval)?\.ts$|^packages/database/prisma/(compat/|migrations/20260623053000_add_common_ai_rag_platform/|triggers/6[345]_cm_ai_)|^scripts/(verify-ai-rag-|record-ai-rag-|complete-ai-rag-|db-init-entrypoint\.sh)|^docs/common/(guides/ai-rag-runtime-runbook\.md|explanation/architecture/ai-rag-platform-)|^docs/(crm|dms|pms)/planning/(backlog|roadmap)\.md$|^package\.json$'; then
+if changed_matches '^apps/server/src/modules/common/ai-index/|^apps/server/src/modules/dms/(ask|search)/|^packages/types/src/common/ai(-index|-retrieval)?\.ts$|^packages/database/prisma/(compat/|migrations/20260623053000_add_common_ai_rag_platform/|triggers/6[345]_cm_ai_)|^scripts/(verify-ai-rag-|record-ai-rag-|complete-ai-rag-|db-init-entrypoint\.sh)|^docs/common/(guides/ai-rag-runtime-runbook\.md|explanation/architecture/ai-rag-platform-)|^docs/(bms|dms|pms)/planning/(backlog|roadmap)\.md$|^package\.json$'; then
   NEED_AI_RAG=1
 fi
 
-if changed_matches '^compose(\.(local|local-test|production))?\.yaml$|^\.env\.production\.example$|^scripts/verify-production-compose-env\.mjs$|^apps/web/(admin|crm|pms|dms|sns)/Dockerfile$|^package\.json$'; then
+if changed_matches '^compose(\.(local|local-test|production))?\.yaml$|^\.env\.production\.example$|^scripts/verify-production-compose-env\.mjs$|^apps/web/(admin|bms|pms|dms|sns)/Dockerfile$|^package\.json$'; then
   NEED_PRODUCTION_COMPOSE=1
 fi
 
@@ -116,7 +116,7 @@ if changed_matches '^packages/database/(package\.json|scripts/|prisma/launch-mig
   NEED_DATABASE_CONTRACT=1
 fi
 
-if changed_matches '^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^package\.json$|^apps/web/(admin|crm|pms|dms|sns)/package\.json$|^scripts/verify-sharp-runtime\.mjs$'; then
+if changed_matches '^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^package\.json$|^apps/web/(admin|bms|pms|dms|sns)/package\.json$|^scripts/verify-sharp-runtime\.mjs$'; then
   NEED_SUPPLY_CHAIN_RUNTIME=1
 fi
 
@@ -124,12 +124,12 @@ if changed_matches '^apps/web/(admin|dms)/|^automation/(playwright\.config\.ts|s
   NEED_DMS_LAUNCH_CONTRACT=1
 fi
 
-if changed_matches '^scripts/verify-crm-go-live(-browser-evidence)?\.mjs$|^docs/crm/(README\.md|guides/go-live-external-inputs\.md|planning/launch-operations-(prd|handoff|test-plan)\.md)$|^\.env\.production\.example$|^package\.json$'; then
-  NEED_CRM_GO_LIVE_CONTRACT=1
+if changed_matches '^scripts/verify-bms-go-live(-browser-evidence)?\.mjs$|^docs/bms/(README\.md|guides/go-live-external-inputs\.md|planning/launch-operations-(prd|handoff|test-plan)\.md)$|^\.env\.production\.example$|^package\.json$'; then
+  NEED_BMS_GO_LIVE_CONTRACT=1
 fi
 
-if changed_matches '^scripts/(repository-worktree-identity|capture-crm-target-uiux-parity|verify-crm-(uiux-parity-evidence|local-evidence|core-runtime|current-demo-parity|migration-completion|launch-readiness)|prepare-crm-ralph-runtime|run-crm-ralph-process)\.mjs$|^docs/crm/(README\.md|planning/(demo-100-verification-contract|source-parity-matrix|source-migration-prd|backlog)\.md)$|^package\.json$'; then
-  NEED_CRM_DEMO_CONTRACT=1
+if changed_matches '^scripts/(repository-worktree-identity|capture-bms-target-uiux-parity|verify-bms-(uiux-parity-evidence|local-evidence|core-runtime|current-demo-parity|migration-completion|launch-readiness)|prepare-bms-ralph-runtime|run-bms-ralph-process)\.mjs$|^docs/bms/(README\.md|planning/(demo-100-verification-contract|source-parity-matrix|source-migration-prd|backlog)\.md)$|^package\.json$'; then
+  NEED_BMS_DEMO_CONTRACT=1
 fi
 
 if [ "$NEED_PATTERNS" -eq 1 ]; then
@@ -176,22 +176,22 @@ if [ "$NEED_PRODUCTION_COMPOSE" -eq 1 ]; then
   pnpm run docker:production:verify-env:self-test
 fi
 
-if [ "$NEED_CRM_GO_LIVE_CONTRACT" -eq 1 ]; then
-  echo "[preflight] running: pnpm run verify:crm-go-live:self-test"
-  pnpm run verify:crm-go-live:self-test
-  echo "[preflight] running: pnpm run verify:crm-go-live:final:self-test"
-  pnpm run verify:crm-go-live:final:self-test
+if [ "$NEED_BMS_GO_LIVE_CONTRACT" -eq 1 ]; then
+  echo "[preflight] running: pnpm run verify:bms-go-live:self-test"
+  pnpm run verify:bms-go-live:self-test
+  echo "[preflight] running: pnpm run verify:bms-go-live:final:self-test"
+  pnpm run verify:bms-go-live:final:self-test
 fi
 
-if [ "$NEED_CRM_DEMO_CONTRACT" -eq 1 ]; then
-  echo "[preflight] running: pnpm run verify:crm-worktree-identity:self-test"
-  pnpm run verify:crm-worktree-identity:self-test
-  echo "[preflight] running: pnpm run verify:crm-uiux-parity:self-test"
-  pnpm run verify:crm-uiux-parity:self-test
-  echo "[preflight] running: pnpm run verify:crm-current-demo:self-test"
-  pnpm run verify:crm-current-demo:self-test
-  echo "[preflight] running: pnpm run verify:crm-launch:raw"
-  pnpm run verify:crm-launch:raw
+if [ "$NEED_BMS_DEMO_CONTRACT" -eq 1 ]; then
+  echo "[preflight] running: pnpm run verify:bms-worktree-identity:self-test"
+  pnpm run verify:bms-worktree-identity:self-test
+  echo "[preflight] running: pnpm run verify:bms-uiux-parity:self-test"
+  pnpm run verify:bms-uiux-parity:self-test
+  echo "[preflight] running: pnpm run verify:bms-current-demo:self-test"
+  pnpm run verify:bms-current-demo:self-test
+  echo "[preflight] running: pnpm run verify:bms-launch:raw"
+  pnpm run verify:bms-launch:raw
 fi
 
 if [ "$NEED_DATABASE_CONTRACT" -eq 1 ]; then

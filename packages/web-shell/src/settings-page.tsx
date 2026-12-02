@@ -49,6 +49,9 @@ export type SsooSettingsPageHeaderActions = Partial<
     | 'onBack'
     | 'saving'
     | 'saveDisabled'
+    | 'saveLabel'
+    | 'editLabel'
+    | 'cancelLabel'
     | 'isPreview'
     | 'extraActions'
     | 'extraActionsPosition'
@@ -56,9 +59,13 @@ export type SsooSettingsPageHeaderActions = Partial<
     | 'editorPreviewSlot'
     | 'iconSlots'
   >
->;
+> & {
+  /** Feedback owned by the active editor, outside the settings body scroller. */
+  feedbackSlot?: ReactNode;
+};
 
 export interface SsooSettingsPageIndexOptions {
+  widthPx?: number;
   items: SsooPageIndexRailItem[];
   activeItemId?: string;
   title?: ReactNode;
@@ -79,6 +86,8 @@ export interface SsooSettingsPageProps {
   title?: ReactNode;
   description?: string;
   headerActions?: SsooSettingsPageHeaderActions;
+  /** Page-level feedback outside the independently scrolling settings body. */
+  headerSlot?: ReactNode;
   index?: SsooSettingsPageIndexOptions | null;
   overviewAnchorId?: string;
   bannerSlot?: ReactNode;
@@ -161,27 +170,33 @@ function SsooSettingsPageHeader({
   const resolvedActions = store ? storeActions : actions ?? EMPTY_SETTINGS_PAGE_HEADER_ACTIONS;
 
   return (
-    <SsooPageHeader
-      wrapContent={resolvedActions.wrapContent}
-      compact={resolvedActions.compact}
-      mode={resolvedActions.mode ?? 'viewer'}
-      title={title}
-      description={description}
-      onEdit={resolvedActions.onEdit}
-      onDelete={resolvedActions.onDelete}
-      onHistory={resolvedActions.onHistory}
-      onSave={resolvedActions.onSave}
-      onCancel={resolvedActions.onCancel}
-      onBack={resolvedActions.onBack}
-      saving={resolvedActions.saving}
-      saveDisabled={resolvedActions.saveDisabled}
-      isPreview={resolvedActions.isPreview}
-      extraActions={resolvedActions.extraActions}
-      extraActionsPosition={resolvedActions.extraActionsPosition}
-      viewerRightSlot={resolvedActions.viewerRightSlot}
-      editorPreviewSlot={resolvedActions.editorPreviewSlot}
-      iconSlots={resolvedActions.iconSlots}
-    />
+    <>
+      <SsooPageHeader
+        wrapContent={resolvedActions.wrapContent}
+        compact={resolvedActions.compact}
+        mode={resolvedActions.mode ?? 'viewer'}
+        title={title}
+        description={description}
+        onEdit={resolvedActions.onEdit}
+        onDelete={resolvedActions.onDelete}
+        onHistory={resolvedActions.onHistory}
+        onSave={resolvedActions.onSave}
+        onCancel={resolvedActions.onCancel}
+        onBack={resolvedActions.onBack}
+        saving={resolvedActions.saving}
+        saveDisabled={resolvedActions.saveDisabled}
+        saveLabel={resolvedActions.saveLabel}
+        editLabel={resolvedActions.editLabel}
+        cancelLabel={resolvedActions.cancelLabel}
+        isPreview={resolvedActions.isPreview}
+        extraActions={resolvedActions.extraActions}
+        extraActionsPosition={resolvedActions.extraActionsPosition}
+        viewerRightSlot={resolvedActions.viewerRightSlot}
+        editorPreviewSlot={resolvedActions.editorPreviewSlot}
+        iconSlots={resolvedActions.iconSlots}
+      />
+      {resolvedActions.feedbackSlot}
+    </>
   );
 }
 
@@ -239,13 +254,15 @@ function createSettingsBreadcrumbSlot({
   );
 }
 
-function createSettingsIndexSlot(index?: SsooSettingsPageIndexOptions | null) {
+function createSettingsIndexSlot(index?: SsooSettingsPageIndexOptions | null, layout: 'vertical' | 'horizontal' = 'vertical') {
   if (!index || index.items.length === 0) {
     return undefined;
   }
 
   return (
     <SsooPageIndexRail
+      layout={layout}
+      className={layout === 'horizontal' ? 'max-h-24' : undefined}
       ariaLabel={index.ariaLabel ?? '설정 항목 색인'}
       activeItemId={index.activeItemId}
       title={index.title}
@@ -299,19 +316,25 @@ function buildSsooSettingsPageTemplateProps(
 ): SsooContentPageTemplateProps {
   const breadcrumbSlot = createSettingsBreadcrumbSlot(props);
   const headerSlot = (
-    <SsooSettingsPageHeader
-      title={props.title}
-      description={props.description}
-      actions={props.headerActions}
-      store={store}
-    />
+    <>
+      <SsooSettingsPageHeader
+        title={props.title}
+        description={props.description}
+        actions={props.headerActions}
+        store={store}
+      />
+      {props.headerSlot}
+    </>
   );
 
   return {
     breadcrumbSlot,
     headerSlot,
+    preserveBodyViewport: true,
     mainContentSlot: createSettingsMainContentSlot({ ...props, store }),
     leftSubContentSlot: createSettingsIndexSlot(props.index),
+    leftSubContentNarrowSlot: createSettingsIndexSlot(props.index, 'horizontal'),
+    leftSubContentWidthPx: props.index?.widthPx,
     stateSlot: props.stateSlot,
     pageTone: 'settings',
     contentSurface: 'plain',
@@ -335,6 +358,8 @@ export function useSsooSettingsPageHeaderActions(
       store.setSnapshot(EMPTY_SETTINGS_PAGE_HEADER_ACTIONS);
     };
   }, [actions, store]);
+
+  return Boolean(store);
 }
 
 export function SsooSettingsPage(props: SsooSettingsPageProps) {

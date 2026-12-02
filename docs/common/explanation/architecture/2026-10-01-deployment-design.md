@@ -1,7 +1,7 @@
 # SSOO GitLab 배포 구조 개선 설계
 
 > 작성일: 2026-10-01\
-> 상태: CRM 업무/배포 검사 분리 적용 (§18). Docker 복구 후 보존 이미지 기반 격리 리허설 24개 검사 통과 (§20). 최신 통합 후보와 원격 배포 검증은 별도\
+> 상태: BMS 업무/배포 검사 분리 적용 (§18). Docker 복구 후 보존 이미지 기반 격리 리허설 24개 검사 통과 (§20). 최신 통합 후보와 원격 배포 검증은 별도\
 > 범위: GitLab development → 준운영 단일 Docker 호스트, 공통 서버·5개 웹·DB 배포\
 > 기준: GitLab development `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`, 실제 배포 시도 #184 `704ea3b1`, 로컬 HEAD `e81cf1d7` 및 미커밋 개발본
 
@@ -13,7 +13,7 @@
 - 자동 rollback의 이전 db-init은 새 DB에 구 스키마를 적용하려다가 데이터 손실 경고로 중단됐다. 이미지 복원이 DB 복원을 의미하지 않는다.
 - GitLab에 staging overlay, 진단 및 DB 호환 수정이 추가돼 있다. 로컬 미커밋 개발본으로 덮어쓰지 않고 복구 변경과 개발 변경을 통합해야 한다.
 
-결정: 기존 단일 호스트/Compose/shell runner를 유지한다. 공통 서버 기동 검사와 Admin/CRM/PMS/DMS/SNS 앱별 운영 검사를 분리한다. 기존 DMS strict 검사를 보존하고 전체 readiness를 5개 앱으로 확장한다. 배포는 불변 이미지 집합, 환경 설정, DB 변경 이력, 검증 증거를 묶은 release 단위로 관리한다. 자동 rollback은 DB 호환이 증명된 경우에만 허용한다.
+결정: 기존 단일 호스트/Compose/shell runner를 유지한다. 공통 서버 기동 검사와 Admin/BMS/PMS/DMS/SNS 앱별 운영 검사를 분리한다. 기존 DMS strict 검사를 보존하고 전체 readiness를 5개 앱으로 확장한다. 배포는 불변 이미지 집합, 환경 설정, DB 변경 이력, 검증 증거를 묶은 release 단위로 관리한다. 자동 rollback은 DB 호환이 증명된 경우에만 허용한다.
 
 단일 replica 교체 시 짧은 중단은 남는다. 이번 설계는 배포 전 실패 차단과 복구 가능성을 목표로 하며 무중단을 보장하지 않는다. Blue/green과 트래픽 전환 프록시는 별도 후속 범위다.
 
@@ -49,12 +49,12 @@ flowchart TD
 |---|---|---|
 | 기존 `/api/health` | 프로세스 생존, release 정보 | 기존 계약 유지; 단독 배포 성공 기준으로 사용하지 않음 |
 | 신규 `/api/health/core-readiness` | DB 질의, 공통 인증/설정 초기화, 해당 이미지가 요구하는 DB 계약 준비 | 200/503; Compose server healthcheck |
-| 신규 `/api/health/apps/:app` | Admin/CRM/PMS/DMS/SNS 앱별 준비 | 200/503; 상태·안전한 코드·증거 만료시각 |
+| 신규 `/api/health/apps/:app` | Admin/BMS/PMS/DMS/SNS 앱별 준비 | 200/503; 상태·안전한 코드·증거 만료시각 |
 | 기존 `/api/health/readiness` | 플랫폼 전체 준비: 공통 서버 + 5개 앱 | DMS strict 의미 보존·앱 전체로 확장; 배포 완료 검사 |
 | 5개 웹 `/api/health` | 해당 웹 프로세스·앱 식별자·실제 source SHA | 빌드/실행 이미지 확인; 인증·도메인 조회 검사와 함께 사용 |
 | 기존 `/api/dms/settings/readiness` | DMS 항목별 상태·원인 | 기존 관리자 권한 유지; 상세 진단 |
 
-현재 core-readiness는 SELECT 1 및 공통 session/provider 테이블 접근을 3초 한도로 검사한다. 5초 캐시와 진행 중 요청 병합을 사용한다. Admin/CRM/PMS/SNS는 각 도메인 테이블 접근, DMS는 기존 소유 서비스의 runtime readiness와 만료시각을 검사한다. CRM 회사정보·로고·템플릿 검토·업무 데이터 품질은 기존 `/api/crm/operations/launch-readiness`에서 별도로 판단하며 플랫폼 배포 성공 조건에 포함하지 않는다. 전체 DB migration/native/trigger 검증은 배포 단계의 `db:runtime:verify`에서 수행하며 공개 health가 이를 모두 증명한다고 간주하지 않는다. DMS owner 증거의 유효기간은 연장하지 않는다.
+현재 core-readiness는 SELECT 1 및 공통 session/provider 테이블 접근을 3초 한도로 검사한다. 5초 캐시와 진행 중 요청 병합을 사용한다. Admin/BMS/PMS/SNS는 각 도메인 테이블 접근, DMS는 기존 소유 서비스의 runtime readiness와 만료시각을 검사한다. BMS 회사정보·로고·템플릿 검토·업무 데이터 품질은 기존 `/api/bms/operations/launch-readiness`에서 별도로 판단하며 플랫폼 배포 성공 조건에 포함하지 않는다. 전체 DB migration/native/trigger 검증은 배포 단계의 `db:runtime:verify`에서 수행하며 공개 health가 이를 모두 증명한다고 간주하지 않는다. DMS owner 증거의 유효기간은 연장하지 않는다.
 
 공개 health 응답은 안정된 오류 코드와 상태만 반환한다. 접속 정보·실제 저장 경로·문서 제목·비밀값은 포함하지 않는다. 관리자 API 또는 내부 진단 명령만 상세 `checks[{key,status,reason}]`를 제공하며 trace에는 허용 필드만 출력한다.
 
@@ -64,7 +64,7 @@ Compose 변경안:
 - 5개 웹은 server의 core health에 의존한다. 서버 기동이 완료된 뒤의 DMS 운영 검사 실패가 Admin의 진단·복구 화면까지 차단하지 않게 한다. 기존 DMS module의 Git 초기화/control-plane startup-fatal 계약은 유지하므로 모듈 초기화 자체의 실패까지 공통 서버 기동을 보장하지 않는다.
 - 기존 DMS 차단/주의/재시도 UI, 권한 검사, 저장 거부 동작은 보존한다. 웹 프로세스가 기동했다고 문서 기능 준비 완료로 표시하지 않는다.
 - 배포 성공은 core + 전체 readiness + 5개 서비스 최소 smoke가 모두 통과해야 한다. 변경하지 않은 서비스도 기본 생존 검사는 생략하지 않는다.
-- DB·인증·DMS runtime 실패를 무시하거나 앱을 배포 검사에서 제외하는 설정은 추가하지 않는다. CRM 업무 준비와 기술 배포의 경계는 승인된 §18을 따른다.
+- DB·인증·DMS runtime 실패를 무시하거나 앱을 배포 검사에서 제외하는 설정은 추가하지 않는다. BMS 업무 준비와 기술 배포의 경계는 승인된 §18을 따른다.
 
 행동 영향: 사용자 승인에 따라 DMS 미준비 상태에서도 공통 서버가 준비되면 다른 웹 프로세스 기동을 허용한다. 전체 배포 성공에는 DMS를 포함한 5개 앱 준비가 필요하며 기존 DMS 복구 동선을 보존한다.
 
@@ -91,9 +91,9 @@ release 예시의 필드 계약:
   "expectedBaseReleaseId": "<last-successful-release>",
   "environmentRevision": "<opaque-version>",
   "services": {
-    "crm": {
+    "bms": {
       "action": "reuse",
-      "imageRef": "app-crm:<original-build-sha>",
+      "imageRef": "app-bms:<original-build-sha>",
       "imageId": "sha256:<verified-id>",
       "sourceCommit": "<original-build-sha>",
       "inputHash": "<hash>",
@@ -234,7 +234,7 @@ DB 변경은 먼저 이전 앱이 사용할 수 있는 추가·데이터 이전�
 | D04 | migration 도중 실패 | app 교체 0회, 부분 DB 상태 기록, 호환 불명인 구 app의 쓰기 지속 금지 |
 | D05 | app 기동 실패·DB 호환 | 구 image와 구 설정으로 복구, db-init 실행 0회, pipeline failed |
 | D06 | app 기동 실패·DB 비호환 | 구 db-init/구 app 자동 복귀 금지, 복구 절차·실제 상태 기록 |
-| D07 | CRM 소스만 변경 | CRM만 build/교체, 다른 image ID/source SHA 유지, 전체 기본 검사 통과 |
+| D07 | BMS 소스만 변경 | BMS만 build/교체, 다른 image ID/source SHA 유지, 전체 기본 검사 통과 |
 | D08 | 공용browser package/lockfile 변경 | 규칙대로 5개 웹/7개 이미지 build, 필수 검사 유지 |
 | D09 | build 후 다른 release 배포/설정 변경 | 오래된 manual deploy가 쓰기 전에 거부됨 |
 | D10 | image 삭제/artifact 변조/manifest 누락 | 배포 전 거부, latest fallback 없음 |
@@ -278,7 +278,7 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 - DB가 변경되지 않았을 때만 이전 release의 image+설정으로 자동 rollback한다. DB가 변경됐거나 복구 image/설정이 없으면 `recovery-required`로 실패한다. 이전 db-init은 재실행하지 않는다.
 - runtime Compose와 secret snapshot은 호스트 전용 0700 디렉터리·0600 파일에 보관한다. trace/artifact로 공개하지 않는다. 환경과 secret이 계획 후 달라지면 build/deploy를 거부한다.
 - `rehearse-release.sh`: 검증된 실제 백업을 별도 DB volume/internal network로 복원, strict db-init 2회, 복사한 문서 Git local mirror, 외부 포트 없이 새 앱 검증. 외부 NAS 등 복제가 불가능한 조건은 준비 완료로 꾸미지 않고 실패한다.
-- `verify-platform-release.mjs`: server identity/core/full, 모든 웹 identity, 모든 앱 runtime readiness, 5개 웹의 실제 인증 proxy, 5개 도메인 조회 총 24항목. 각 조회 API에 필요한 권한을 가진 전용 검증 계정의 유효 access token이 필요하며 토큰은 파일로만 제공한다. CRM 조회는 §18에 따라 `/crm/opportunities`를 사용한다. 이 검사는 브라우저 로그인/쓰기 시나리오를 대신하지 않는다.
+- `verify-platform-release.mjs`: server identity/core/full, 모든 웹 identity, 모든 앱 runtime readiness, 5개 웹의 실제 인증 proxy, 5개 도메인 조회 총 24항목. 각 조회 API에 필요한 권한을 가진 전용 검증 계정의 유효 access token이 필요하며 토큰은 파일로만 제공한다. BMS 조회는 §18에 따라 `/bms/opportunities`를 사용한다. 이 검사는 브라우저 로그인/쓰기 시나리오를 대신하지 않는다.
 - 앱 Dockerfile의 전체 소스 COPY 제거, Node base digest 고정, 서비스별 재사용. 실패/대기 release 포함 모든 보관 manifest와 모든 container가 참조하는 image를 정리에서 보호한다. 오래된 manifest 폐기는 별도 운영 절차다.
 
 ### Runner 설정
@@ -294,7 +294,7 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 | `CI_DEPLOY_MODE` | 기본 `plan-only`: 서버를 변경하지 않고 deploy job 실패로 종료. 전제 검증 뒤 보호된 설정에서 `apply` |
 | `CI_INCREMENTAL_BUILD` | 초기 `false`; 첫 manifest 배포 및 단독 앱 변경 검증 후 `true` |
 
-백업 도구는 `scripts/verify-dms-backup-restore.mjs --help`를 따른다. 이름은 기존 호환을 유지하지만 DB dump는 common/crm/pms/dms/sns 전체를 포함한다. 문서/Git/ingest/storage 파일까지 같은 쓰기 중지 구간에서 백업하고, 임시 DB 복원·runtime 계약 통과 결과를 입력한다. 기존 pre-baseline DB는 이 계약에서 실패할 수 있다. 그 경우 §6의 일회성 전환을 먼저 복제본에서 설계·검증해야 하며 임의로 passed JSON을 만들면 안 된다.
+백업 도구는 `scripts/verify-dms-backup-restore.mjs --help`를 따른다. 이름은 기존 호환을 유지하지만 DB dump는 common/bms/pms/dms/sns 전체를 포함한다. 문서/Git/ingest/storage 파일까지 같은 쓰기 중지 구간에서 백업하고, 임시 DB 복원·runtime 계약 통과 결과를 입력한다. 기존 pre-baseline DB는 이 계약에서 실패할 수 있다. 그 경우 §6의 일회성 전환을 먼저 복제본에서 설계·검증해야 하며 임의로 passed JSON을 만들면 안 된다.
 
 ### 로컬 검증 증거
 
@@ -314,7 +314,7 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 2. 준운영 DB/migration/volume/문서 Git/NAS와 실제 readiness 실패 항목을 다시 확인한다. baseline 전환은 아직 실행하지 않았다.
 3. 실제 백업과 유효 검증 계정으로 clone 리허설을 실행한다. 데이터·ID·이력 보존과 격리 쓰기/재조회, 실제 Git 인증/NAS 권한 및 5웹 브라우저 로그인은 별도로 증명해야 한다.
 4. 실제 배포 스크립트에 대한 fake Docker 장애 분기 12개와 실제 Docker의 Git/DB 준비 실패를 추가 검증했다(§13). 실제 엔진/테스트 fixture의 선택 교체·image/설정 rollback·DB 일부 적용 실패는 §14에서 통과했다. 최신 제품 이미지 전체 리허설과 실제 CI lock 경합/프로세스 강제 종료는 별도 잔여다.
-5. 첫 전체 이미지 배포의 manifest를 확정한 뒤 CRM 단독 변경 등으로 재사용·선택 교체를 검증하고 최적화를 활성화한다.
+5. 첫 전체 이미지 배포의 manifest를 확정한 뒤 BMS 단독 변경 등으로 재사용·선택 교체를 검증하고 최적화를 활성화한다.
 
 동일 SHA 이미지 tag가 이미 있으면 덮어쓰기를 거부한다. 입력이 달라졌거나 부분 실패한 build의 재시도는 새 commit/pipeline을 사용한다. 리허설 증거는 24시간 뒤 만료되며 이전 release나 설정이 바뀐 경우 즉시 무효다. 중단된 DB 배포는 자동 재개하지 않는다.
 
@@ -340,13 +340,13 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 | unmanaged 로컬 DB | 기존 개발 DB dump 복제본에 migration 이력이 없어 strict db-init이 쓰기 전 거부. 자동 baseline resolve나 schema drift SQL은 적용하지 않음 |
 | managed 로컬 DB | 기존 별도 테스트 DB의 dump 복제본을 12→14 migration으로 전환. strict db-init 2회 모두 성공, trigger 85개와 schema drift 0 확인 |
 | 실제 백업/복원 | 위 managed clone DB와 복사한 문서/Git/ingest/storage archive 생성, checksum·임시 DB 복원·runtime 계약 통과. PostgreSQL 17 dump/restore client 사용. db-init에 설치된 기본 PG15 client로 PG17 dump를 만들면 안 됨 |
-| 데이터 대조 | DMS 문서 59·PMS 프로젝트 6·CRM 계약 7·영업기회 9·SNS 게시글 3의 건수/ID 보존. 문서/영업기회/게시글 전체 row hash 동일. 프로젝트 6행·계약 2행은 seed의 updated_at 갱신만 확인. 모든 테이블/이력/sequence 보존의 전수 증거는 아님 |
-| 전체 스택 리허설 | 백업 복원→strict 초기화 2회→server/5웹 실제 기동. 초기 Git 소유권 실패 수정 후 DMS owner ready. 최종 CRM owner가 503을 반환해 리허설은 실패로 종료, 성공 manifest는 생성하지 않음 |
+| 데이터 대조 | DMS 문서 59·PMS 프로젝트 6·BMS 계약 7·영업기회 9·SNS 게시글 3의 건수/ID 보존. 문서/영업기회/게시글 전체 row hash 동일. 프로젝트 6행·계약 2행은 seed의 updated_at 갱신만 확인. 모든 테이블/이력/sequence 보존의 전수 증거는 아님 |
+| 전체 스택 리허설 | 백업 복원→strict 초기화 2회→server/5웹 실제 기동. 초기 Git 소유권 실패 수정 후 DMS owner ready. 최종 BMS owner가 503을 반환해 리허설은 실패로 종료, 성공 manifest는 생성하지 않음 |
 | 5웹 인증 중계 | 별도 진단 clone에서 5웹 identity 200 및 실제 `/api/auth/me` proxy 200·인증 principal 반환. 테스트 전용 JWT key/session 사용; 브라우저 로그인이나 준운영 계정 증거는 아님 |
-| CRM 차단 | 공급자 회사정보/CI 준비 1건, 견적·계약 템플릿 검토 미확정 각 1건, 계약 청구합계 데이터 위반 1건. 검토 승인을 만들어 넣거나 업무 값을 변경하지 않음 |
-| 준비 상태 분리 | 실제 clone에서 core/Admin/PMS/DMS/SNS 200, CRM 및 aggregate 503. 모든 앱이 기동해도 업무 owner 차단이면 배포 성공을 기록하지 않음 |
+| BMS 차단 | 공급자 회사정보/CI 준비 1건, 견적·계약 템플릿 검토 미확정 각 1건, 계약 청구합계 데이터 위반 1건. 검토 승인을 만들어 넣거나 업무 값을 변경하지 않음 |
+| 준비 상태 분리 | 실제 clone에서 core/Admin/PMS/DMS/SNS 200, BMS 및 aggregate 503. 모든 앱이 기동해도 업무 owner 차단이면 배포 성공을 기록하지 않음 |
 | 실제 장애 주입 | 복사한 Git remote를 끊으면 core 200, DMS/aggregate 503. 별도 PostgreSQL container를 중단하면 core/aggregate 503. `fault-dms.jsonl`, `fault-db.jsonl`에 저장 |
-| 제어 분기 | release 단위/CLI 24개 + 실제 Bash/fake Docker 장애 분기 12개 = 36개 통과. CRM 단독 교체·DB 실패·core/web/smoke 실패·rollback 실패·stale 계획/image/evidence·SIGKILL 재시도 거부 포함 |
+| 제어 분기 | release 단위/CLI 24개 + 실제 Bash/fake Docker 장애 분기 12개 = 36개 통과. BMS 단독 교체·DB 실패·core/web/smoke 실패·rollback 실패·stale 계획/image/evidence·SIGKILL 재시도 거부 포함 |
 
 백업에 담긴 세션도 idle timeout 대상이다. 토큰 유효기간만 확인해서는 안 된다. 진단 clone에서는 그 clone에만 생성한 테스트 세션을 갱신해 상세 조회를 수행했다. 이 조작은 실제 배포 리허설 성공 증거로 집계하지 않는다. 준운영 리허설에는 백업 시점에 존재하고 검사 시점에도 유효한 전용 세션 또는 별도의 정상 로그인 준비가 필요하다.
 
@@ -356,13 +356,13 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 
 최종 `verify:gitlab-pipeline`(36개), `codex:verify-sync`, `docs:verify`, `codex:dms-guard`(DMS production build 포함)는 통과했다. 시작 시 `codex:preflight`도 통과했다. 진단/복제 DB의 임시 container·volume은 정리했고, 기존 dev/테스트 서버와 PostgreSQL container ID는 작업 전후 동일하다.
 
-현재 CRM 차단은 복제한 테스트 데이터의 실제 결과이며 어제 준운영 실패의 확정 원인이 아니다. 공급자 정보·템플릿 검토·계약 불일치는 각각 소유 업무 절차로 해결한 뒤 동일 검사로 재확인해야 한다. 전체 리허설의 성공, 최신 병행 개발본의 새 SHA 재빌드, 준운영 DB baseline 전환·Git/NAS 권한·실제 계정 검증, 실제 배포/복구 증거는 여전히 남아 있다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`를 유지한다.
+현재 BMS 차단은 복제한 테스트 데이터의 실제 결과이며 어제 준운영 실패의 확정 원인이 아니다. 공급자 정보·템플릿 검토·계약 불일치는 각각 소유 업무 절차로 해결한 뒤 동일 검사로 재확인해야 한다. 전체 리허설의 성공, 최신 병행 개발본의 새 SHA 재빌드, 준운영 DB baseline 전환·Git/NAS 권한·실제 계정 검증, 실제 배포/복구 증거는 여전히 남아 있다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`를 유지한다.
 
-## 14. CRM 병렬 작업 보존 및 배포 초기화 감사 — 2026-10-01
+## 14. BMS 병렬 작업 보존 및 배포 초기화 감사 — 2026-10-01
 
 ### 담당 범위
 
-사용자가 CRM 병렬 세션과 중복 수정을 금지했다. 이 세션은 CRM 업무 코드·사용 중 DB·템플릿·기존 seed를 변경하지 않는다. 배포 제어와 독립 테스트 fixture를 담당하고, 업무 기준 변경은 아래 변경안으로 남긴다. CRM 최신 검수 완료본을 합친 전체 앱 리허설은 별도 단계다.
+사용자가 BMS 병렬 세션과 중복 수정을 금지했다. 이 세션은 BMS 업무 코드·사용 중 DB·템플릿·기존 seed를 변경하지 않는다. 배포 제어와 독립 테스트 fixture를 담당하고, 업무 기준 변경은 아래 변경안으로 남긴다. BMS 최신 검수 완료본을 합친 전체 앱 리허설은 별도 단계다.
 
 ### seed 실행 경로와 확인한 덮어쓰기
 
@@ -372,22 +372,22 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 |---|---|---|
 | `99_user_initial_admin.sql` | 기존 사용자에 연결된 auth row의 login/password hash/account status를 upsert update | 관리자 인증 설정을 seed 값으로 되돌릴 수 있음 |
 | `11_demo_users_customers.sql` | 데모 계정 user_id에 대응하는 auth row 갱신 | 이미 사용하는 데모 계정의 인증 상태·비밀번호 재설정 가능 |
-| `58_crm_source_uiux_reference.sql` | 기본 공급자 프로필 `default`의 법인값·CI status/ref 갱신, 테스트 계정 auth/영업기회/계약/계획 갱신 | 저장한 공급자 설정을 UI 검증 표본으로 덮어쓸 수 있음 |
-| `56_crm_source_contracts.sql` | `crm-source-ct-*` + `SOURCE-DEMO`에 한정한 상세/청구계획/실적 삭제 후 삽입, 계약 upsert | 해당 샘플 원장의 수정·행 ID·이력이 재생성될 수 있음. 모든 업무 계약 삭제라는 뜻은 아님 |
+| `58_bms_source_uiux_reference.sql` | 기본 공급자 프로필 `default`의 법인값·CI status/ref 갱신, 테스트 계정 auth/영업기회/계약/계획 갱신 | 저장한 공급자 설정을 UI 검증 표본으로 덮어쓸 수 있음 |
+| `56_bms_source_contracts.sql` | `bms-source-ct-*` + `SOURCE-DEMO`에 한정한 상세/청구계획/실적 삭제 후 삽입, 계약 upsert | 해당 샘플 원장의 수정·행 ID·이력이 재생성될 수 있음. 모든 업무 계약 삭제라는 뜻은 아님 |
 | `05_menu_data.sql`, `06_role_menu_permission.sql`, 권한 foundation | 메뉴/권한 값 upsert와 일부 역할 메뉴 삭제 | 운영 중 조정한 메뉴·권한과 충돌 여부 확인 필요 |
-| `53_crm_quote_seller_profile.sql`, `20_dms_config_foundation.sql` | 기존 키가 있으면 DO NOTHING | 이 파일 자체는 기존 설정 보존. 뒤의 58번 실행이 공급자 값을 다시 덮어씀 |
+| `53_bms_quote_seller_profile.sql`, `20_dms_config_foundation.sql` | 기존 키가 있으면 DO NOTHING | 이 파일 자체는 기존 설정 보존. 뒤의 58번 실행이 공급자 값을 다시 덮어씀 |
 | `40_platform_onboarding_bootstrap.sql` | 명시한 seed 계정만 INSERT, conflict 시 DO NOTHING | 병렬 온보딩 작업의 기존 pending/suspended/revoked 상태 보존 의도 확인. 여기서 수정하지 않음 |
 
-이는 SQL 경로의 정적 확인이다. 이번 감사에서 사용자 인증값/CRM 업무값을 실제 변경해 재현하지 않았다. 기존 §13의 5개 테이블 행 비교는 위 인증·설정·권한 전체를 보장하는 증거가 아니다.
+이는 SQL 경로의 정적 확인이다. 이번 감사에서 사용자 인증값/BMS 업무값을 실제 변경해 재현하지 않았다. 기존 §13의 5개 테이블 행 비교는 위 인증·설정·권한 전체를 보장하는 증거가 아니다.
 
-앞서 `contract-billing-total`의 운영 위반으로 출력된 1건은 원본 테스트 DB에서도 존재하는 `crm-source-uiux-reference` 표본이었다. 이 검사기는 `SOURCE-DEMO`만 보존 예외로 분류한다. 58번 표본의 계약금액 157,000,000원과 두 청구계획 합계 108,000,000원 차이가 운영 위반에 포함된다. 새 배포나 최신 CRM 계약서 수정이 실사용 계약을 손상시켰다는 증거가 아니다.
+앞서 `contract-billing-total`의 운영 위반으로 출력된 1건은 원본 테스트 DB에서도 존재하는 `bms-source-uiux-reference` 표본이었다. 이 검사기는 `SOURCE-DEMO`만 보존 예외로 분류한다. 58번 표본의 계약금액 157,000,000원과 두 청구계획 합계 108,000,000원 차이가 운영 위반에 포함된다. 새 배포나 최신 BMS 계약서 수정이 실사용 계약을 손상시켰다는 증거가 아니다.
 
 ### seed 적용 분리 변경안 — 후속 구현은 §15 참조
 
 1. 기존 DB 업그레이드는 검토된 migration과 필요한 trigger 갱신만 수행한다. 메뉴·권한·공통코드의 배포 필수 변경은 버전별 migration/backfill에 명시하고 사용자 수정값 보존 조건을 검사한다.
 2. 빈 DB bootstrap은 필수 기준정보와 최초 계정 준비 절차를 별도 목록으로 관리한다. 이미 존재하는 auth·법인정보·업무 원장을 seed로 재설정하지 않는다.
 3. UI reference/demo 데이터는 폐기 가능한 테스트 DB에서만 명시적으로 적용한다. 운영 upgrade 경로와 같은 master를 공유하지 않는다.
-4. 실제 구현 전에 CRM 및 공용 계정/온보딩 소유 작업의 필수 초기 데이터와 migration 의존성을 맞춘다. master에서 파일을 단순 삭제하거나 전체 seed를 무조건 skip하면 필수 권한/기준정보가 사라질 수 있으므로 이번 세션에서 그렇게 변경하지 않았다.
+4. 실제 구현 전에 BMS 및 공용 계정/온보딩 소유 작업의 필수 초기 데이터와 migration 의존성을 맞춘다. master에서 파일을 단순 삭제하거나 전체 seed를 무조건 skip하면 필수 권한/기준정보가 사라질 수 있으므로 이번 세션에서 그렇게 변경하지 않았다.
 
 ### 배포 성공 조건 변경안 — 당시 strict gate 유지, 후속 적용은 §18 참조
 
@@ -395,17 +395,17 @@ GitLab `development` 최신 `2a2fbd7a208eb77b6763b16506f32f5bcb4384df`를 fetch�
 |---|---|
 | image ID/source SHA, 설정 유효성, DB migration/trigger/schema, API/5웹 기동·인증 중계 | 배포 기술 조건. 하나라도 실패하면 배포 실패 |
 | DMS에서 활성화된 Git/저장 경로 등 실제 실행 의존성 | 해당 기능·배포 대상의 필수 runtime 조건. 기존 strict DMS 검사를 유지 |
-| 공급자 법인정보·CI, 특정 템플릿 검토 확정 | 해당 견적/계약 기능의 업무 준비 조건. CRM/DMS owner 화면과 기능 실행에서 계속 검사. 앱 전체 배포 조건으로 승격할 범위는 소유 작업과 확정 |
+| 공급자 법인정보·CI, 특정 템플릿 검토 확정 | 해당 견적/계약 기능의 업무 준비 조건. BMS/DMS owner 화면과 기능 실행에서 계속 검사. 앱 전체 배포 조건으로 승격할 범위는 소유 작업과 확정 |
 | 계약·청구합계 등 데이터 품질 | 원본/후보 동일 데이터로 전후 비교. 새 배포가 만든 회귀는 차단. 기존 샘플 불일치와 실제 업무 오류는 출처를 밝혀 별도 기록 |
 | 기능 공개/운영 출시 | 기술 배포 성공과 별도 판정. 필요한 owner 업무 준비·브라우저·외부 연동 증거까지 있어야 완료 |
 
-현재 `/health/readiness`나 owner readiness, release 성공 조건을 완화하지 않았다. 승인된 선택 정보 공란 허용은 영업기회 계약서 기능의 정책이며, 이를 플랫폼 전체 준비 조건에 그대로 확대하지 않는다. 최신 CRM 작업의 기본 템플릿은 `crm-opportunity-contract-v1`이고 리허설에서 차단된 `crm-quote-v1`/`crm-contract-v1`과 구분한다.
+현재 `/health/readiness`나 owner readiness, release 성공 조건을 완화하지 않았다. 승인된 선택 정보 공란 허용은 영업기회 계약서 기능의 정책이며, 이를 플랫폼 전체 준비 조건에 그대로 확대하지 않는다. 최신 BMS 작업의 기본 템플릿은 `bms-opportunity-contract-v1`이고 리허설에서 차단된 `bms-quote-v1`/`bms-contract-v1`과 구분한다.
 
 ### 실제 Docker 제어 검증
 
-`node automation/tests/ci/release-docker.test.mjs --run`은 별도 프로젝트·내부 네트워크·PostgreSQL·테스트 전용 HTTP 이미지로 실제 `release-job.sh`/Compose를 실행한다. 기본 호출은 Docker를 실행하지 않는다. 실제 제품 이미지/CRM 코드/계정/데이터를 사용하지 않으며, 선행 백업/리허설 JSON은 이 테스트 디렉터리 안의 명시적인 synthetic fixture다. 이 결과를 제품 readiness·실제 백업 검증·준운영 배포 증거로 사용하면 안 된다.
+`node automation/tests/ci/release-docker.test.mjs --run`은 별도 프로젝트·내부 네트워크·PostgreSQL·테스트 전용 HTTP 이미지로 실제 `release-job.sh`/Compose를 실행한다. 기본 호출은 Docker를 실행하지 않는다. 실제 제품 이미지/BMS 코드/계정/데이터를 사용하지 않으며, 선행 백업/리허설 JSON은 이 테스트 디렉터리 안의 명시적인 synthetic fixture다. 이 결과를 제품 readiness·실제 백업 검증·준운영 배포 증거로 사용하면 안 된다.
 
-검증 범위는 첫 배포, CRM 이름의 테스트 서비스만 교체, 인증 proxy 실패 뒤 구 image/환경 복원, DB 변경 후 rollback 금지, SQL 일부 적용 실패 후 쓰기 프로세스 정지/앱 교체 0회다. DB 이벤트 수, container ID/image ID, 실제 상태 파일과 성공 포인터를 대조한다. 실행 완료 시 이 테스트의 container/volume/image tag만 정리하고 private `/tmp/ssoo-release-docker-*/report.json` 및 release별 로그를 보존한다.
+검증 범위는 첫 배포, BMS 이름의 테스트 서비스만 교체, 인증 proxy 실패 뒤 구 image/환경 복원, DB 변경 후 rollback 금지, SQL 일부 적용 실패 후 쓰기 프로세스 정지/앱 교체 0회다. DB 이벤트 수, container ID/image ID, 실제 상태 파일과 성공 포인터를 대조한다. 실행 완료 시 이 테스트의 container/volume/image tag만 정리하고 private `/tmp/ssoo-release-docker-*/report.json` 및 release별 로그를 보존한다.
 
 Docker Desktop에서는 engine의 `/var/lib/docker`가 runner에 없어 기존 용량 확인이 실패했다. `release-job.sh`는 해당 경로가 없을 때 engine 내부의 임시 컨테이너 writable-layer 파일시스템 여유 공간을 측정하도록 보완했다. 일반 Linux runner의 기존 경로 검사는 유지한다.
 
@@ -415,17 +415,17 @@ Docker Desktop에서는 engine의 `/var/lib/docker`가 runner에 없어 기존 �
 
 ## 15. 배포 upgrade / 신규 bootstrap / 개발 demo 분리 — 2026-10-01
 
-사용자 승인 후 배포 초기화 경로를 분리했다. CRM seed 원본·도메인 코드·migration과 병렬 온보딩 구현은 수정하지 않았다. 기존 §14의 technical/business gate 변경안은 여전히 제안이며 readiness를 완화하지 않았다.
+사용자 승인 후 배포 초기화 경로를 분리했다. BMS seed 원본·도메인 코드·migration과 병렬 온보딩 구현은 수정하지 않았다. 기존 §14의 technical/business gate 변경안은 여전히 제안이며 readiness를 완화하지 않았다.
 
 | `DB_INIT_SEED_MODE` | 조건 | 데이터 적용 |
 |---|---|---|
 | `upgrade` (기본) | 기존 application table 존재. strict는 launch baseline 필수 | 버전별 migration + trigger + schema/full 검증. seed 없음 |
 | `bootstrap` | 실행 전 application table 0개 | migration 후 별도 reference master 20개. 계정·고객·프로젝트·영업기회·계약 demo 제외 |
-| `demo` | 빈 local/compose host + disposable DB 이름, production/strict 금지 | 기존 개발 master 실행. CRM 원본 파일 수정 없음 |
+| `demo` | 빈 local/compose host + disposable DB 이름, production/strict 금지 | 기존 개발 master 실행. BMS 원본 파일 수정 없음 |
 
 `db-init-policy.mjs`가 migration/compat/seed/trigger 쓰기 전 모드와 대상 조건을 검사한다. production Compose 및 manifest로 생성하는 배포/복제 리허설 runtime은 `upgrade`로 고정해 외부 환경의 demo 설정을 승계하지 않는다. 빈 DB를 일반 release로 초기화하려 하면 거부하며, 배포 전 `bootstrap`으로 별도 준비해야 한다. 초기화 실패 시 일부 migration/seed가 적용됐을 수 있으므로 mode 변경으로 재시도하지 않고 빈 DB 또는 검증된 백업에서 복원·재검증한다.
 
-reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundation 5개, DMS 설정, SNS 게시판/스킬, CRM 기본 공급자/운영 설정, PMS 템플릿이다. 관리자/auth, org bridge, 고객/프로젝트/계약 sample, source UI reference, 사용자 메뉴, seed 계정 onboarding은 포함하지 않는다. 새 DB는 로그인 가능한 운영 계정과 플랫폼 admission을 별도 준비해야 하며 그 절차를 이 세션에서 새로 구현하지 않는다. 업무 공급자/CI·템플릿 검토도 별도이며 기존 owner readiness로 확인한다.
+reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundation 5개, DMS 설정, SNS 게시판/스킬, BMS 기본 공급자/운영 설정, PMS 템플릿이다. 관리자/auth, org bridge, 고객/프로젝트/계약 sample, source UI reference, 사용자 메뉴, seed 계정 onboarding은 포함하지 않는다. 새 DB는 로그인 가능한 운영 계정과 플랫폼 admission을 별도 준비해야 하며 그 절차를 이 세션에서 새로 구현하지 않는다. 업무 공급자/CI·템플릿 검토도 별도이며 기존 owner readiness로 확인한다.
 
 기존 DB에 새 권한·코드 등이 필요하면 담당 앱의 versioned migration/backfill에 포함해야 한다. seed 파일만 고쳐서 배포에 반영되는 과거 동작은 제거했다. 신규 기준정보 목록은 빈 DB 전용으로, 기존 사용자 설정을 강제로 맞추는 동기화 목록이 아니다. [DB 가이드](../../guides/database-guide.md#7-seed-데이터)에 초기 준비 명령을 기록했다.
 
@@ -435,30 +435,30 @@ reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundat
 
 - pre-baseline DB의 strict 거부, 빈 DB의 일반 배포 거부 모두 application 데이터/스키마 쓰기 전 차단됐다.
 - 신규 reference bootstrap은 기준정보를 생성하고 사용자/auth·영업기회·계약·프로젝트 행은 0이었다. 같은 DB의 bootstrap/demo 재실행은 거부됐다.
-- 개발 fixture의 관리자 인증값·공급자/CI·가입 정지 상태·권한을 테스트 값으로 바꾼 뒤 strict/compat managed upgrade를 실행했다. `common/crm/dms/pms/sns`의 **228개 전체 테이블(이력·timestamp 포함)과 120개 시퀀스(last_value/is_called)** 지문이 전후 동일했다. 이는 managed DB 검증이며 unmanaged compat SQL 전체의 무변경 보장은 아니다.
+- 개발 fixture의 관리자 인증값·공급자/CI·가입 정지 상태·권한을 테스트 값으로 바꾼 뒤 strict/compat managed upgrade를 실행했다. `common/bms/dms/pms/sns`의 **228개 전체 테이블(이력·timestamp 포함)과 120개 시퀀스(last_value/is_called)** 지문이 전후 동일했다. 이는 managed DB 검증이며 unmanaged compat SQL 전체의 무변경 보장은 아니다.
 - 기존 managed dump를 별도 DB로 복원해 **migration 12→17, trigger 89, schema drift 0**을 확인했다. 인증·공급자·계약/청구·DMS 설정 13개 테이블과 대응 8개 시퀀스가 보존됐다. 이 전후 비교에서는 새 migration이 추가한 `owner_organization_id` 열만 정규화에서 제외했다. 이어진 두 번째 upgrade에서는 새 열을 포함한 전체 application 테이블/시퀀스가 동일했다.
-- CI 계약 40개, DB 계약 9개, production Compose self-test, preflight, 규칙 동기화, 문서/문법 검증이 통과했다. CRM 기존 seed/업무 구현 변경, 사용 중 DB 쓰기, 원격 push/배포는 수행하지 않았다.
+- CI 계약 40개, DB 계약 9개, production Compose self-test, preflight, 규칙 동기화, 문서/문법 검증이 통과했다. BMS 기존 seed/업무 구현 변경, 사용 중 DB 쓰기, 원격 push/배포는 수행하지 않았다.
 
-다음 운영 단계는 CRM/온보딩 소유 작업의 검수 완료본과 필수 기준정보 migration을 함께 확정하고, 동일 SHA의 전체 앱 이미지로 복제 DB 리허설을 통과하는 것이다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`는 유지한다. 이번 DB 검증이 기존 CRM 업무 준비 차단이나 준운영 baseline 문제까지 해소했다는 뜻은 아니다.
+다음 운영 단계는 BMS/온보딩 소유 작업의 검수 완료본과 필수 기준정보 migration을 함께 확정하고, 동일 SHA의 전체 앱 이미지로 복제 DB 리허설을 통과하는 것이다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`는 유지한다. 이번 DB 검증이 기존 BMS 업무 준비 차단이나 준운영 baseline 문제까지 해소했다는 뜻은 아니다.
 
 ## 16. 최신 작업본 스냅샷의 전체 앱 리허설 — 2026-10-01
 
-사용자 지시에 따라 CRM·온보딩 검수 기록을 확인하고 현재 작업본 6,899개 파일을 별도 디렉터리로 복사했다. 복사 중 변경은 0개였고 사본에서만 Git commit `a36e84e4667733e6f7e291b262380a133cd2c87b`를 만들었다. 기존 checkout의 branch/index/commit과 CRM 코드는 변경하지 않았다. 이 SHA는 원격에 없는 로컬 검증용 snapshot이다.
+사용자 지시에 따라 BMS·온보딩 검수 기록을 확인하고 현재 작업본 6,899개 파일을 별도 디렉터리로 복사했다. 복사 중 변경은 0개였고 사본에서만 Git commit `a36e84e4667733e6f7e291b262380a133cd2c87b`를 만들었다. 기존 checkout의 branch/index/commit과 BMS 코드는 변경하지 않았다. 이 SHA는 원격에 없는 로컬 검증용 snapshot이다.
 
-검수 대장에는 CRM 청구실적까지의 API/브라우저 증거와 온보딩 기본 원장 검증이 있었으나, 전체 온보딩은 진행 중이었다. 실제 빌드·리허설 도중 CRM 계획/원가/보고·계약대비실적 작업이 이어졌다. 후속 비교에서 앱/패키지 기존 파일 42개 변경과 `20261001120000_crm_planning_organization` migration 1개 추가를 확인했다. **이 후속 변경은 이번 이미지에 포함되지 않으며, 현재 공유 작업본 전체가 검증됐다고 보지 않는다.** 병렬 개발을 따라 사본을 덮어쓰거나 CRM 수정을 중복하지 않았다.
+검수 대장에는 BMS 청구실적까지의 API/브라우저 증거와 온보딩 기본 원장 검증이 있었으나, 전체 온보딩은 진행 중이었다. 실제 빌드·리허설 도중 BMS 계획/원가/보고·계약대비실적 작업이 이어졌다. 후속 비교에서 앱/패키지 기존 파일 42개 변경과 `20261001120000_crm_planning_organization` migration 1개 추가를 확인했다. **이 후속 변경은 이번 이미지에 포함되지 않으며, 현재 공유 작업본 전체가 검증됐다고 보지 않는다.** 병렬 개발을 따라 사본을 덮어쓰거나 BMS 수정을 중복하지 않았다.
 
 ### 실행 결과
 
 | 검사 | 결과 / 증거 범위 |
 |---|---|
-| Docker production build | server, db-init, Admin, CRM, PMS, DMS, SNS **7개 모두 통과**. 동일 SHA와 pinned Node base 사용 |
+| Docker production build | server, db-init, Admin, BMS, PMS, DMS, SNS **7개 모두 통과**. 동일 SHA와 pinned Node base 사용 |
 | DB 이전 | 기존 테스트 Docker DB를 read-only dump한 뒤 자체 PostgreSQL에서 **12→17 migrations, 89 triggers, schema drift 0**. upgrade 모드로 seed 미실행 |
 | 백업 복원 | 업그레이드한 복제 DB와 복사한 DMS runtime을 archive하고 별도 임시 DB에 재복원. runtime 안정성·archive checksum·DB full 검사 통과 |
 | 실제 리허설 초기화 | 위 archive를 새 전용 DB로 복원하고 db-init 2회 실행 성공. server + 5웹 모두 기동 |
 | 실행 image/source | 앱 container 6개의 image ID가 manifest와 일치. 서버·5웹 health의 source SHA가 snapshot과 일치 |
-| 인증·도메인 HTTP | 서버와 5개 web auth proxy 모두 200, 동일 principal 확인. users/projects/SNS boards 및 CRM/DMS 진단 endpoint 200 |
-| owner readiness | core/Admin/PMS/DMS/SNS ready. DMS Git binding/control-plane/runtime path 검사도 ready. CRM은 아래 4개 조건으로 blocked |
-| 전체 배포 gate | **`rehearsal-failed`**, CRM owner 503 / 플랫폼 전체 503. 성공 proof·배포 성공 포인터 발행 없음 |
+| 인증·도메인 HTTP | 서버와 5개 web auth proxy 모두 200, 동일 principal 확인. users/projects/SNS boards 및 BMS/DMS 진단 endpoint 200 |
+| owner readiness | core/Admin/PMS/DMS/SNS ready. DMS Git binding/control-plane/runtime path 검사도 ready. BMS은 아래 4개 조건으로 blocked |
+| 전체 배포 gate | **`rehearsal-failed`**, BMS owner 503 / 플랫폼 전체 503. 성공 proof·배포 성공 포인터 발행 없음 |
 | 정리·기존 런타임 | 자체 DB·컨테이너·volume·network 정리. 작업 전 존재한 **18개 container ID 전부 유지** |
 
 검증용 JWT와 세션은 복제 DB에만 준비했고 운영 로그인·실제 계정 발급 검증으로 사용하지 않는다. DMS Git remote는 복사한 로컬 bare mirror이며 준운영 Git 인증·NAS 권한의 검증이 아니다. 앱별 업무 브라우저 수용 검증이나 전체 조직 권한 경계 완료를 뜻하지 않는다.
@@ -467,10 +467,10 @@ reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundat
 
 | 항목 | 이번 관측 | 후속 작업 |
 |---|---|---|
-| 공급자/CI | 필수 회사정보 누락 0개, CI reference 존재. 다만 `ciStatus=dms-planned`로 준비 미완료 | CRM 담당이 실제 CI 준비 상태와 저장 참조를 검토해 정상 관리 절차로 확정 |
-| 견적 템플릿 | `crm-quote-v1` 검토 미확정 | DMS 템플릿 담당 검토·확정 |
-| 계약 템플릿 | `crm-contract-v1` 검토 미확정 | DMS 템플릿 담당 검토·확정. 영업기회 기능의 `crm-opportunity-contract-v1`과 구분 |
-| 청구합계 | `crm-source-uiux-reference` 계약 1건이 위반으로 분류. `SOURCE-DEMO` 5건은 기존 보존 예외 | CRM 담당이 UI fixture 정합성 또는 예외 분류 정책을 결정. 이번 세션에서 원장/seed/검사 기준을 변경하지 않음 |
+| 공급자/CI | 필수 회사정보 누락 0개, CI reference 존재. 다만 `ciStatus=dms-planned`로 준비 미완료 | BMS 담당이 실제 CI 준비 상태와 저장 참조를 검토해 정상 관리 절차로 확정 |
+| 견적 템플릿 | `bms-quote-v1` 검토 미확정 | DMS 템플릿 담당 검토·확정 |
+| 계약 템플릿 | `bms-contract-v1` 검토 미확정 | DMS 템플릿 담당 검토·확정. 영업기회 기능의 `bms-opportunity-contract-v1`과 구분 |
+| 청구합계 | `bms-source-uiux-reference` 계약 1건이 위반으로 분류. `SOURCE-DEMO` 5건은 기존 보존 예외 | BMS 담당이 UI fixture 정합성 또는 예외 분류 정책을 결정. 이번 세션에서 원장/seed/검사 기준을 변경하지 않음 |
 
 청구 비교는 실제 검사와 같이 **활성 청구계획이 있는 계약만** 대상으로 했다. 계획이 없는 계약까지 합산하면 추가 차이가 보이지만 현재 gate 대상이 아니다. 실제 대상 6건(위반 1 + 보존 예외 5)의 값은 앱 실행 전후 동일해 이번 배포가 새로 만든 불일치가 아니다. 신규 사업연도·코드·권한 검사는 모두 ready여서 이 snapshot에서는 upgrade의 seed 생략이 해당 차단을 만들지 않았다.
 
@@ -478,11 +478,11 @@ reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundat
 
 비공개 증거: `/tmp/ssoo-platform-rehearsal-5axu244l/`. `summary.json`, `inputs.json`, `build-*.log`, `clone-upgrade.log`, `releases/verified-backup.json`, `rehearsal.log`, `diagnostics.json`, `running-image-proof.json`, `billing-before.json`/`billing-after.json`, `seller-readiness.json`, `post-snapshot-app-changes.json`을 보존했다. 로컬 release ID는 `92001-a36e84e4667733e6f7e291b262380a133cd2c87b`이며 GitLab pipeline 실행 번호가 아니다. dump·JWT·설정·원문 로그는 Git에 추가하지 않는다.
 
-다음은 CRM/온보딩 병렬 변경과 위 owner 준비 항목을 확정한 뒤 **새 SHA로 재빌드·복제 리허설**하는 단계다. 이번 세션은 코드 중복 수정, 원격 push/배포, 실제 업무 설정/계정 변경을 하지 않았다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`와 strict readiness를 유지한다. 시작 preflight와 기록 후 문서·규칙 동기화 검사는 모두 통과했다.
+다음은 BMS/온보딩 병렬 변경과 위 owner 준비 항목을 확정한 뒤 **새 SHA로 재빌드·복제 리허설**하는 단계다. 이번 세션은 코드 중복 수정, 원격 push/배포, 실제 업무 설정/계정 변경을 하지 않았다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`와 strict readiness를 유지한다. 시작 preflight와 기록 후 문서·규칙 동기화 검사는 모두 통과했다.
 
 ## 17. 완료된 DB 범위 추가 검증 및 준비 항목 구체화 — 2026-10-01
 
-사용자가 CRM 병렬 작업은 아직 진행 중이며 **완료된 범위만 검증**하도록 확인했다. 따라서 전체 앱의 새로운 최종 배포 후보를 선언하지 않고, 완료 기록이 있는 `20261001120000_crm_planning_organization`까지 DB 패키지를 별도로 동결해 검증했다. CRM 업무 코드·seed 원본·진행 중 기능은 수정하지 않았다.
+사용자가 BMS 병렬 작업은 아직 진행 중이며 **완료된 범위만 검증**하도록 확인했다. 따라서 전체 앱의 새로운 최종 배포 후보를 선언하지 않고, 완료 기록이 있는 `20261001120000_crm_planning_organization`까지 DB 패키지를 별도로 동결해 검증했다. BMS 업무 코드·seed 원본·진행 중 기능은 수정하지 않았다.
 
 ### DB 18개 migration 검증
 
@@ -492,9 +492,9 @@ reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundat
 
 - 빈 DB 일반 upgrade와 strict pre-baseline DB를 쓰기 전에 거부했다. reference bootstrap 및 기존 DB의 bootstrap/demo 재실행 거부도 통과했다.
 - 기존 백업의 **12→18 migrations, 89 triggers, schema drift 0**을 확인했다.
-- 추가 전후 비교에서 **CRM 기존 37개 테이블·27개 시퀀스**가 보존됐다. 새로 추가한 `owner_organization_id` 열을 제외한 기존 열 전체(이력·timestamp 포함)를 비교했다. 결과는 `crm-existing-columns-preservation.json`이다.
+- 추가 전후 비교에서 **BMS 기존 37개 테이블·27개 시퀀스**가 보존됐다. 새로 추가한 `owner_organization_id` 열을 제외한 기존 열 전체(이력·timestamp 포함)를 비교했다. 결과는 `bms-existing-columns-preservation.json`이다.
 - 18개 migration이 적용된 DB에서 managed strict/compat upgrade를 재실행해 **전체 228개 application 테이블·120개 시퀀스**가 그대로 유지됨을 확인했다. 이 재실행 비교는 새 조직 열까지 포함한다.
-- 임시 컨테이너·volume·network 정리 검사가 통과했다. DB 검증을 CRM의 진행 중 화면/업무/조직 권한 전체 검증으로 확대하지 않는다.
+- 임시 컨테이너·volume·network 정리 검사가 통과했다. DB 검증을 BMS의 진행 중 화면/업무/조직 권한 전체 검증으로 확대하지 않는다.
 
 ### 준비 항목의 정확한 처리 경로
 
@@ -502,49 +502,49 @@ reference 목록은 공통코드 7개, 메뉴/역할 메뉴 2개, 권한 foundat
 
 | 항목 | 추가 확인 | 담당 작업에서 처리할 순서 |
 |---|---|---|
-| 공급자 CI | `dms-planned`, 참조 `assets/images/ci.png`. `StorageAdapterService`가 요구하는 `local://…`/`nas://…` URI가 아니므로 status만 바꿔도 정상 이미지 조회가 되지 않음 | CRM 공급자 설정에서 실제 CI 이미지 업로드 → 반환된 storageRef가 입력된 것을 확인 → **상단 저장** → CI 이미지 조회와 owner readiness 재검증. 업로드만으로 공급자 프로필 저장이 완료되지는 않음 |
-| `crm-quote-v1` | active/document registry. DOCX ZIP CRC·XML 정상, SHA-256가 registry와 일치. 치환 변수 20개. reviewConfirmation 없음 | 템플릿의 실제 견적 출력·내용을 담당자가 검토한 후 DMS 설정의 해당 템플릿 검토 확정 |
-| `crm-contract-v1` | active/document registry. DOCX ZIP CRC·XML 정상, SHA-256가 registry와 일치. 치환 변수 18개. reviewConfirmation 없음 | 템플릿의 실제 계약 출력·내용을 담당자가 검토한 후 DMS 설정의 해당 템플릿 검토 확정 |
-| UI reference 청구 차이 | 앞선 §16에서 원본 복제/앱 기동 후 동일한 기존 1건을 확인 | CRM 담당이 fixture 정합성 또는 예외 분류 정책을 결정. 병렬 수정 중인 원장/seed/품질 검사에는 중복 변경하지 않음 |
+| 공급자 CI | `dms-planned`, 참조 `assets/images/ci.png`. `StorageAdapterService`가 요구하는 `local://…`/`nas://…` URI가 아니므로 status만 바꿔도 정상 이미지 조회가 되지 않음 | BMS 공급자 설정에서 실제 CI 이미지 업로드 → 반환된 storageRef가 입력된 것을 확인 → **상단 저장** → CI 이미지 조회와 owner readiness 재검증. 업로드만으로 공급자 프로필 저장이 완료되지는 않음 |
+| `bms-quote-v1` | active/document registry. DOCX ZIP CRC·XML 정상, SHA-256가 registry와 일치. 치환 변수 20개. reviewConfirmation 없음 | 템플릿의 실제 견적 출력·내용을 담당자가 검토한 후 DMS 설정의 해당 템플릿 검토 확정 |
+| `bms-contract-v1` | active/document registry. DOCX ZIP CRC·XML 정상, SHA-256가 registry와 일치. 치환 변수 18개. reviewConfirmation 없음 | 템플릿의 실제 계약 출력·내용을 담당자가 검토한 후 DMS 설정의 해당 템플릿 검토 확정 |
+| UI reference 청구 차이 | 앞선 §16에서 원본 복제/앱 기동 후 동일한 기존 1건을 확인 | BMS 담당이 fixture 정합성 또는 예외 분류 정책을 결정. 병렬 수정 중인 원장/seed/품질 검사에는 중복 변경하지 않음 |
 
 템플릿 파일 구조·변수·checksum 검사는 업무 검토 확정을 대신하지 않는다. 두 템플릿의 SHA-256와 변수 목록은 `/tmp/ssoo-candidate-db18-ttuo12gw/template-technical-inspection.json`, CI URI 확인은 `ci-reference-check.json`에 있다. 원본 설정·로그·dump는 저장소에 넣지 않는다.
 
-§16의 전체 앱 결과는 계속 `a36e84e4`에 한정된다. 이번 DB 18개 검증이 이후 병렬 변경 전체를 포함하거나 기존 CRM 준비 차단 4개를 해소한 것은 아니다. 최종 CRM 완료본과 실제 준비 항목이 확정되면 새 SHA로 전체 앱을 재검증한다. 원격 배포와 gate 완화는 수행하지 않았다.
+§16의 전체 앱 결과는 계속 `a36e84e4`에 한정된다. 이번 DB 18개 검증이 이후 병렬 변경 전체를 포함하거나 기존 BMS 준비 차단 4개를 해소한 것은 아니다. 최종 BMS 완료본과 실제 준비 항목이 확정되면 새 SHA로 전체 앱을 재검증한다. 원격 배포와 gate 완화는 수행하지 않았다.
 
-## 18. CRM 업무 준비와 배포 기술 검사 분리 — 2026-10-02
+## 18. BMS 업무 준비와 배포 기술 검사 분리 — 2026-10-02
 
-사용자가 회사 로고 등 CRM 업무 준비를 플랫폼 배포 조건에서 제외하도록 승인했다. 배포 담당은 공용 health와 배포 smoke만 수정했다. 병렬 세션이 소유한 CRM 업무 코드·웹 화면·seed·템플릿·승인 상태·사용 중 DB는 변경하지 않았다. §13–17의 업무 준비 차단은 당시 검사 결과이며 현재 배포 선행 작업 목록으로 사용하지 않는다.
+사용자가 회사 로고 등 BMS 업무 준비를 플랫폼 배포 조건에서 제외하도록 승인했다. 배포 담당은 공용 health와 배포 smoke만 수정했다. 병렬 세션이 소유한 BMS 업무 코드·웹 화면·seed·템플릿·승인 상태·사용 중 DB는 변경하지 않았다. §13–17의 업무 준비 차단은 당시 검사 결과이며 현재 배포 선행 작업 목록으로 사용하지 않는다.
 
 ### 현재 판정 경계
 
 | 검사 | 현재 동작 |
 |---|---|
-| `/api/health/apps/crm` | 공통 DB/session/provider 접근 및 `crm.crm_opportunity_m.opportunity_id` 읽기 권한/스키마 확인. 업무 데이터가 없는 DB도 허용하며 조회 오류·timeout이면 미준비 |
-| `/api/health/readiness` | 위 CRM 기술 상태와 나머지 앱 상태를 종합. CRM launch readiness 서비스에 의존하지 않음 |
-| 인증된 CRM smoke | `/api/crm/opportunities` GET 성공 여부 확인. 실제 조회 handler·권한·DB 접근을 거치며 401/403/5xx는 배포 실패. 비어 있는 정상 목록도 허용 |
-| CRM 업무 준비 | 기존 `/api/crm/operations/launch-readiness`와 소유 화면/기능의 검사 유지. 회사정보·로고·템플릿 검토·기존 청구합계 오류를 배포 담당이 수정하거나 승인하지 않음 |
+| `/api/health/apps/bms` | 공통 DB/session/provider 접근 및 `bms.bms_opportunity_m.opportunity_id` 읽기 권한/스키마 확인. 업무 데이터가 없는 DB도 허용하며 조회 오류·timeout이면 미준비 |
+| `/api/health/readiness` | 위 BMS 기술 상태와 나머지 앱 상태를 종합. BMS launch readiness 서비스에 의존하지 않음 |
+| 인증된 BMS smoke | `/api/bms/opportunities` GET 성공 여부 확인. 실제 조회 handler·권한·DB 접근을 거치며 401/403/5xx는 배포 실패. 비어 있는 정상 목록도 허용 |
+| BMS 업무 준비 | 기존 `/api/bms/operations/launch-readiness`와 소유 화면/기능의 검사 유지. 회사정보·로고·템플릿 검토·기존 청구합계 오류를 배포 담당이 수정하거나 승인하지 않음 |
 | 계속 필수인 기술 검사 | 정확한 이미지/source SHA, DB migration/native/trigger 계약, core/5앱 runtime, 서버/5웹 인증 principal 일치, 5개 도메인 조회, DMS Git/storage runtime |
 
-검증 계정은 기존 CRM 영업기회 조회 권한과 해당 조직/서비스 접근 조건을 충족해야 한다. 권한 실패를 통과시키거나 이 작업에서 계정 권한을 자동 부여하지 않는다. 해당 API의 정상 빈 목록은 기술 접근 성공이며 업무 자료/기능 출시 완료를 의미하지 않는다. 데이터 보존·migration 검증은 별도 배포 검증으로 유지하고, 기존 업무 데이터 품질 상태 자체를 기술 health로 사용하지 않는다. 신규 데이터 회귀를 자동 판별하는 일반 전후 비교 gate를 이번 변경에서 추가한 것은 아니다.
+검증 계정은 기존 BMS 영업기회 조회 권한과 해당 조직/서비스 접근 조건을 충족해야 한다. 권한 실패를 통과시키거나 이 작업에서 계정 권한을 자동 부여하지 않는다. 해당 API의 정상 빈 목록은 기술 접근 성공이며 업무 자료/기능 출시 완료를 의미하지 않는다. 데이터 보존·migration 검증은 별도 배포 검증으로 유지하고, 기존 업무 데이터 품질 상태 자체를 기술 health로 사용하지 않는다. 신규 데이터 회귀를 자동 판별하는 일반 전후 비교 gate를 이번 변경에서 추가한 것은 아니다.
 
 ### 검증 및 한계
 
-- health 서비스/controller **15개 검사 통과**: CRM 업무 서비스·설정 데이터 없이 Nest DI 구성과 readiness 성공, CRM schema 실패 시 CRM/전체 503, core 정상 유지, DMS 실패/만료 차단, DB 오류 비밀값 비노출과 timeout 병합.
-- GitLab 배포 계약 **49개 검사 통과**: CRM 업무 준비 API 비호출, 인증된 실제 목록 경로 선택, 목록 401/403/500 차단, 5개 앱 runtime 실패 차단 및 기존 release/rollback/seed 정책 회귀.
+- health 서비스/controller **15개 검사 통과**: BMS 업무 서비스·설정 데이터 없이 Nest DI 구성과 readiness 성공, BMS schema 실패 시 BMS/전체 503, core 정상 유지, DMS 실패/만료 차단, DB 오류 비밀값 비노출과 timeout 병합.
+- GitLab 배포 계약 **49개 검사 통과**: BMS 업무 준비 API 비호출, 인증된 실제 목록 경로 선택, 목록 401/403/500 차단, 5개 앱 runtime 실패 차단 및 기존 release/rollback/seed 정책 회귀.
 - 서버 TypeScript 컴파일, 변경 health 파일 ESLint, 코드 패턴, 작업 전 preflight, 규칙 동기화, 문서 검증 통과. 컴파일 출력과 build cache는 위 private 임시 경로에 분리해 병렬 작업의 서버 `dist`를 덮어쓰지 않았다.
-- private 검증 로그: `/tmp/ssoo-runtime-gate-_0n0x2zj/`. 이번 검증은 공용 배포 경계 변경에 한정하며 진행 중 CRM 기능의 완료 판정이 아니다.
+- private 검증 로그: `/tmp/ssoo-runtime-gate-_0n0x2zj/`. 이번 검증은 공용 배포 경계 변경에 한정하며 진행 중 BMS 기능의 완료 판정이 아니다.
 - 기존 §16의 실제 Docker 전체 리허설은 당시 SHA의 실패 기록으로 보존한다. 이번 변경을 그 이미지에 적용하거나 성공 기록을 소급 발행하지 않는다. 완료된 최종 후보를 고정한 후 새 이미지/백업으로 실제 전체 리허설을 실행해야 한다. 원격 push/배포는 수행하지 않았으며 `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`를 유지한다.
 
 ## 19. 분리 후 격리 리허설 및 Docker 환경 장애 — 2026-10-02
 
-사용자는 기존 로컬 환경을 교체하지 않는 별도 Docker 리허설을 승인했다. 이전 전체 빌드 검증 스냅샷 `a36e84e4`에 §18의 공용 health/배포 smoke와 관련 테스트 4개 파일만 반영하고 임시 사본에서 commit `dac3d22c6431cf7559c07e755dfcb026b633e58a`를 만들었다. 이 commit은 로컬 검증용이며 원격에는 없다. 진행 중 CRM/온보딩 소스와 별도 DB 18개 migration 변경은 이번 사본에 합치지 않았다. 따라서 이 실행은 최신 공유 작업본의 최종 배포 후보 검증이 아니다.
+사용자는 기존 로컬 환경을 교체하지 않는 별도 Docker 리허설을 승인했다. 이전 전체 빌드 검증 스냅샷 `a36e84e4`에 §18의 공용 health/배포 smoke와 관련 테스트 4개 파일만 반영하고 임시 사본에서 commit `dac3d22c6431cf7559c07e755dfcb026b633e58a`를 만들었다. 이 commit은 로컬 검증용이며 원격에는 없다. 진행 중 BMS/온보딩 소스와 별도 DB 18개 migration 변경은 이번 사본에 합치지 않았다. 따라서 이 실행은 최신 공유 작업본의 최종 배포 후보 검증이 아니다.
 
-private 증거 경로는 `/tmp/ssoo-gate-rehearsal-p1qhqx_b/`다. `inputs.json`에 4개 입력 hash, `source-sha`에 검증 SHA가 있다. 기존 원본 Git index/branch와 CRM 소유 코드는 변경하지 않았다.
+private 증거 경로는 `/tmp/ssoo-gate-rehearsal-p1qhqx_b/`다. `inputs.json`에 4개 입력 hash, `source-sha`에 검증 SHA가 있다. 기존 원본 Git index/branch와 BMS 소유 코드는 변경하지 않았다.
 
 ### 실행 결과와 중단 지점
 
 - Admin Docker image는 `app-admin:dac3d22c6431cf7559c07e755dfcb026b633e58a` 생성 완료 로그가 있다.
-- 서버 Docker 내부의 Prisma 생성·공용 패키지·Nest build는 성공했다. 최종 image로 `/app`을 복사하는 단계에서 Docker 클라이언트가 `SIGBUS: bus error`로 종료했다. CRM image도 standalone 파일 복사 단계에서 같은 오류로 종료했다. 해당 이미지의 완성 여부는 엔진 응답 없이 단정하지 않는다.
+- 서버 Docker 내부의 Prisma 생성·공용 패키지·Nest build는 성공했다. 최종 image로 `/app`을 복사하는 단계에서 Docker 클라이언트가 `SIGBUS: bus error`로 종료했다. BMS image도 standalone 파일 복사 단계에서 같은 오류로 종료했다. 해당 이미지의 완성 여부는 엔진 응답 없이 단정하지 않는다.
 - 전용 내부 network·포트 미공개의 `ssoo-gate-source-p1qhqx_b` PostgreSQL에 이전 12개 migration 백업을 복원했다. 이후 신규 db-init·재백업/복원 검증·서버와 5웹의 실제 기동·24항목 smoke는 실행하지 못했다. 성공 release/rehearsal 증거를 발행하지 않았다.
 - `/usr/bin/docker`는 Docker Desktop이 제공한 `/mnt/wsl/docker-desktop/cli-tools/usr/bin/docker`를 가리키며 실행 시 `Input/output error`가 발생했다. `/var/run/docker.sock`의 `_ping` 요청도 10초 및 8초 제한에서 응답하지 않았고 Windows Docker client 버전 조회도 응답하지 않아 중단했다. 앱 소스 빌드 실패로 분류하지 않으며 Docker 장애의 근본 원인은 아직 확정하지 않았다.
 - 이 리허설 중에는 Docker 전체 재시작이나 기존 앱/DB 교체를 수행하지 않았다. 이후 복구 시도는 아래 기록을 따른다. 엔진이 응답하지 않아 기존 컨테이너의 사후 상태 및 임시 PostgreSQL 정리 완료도 확인하지 못했다. `original-containers.jsonl`은 장애 전 상태이며 사후 보존 증거가 아니다. 복구 후 `cleanup.sh`는 이번 `ssoo-gate-source-p1qhqx_b` 프로젝트만 정리한다.
@@ -565,7 +565,7 @@ private 증거 경로는 `/tmp/ssoo-gate-rehearsal-p1qhqx_b/`다. `inputs.json`�
 - VM 로그의 09:20:16 기록에서 `/dev/sde` READ/WRITE I/O 오류, EXT4 superblock 쓰기 실패·읽기 전용 전환, dockerd/containerd SIGBUS를 확인했다. CLI ISO 오류뿐 아니라 Docker 데이터 디스크도 장애 상태다. 병렬 빌드와 장애의 인과관계는 확정하지 않았다.
 - 장애 전 Docker 사용량: images 22.89 GB, build cache 127.7 GB(당시 reclaimable 16.02 GB), volumes 1.124 GB. Windows C: 여유 약 10 GiB/465 GiB, Docker VHDX 실파일 약 146 GiB다. Ubuntu 가상 디스크의 여유 852 GB를 물리 C: 여유로 판단하면 안 된다.
 - 일반 Docker Desktop 재시작은 timeout, Docker 프로세스 종료·`docker-desktop` 배포판만 종료 후 재기동도 실패했다. backend `0xc0000374`, data disk `/dev/sde` offline, WWID `naa.60022480462e071cff11f060ca241436`를 확인했다. 자동 bootstrap의 mkfs 시도는 사용 중 장치로 거부됐으며 포맷 성공 기록은 없다. 일반/관리자 권한의 해당 VHDX 분리도 flush 실패로 거부됐다. 장치 상태 복구 시도도 즉시 offline으로 돌아왔다. Ubuntu 전체 종료는 아직 실행하지 않았다.
-- **사용자 재시작 조건:** CRM과 온보딩/권한 등 다른 작업이 안전한 지점까지 완료되고 담당 세션이 완료·미검증·재개 명령·임시 자원을 기록해야 한다. 10:10 KST에 CRM과 온보딩/권한 담당 모두 준비 완료를 명시적으로 확인했다. CRM은 `output/playwright/crm-business-plan-performance-20261002/restart.md`, 온보딩은 `2026-10-02-onboarding-wsl-resume.md`와 577개 변경 파일·46개 로그 체크포인트를 남기고 중단했다. 이 배포 세션도 `output/checkpoints/deployment-20261002-wsl-resume/`에 복구 정보와 소스 사본을 저장했다. 재시작 조건이 충족됐으며 다음 실행은 아래 스크립트다.
+- **사용자 재시작 조건:** BMS과 온보딩/권한 등 다른 작업이 안전한 지점까지 완료되고 담당 세션이 완료·미검증·재개 명령·임시 자원을 기록해야 한다. 10:10 KST에 BMS과 온보딩/권한 담당 모두 준비 완료를 명시적으로 확인했다. BMS은 `output/playwright/bms-business-plan-performance-20261002/restart.md`, 온보딩은 `2026-10-02-onboarding-wsl-resume.md`와 577개 변경 파일·46개 로그 체크포인트를 남기고 중단했다. 이 배포 세션도 `output/checkpoints/deployment-20261002-wsl-resume/`에 복구 정보와 소스 사본을 저장했다. 재시작 조건이 충족됐으며 다음 실행은 아래 스크립트다.
 - Windows 독립 복구 스크립트: `%LOCALAPPDATA%\Temp\ssoo-docker-recovery-20261002\recover-docker.ps1`. Linux 사본은 위 private 증거 경로에 있다. SHA-256 `24d59ed426d20f28c30326a819e3e26213582f9ac01737e72020d7e6ce32120a`; PowerShell 구문 검사 통과, **아직 실행 전**. `-AllowWslShutdown` 없이는 실행되지 않는다. WSL 종료→Docker 시작→엔진 대기→기존 실행 중 18개 container ID 재시작→Ubuntu 시작 순서다. DB migration·Compose 재생성·이미지/볼륨 삭제는 수행하지 않는다.
 - 재접속 후 먼저 Windows 폴더의 `recovery.log`, `result.txt` 또는 `recovery-error.txt`를 읽고 실제 엔진/컨테이너 상태와 비교한다. 기존 PostgreSQL의 연결 및 읽기 전용 쿼리, API/웹 응답을 확인한다. 이후 `cleanup.sh`로 이번 임시 프로젝트만 제거하고 사용하지 않는 build cache/image를 정리한다. DB 볼륨, 기존 서비스 이미지 및 복구용 이미지는 보호한다. `docker system prune --volumes`, volume prune, factory reset은 사용하지 않는다.
 - 최종 완료 조건은 기존 서비스 정상 응답과 정리 전후 Docker 사용량 및 **Windows C: 실제 여유 공간** 확인이다. 현재는 복구·용량 정리·전체 리허설 모두 미완료이며 추가 대규모 빌드는 중지한다. 병렬 업무 fixture DB 정리/실제 권한 검증은 각 담당 세션의 인계 절차를 따른다.
@@ -579,7 +579,7 @@ private 증거 경로는 `/tmp/ssoo-gate-rehearsal-p1qhqx_b/`다. `inputs.json`�
 - 보존된 전체 앱 기준은 `a36e84e4667733e6f7e291b262380a133cd2c87b`다. 서버 소스에 승인된 배포 검사 변경을 반영한 로컬 검증 SHA는 `1d024ffedd81c94f8876292ca7c66fd435358307`, PostgreSQL 클라이언트 수정 사본은 `aecf0a8d86cd661a7d9dc2c65d23614e88a55deb`다.
 - 서버와 db-init은 위 복구 이미지, 5개 웹은 보존 이미지로 검증했다. manifest에 서비스별 원래 source SHA와 실제 image ID를 기록했다. 이 조합은 `localRehearsalOnly`이며 완전한 CI checkout 또는 최신 공유 작업본의 배포 후보가 아니다.
 - 현재 사용 중인 로컬 DB의 복제본은 launch migration 이력이 없어 strict mode에서 거부됐다. 임의 baseline resolve를 하지 않고, 12개 migration 이력이 있는 별도 기존 테스트 DB의 새 백업을 격리 DB에 복원해 12→17 경로를 검증했다.
-- 병렬 CRM/온보딩 코드·원장·업무 설정은 이 배포 작업에서 수정하지 않았다. 공유 작업본에 이미 반영된 `docker/db-init.Dockerfile`의 PostgreSQL 17 도구 수정을 보존했다.
+- 병렬 BMS/온보딩 코드·원장·업무 설정은 이 배포 작업에서 수정하지 않았다. 공유 작업본에 이미 반영된 `docker/db-init.Dockerfile`의 PostgreSQL 17 도구 수정을 보존했다.
 
 ### 검증 결과
 
@@ -597,7 +597,7 @@ private 증거 경로는 `/tmp/ssoo-gate-rehearsal-p1qhqx_b/`다. `inputs.json`�
 
 첫 smoke의 `fetch failed`는 앱 기동 대기 중 재시도로 남았으며 이후 24개 검사 전체가 통과했다. 서버·웹 health의 source SHA 검사는 통과했지만 종료 후 별도로 시도한 실행 container image ID 대조는 이미 자동 정리가 끝나 수집하지 못했다. `running-image-proof.json`의 빈 목록을 image parity 성공 증거로 사용하지 않는다. Compose에는 manifest image ID가 고정되어 있다.
 
-검증용 로그인·세션은 복제 DB에서만 발급했다. DMS Git은 사본의 로컬 bare mirror이므로 준운영 Git 인증/NAS 권한 증거가 아니다. 현재 공유 작업본의 19개 migration·온보딩/CRM 변경과 실제 업무 브라우저 인수는 이번 17개 migration 이미지 검사에 포함되지 않는다. 원격 push, 실서버 배포, 성공 배포 포인터 갱신은 하지 않았다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`를 유지한다.
+검증용 로그인·세션은 복제 DB에서만 발급했다. DMS Git은 사본의 로컬 bare mirror이므로 준운영 Git 인증/NAS 권한 증거가 아니다. 현재 공유 작업본의 19개 migration·온보딩/BMS 변경과 실제 업무 브라우저 인수는 이번 17개 migration 이미지 검사에 포함되지 않는다. 원격 push, 실서버 배포, 성공 배포 포인터 갱신은 하지 않았다. `CI_DEPLOY_MODE=plan-only`, `CI_INCREMENTAL_BUILD=false`를 유지한다.
 
 ### 플랫폼 검사와 다음 재개 지점
 

@@ -8,19 +8,19 @@ SSOO 시스템의 핵심 도메인 개념을 정의합니다.
 
 ## 1. Opportunity (기회)
 
-- CRM이 소유하는 영업 기회 단위다.
-- 제안/견적/협상/수주 확정은 CRM 정본에서 관리한다.
+- BMS이 소유하는 영업 기회 단위다.
+- 제안/견적/협상/수주 확정은 BMS 정본에서 관리한다.
 - PMS는 Opportunity를 직접 편집하거나 PMS Project와 동일한 원장으로 취급하지 않는다.
-- CRM에서 실행 인계가 확정되면 PMS는 실행 프로젝트 또는 인계 스냅샷을 수령한다.
+- BMS에서 실행 인계가 확정되면 PMS는 실행 프로젝트 또는 인계 스냅샷을 수령한다.
 
-> 구현 관점: 과거 PMS 문서의 `request/proposal` 상태는 호환 단계로 남아 있지만, CRM 기회 원장을 대체하지 않는다.
+> 구현 관점: 과거 PMS 문서의 `request/proposal` 상태는 호환 단계로 남아 있지만, BMS 기회 원장을 대체하지 않는다.
 
 ---
 
 ## 2. Project (프로젝트)
 
 - PMS가 소유하는 실행 프로젝트 단위다.
-- 실행 전 접수/인계 확인을 위해 `request/proposal` 호환 상태를 가질 수 있으나, 영업 기회/견적/계약 원장은 CRM이 소유한다.
+- 실행 전 접수/인계 확인을 위해 `request/proposal` 호환 상태를 가질 수 있으나, 영업 기회/견적/계약 원장은 BMS이 소유한다.
 - PMS의 흐름은 `status_code` + `stage_code`로 표현한다.
 
 ### 상태 (status_code)
@@ -60,9 +60,9 @@ SSOO 시스템의 핵심 도메인 개념을 정의합니다.
 
 | 단계 | 상세 테이블 | 설명 |
 |---|---|---|
-| request | `pr_project_request_d` | 내부 접수/CRM 인계 확인 등 |
-| proposal | `pr_project_proposal_d` | 실행 착수 전 범위 확인, CRM 제안 스냅샷 참조 등 |
-| execution | `pr_project_execution_d` | 수행 방식, 후속 프로젝트, 실행 메모. 계약/청구 값은 CRM 스냅샷 |
+| request | `pr_project_request_d` | 내부 접수/BMS 인계 확인 등 |
+| proposal | `pr_project_proposal_d` | 실행 착수 전 범위 확인, BMS 제안 스냅샷 참조 등 |
+| execution | `pr_project_execution_d` | 수행 방식, 후속 프로젝트, 실행 메모. 계약/청구 값은 BMS 스냅샷 |
 | transition | `pr_project_transition_d` | 운영 이관 핸드오프 관리 |
 
 ---
@@ -75,8 +75,8 @@ SSOO 시스템의 핵심 도메인 개념을 정의합니다.
 ### 핸드오프 타입 (handoff_type_code)
 | 값 | 설명 |
 |---|------|
-| `PRE_TO_PM` | CRM/내부 접수 → PM (실행 인수) |
-| `PRE_TO_CONTRACT_OWNER` | CRM 계약 담당자 확인용 호환 값 |
+| `PRE_TO_PM` | BMS/내부 접수 → PM (실행 인수) |
+| `PRE_TO_CONTRACT_OWNER` | BMS 계약 담당자 확인용 호환 값 |
 | `EXEC_TO_CONTRACT_OWNER` | 실행 중 계약 스냅샷 확인용 호환 값 |
 | `EXEC_TO_SM` | 실행 → 운영 전환 (SM) |
 
@@ -95,14 +95,14 @@ SSOO 시스템의 핵심 도메인 개념을 정의합니다.
 
 ## 5. Customer / Plant / System Instance
 
-- **Customer**: 고객사 읽기용 조회. PMS는 프로젝트 실행 선택을 위해 기존 고객사 식별자를 유지하면서 공용 조직 앵커 메타데이터를 1차로 함께 보여준다. 고객사 원장 생성/수정/비활성화는 PMS 범위가 아니라 CRM/Admin/공용 조직 책임이다.
+- **Customer**: 고객사 읽기용 조회. PMS는 프로젝트 실행 선택을 위해 기존 고객사 식별자를 유지하면서 공용 조직 앵커 메타데이터를 1차로 함께 보여준다. 고객사 원장 생성/수정/비활성화는 PMS 범위가 아니라 BMS/Admin/공용 조직 책임이다.
 - **Plant/Site**: 고객의 공장/사이트 (다수 보유 가능)
 - **System Instance**: 고객/플랜트별 시스템 인스턴스
   - 시스템은 고객에 직접 붙을 수도 있고(전사 ERP), 플랜트별 인스턴스가 존재할 수도 있다(MES)
   - 시스템은 계층 구조를 가질 수 있다 (MES 하위 DAS/HMI 등)
 - **Integration**: 시스템 간 인터페이스 (ERP↔MES 등)
 
-현재 구현은 PMS 고객사 관리 CRUD 화면/API/mutation/쓰기 DTO export 를 제거하고 프로젝트 생성·수정 및 기준정보 선택에 필요한 읽기 조회만 유지한다. 이 조회는 공용 조직 앵커 메타데이터 반환, 공용 조직 코드/명 검색, 선택지 연결 표기까지 1차 제공한다. 요청/제안/수행/전환 목록의 고객사 필터도 이 읽기 조회 결과를 선택하며 숫자 고객 ID 직접 입력이나 표시 fallback 에 의존하지 않는다. PMS 실행 자산 기준정보는 Plant/Site, System Catalog, System Instance, Integration 의 1차 조회/검색, 관리자 생성·수정·비활성화, JSON 기반 dry-run/apply 반입과 기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·숫자 ID 컬럼의 기존 파일 호환 매핑·브라우저 로컬 매핑 재사용 1차, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 단계의 Plant/Site 및 System Instance 선택/정합성 검증 1차 표면까지 제공한다. 고객사 원장 편집과 공용 Organization full cutover 는 아직 남아 있다. 계약/청구/매출/원가 원장은 CRM 책임이며 이 기준정보에 포함하지 않는다.
+현재 구현은 PMS 고객사 관리 CRUD 화면/API/mutation/쓰기 DTO export 를 제거하고 프로젝트 생성·수정 및 기준정보 선택에 필요한 읽기 조회만 유지한다. 이 조회는 공용 조직 앵커 메타데이터 반환, 공용 조직 코드/명 검색, 선택지 연결 표기까지 1차 제공한다. 요청/제안/수행/전환 목록의 고객사 필터도 이 읽기 조회 결과를 선택하며 숫자 고객 ID 직접 입력이나 표시 fallback 에 의존하지 않는다. PMS 실행 자산 기준정보는 Plant/Site, System Catalog, System Instance, Integration 의 1차 조회/검색, 관리자 생성·수정·비활성화, JSON 기반 dry-run/apply 반입과 기존 코드 갱신 1차, CSV/TSV 업로드·컬럼 매핑·코드 우선 템플릿 다운로드·숫자 ID 컬럼의 기존 파일 호환 매핑·브라우저 로컬 매핑 재사용 1차, 서버 공유 매핑 프로필 CRUD/재사용·기본 지정 UI·이력 조회/복구 1차, 프로젝트 생성·수정 단계의 Plant/Site 및 System Instance 선택/정합성 검증 1차 표면까지 제공한다. 고객사 원장 편집과 공용 Organization full cutover 는 아직 남아 있다. 계약/청구/매출/원가 원장은 BMS 책임이며 이 기준정보에 포함하지 않는다.
 
 ---
 
@@ -183,7 +183,7 @@ Customer/Plant → System Instance
 System Instance ↔ Integration (인터페이스)
 Project → Customer (필수), Plant/System Instance (선택)
 User → Project/System (오너/담당)
-CRM Opportunity -> PMS Project handoff/snapshot
+BMS Opportunity -> PMS Project handoff/snapshot
 PMS Project = execution management record
 ```
 

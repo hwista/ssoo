@@ -1,10 +1,10 @@
 import type { CommonSearchEntityType, CommonSearchSourceApp } from '@ssoo/types/common';
 
-export const COMMON_SEARCH_SOURCE_APPS: CommonSearchSourceApp[] = ['admin', 'crm', 'pms', 'dms', 'sns'];
+export const COMMON_SEARCH_SOURCE_APPS: CommonSearchSourceApp[] = ['admin', 'bms', 'pms', 'dms', 'sns'];
 
 export const COMMON_SEARCH_SOURCE_LABELS: Record<CommonSearchSourceApp, string> = {
   admin: 'ADMIN',
-  crm: 'CRM',
+  bms: 'BMS',
   pms: 'PMS',
   dms: 'DMS',
   sns: 'SNS',
@@ -16,6 +16,7 @@ export const COMMON_SEARCH_ENTITY_LABELS: Record<CommonSearchEntityType, string>
   post: '게시물',
   project: '프로젝트',
   task: '작업',
+  projectIssue: '이슈·피드백',
   projectMember: '프로젝트 멤버',
   projectStatus: '프로젝트 상태',
   customer: '고객',

@@ -4,6 +4,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Signal native autofill even when Chromium changes .value without an input event.
+   A custom property makes this animation observable without changing the UI. */
+@keyframes ssoo-search-autofill {
+  from { --ssoo-search-autofill-signal: 0; }
+  to { --ssoo-search-autofill-signal: 1; }
+}
+
+input[data-ssoo-input-intent][role="searchbox"]:is(:autofill, :-webkit-autofill) {
+  animation-name: ssoo-search-autofill;
+  animation-duration: 1ms;
+}
+
+/* Header search owns its on-color autofill surface across all app themes.
+   Chromium's UA autofill background cannot be replaced with background-color.
+   Paint the equivalent opaque surface inside the input, preserving focus rings. */
+input[data-ssoo-header-search] {
+  --ssoo-header-search-background: color-mix(in srgb, hsl(var(--primary-foreground)) 10%, var(--ssoo-primary));
+  caret-color: hsl(var(--primary-foreground));
+}
+
+input[data-ssoo-header-search]:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: hsl(var(--primary-foreground));
+  /* Keep the UA background from showing through the translucent normal border. */
+  border-color: color-mix(in srgb, hsl(var(--primary-foreground)) 20%, var(--ssoo-header-search-background));
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 transparent),
+    var(--tw-ring-shadow, 0 0 transparent),
+    var(--tw-shadow, 0 0 transparent),
+    inset 0 0 0 1000px var(--ssoo-header-search-background);
+}
+
+input[data-ssoo-header-search]:is(:autofill, :-webkit-autofill)::placeholder {
+  -webkit-text-fill-color: hsl(var(--primary-foreground) / 0.5);
+}
+
+/* AG observes the wrapper content box; inner padding keeps density changes measurable. */
+[data-ssoo-data-grid] .ag-cell {
+  padding-block: 0;
+}
+[data-ssoo-data-grid] .ag-cell-value {
+  padding-block: var(--ssoo-grid-cell-py, 4px);
+}
+
 @layer base {
   :root {
     --background: 210 33% 98.8%;
@@ -141,7 +184,7 @@
     --ssoo-sitemap-background: #F6F9FF;
   }
 
-  [data-ssoo-theme="crm"] {
+  [data-ssoo-theme="bms"] {
     --background: 220 20% 98%;
     --foreground: 224 48% 16%;
     --card-foreground: 224 48% 16%;
@@ -324,7 +367,7 @@
     --ssoo-sitemap-background: #101A2D;
   }
 
-  .dark [data-ssoo-theme="crm"] {
+  .dark [data-ssoo-theme="bms"] {
     --background: 224 48% 10%;
     --foreground: 210 40% 98%;
     --card: 224 48% 12%;
@@ -943,4 +986,22 @@ a:hover {
   .scrollbar-table::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
+}
+/* Container width, including the actual sidebar allocation, owns activity rails. */
+[data-ssoo-activity-layout] { container-type: inline-size; }
+[data-ssoo-activity-columns] { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+[data-ssoo-activity-main] { min-width: 0; }
+[data-ssoo-activity-identity], [data-ssoo-activity-context] { display: none; min-width: 0; }
+@container (min-width: 780px) {
+  [data-ssoo-activity-columns] { grid-template-columns: 260px minmax(0, 1fr); }
+  [data-ssoo-activity-identity] { display: block; align-self: start; }
+}
+@container (min-width: 1140px) {
+  [data-ssoo-activity-columns] { grid-template-columns: 260px minmax(0, 1fr) 280px; }
+  [data-ssoo-activity-context] { display: block; align-self: start; }
+}
+
+/* Pinned, inactive tabs sit between the normal strip and active-tab surfaces. */
+.ssoo-mdi-pinned {
+  background-color: color-mix(in srgb, var(--ssoo-content-border) 50%, hsl(var(--muted)));
 }

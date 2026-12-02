@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import type { UpdateProfileDto, CreateCareerDto } from './dto/profile.dto.js';
@@ -128,6 +128,7 @@ export class ProfileService {
     await this.assertActiveUser(userId);
     const profile = await this.ensureProfile(userId);
 
+    if (dto.endDate && new Date(dto.endDate) < new Date(dto.startDate)) throw new BadRequestException('종료일은 시작일 이후여야 합니다.');
     const career = await this.db.client.snsUserCareer.create({
       data: {
         profileId: profile.id,
@@ -144,6 +145,28 @@ export class ProfileService {
       actorUserId: userId.toString(),
     });
     return career;
+  }
+
+  async updateCareer(userId: bigint, id: bigint, dto: CreateCareerDto) {
+    await this.assertActiveUser(userId);
+    const profile = await this.ensureProfile(userId);
+    if (dto.endDate && new Date(dto.endDate) < new Date(dto.startDate)) throw new BadRequestException('종료일은 시작일 이후여야 합니다.');
+    const result = await this.db.client.snsUserCareer.updateMany({ where: { id, profileId: profile.id, isActive: true }, data: {
+      projectName: dto.projectName, roleName: dto.roleName, startDate: new Date(dto.startDate), endDate: dto.endDate ? new Date(dto.endDate) : null,
+      description: dto.description ?? null, companyName: dto.companyName ?? null, updatedBy: userId,
+    } });
+    if (!result.count) throw new NotFoundException('내 경력 항목을 찾을 수 없습니다.');
+    this.notificationService.publishDomainEvent('sns', 'user.profile.updated', { userId: userId.toString(), actorUserId: userId.toString() });
+    return this.db.client.snsUserCareer.findUnique({ where: { id } });
+  }
+
+  async removeCareer(userId: bigint, id: bigint) {
+    await this.assertActiveUser(userId);
+    const profile = await this.ensureProfile(userId);
+    const result = await this.db.client.snsUserCareer.updateMany({ where: { id, profileId: profile.id, isActive: true }, data: { isActive: false, updatedBy: userId } });
+    if (!result.count) throw new NotFoundException('내 경력 항목을 찾을 수 없습니다.');
+    this.notificationService.publishDomainEvent('sns', 'user.profile.updated', { userId: userId.toString(), actorUserId: userId.toString() });
+    return true;
   }
 
   private async getProfileSurface(userId: bigint, viewerUserId: bigint) {

@@ -3,6 +3,7 @@ export type SnsVisibilityScopeCode = 'public' | 'organization' | 'followers' | '
 export interface Post {
   id: string;
   authorUserId: string;
+  attachments?: Array<{ id: string; fileName: string; mimeType: string; fileSize: string }>;
   boardId: string | null;
   categoryId: string | null;
   title: string | null;

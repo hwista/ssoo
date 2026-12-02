@@ -6,10 +6,10 @@ const boardKeys = {
   detail: (id: string) => [...boardKeys.all, id] as const,
 };
 
-export function useBoards(enabled = true) {
+export function useBoards(enabled = true, page = 1) {
   return useQuery({
-    queryKey: boardKeys.all,
-    queryFn: () => boardsApi.list(),
+    queryKey: [...boardKeys.all, 'list', page],
+    queryFn: () => boardsApi.list(page),
     enabled,
   });
 }

@@ -248,8 +248,8 @@ test.describe('Login Flow', () => {
 ### 입력 의도 브라우저 증거 계약
 
 - 검색·필터·lookup 공용 계약 변경은 `pnpm run test:e2e:input-intent`로 실행 중인 로컬 Docker 5앱을 모두 검증합니다.
-- Admin/CRM/PMS/DMS/SNS는 선택 불가능한 고정 검증 집합입니다. Chromium CDP native `:autofill` pseudo-state를 header/sidebar에 강제하고, 계정명·사번형·점 포함 ID·이메일형 등 서로 다른 credential 후보가 필드별 거부 이벤트 1회와 원래 값 복구를 만드는지 증명합니다.
-- 키보드·paste·composition·URL 소유 초기 query는 보존하고, CRM GET submit/reload 및 console/page/request/HTTP failure 0을 동시에 확인합니다.
+- Admin/BMS/PMS/DMS/SNS는 선택 불가능한 고정 검증 집합입니다. Chromium CDP native `:autofill` pseudo-state를 header/sidebar에 강제하고, 계정명·사번형·점 포함 ID·이메일형 등 서로 다른 credential 후보가 필드별 거부 이벤트 1회와 원래 값 복구를 만드는지 증명합니다.
+- 키보드·paste·composition·URL 소유 초기 query는 보존하고, BMS GET submit/reload 및 console/page/request/HTTP failure 0을 동시에 확인합니다.
 - 실제 사용자 저장-profile 검증은 결정론적 CDP gate를 대체하지 않는 최종 인수 확인으로 별도 수행합니다.
 
 ---

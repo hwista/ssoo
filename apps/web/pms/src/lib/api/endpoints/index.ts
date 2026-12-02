@@ -40,12 +40,12 @@ export type {
   UpsertDeliverableTemplateGroupRequest,
 } from './templates';
 
-// CRM Handoff
-export { crmHandoffApi } from './crmHandoff';
+// BMS Handoff
+export { bmsHandoffApi } from './bmsHandoff';
 export type {
-  CrmContractHandoffCandidateFilters,
-  CrmContractPmsHandoffCandidate,
-} from './crmHandoff';
+  BmsContractHandoffCandidateFilters,
+  BmsContractPmsHandoffCandidate,
+} from './bmsHandoff';
 
 // Menus
 export { menusApi } from './menus';

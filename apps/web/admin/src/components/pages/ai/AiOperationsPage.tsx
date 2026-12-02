@@ -1,4 +1,6 @@
 'use client';
+import { SsooContextHelp, useSsooWorkspaceConfirm, useSsooWorkspaceView, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useAuthStore } from '@/stores/auth.store';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
 import { AiJobsPanel } from './AiJobsPanel';
@@ -6,8 +8,8 @@ import { SsooErrorNotice, SsooDataGrid } from '@ssoo/web-shell';
 import { EmbeddingSettingsPanel } from './EmbeddingSettingsPanel';
 import { useState } from 'react';
 import { Bot, Play, RefreshCcw } from 'lucide-react';
-import { SsooWorkspacePage } from '@ssoo/web-shell';
-import { NativeSelect } from '@ssoo/web-ui';
+import { SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspaceResults, SsooWorkspaceSummary, SsooWorkspaceDisclosure } from '@ssoo/web-shell';
+import { Badge, NativeSelect } from '@ssoo/web-ui';
 import { Button } from '@/components/ui/button';
 
 import { useAiOperationsOverview, useRunAiJobs } from '@/hooks/queries/useAiOperations';
@@ -18,21 +20,20 @@ function formatDateTime(value?: string | null) {
 
 function StatusPill({ ready, label }: { ready: boolean; label?: string }) {
   return (
-    <span className={ready
-      ? 'rounded-full bg-ssoo-success-bg px-2 py-0.5 text-xs font-medium text-ssoo-success'
-      : 'rounded-full bg-ssoo-danger-bg px-2 py-0.5 text-xs font-medium text-ssoo-danger'}
-    >
+    <Badge variant={ready ? 'success' : 'danger'}>
       {label ?? (ready ? '사용 가능' : '설정 확인 필요')}
-    </span>
+    </Badge>
   );
 }
 
 export function AiOperationsPage() {
+  const gridUserId = useAuthStore((state) => state.user?.userId);
   const { readiness, sources, metrics, scheduler } = useAiOperationsOverview();
   const runMutation = useRunAiJobs();
-  const [activeView, setActiveView] = useState('queue');
+  useSsooUnsavedChanges(false, runMutation.isPending);
+  const [activeView, setActiveView] = useSsooWorkspaceView('view', 'queue', ['queue', 'readiness', 'sources'], { preservesDraft: true });
   const [batchLimit, setBatchLimit] = useState(20);
-  const [jobStatus, setJobStatus] = useState('pending');
+  const { confirm, dialog } = useSsooWorkspaceConfirm();
 
   const queries = [readiness, sources, metrics, scheduler];
   const isLoading = queries.some((query) => query.isLoading);
@@ -40,7 +41,8 @@ export function AiOperationsPage() {
 
   const refresh = () => Promise.all(queries.map((query) => query.refetch()));
   const runJobs = async () => {
-    if (!window.confirm(`실행 가능한 AI 색인 작업을 최대 ${batchLimit}건 처리할까요?`)) return;
+    if (runMutation.isPending || !metrics.data?.runnableCount) return;
+    if (!await confirm({ title: '대기 색인 작업 실행', description: `실행 가능한 작업을 최대 ${batchLimit}건 처리합니다. 설정된 임베딩 제공자를 호출하며 외부 제공자는 비용이 발생할 수 있습니다.`, confirmLabel: '색인 작업 실행' })) return;
     await runMutation.mutateAsync(batchLimit).catch(() => undefined);
   };
 
@@ -59,31 +61,29 @@ export function AiOperationsPage() {
         }],
         extraActionsPosition: 'right',
       }}
-      index={{
+      viewTabs={{
         ariaLabel: 'AI 운영 항목 색인',
         items: [
           { id: 'queue', label: '작업·실행' },
           { id: 'readiness', label: '연결 준비 상태' },
           { id: 'sources', label: '색인 대상' },
         ],
-        activeItemId: activeView, onItemSelect: (item) => setActiveView(item.id),
+        activeItemId: activeView, onItemSelect: (item) => setActiveView(item.id as typeof activeView),
       }}
     >
-      {isLoading && <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">AI 운영 상태를 불러오는 중...</div>}
+      {dialog}
+      {isLoading && <SsooWorkspaceSection as="div" surface="panel">AI 운영 상태를 불러오는 중...</SsooWorkspaceSection>}
       {queryError && (
         <SsooErrorNotice className="p-4" error={queryError instanceof Error ? queryError.message : 'AI 운영 상태 조회에 실패했습니다.'} />
       )}
 
       {metrics.data && scheduler.data && (
-        <section hidden={activeView !== 'queue'} id="admin-ai-queue" className="scroll-mt-4 space-y-4 rounded-lg border bg-card p-4">
+        <SsooWorkspaceSection layout="workspace" hidden={activeView !== 'queue'} id="admin-ai-queue">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold">색인 작업 실행</h2>
-              <p className="mt-1 text-xs text-muted-foreground">집계 시각 {formatDateTime(metrics.data.generatedAt)}</p>
-            </div>
             <div className="flex items-center gap-2">
               <NativeSelect
                 value={batchLimit}
+                disabled={runMutation.isPending}
                 onChange={(event) => setBatchLimit(Number(event.target.value))}
 
                 aria-label="AI job 실행 수"
@@ -95,15 +95,19 @@ export function AiOperationsPage() {
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 xl:grid-cols-6">
-            {[
+          <SsooWorkspaceSummary compactOnMobile label="색인 작업 현황" items={[
               ['전체', metrics.data.totalCount], ['실행 가능', metrics.data.runnableCount], ['재시도 대기', metrics.data.retryWaitingCount],
               ['실행 중', metrics.data.runningCount], ['실패', metrics.data.failedCount], ['재시도 소진', metrics.data.exhaustedCount],
-            ].map(([label, value]) => (
-              <div key={label as string} className="min-w-0 rounded-md border p-2 sm:p-3"><div className="text-xs text-muted-foreground">{label as string}</div><div className="mt-1 text-lg font-semibold">{value as number}</div></div>
-            ))}
-          </div>
-          <div className="rounded-md border p-3 text-sm">
+            ].map(([label, value]) => ({ id: String(label), label, value }))} />
+          {readiness.data && !readiness.data.embedding.ready && <div className="flex flex-wrap items-center gap-2 text-sm"><StatusPill ready={false} label="임베딩 연결 확인 필요" /><Button variant="outline" size="sm" onClick={() => setActiveView('readiness')}>연결 설정 확인</Button></div>}
+
+          {runMutation.data && (
+            <p className="text-sm text-ssoo-success">처리 {runMutation.data.processedCount}건 · 색인 완료 {runMutation.data.indexedCount} · 실패 {runMutation.data.failedCount}</p>
+          )}
+          {runMutation.isError && <SsooErrorNotice as="p" compact error={runMutation.error instanceof Error ? runMutation.error.message : 'AI 작업 실행에 실패했습니다.'} />}
+          <AiJobsPanel initialStatus="pending" />
+          <SsooWorkspaceDisclosure summary="자동 실행 상태·최근 실행">
+            <p className="text-xs text-muted-foreground">집계 시각 {formatDateTime(metrics.data.generatedAt)}</p>
             {readiness.data && <div className="mb-2 flex flex-wrap items-center gap-2"><span>임베딩 연결: {readiness.data.embedding.ready ? '설정 준비됨' : '설정 확인 필요'}</span><Button variant="link" size="sm" onClick={() => setActiveView('readiness')}>연결 설정 보기</Button></div>}
             <div className="flex flex-wrap items-center gap-3">
               <StatusPill ready={scheduler.data.enabled} label={scheduler.data.enabled ? '자동 실행 켜짐' : '자동 실행 꺼짐'} />
@@ -111,18 +115,12 @@ export function AiOperationsPage() {
               <span>최근 완료 {formatDateTime(scheduler.data.lastFinishedAt)}</span>
             </div>
             {scheduler.data.lastErrorMessage && <SsooErrorNotice as="p" compact className="mt-2" error={scheduler.data.lastErrorMessage} />}
-          </div>
-          {runMutation.data && (
-            <p className="text-sm text-ssoo-success">처리 {runMutation.data.processedCount}건 · 색인 완료 {runMutation.data.indexedCount} · 실패 {runMutation.data.failedCount}</p>
-          )}
-          {runMutation.isError && <SsooErrorNotice as="p" compact error={runMutation.error instanceof Error ? runMutation.error.message : 'AI 작업 실행에 실패했습니다.'} />}
-          <div className="flex flex-wrap gap-2" aria-label="상태별 작업 조회">{[['pending', '대기 작업'], ['running', '실행 중 작업'], ['failed', '실패 작업'], ['', '전체 작업']].map(([status, label]) => <Button key={status} variant={jobStatus === status ? 'default' : 'outline'} size="sm" onClick={() => setJobStatus(status)}>{label} 보기</Button>)}</div>
-          <AiJobsPanel key={jobStatus} initialStatus={jobStatus} />
-        </section>
+          </SsooWorkspaceDisclosure>
+        </SsooWorkspaceSection>
       )}
 
       {readiness.data && (
-        <section hidden={activeView !== 'readiness'} id="admin-ai-readiness" className="scroll-mt-4 space-y-4 rounded-lg border bg-card p-4">
+        <SsooWorkspaceSection hidden={activeView !== 'readiness'} id="admin-ai-readiness">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" /> AI 연결 상태</h2>
@@ -137,7 +135,7 @@ export function AiOperationsPage() {
             ].map(([title, status]) => {
               const provider = status as typeof readiness.data.embedding;
               return (
-                <div key={title as string} className="rounded-md border p-3">
+                <SsooWorkspaceSection key={title as string} as="div" surface="panel">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-medium">{title as string}</h3>
                     <StatusPill ready={provider.ready} />
@@ -148,40 +146,32 @@ export function AiOperationsPage() {
                     <dt className="text-muted-foreground">인증 방식</dt><dd>{provider.credentialMode ?? '-'}</dd>
                     <dt className="text-muted-foreground">상태 사유</dt><dd>{provider.reasonMessage ?? '-'}</dd>
                   </dl>
-                </div>
+                </SsooWorkspaceSection>
               );
             })}
           </div>
-          <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            {readiness.data.configurationBoundary.message} 저장된 비밀값은 조회할 수 없습니다.
-          </p>
-          <p className="break-words text-sm text-muted-foreground">
-            아래에서 로컬 임베딩 또는 Azure 연결을 설정할 수 있습니다. 연결 확인은 실제 임베딩을 생성합니다.
-            모델 전환 후에는 필요한 대상을 재색인하세요. 자동 실행은 AI_INDEX_WORKER_ENABLED로 별도 관리하며,
-            먼저 소량 작업으로 검증할 수 있습니다. 채팅 생성 배포와 임베딩은 별개입니다.
-          </p>
-        </section>
+          <SsooWorkspaceDisclosure summary="제공자·자동 실행 설정 안내">
+            <p className="text-sm">{readiness.data.configurationBoundary.message} 저장된 비밀값은 조회할 수 없습니다.</p>
+            <p className="text-sm">자동 실행은 서버의 AI_INDEX_WORKER_ENABLED 설정으로 관리합니다. 채팅 생성 배포와 검색용 임베딩은 별개입니다.</p>
+          </SsooWorkspaceDisclosure>
+        </SsooWorkspaceSection>
       )}
 
-      <div hidden={activeView !== 'readiness'}><EmbeddingSettingsPanel /></div>
+      <SsooWorkspaceSection layout="workspace" hidden={activeView !== 'readiness'}><EmbeddingSettingsPanel /></SsooWorkspaceSection>
 
       {sources.data && (
-        <section hidden={activeView !== 'sources'} id="admin-ai-sources" className="scroll-mt-4 rounded-lg border bg-card">
-          <div className="border-b px-4 py-3">
-            <h2 className="text-sm font-semibold">색인 대상</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">연결된 앱과 검색·색인 사용 상태</p>
-          </div>
-          <SsooDataGrid fitViewport enableSorting={false} mobileSummaryColumns={['app', 'state', 'pending', 'failed']}
+        <SsooWorkspaceSection layout="workspace" hidden={activeView !== 'sources'} id="admin-ai-sources" title="색인 대상" description="연결된 앱과 검색·색인 사용 상태">
+          <SsooWorkspaceResults><SsooDataGrid<NonNullable<typeof sources.data>[number], unknown> gridId="admin.ai.sources" preferenceScope={gridUserId} getRowId={(row) => row.sourceApp} enableColumnFilters heightMode="fill" density="comfortable" enableSorting mobileSummaryColumns={['app', 'state', 'pending', 'failed']}
             data={sources.data} columns={[
-              { id: 'app', header: '앱', size: 140, cell: ({row:{original:source}}) => source.label },
-              { id: 'state', header: '연결 상태', size: 130, cell: ({row:{original:source}}) => <StatusPill ready={source.registered && source.active} label={source.registered && source.active ? '연결됨' : '확인 필요'} /> },
-              { id: 'features', header: '기능', size: 250, cell: ({row:{original:source}}) => `색인 ${source.indexingEnabled ? '사용' : '중지'} · 의미 검색 ${source.semanticSearchEnabled ? '사용' : '중지'} · 답변 참조 ${source.ragContextEnabled ? '사용' : '중지'}` },
-              { accessorKey: 'objectCount', header: '대상 수', size: 90 },
-              { id: 'pending', header: '대기', size: 80, cell: ({row:{original:source}}) => source.pendingCount },
-              { id: 'failed', header: '실패', size: 80, cell: ({row:{original:source}}) => source.failedCount },
-              { id: 'date', header: '최근 색인', size: 180, cell: ({row:{original:source}}) => formatDateTime(source.lastIndexedAt) },
-            ]} />
-        </section>
+              { id: 'app', accessorFn: source => source.label, dataType: 'text', header: '앱', size: 140, cell: ({row:{original:source}}) => source.label },
+              { id: 'state', accessorFn: source => source.registered ? source.active ? '연결됨' : '연결 비활성' : '검색 연결 미등록', dataType: 'text', filterValues: [{ label: '연결됨', value: '연결됨' }, { label: '연결 비활성', value: '연결 비활성' }, { label: '검색 연결 미등록', value: '검색 연결 미등록' }], header: '연결 상태', size: 130, cell: ({row:{original:source}}) => <div className="flex items-center gap-1"><StatusPill ready={source.registered && source.active} label={source.registered ? source.active ? '연결됨' : '연결 비활성' : '검색 연결 미등록'} />{(!source.registered || !source.active) && <SsooContextHelp label={`${source.label} 검색 연결 상태`}>{!source.registered ? '이 앱의 검색 연결 모듈이 서버에 등록되지 않았습니다. 서버 배포 담당자가 해당 앱의 검색 연결 구성을 확인해야 합니다. 임베딩 설정을 저장해도 연결 모듈이 추가되지는 않습니다.' : '이 앱의 검색 연결이 비활성 상태입니다. 서버 운영 담당자가 해당 앱의 연결 설정을 확인해야 합니다.'}</SsooContextHelp>}</div> },
+              { id: 'features', accessorFn: source => `색인 ${source.indexingEnabled ? '사용' : '중지'} · 의미 검색 ${source.semanticSearchEnabled ? '사용' : '중지'} · 답변 참조 ${source.ragContextEnabled ? '사용' : '중지'}`, dataType: 'text', header: '기능', size: 250, minSize: 210, flex: 1, cell: ({row:{original:source}}) => `색인 ${source.indexingEnabled ? '사용' : '중지'} · 의미 검색 ${source.semanticSearchEnabled ? '사용' : '중지'} · 답변 참조 ${source.ragContextEnabled ? '사용' : '중지'}` },
+              { accessorKey: 'objectCount', dataType: 'number', header: '대상 수', size: 90 },
+              { id: 'pending', accessorFn: source => source.pendingCount, dataType: 'number', header: '대기', size: 80, cell: ({row:{original:source}}) => source.pendingCount },
+              { id: 'failed', accessorFn: source => source.failedCount, dataType: 'number', header: '실패', size: 80, cell: ({row:{original:source}}) => source.failedCount },
+              { id: 'date', accessorFn: source => source.lastIndexedAt ?? null, dataType: 'dateString', header: '최근 색인', size: 180, cell: ({row:{original:source}}) => formatDateTime(source.lastIndexedAt) },
+            ]} /></SsooWorkspaceResults>
+        </SsooWorkspaceSection>
       )}
 
 

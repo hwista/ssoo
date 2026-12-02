@@ -41,6 +41,10 @@ function Convert-ToWslPath([string]$File) {
     return '/mnt/c/' + $File.Substring(3).Replace('\', '/')
 }
 function Restore-Runtime($Recovery) {
+    # Bind mounts must be available before Docker restores their containers.
+    foreach ($distro in @($Recovery.distros)) {
+        if ($distro -notlike 'docker-desktop*') { Invoke-Native $script:Wsl @('-d', $distro, '--exec', '/bin/true') | Out-Null }
+    }
     if ($Recovery.dockerRunning) {
         Invoke-Native $script:Docker @('desktop', 'start') | Out-Null
         $ready = $false
@@ -60,9 +64,6 @@ function Restore-Runtime($Recovery) {
             Start-Sleep 2
         }
         if (-not $restored) { throw 'Previous container running/healthy state was not restored; recovery.json retained' }
-    }
-    foreach ($distro in @($Recovery.distros)) {
-        if ($distro -notlike 'docker-desktop*') { Invoke-Native $script:Wsl @('-d', $distro, '--exec', '/bin/true') | Out-Null }
     }
 }
 if ($LibraryOnly) { return }

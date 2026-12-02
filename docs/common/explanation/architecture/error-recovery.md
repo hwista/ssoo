@@ -54,7 +54,7 @@ docker build -f docker/error-pages/Dockerfile -t ssoo-error-pages:local .
 docker run --name ssoo-error-pages --network ssoo_default -p 8080:8080 \
   -e SSOO_ERROR_UPSTREAM=http://admin:3000 \
   -e SSOO_ADMIN_URL=http://localhost:3000 \
-  -e SSOO_CRM_URL=http://localhost:3001 \
+  -e SSOO_BMS_URL=http://localhost:3001 \
   -e SSOO_PMS_URL=http://localhost:3002 \
   -e SSOO_DMS_URL=http://localhost:3003 \
   -e SSOO_SNS_URL=http://localhost:3004 ssoo-error-pages:local

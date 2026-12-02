@@ -10,7 +10,7 @@ const fixtureScript = `#!/usr/bin/env node
 const fs = require('node:fs');
 const a = process.argv.slice(2), root = process.env.FIXTURE_ROOT, scenario = process.env.FIXTURE_SCENARIO;
 fs.appendFileSync(root + '/calls.jsonl', JSON.stringify(a) + '\\n');
-const services = ['server','db-init','admin','crm','pms','dms','sns'];
+const services = ['server','db-init','admin','bms','pms','dms','sns'];
 if (a[0] === 'info') console.log('fixture-engine');
 else if (a[0] === 'compose' && a.includes('config')) console.log(JSON.stringify({ name: 'ssoo', services: { server: { image: 'fixture-server:latest' } } }));
 else if (a[0] === 'compose') { if (scenario === 'build-fail') process.exit(1); }
@@ -23,7 +23,7 @@ else if (a[0] === 'builder') { if (scenario === 'cleanup-fail') process.exit(1);
 else if (a[0] === 'run') console.log('Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 99999999 0 '+(scenario==='disk-full'?1:99999999)+' 1% /');
 else { console.error('Unexpected command', a); process.exit(90); }
 `;
-for (const scenario of ['success', 'build-fail', 'unhealthy', 'cleanup-fail', 'disk-full']) test(`local mandatory storage lifecycle: ${scenario}`, () => {
+for (const scenario of ['success', 'no-build', 'build-fail', 'unhealthy', 'cleanup-fail', 'disk-full']) test(`local mandatory storage lifecycle: ${scenario}`, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'storage-job-'));
   try {
     fs.cpSync(path.join(repo, 'scripts/storage'), path.join(root, 'scripts/storage'), { recursive: true });
@@ -32,19 +32,21 @@ for (const scenario of ['success', 'build-fail', 'unhealthy', 'cleanup-fail', 'd
     fs.mkdirSync(path.join(root, 'bin'));
     fs.writeFileSync(path.join(root, 'bin/docker'), fixtureScript, { mode: 0o755 });
     const state = path.join(root, 'state');
-    const result = spawnSync(process.execPath, [script, 'local', 'up'], { cwd: root, encoding: 'utf8', timeout: 20_000,
+    const result = spawnSync(process.execPath, [script, 'local', 'up', ...(scenario === 'no-build' ? ['--no-build', '--no-deps', 'server'] : [])], { cwd: root, encoding: 'utf8', timeout: 20_000,
       env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root, FIXTURE_SCENARIO: scenario, SSOO_STORAGE_STATE_DIR: state } });
     const report = JSON.parse(fs.readFileSync(path.join(state, fs.readdirSync(state)[0], 'latest-report.json')));
     const calls = fs.readFileSync(path.join(root, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-    assert.equal(result.status, scenario === 'success' ? 0 : 1, result.stderr);
-    assert.equal(report.status, scenario === 'success' ? 'passed' : 'failed');
+    const success = ['success', 'no-build'].includes(scenario);
+    assert.equal(result.status, success ? 0 : 1, result.stderr);
+    assert.equal(report.status, success ? 'passed' : 'failed');
     assert.ok(report.after);
     assert.ok(!calls.some((a) => ['rm', 'volume'].includes(a[0]) || a.includes('--force') && a[0] !== 'builder'), 'no container/volume/forced image deletion');
-    if (scenario === 'success') {
+    if (success) {
       assert.equal(report.deployment, 'verified');
       const up = calls.findIndex((a) => a[0] === 'compose' && a.includes('up'));
       assert.ok(calls.slice(0, up).some((a) => a[0] === 'builder'));
       assert.ok(calls.slice(up + 1).some((a) => a[0] === 'builder'));
+      assert.equal(calls[up].includes('--build'), scenario !== 'no-build');
     }
     if (['disk-full', 'cleanup-fail'].includes(scenario)) assert.ok(!calls.some((a) => a.includes('up')), 'precheck failure must block deployment');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
@@ -59,7 +61,7 @@ test('all six public build/up commands use the shared locked wrapper', () => {
   assert.match(ci, /state state committed\s+[^]*deploy_started=false\s+storage_cleanup/);
 });
 
-test('six repeated local deployments converge to current plus three previous image sets', () => {
+for (const legacyIdentity of [false, true]) test(`six repeated local deployments converge to current plus three previous image sets (legacy CRM: ${legacyIdentity})`, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'storage-repeat-'));
   try {
     fs.cpSync(path.join(repo, 'scripts/storage'), path.join(root, 'scripts/storage'), { recursive: true });
@@ -67,6 +69,7 @@ test('six repeated local deployments converge to current plus three previous ima
     fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace('/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe', '/nonexistent-fixture-windows'));
     fs.mkdirSync(path.join(root, 'bin'));
     const fake = fixtureScript
+      .replace("'admin','bms','pms'", legacyIdentity ? "'admin',Number(fs.readFileSync(root+'/version')) <= 2 ? 'crm' : 'bms','pms'" : "'admin','bms','pms'")
       .replace("const services =", "const version = Number(fs.readFileSync(root+'/version')); const tags = JSON.parse(fs.readFileSync(root+'/tags')); const services =")
       .replace("String(i).repeat(64)", "(i+version*10).toString(16).padStart(64,'0')")
       .replace("if (scenario === 'build-fail') process.exit(1);", "if (a.includes('up')) fs.writeFileSync(root+'/version', String(version+1));")
@@ -75,7 +78,9 @@ test('six repeated local deployments converge to current plus three previous ima
     fs.writeFileSync(path.join(root, 'bin/docker'), fake, { mode: 0o755 });
     fs.writeFileSync(path.join(root, 'version'), '1');
     fs.writeFileSync(path.join(root, 'tags'), '{}');
+    const currentScript = fs.readFileSync(script, 'utf8');
     for (let n = 0; n < 6; n++) {
+      fs.writeFileSync(script, legacyIdentity && n === 0 ? currentScript.replace("'admin', 'bms', 'pms'", "'admin', 'crm', 'pms'") : currentScript);
       const r = spawnSync(process.execPath, [script, 'local', 'up'], { cwd: root, encoding: 'utf8', timeout: 20_000,
         env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root, FIXTURE_SCENARIO: 'success', SSOO_STORAGE_STATE_DIR: path.join(root, 'state') } });
       assert.equal(r.status, 0, r.stderr);

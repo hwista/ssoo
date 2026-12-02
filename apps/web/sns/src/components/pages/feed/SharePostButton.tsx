@@ -3,13 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Share2 } from 'lucide-react';
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import {
-  Button, Dialog, DialogContent, DialogDescription, DialogFooter,
+  Button, Dialog, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle, DialogTrigger, Input,
 } from '@ssoo/web-ui';
 
-export function SharePostButton({ postId }: { postId: string }) {
+export function SharePostButton({ postId, disabled = false }: { postId: string; disabled?: boolean }) {
   const pathname = usePathname();
   const id = useId();
   const attempt = useRef(0);
@@ -37,6 +37,7 @@ export function SharePostButton({ postId }: { postId: string }) {
   }
 
   async function copy() {
+    if (disabled) return;
     const current = ++attempt.current;
     setCopying(true);
     setStatus('');
@@ -54,11 +55,11 @@ export function SharePostButton({ postId }: { postId: string }) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1">
+        <Button variant="ghost" size="sm" className="gap-1" disabled={disabled}>
           <Share2 className="h-4 w-4" />공유
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <SsooWorkspaceDialogContent>
         <DialogHeader>
           <DialogTitle>게시물 공유</DialogTitle>
           <DialogDescription>링크를 받은 사람도 로그인과 게시물 열람 권한이 필요합니다.</DialogDescription>
@@ -71,9 +72,9 @@ export function SharePostButton({ postId }: { postId: string }) {
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => changeOpen(false)}>닫기</Button>
-          <Button disabled={copying} onClick={() => void copy()}>{copying ? '복사 중...' : '링크 복사'}</Button>
+          <Button disabled={copying || disabled} onClick={() => void copy()}>{copying ? '복사 중...' : '링크 복사'}</Button>
         </DialogFooter>
-      </DialogContent>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }

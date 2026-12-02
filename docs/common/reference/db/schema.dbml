@@ -56,6 +56,10 @@ Table cm_code_h {
 }
 
 Table cm_menu_m {
+  searchKeywords String
+  applicationCode String [not null, default: 'pms']
+  defaultAccessType String [not null, default: 'none']
+  requiredPermissionCode String
   id BigInt [pk, increment]
   menuCode String [unique, not null]
   menuName String [not null]
@@ -88,6 +92,10 @@ Table cm_menu_m {
 }
 
 Table cm_menu_h {
+  searchKeywords String
+  applicationCode String [not null, default: 'pms']
+  defaultAccessType String [not null, default: 'none']
+  requiredPermissionCode String
   menuId BigInt [not null]
   historySeq BigInt [not null]
   eventType String [not null]
@@ -122,6 +130,7 @@ Table cm_menu_h {
 }
 
 Table cm_role_menu_r {
+  baselineAccessType String [not null, default: 'none']
   id BigInt [pk, increment]
   roleCode String [not null]
   menuId BigInt [not null]
@@ -143,6 +152,7 @@ Table cm_role_menu_r {
 }
 
 Table cm_role_menu_h {
+  baselineAccessType String [not null, default: 'none']
   roleMenuId BigInt [not null]
   historySeq BigInt [not null]
   eventType String [not null]
@@ -276,7 +286,7 @@ Table cm_user_m {
   dmsDocumentActivities dm_user_document_activity_m [not null]
   dmsSearchQueries dm_search_query_m [not null]
   dmsChatSessions dm_chat_session_m [not null]
-  ownedCrmContracts crm_contract_m [not null]
+  ownedBmsContracts bms_contract_m [not null]
   ownedProjects pr_project_m [not null]
   projectMembers pr_project_member_r_m [not null]
   handoffsFrom pr_handoff_m [not null]
@@ -1086,6 +1096,8 @@ Table cm_role_m {
   roleCode String [unique, not null]
   roleName String [not null]
   roleScopeCode String [not null, default: 'system']
+  applicationCode String
+  navigationPriority Int [not null, default: 0]
   description String
   sortOrder Int [not null, default: 0]
   isActive Boolean [not null, default: true]
@@ -1098,6 +1110,7 @@ Table cm_role_m {
   lastActivity String
   transactionId String
   rolePermissions cm_role_permission_r [not null]
+  accessAssignments cm_access_role_assignment_r [not null]
 }
 
 Table cm_role_permission_r {
@@ -1556,6 +1569,8 @@ Table cm_role_h {
   roleCode String [not null]
   roleName String [not null]
   roleScopeCode String [not null]
+  applicationCode String
+  navigationPriority Int [not null, default: 0]
   description String
   sortOrder Int [not null]
   isActive Boolean [not null]
@@ -1570,6 +1585,66 @@ Table cm_role_h {
 
   indexes {
     (roleId, historySeq) [pk]
+  }
+}
+
+Table cm_access_role_assignment_r {
+  id BigInt [pk, increment]
+  principalKind String [not null]
+  principalId BigInt [not null]
+  roleId BigInt [not null]
+  scopeKind String [not null]
+  applicationCode String
+  organizationId BigInt
+  objectType String
+  objectId String
+  scopeKey String [not null]
+  effectiveFrom DateTime
+  effectiveTo DateTime
+  isActive Boolean [not null, default: true]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+  role cm_role_m [not null]
+
+  indexes {
+    (principalKind, principalId, roleId, scopeKey) [unique]
+  }
+}
+
+Table cm_access_role_assignment_h {
+  id BigInt [not null]
+  historySeq BigInt [not null]
+  eventType String [not null]
+  eventAt DateTime [not null]
+  principalKind String [not null]
+  principalId BigInt [not null]
+  roleId BigInt [not null]
+  scopeKind String [not null]
+  applicationCode String
+  organizationId BigInt
+  objectType String
+  objectId String
+  scopeKey String [not null]
+  effectiveFrom DateTime
+  effectiveTo DateTime
+  isActive Boolean [not null]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [not null]
+  updatedBy BigInt
+  updatedAt DateTime [not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  indexes {
+    (id, historySeq) [pk]
   }
 }
 
@@ -1908,6 +1983,45 @@ Table cm_approval_authority_h {
   }
 }
 
+Table cm_integration_setting_m {
+  kind String [pk]
+  config Json [not null]
+  secretsCiphertext String
+  secretsNonce String
+  secretsTag String
+  activatedAt DateTime
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+}
+
+Table cm_integration_setting_h {
+  kind String [not null]
+  config Json [not null]
+  secretsCiphertext String
+  secretsNonce String
+  secretsTag String
+  activatedAt DateTime
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+  historySeq BigInt [not null]
+  eventType String [not null]
+  eventAt DateTime [not null]
+
+  indexes {
+    (kind, historySeq) [pk]
+  }
+}
+
 Ref: cm_role_menu_r.menuId > cm_menu_m.id [delete: Cascade]
 
 Ref: cm_user_menu_r.userId > cm_user_m.id [delete: Cascade]
@@ -1995,6 +2109,8 @@ Ref: cm_user_permission_exception_r.userId > cm_user_m.id [delete: Cascade]
 Ref: cm_user_permission_exception_r.permissionId > cm_permission_m.permissionId [delete: Cascade]
 
 Ref: cm_user_permission_exception_r.targetOrgId > cm_organization_m.orgId [delete: Set Null]
+
+Ref: cm_access_role_assignment_r.roleId > cm_role_m.roleId [delete: Restrict]
 
 Ref: cm_onboarding_request_m.userId > cm_user_m.id [delete: Restrict]
 

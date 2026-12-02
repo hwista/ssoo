@@ -13,7 +13,7 @@ export interface SetApprovalAuthority {
   serviceCode?: OnboardingServiceCode; maxRoleCode: OnboardingRoleCode;
   expiresAt: string | null; reason: string; expectedUpdatedAt?: string;
 }
-export interface ReviewQuery { status: OnboardingRequestStatus; kind?: OnboardingRequestKind; page: number }
+export interface ReviewQuery { status: OnboardingRequestStatus; kind?: OnboardingRequestKind; page: number; requestId?: string }
 export interface ReviewPage { data: OnboardingRequest[]; meta: { page: number; limit: number; total: number } }
 
 export const participationApi = {

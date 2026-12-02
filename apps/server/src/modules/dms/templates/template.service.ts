@@ -352,9 +352,9 @@ const DEFAULT_SYSTEM_TEMPLATES: Array<Omit<TemplateItem, 'updatedAt'>> = [
     generation: { source: 'manual' },
   },
   {
-    id: 'crm-contract-v1',
-    name: 'CRM 계약서 기본 템플릿',
-    description: 'CRM 계약 원장 handoff 변수로 계약서 초안을 검토하기 위한 DMS 시스템 템플릿',
+    id: 'bms-contract-v1',
+    name: 'BMS 계약서 기본 템플릿',
+    description: 'BMS 계약 원장 handoff 변수로 계약서 초안을 검토하기 위한 DMS 시스템 템플릿',
     scope: 'global',
     kind: 'document',
     content: `# {{contractName}} 계약서
@@ -398,11 +398,11 @@ const DEFAULT_SYSTEM_TEMPLATES: Array<Omit<TemplateItem, 'updatedAt'>> = [
     sourceType: 'markdown-file',
     originType: 'referenced',
     referenceDocuments: [],
-    generation: { source: 'manual', taskKey: 'crm-contract-document' },
+    generation: { source: 'manual', taskKey: 'bms-contract-document' },
   },
   {
-    id: 'crm-opportunity-contract-v1',
-    name: 'CRM 영업기회 계약서 원천 호환 템플릿',
+    id: 'bms-opportunity-contract-v1',
+    name: 'BMS 영업기회 계약서 원천 호환 템플릿',
     description: '확정 영업기회와 원천 데모의 한글 22개 변수로 DOCX 계약서를 생성하는 DMS 시스템 템플릿',
     scope: 'global',
     kind: 'document',
@@ -448,12 +448,12 @@ const DEFAULT_SYSTEM_TEMPLATES: Array<Omit<TemplateItem, 'updatedAt'>> = [
     sourceType: 'markdown-file',
     originType: 'referenced',
     referenceDocuments: [],
-    generation: { source: 'manual', taskKey: 'crm-opportunity-contract-document' },
+    generation: { source: 'manual', taskKey: 'bms-opportunity-contract-document' },
   },
   {
-    id: 'crm-quote-v1',
-    name: 'CRM 견적서 기본 템플릿',
-    description: 'CRM 영업기회 견적 handoff 변수로 견적서 초안을 검토하기 위한 DMS 시스템 템플릿',
+    id: 'bms-quote-v1',
+    name: 'BMS 견적서 기본 템플릿',
+    description: 'BMS 영업기회 견적 handoff 변수로 견적서 초안을 검토하기 위한 DMS 시스템 템플릿',
     scope: 'global',
     kind: 'document',
     content: `# {{quoteNumber}} 견적서
@@ -494,7 +494,7 @@ const DEFAULT_SYSTEM_TEMPLATES: Array<Omit<TemplateItem, 'updatedAt'>> = [
     sourceType: 'markdown-file',
     originType: 'referenced',
     referenceDocuments: [],
-    generation: { source: 'manual', taskKey: 'crm-quote-document' },
+    generation: { source: 'manual', taskKey: 'bms-quote-document' },
   },
 ];
 
@@ -821,15 +821,19 @@ export class TemplateService {
 
   private async ensureDefaultSystemTemplates(): Promise<void> {
     for (const template of DEFAULT_SYSTEM_TEMPLATES) {
-      const relativePath = getTemplateRelativePath('global', template.id);
+      const defaultPath = getTemplateRelativePath('global', template.id);
+      const existing = await this.findTemplateRow(template.id, 'global', 'system')
+        ?? await this.findTemplateRowByRelativePath(defaultPath);
+      // An identity migration preserves existing source paths and custom content.
+      // Resolve the row before creating defaults so startup cannot create a
+      // second file under the new product name or regenerate from wrong content.
+      const relativePath = existing?.relativePath ?? defaultPath;
       const absolutePath = getTemplateAbsolutePath(relativePath);
       if (!fs.existsSync(absolutePath)) {
         ensureDir(path.dirname(absolutePath));
         fs.writeFileSync(absolutePath, template.content, 'utf-8');
       }
 
-      const existing = await this.findTemplateRowByRelativePath(relativePath)
-        ?? await this.findTemplateRow(template.id, 'global', 'system');
       const existingMetadata = normalizeMetadataRecord(existing?.metadataJson);
       let docxTemplate = existingMetadata?.docxTemplate;
       let docxMetadataNeedsUpdate = false;

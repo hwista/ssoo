@@ -36,7 +36,7 @@ export interface SsooAiSearchResultsPanelProps<T extends SsooAiSearchResultItem 
 
 function SsooAiSearchLoadingState({ message }: { message: string }) {
   return (
-    <div className="flex flex-1 min-h-[240px] items-center justify-center gap-2 text-body-sm text-ssoo-primary/70">
+    <div role="status" aria-live="polite" className="flex flex-1 min-h-[240px] items-center justify-center gap-2 text-body-sm text-ssoo-primary/70">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-ssoo-content-border border-t-ssoo-primary" />
       <span>{message}</span>
     </div>
@@ -93,7 +93,7 @@ export function SsooAiSearchResultsPanel<T extends SsooAiSearchResultItem = Ssoo
   return (
     <div className="h-full min-h-0 overflow-hidden">
       <div className="h-full w-full overflow-y-auto overflow-x-hidden scrollbar-thin">
-        <div className="flex min-h-full flex-col px-8 py-6">
+        <div className="flex min-h-full min-w-0 flex-col px-3 py-3 sm:px-6 sm:py-5">
           {topSlot ? <div className="mb-4 shrink-0">{topSlot}</div> : null}
           {!hasSearched ? (
             <div className="flex flex-1 min-h-[240px] items-center justify-center text-body-sm text-ssoo-primary/60">

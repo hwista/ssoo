@@ -94,7 +94,7 @@ describe('Shared approval/operator participation invariants', () => {
       userOrganizationRelation: { count: async () => 1 }, serviceGrant: { upsert },
     };
     const writer = new ParticipationWriteService({ state: async () => ({ status: 'active', user: { id: 9n } }) } as never);
-    const grant = { userId: 9n, orgId: 3n, serviceCode: 'crm', roleCode: 'viewer', expiresAt: null, reason: '업무 배치' };
+    const grant = { userId: 9n, orgId: 3n, serviceCode: 'bms', roleCode: 'viewer', expiresAt: null, reason: '업무 배치' };
     return { writer, tx, upsert, grant };
   }
 
@@ -117,7 +117,7 @@ describe('Shared approval/operator participation invariants', () => {
     await writer.setGrant(tx as never, grant, 2n, 'service-grant.admin.create');
     await writer.setGrant(tx as never, grant, 4n, 'onboarding.approve.42');
     for (const call of upsert.mock.calls) expect(call[0]).toEqual(expect.objectContaining({
-      where: { userId_serviceCode_scopeKey: { userId: 9n, serviceCode: 'crm', scopeKey: '3' } },
+      where: { userId_serviceCode_scopeKey: { userId: 9n, serviceCode: 'bms', scopeKey: '3' } },
       create: expect.objectContaining({ orgId: 3n, sourceCode: 'approval', roleCode: 'viewer', memo: '업무 배치' }),
     }));
   });
@@ -134,5 +134,25 @@ describe('Shared approval/operator participation invariants', () => {
     expect((await validate(Object.assign(new ParticipationListQuery(), { page: 0, status: 'anything' }))).length).toBe(2);
     const dto = Object.assign(new CreateMembershipDto(), { userId: '9', organizationId: '3', isPrimary: 'false', isLeader: false, reason: '등록' });
     expect((await validate(dto)).map((error) => error.property)).toContain('isPrimary');
+  });
+});
+
+
+describe('Membership effective-state explanation', () => {
+  it.each([
+    [false, true, null, null, '사용자 비활성'],
+    [true, false, null, null, '조직 비활성'],
+    [true, true, new Date('2100-01-01'), null, '시작일 전'],
+    [true, true, null, new Date('2000-01-01'), '기간 만료'],
+    [true, true, null, null, null],
+  ])('explains account/organization/period independently', async (userActive, orgActive, from, to, expectedReason) => {
+    const row = { userOrgRelationId: 1n, userId: 2n, orgId: 3n, isPrimary: true, isLeader: false, positionCode: null,
+      isActive: true, effectiveFrom: from, effectiveTo: to, memo: null, updatedAt: revision,
+      user: { userName: '검수 사용자', isActive: userActive }, organization: { orgName: '검수 조직', isActive: orgActive } };
+    const service = new ParticipationOperationsService({ client: { userOrganizationRelation: {
+      findMany: async () => [row], count: async () => 1,
+    } } } as never, { isPlatformAdmin: async () => true } as never, {} as never);
+    const result = await service.memberships(1n, { page: 1, pageSize: 20, status: 'active' });
+    expect(result.items[0]).toMatchObject({ effective: expectedReason === null, inactiveReason: expectedReason });
   });
 });

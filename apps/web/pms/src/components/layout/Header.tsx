@@ -3,11 +3,18 @@
 import { usePathname, useRouter } from 'next/navigation';
 import {
   SsooAppHeader,
+  SsooSearchInput,
+  SsooWorkspaceDialogContent,
+  getSsooGlobalSearchQueryFromPath,
   useSsooGlobalHeaderSearch,
 } from '@ssoo/web-shell';
+import { useEffect, useState } from 'react';
+import { Button } from '@ssoo/web-ui';
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Menu, Plus, X } from 'lucide-react';
 import { GLOBAL_SEARCH_PATH } from '@/lib/constants/routes';
 import { useTabStore } from '@/stores';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 import type { TabItem } from '@/types';
 import { UserMenu } from './UserMenu';
 import { HeaderNotifications } from './HeaderNotifications';
@@ -60,16 +67,6 @@ function getHeaderSectionLabel(tab: TabItem | undefined): string {
   return tab?.title || '홈';
 }
 
-function buildHeaderLeading(activeTab: TabItem | undefined) {
-  const sectionLabel = getHeaderSectionLabel(activeTab);
-  const tabTitle = activeTab?.title.trim();
-
-  return {
-    title: `PMS / ${sectionLabel}`,
-    subtitle: tabTitle && tabTitle !== sectionLabel ? tabTitle : '프로젝트 관리',
-  };
-}
-
 /**
  * 상단 헤더 컴포넌트
  * - 로고
@@ -83,14 +80,14 @@ export function Header({
   mobileMenuOpen = false,
   onMobileMenuClick,
 }: HeaderProps) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const updateTabPath = useTabStore((state) => state.updateTabPath);
   const pathname = usePathname();
   const router = useRouter();
   const tabs = useTabStore((state) => state.tabs);
   const activeTabId = useTabStore((state) => state.activeTabId);
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
-  const headerLeading = buildHeaderLeading(activeTab);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const handleCreateProject = () => {
     openTab({
@@ -103,8 +100,8 @@ export function Header({
   };
 
   const globalHeaderSearch = useSsooGlobalHeaderSearch({
-    onOpenSearch: ({ query, path, title, icon }) => {
-      const tabId = openTab({
+    onOpenSearch: async ({ query, path, title, icon }) => {
+      const tabId = await openTab({
         menuCode: 'PMS-GLOBAL-SEARCH',
         menuId: 'pms-global-search',
         title,
@@ -116,16 +113,23 @@ export function Header({
       });
       if (tabId) {
         updateTabPath(tabId, path);
+        setMobileSearchOpen(false);
         if (pathname === GLOBAL_SEARCH_PATH) router.replace(path);
       }
     },
   });
+  const activeSearchQuery = stripQuery(activeTab?.path) === GLOBAL_SEARCH_PATH
+    ? getSsooGlobalSearchQueryFromPath(activeTab?.path) : undefined;
+  const { setQuery } = globalHeaderSearch;
+  useEffect(() => {
+    if (activeSearchQuery !== undefined) setQuery(activeSearchQuery);
+  }, [activeTabId, activeSearchQuery, setQuery]);
 
   if (mobile) {
     return (
-      <SsooAppHeader
+      <><SsooAppHeader
         mode="primary"
-        leading={headerLeading}
+        leading={{ title: 'PMS', subtitle: getHeaderSectionLabel(activeTab) }}
         leadingAction={{
           iconSlot: mobileMenuOpen ? <X /> : <Menu />,
           'aria-controls': 'pms-mobile-sidebar',
@@ -136,9 +140,20 @@ export function Header({
         }}
         search={null}
         primaryAction={null}
+        secondaryActions={[{ label: '검색', 'aria-label': '통합 검색', onClick: () => setMobileSearchOpen(true) }]}
         notificationSlot={<HeaderNotifications />}
         userMenuSlot={({ dropdownWidth }) => <UserMenu dropdownWidth={dropdownWidth} />}
       />
+      <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
+        <SsooWorkspaceDialogContent size="form">
+          <DialogHeader><DialogTitle>통합 검색</DialogTitle><DialogDescription>프로젝트·작업·이슈와 접근 가능한 앱의 정보를 검색합니다.</DialogDescription></DialogHeader>
+          <form onSubmit={event => { event.preventDefault(); void globalHeaderSearch.openSearch(); }} className="space-y-4">
+            <SsooSearchInput id="pms-mobile-global-search" name="pms-mobile-global-search-query" ariaLabel="통합 검색" intent="global-search"
+              value={globalHeaderSearch.query} onChange={event => setQuery(event.target.value)} placeholder="검색어" />
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setMobileSearchOpen(false)}>취소</Button><Button type="submit">검색</Button></DialogFooter>
+          </form>
+        </SsooWorkspaceDialogContent>
+      </Dialog></>
     );
   }
 

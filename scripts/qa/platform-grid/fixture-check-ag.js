@@ -1,0 +1,55 @@
+async (page, { runDir = 'output/playwright/platform-grid-qa' } = {}) => {
+ const checks=[],errors=[];
+ const runtime=e=>errors.push(e.message), consoleError=e=>{if(['error','warning'].includes(e.type()))errors.push(e.text());};
+ page.on('pageerror',runtime);page.on('console',consoleError);
+ const check=(name,ok)=>{checks.push({name,ok});if(!ok)throw Error(name);};
+ const click=name=>page.getByRole('button',{name,exact:true}).click();
+ try {
+ await page.locator('.ag-row[row-id="R1"]').getByRole('checkbox').check();
+ check('select stable ID',(await page.locator('[data-selected]').textContent())==='R1:1');
+ await click('순서 뒤집기');
+ check('refetch reordered data preserves ID',(await page.locator('[data-selected]').textContent())==='R1:1');
+ await click('데이터 갱신');
+ check('selection callback refreshes revision',(await page.locator('[data-selected]').textContent())==='R1:2');
+ await click('다음 페이지');
+ check('client page transition clears selection',(await page.locator('[data-selected]').textContent())==='선택 없음');
+ await page.locator('.ag-header-cell[col-id="amount"] .ag-floating-filter-button-button').click();
+ await page.getByRole('spinbutton',{name:'필터 값',exact:true}).first().fill('30');
+ await page.waitForFunction(()=>new Set(Array.from(document.querySelectorAll('.ag-row[row-id]')).map(row=>row.getAttribute('row-id'))).size===1);await page.keyboard.press('Escape');
+ check('numeric filter covers all loaded rows',await page.locator('.ag-row[row-id]').count()===1);
+ await click('필터 초기화');
+ await page.locator('.ag-header-cell[col-id="amount"] .ag-header-cell-text').click();
+ check('visible sorting state',await page.locator('.ag-header-cell[aria-sort="ascending"]').count()===1);
+ await click('열 설정');
+ let dialog=page.getByRole('dialog');
+ check('primary/action columns cannot hide',await dialog.getByRole('checkbox',{name:'대상 표시',exact:true}).isDisabled()&&await dialog.getByRole('checkbox',{name:'작업 표시',exact:true}).isDisabled());
+ await dialog.getByRole('checkbox',{name:'금액 표시',exact:true}).uncheck();
+ await dialog.getByRole('spinbutton',{name:'변경 차수 너비',exact:true}).fill('260');
+ await dialog.getByRole('combobox',{name:'변경 차수 고정',exact:true}).click();
+ await page.getByRole('option',{name:'왼쪽 고정',exact:true}).click();
+ await dialog.getByRole('button',{name:'변경 차수 앞으로',exact:true}).click();
+ await dialog.getByRole('textbox',{name:'보기 이름',exact:true}).fill('검증 보기');
+ await dialog.getByRole('button',{name:'보기 저장',exact:true}).click();
+ await dialog.getByRole('button',{name:'닫기',exact:true}).click();
+ check('column hidden',await page.locator('.ag-header-cell[role="columnheader"][col-id="amount"]').count()===0);
+ check('pin uses native pinned region',await page.locator('.ag-grid-pinned-left-cells .ag-cell[col-id="revision"]').count()>0);
+ await page.reload();await page.getByRole('heading',{name:'공용 그리드 검증'}).waitFor();
+ check('saved layout survives reload',await page.locator('.ag-header-cell[role="columnheader"][col-id="amount"]').count()===0);
+ await click('사용자 전환');
+ check('user scope isolated',await page.locator('.ag-header-cell[role="columnheader"][col-id="amount"]').count()===1);
+ await click('사용자 전환');
+ check('original user view restored',await page.locator('.ag-header-cell[role="columnheader"][col-id="amount"]').count()===0);
+ await click('열 설정');dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'보기 삭제',exact:true}).click();await dialog.getByRole('button',{name:'닫기',exact:true}).click();
+ check('view delete restores defaults',await page.locator('.ag-header-cell[role="columnheader"][col-id="amount"]').count()===1);
+ const downloadPromise=page.waitForEvent('download');await click('조회 결과 내보내기');const download=await downloadPromise;await download.saveAs(`${runDir}/fixture-export.csv`);check('export filename scope',download.suggestedFilename()==='qa-grid-filtered.csv');
+ const firstCell=page.locator('.ag-row[row-id]').first().locator('.ag-cell[col-id="name"]');await firstCell.click();await page.keyboard.press('ArrowRight');await page.waitForTimeout(100);check('keyboard cell movement',await page.evaluate(()=>document.activeElement?.getAttribute('col-id')==='amount'));
+ await page.locator('.ag-row[row-id]').first().locator('.ag-cell[col-id="revision"]').click();await page.keyboard.press('Tab');await page.keyboard.press('Tab');check('Tab reaches business button',await page.evaluate(()=>document.activeElement?.textContent==='상세 보기'));await page.keyboard.press('Tab');check('Tab reaches second business button',await page.evaluate(()=>document.activeElement?.textContent==='편집'));await page.keyboard.press('Shift+Tab');await page.keyboard.press('Enter');check('Enter executes one business action',(await page.locator('[data-action]').textContent())==='1:R1');
+ await click('서버 모드 전환');check('server mode',await page.locator('[data-grid-mode="server"]').count()===1);check('server pages cannot falsely sort',await page.locator('.ag-header-cell-sortable').count()===0);check('server full export absent',await page.getByRole('button',{name:'조회 결과 내보내기',exact:true}).count()===0);
+ await click('오류 재현');check('local error visible',await page.getByText('검증용 조회 실패',{exact:true}).isVisible());await page.getByRole('button',{name:/다시 시도|재시도/}).first().click();check('retry restores grid',await page.locator('[data-ssoo-data-grid]').count()===1);
+ await click('서버 모드 전환');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);check('mobile cards show primary/actions',await page.locator('[data-ssoo-mobile-record]').count()>0&&await page.getByRole('button',{name:'상세 보기',exact:true}).count()>0);check('mobile sorting accessible',await page.getByRole('combobox',{name:'목록 정렬',exact:true}).count()===1);check('no mobile page overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.getByRole('combobox',{name:'열 필터',exact:true}).click();await page.getByRole('option',{name:'금액',exact:true}).click();await page.getByRole('spinbutton',{name:'필터 값',exact:true}).first().fill('30');await page.waitForFunction(()=>document.querySelectorAll('[data-ssoo-mobile-record]').length===1);await page.keyboard.press('Escape');check('mobile native filter works',await page.locator('[data-ssoo-mobile-record]').count()===1);await click('필터 초기화');
+ await page.screenshot({path:`${runDir}/fixture-mobile.png`,fullPage:true});
+ check('no runtime/console errors',errors.length===0);
+ return {checks,errors};
+ } catch(error){return {checks,errors,failure:error.message};} finally {page.off('pageerror',runtime);page.off('console',consoleError);}
+}

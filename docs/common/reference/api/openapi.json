@@ -261,7 +261,53 @@
     "/api/onboarding/reviews": {
       "get": {
         "operationId": "OnboardingController_reviews",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": false,
+            "in": "query",
+            "description": "이력에서 전달된 신청 대상. 상태에 관계없이 현재 기록을 조회합니다.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "membership",
+                "organization",
+                "service"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -272,7 +318,7 @@
             "bearer": []
           }
         ],
-        "summary": "담당 범위의 승인 대기 신청",
+        "summary": "담당 범위의 신청 및 처리 내역",
         "tags": [
           "onboarding"
         ]
@@ -365,6 +411,52 @@
         ]
       }
     },
+    "/api/onboarding/approval-candidates": {
+      "get": {
+        "operationId": "OnboardingController_candidates",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "승인 담당자 검색과 소속·참여 준비 상태",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
     "/api/onboarding/authorities/{id}": {
       "delete": {
         "operationId": "OnboardingController_revokeAuthority",
@@ -378,6 +470,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationRevisionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -420,6 +522,478 @@
         "summary": "담당 서비스 이용권 회수",
         "tags": [
           "onboarding"
+        ]
+      }
+    },
+    "/api/initial-setup": {
+      "get": {
+        "operationId": "InitialSetupController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "최초 관리자 설정 가능 상태",
+        "tags": [
+          "initial-setup"
+        ]
+      },
+      "post": {
+        "operationId": "InitialSetupController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitialSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "빈 플랫폼의 최초 관리자 생성",
+        "tags": [
+          "initial-setup"
+        ]
+      }
+    },
+    "/api/access/participation/diagnose/{userId}": {
+      "get": {
+        "operationId": "ParticipationOperationsController_diagnose",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "사용자 계정·참여·5앱 이용 자격 진단",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/memberships": {
+      "get": {
+        "operationId": "ParticipationOperationsController_memberships",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "serviceCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 조직 소속 검색",
+        "tags": [
+          "Participation operations"
+        ]
+      },
+      "post": {
+        "operationId": "ParticipationOperationsController_createMembership",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 조직 소속 배치",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/memberships/{id}": {
+      "put": {
+        "operationId": "ParticipationOperationsController_updateMembership",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직 소속 기간·주 소속·직책 변경",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/memberships/{id}/end": {
+      "post": {
+        "operationId": "ParticipationOperationsController_endMembership",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "소속 종료 및 해당 조직 이용권·위임 회수",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/memberships/{id}/transfer": {
+      "post": {
+        "operationId": "ParticipationOperationsController_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "기존 소속 종료와 새 조직 전보",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/grants": {
+      "get": {
+        "operationId": "ParticipationOperationsController_grants",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "serviceCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 서비스 이용권 검색·유효성 조회",
+        "tags": [
+          "Participation operations"
+        ]
+      },
+      "post": {
+        "operationId": "ParticipationOperationsController_createGrant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 조직별 서비스 이용권 부여",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/grants/{id}": {
+      "put": {
+        "operationId": "ParticipationOperationsController_updateGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "서비스 이용권 역할·기간 변경 또는 재부여",
+        "tags": [
+          "Participation operations"
+        ]
+      }
+    },
+    "/api/access/participation/grants/{id}/revoke": {
+      "post": {
+        "operationId": "ParticipationOperationsController_revokeGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "사유·변경 버전을 확인한 서비스 이용권 회수",
+        "tags": [
+          "Participation operations"
         ]
       }
     },
@@ -500,6 +1074,35 @@
         ]
       }
     },
+    "/api/codes/{id}/usage": {
+      "get": {
+        "operationId": "CodeController_usage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "코드 소유 범위와 공통 참조 영향",
+        "tags": [
+          "codes"
+        ]
+      }
+    },
     "/api/codes/{id}": {
       "put": {
         "operationId": "CodeController_update",
@@ -550,6 +1153,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeMutationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -579,6 +1192,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeMutationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -595,9 +1218,375 @@
         ]
       }
     },
+    "/api/navigation/{application}/roles": {
+      "get": {
+        "operationId": "NavigationController_roleList",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/roles/{code}/menus": {
+      "get": {
+        "operationId": "NavigationController_roleMenus",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      },
+      "put": {
+        "operationId": "NavigationController_roleSave",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NavigationRolePermissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/my": {
+      "get": {
+        "operationId": "NavigationController_my",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/favorites": {
+      "post": {
+        "operationId": "NavigationController_favorite",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NavigationFavoriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/favorites/{id}": {
+      "delete": {
+        "operationId": "NavigationController_removeFavorite",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/menus": {
+      "get": {
+        "operationId": "NavigationController_list",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      },
+      "post": {
+        "operationId": "NavigationController_create",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNavigationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/menus/{id}": {
+      "put": {
+        "operationId": "NavigationController_update",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNavigationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
+    "/api/navigation/{application}/menus/{id}/active": {
+      "put": {
+        "operationId": "NavigationController_active",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NavigationActiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform navigation"
+        ]
+      }
+    },
     "/api/access/ops/catalog": {
       "get": {
-        "description": "permission vocabulary를 Admin/platform, DMS, PMS, CRM, SNS 등 책임 소유자별로 분류하고 각 메뉴/운영 surface를 반환합니다.",
+        "description": "permission vocabulary를 Admin/platform, DMS, PMS, BMS, SNS 등 책임 소유자별로 분류하고 각 메뉴/운영 surface를 반환합니다.",
         "operationId": "AccessOperationsController_listPermissionCatalog",
         "parameters": [],
         "responses": {
@@ -661,6 +1650,18 @@
             "description": "object axis target id",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "objectIdKind",
+            "required": false,
+            "in": "query",
+            "description": "등록된 자료 검색 ID를 소유 모듈의 판정 식별자·조직 문맥으로 해석",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "registry"
+              ]
             }
           },
           {
@@ -901,6 +1902,363 @@
         ]
       }
     },
+    "/api/access/applications/{application}/history/{kind}/{id}": {
+      "get": {
+        "operationId": "ApplicationAccessController_records",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/subjects": {
+      "get": {
+        "operationId": "ApplicationAccessController_subjects",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "역할을 부여할 사용자·조직 검색",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/objects": {
+      "get": {
+        "operationId": "ApplicationAccessController_objects",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "역할 적용 대상 검색",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/catalog": {
+      "get": {
+        "operationId": "ApplicationAccessController_catalog",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 기능 권한 목록",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/roles": {
+      "get": {
+        "operationId": "ApplicationAccessController_roles",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할과 기능 연결 조회",
+        "tags": [
+          "Platform application access"
+        ]
+      },
+      "post": {
+        "operationId": "ApplicationAccessController_createRole",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할 등록",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/roles/{id}": {
+      "put": {
+        "operationId": "ApplicationAccessController_saveRole",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAccessRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할 기능 변경",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/assignments": {
+      "get": {
+        "operationId": "ApplicationAccessController_assignments",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할 범위 할당 조회",
+        "tags": [
+          "Platform application access"
+        ]
+      },
+      "post": {
+        "operationId": "ApplicationAccessController_createAssignment",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAccessAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할 범위 할당",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
+    "/api/access/applications/{application}/assignments/{id}": {
+      "put": {
+        "operationId": "ApplicationAccessController_saveAssignment",
+        "parameters": [
+          {
+            "name": "application",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAccessAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "앱 역할 기간 변경·회수·재부여",
+        "tags": [
+          "Platform application access"
+        ]
+      }
+    },
     "/api/organizations": {
       "get": {
         "operationId": "OrganizationOperationsController_list",
@@ -953,6 +2311,35 @@
           }
         ],
         "summary": "공용 조직 생성",
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/organizations/{id}/impact": {
+      "get": {
+        "operationId": "OrganizationOperationsController_impact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직 변경·중지에 연결된 공통 관계 조회",
         "tags": [
           "organizations"
         ]
@@ -1021,6 +2408,404 @@
         "summary": "공용 조직 안전 비활성화",
         "tags": [
           "organizations"
+        ]
+      }
+    },
+    "/api/access/ops/common-permissions/{kind}": {
+      "get": {
+        "operationId": "CommonPermissionsController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "serviceCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직 공통 권한 또는 사용자 공통 action 예외 목록",
+        "tags": [
+          "Common Permission Operations"
+        ]
+      },
+      "post": {
+        "operationId": "CommonPermissionsController_create",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommonPermissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직 공통 권한 또는 사용자 예외 부여",
+        "tags": [
+          "Common Permission Operations"
+        ]
+      }
+    },
+    "/api/access/ops/common-permissions/{kind}/{id}": {
+      "put": {
+        "operationId": "CommonPermissionsController_update",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommonPermissionUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "공통 권한 기간·예외 효과 변경 또는 재부여",
+        "tags": [
+          "Common Permission Operations"
+        ]
+      }
+    },
+    "/api/access/ops/common-permissions/{kind}/{id}/revoke": {
+      "post": {
+        "operationId": "CommonPermissionsController_revoke",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직 공통 권한 또는 사용자 예외 회수",
+        "tags": [
+          "Common Permission Operations"
+        ]
+      }
+    },
+    "/api/access/ops/history": {
+      "get": {
+        "operationId": "OperationHistoryController_list",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "business",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "asOf",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "operatorUserId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "result",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "공통 운영 이력 기간·대상·운영자·결과별 조회",
+        "tags": [
+          "Common Operation History"
+        ]
+      }
+    },
+    "/api/access/ops/history/{category}/{subjectId}/{sequence}": {
+      "get": {
+        "operationId": "OperationHistoryController_detail",
+        "parameters": [
+          {
+            "name": "category",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sequence",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "공통 운영 이력과 직전 값 비교",
+        "tags": [
+          "Common Operation History"
         ]
       }
     },
@@ -1690,6 +3475,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryEmailDeliveryDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -1706,9 +3501,9 @@
         ]
       }
     },
-    "/api/auth/admin/registration-requests": {
+    "/api/auth/admin/email-delivery/messages": {
       "get": {
-        "operationId": "AuthAdminController_listRegistrationRequests",
+        "operationId": "AuthAdminController_emailMessages",
         "parameters": [
           {
             "name": "page",
@@ -1719,7 +3514,7 @@
             }
           },
           {
-            "name": "limit",
+            "name": "pageSize",
             "required": false,
             "in": "query",
             "schema": {
@@ -1727,9 +3522,70 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "인증 메일 상태별 전체 이력 목록 (본문 제외)",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/registration-requests": {
+      "get": {
+        "operationId": "AuthAdminController_listRegistrationRequests",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": false,
+            "in": "query",
+            "description": "이력에서 전달된 가입 신청 대상",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "페이지 번호",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "페이지당 항목 수",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
             "name": "statusCode",
             "required": false,
             "in": "query",
+            "description": "상태 필터",
             "schema": {
               "enum": [
                 "pending",
@@ -1880,6 +3736,164 @@
           }
         ],
         "summary": "가입 신청 반려",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/mail/settings": {
+      "get": {
+        "operationId": "MailSettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "메일 연결 설정 조회 (비밀값 제외)",
+        "tags": [
+          "auth-admin"
+        ]
+      },
+      "put": {
+        "operationId": "MailSettingsController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "메일 연결 저장 및 즉시 적용",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/mail/probe": {
+      "post": {
+        "operationId": "MailSettingsController_probe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "메일 연결 확인 (메일을 보내지 않음)",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/mail/test": {
+      "post": {
+        "operationId": "MailSettingsController_test",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestMailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "저장된 설정으로 시험 메일 보내기",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/mail/inbox": {
+      "get": {
+        "operationId": "MailSettingsController_messages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 전용 로컬 수신함 (최근 50건)",
+        "tags": [
+          "auth-admin"
+        ]
+      }
+    },
+    "/api/auth/admin/mail/inbox/{id}": {
+      "get": {
+        "operationId": "MailSettingsController_message",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "로컬 수신함 메시지 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "관리자 전용 로컬 메일 본문",
         "tags": [
           "auth-admin"
         ]
@@ -2089,6 +4103,24 @@
             "required": false,
             "in": "query",
             "description": "역할 코드 필터",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "계정 활성 여부",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "관리 대상 사용자 ID",
             "schema": {
               "type": "string"
             }
@@ -2351,7 +4383,7 @@
                 "sns",
                 "pms",
                 "admin",
-                "crm"
+                "bms"
               ]
             }
           },
@@ -2399,7 +4431,7 @@
                 "sns",
                 "pms",
                 "admin",
-                "crm"
+                "bms"
               ]
             }
           }
@@ -2437,7 +4469,7 @@
                 "sns",
                 "pms",
                 "admin",
-                "crm"
+                "bms"
               ]
             }
           }
@@ -2533,7 +4565,7 @@
                 "sns",
                 "pms",
                 "admin",
-                "crm"
+                "bms"
               ]
             }
           }
@@ -2601,7 +4633,7 @@
             "name": "sourceApp",
             "required": false,
             "in": "query",
-            "description": "admin|crm|pms|dms|sns",
+            "description": "admin|bms|pms|dms|sns",
             "schema": {
               "type": "string"
             }
@@ -2649,7 +4681,7 @@
             "name": "sourceApp",
             "required": false,
             "in": "query",
-            "description": "admin|crm|pms|dms|sns",
+            "description": "admin|bms|pms|dms|sns",
             "schema": {
               "type": "string"
             }
@@ -2700,6 +4732,57 @@
         "tags": [
           "ai-index"
         ]
+      },
+      "get": {
+        "operationId": "AiIndexController_listJobs",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "sourceApp",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "AI 작업 목록·상태 조회",
+        "tags": [
+          "ai-index"
+        ]
       }
     },
     "/api/ai-index/jobs/metrics": {
@@ -2710,7 +4793,7 @@
             "name": "sourceApp",
             "required": false,
             "in": "query",
-            "description": "admin|crm|pms|dms|sns",
+            "description": "admin|bms|pms|dms|sns",
             "schema": {
               "type": "string"
             }
@@ -2802,6 +4885,74 @@
         ]
       }
     },
+    "/api/ai-index/jobs/{id}": {
+      "get": {
+        "operationId": "AiIndexController_jobDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "AI 작업 상세 조회 (payload 제외)",
+        "tags": [
+          "ai-index"
+        ]
+      }
+    },
+    "/api/ai-index/jobs/{id}/retry": {
+      "post": {
+        "operationId": "AiIndexController_retryJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryAiJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "실패한 AI 작업의 후속 실행 등록",
+        "tags": [
+          "ai-index"
+        ]
+      }
+    },
     "/api/ai-index/retrieval/query": {
       "post": {
         "operationId": "AiIndexController_retrieve",
@@ -2859,7 +5010,7 @@
             "name": "sourceApp",
             "required": false,
             "in": "query",
-            "description": "admin|crm|pms|dms|sns",
+            "description": "admin|bms|pms|dms|sns",
             "schema": {
               "type": "string"
             }
@@ -3104,6 +5255,114 @@
           "ai-index"
         ]
       }
+    },
+    "/api/ai-index/embedding/settings": {
+      "get": {
+        "operationId": "EmbeddingSettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "임베딩 연결 설정 조회 (비밀값 제외)",
+        "tags": [
+          "ai-index"
+        ]
+      },
+      "put": {
+        "operationId": "EmbeddingSettingsController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "임베딩 연결 저장 및 즉시 적용",
+        "tags": [
+          "ai-index"
+        ]
+      }
+    },
+    "/api/ai-index/embedding/probe": {
+      "post": {
+        "operationId": "EmbeddingSettingsController_probe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "시험 문장의 실제 임베딩 생성으로 연결 확인",
+        "tags": [
+          "ai-index"
+        ]
+      }
+    },
+    "/api/ai-index/embedding/reindex": {
+      "post": {
+        "operationId": "EmbeddingSettingsController_enqueue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReindexEmbeddingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "현재 임베딩과 불일치하는 등록 문서 최대 20건 재색인 등록",
+        "tags": [
+          "ai-index"
+        ]
+      }
     }
   },
   "info": {
@@ -3226,7 +5485,7 @@
         "type": "object",
         "properties": {
           "services": {
-            "description": "Admin/CRM/PMS/DMS/SNS deployment readiness",
+            "description": "Admin/BMS/PMS/DMS/SNS deployment readiness",
             "type": "array",
             "items": {
               "type": "object"
@@ -3290,7 +5549,7 @@
           "serviceCode": {
             "type": "string",
             "enum": [
-              "crm",
+              "bms",
               "pms",
               "dms",
               "sns"
@@ -3335,6 +5594,15 @@
       "SetApprovalAuthorityDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
           "userId": {
             "type": "string"
           },
@@ -3351,7 +5619,7 @@
           "serviceCode": {
             "type": "string",
             "enum": [
-              "crm",
+              "bms",
               "pms",
               "dms",
               "sns"
@@ -3367,14 +5635,215 @@
           }
         },
         "required": [
+          "reason",
           "userId",
           "authorityKind",
           "maxRoleCode"
         ]
       },
+      "ParticipationRevisionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt"
+        ]
+      },
+      "InitialSetupDto": {
+        "type": "object",
+        "properties": {
+          "loginId": {
+            "type": "string",
+            "description": "로그인 ID",
+            "example": "john.doe"
+          },
+          "password": {
+            "type": "string",
+            "description": "비밀번호",
+            "example": "Password1!"
+          },
+          "userName": {
+            "type": "string",
+            "description": "사용자명",
+            "example": "홍길동"
+          },
+          "email": {
+            "type": "string",
+            "description": "이메일",
+            "example": "john@example.com"
+          },
+          "setupCode": {
+            "type": "string",
+            "description": "설치 담당자가 준비한 최초 설정 코드"
+          }
+        },
+        "required": [
+          "loginId",
+          "password",
+          "userName",
+          "email",
+          "setupCode"
+        ]
+      },
+      "CreateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "userId",
+          "organizationId"
+        ]
+      },
+      "UpdateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "expectedUpdatedAt"
+        ]
+      },
+      "TransferMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt",
+          "organizationId"
+        ]
+      },
+      "CreateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "userId",
+          "organizationId",
+          "serviceCode"
+        ]
+      },
+      "UpdateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "expectedUpdatedAt"
+        ]
+      },
       "CreateCodeDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string",
+            "description": "변경 사유",
+            "maxLength": 2000
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "description": "조회 시점의 수정 시각",
+            "format": "date-time"
+          },
           "codeGroup": {
             "type": "string",
             "description": "코드 그룹"
@@ -3414,6 +5883,16 @@
       "UpdateCodeDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string",
+            "description": "변경 사유",
+            "maxLength": 2000
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "description": "조회 시점의 수정 시각",
+            "format": "date-time"
+          },
           "codeGroup": {
             "type": "string",
             "description": "코드 그룹"
@@ -3448,9 +5927,300 @@
           }
         }
       },
+      "CodeMutationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "변경 사유",
+            "maxLength": 2000
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "description": "조회 시점의 수정 시각",
+            "format": "date-time"
+          }
+        }
+      },
+      "NavigationRoleChangeDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "accessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "expectedAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "menuId",
+          "accessType",
+          "expectedAccessType"
+        ]
+      },
+      "NavigationRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavigationRoleChangeDto"
+            }
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "NavigationFavoriteDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "menuId"
+        ]
+      },
+      "CreateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "menuCode",
+          "menuName",
+          "reason"
+        ]
+      },
+      "UpdateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "NavigationActiveDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "active",
+          "reason",
+          "expectedRevision"
+        ]
+      },
       "UpdateRolePermissionsDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string",
+            "description": "조회한 역할 권한의 revision"
+          },
           "permissionCodes": {
             "description": "역할에 활성화할 전체 permission code 집합",
             "type": "array",
@@ -3460,7 +6230,97 @@
           }
         },
         "required": [
+          "reason",
+          "expectedRevision",
           "permissionCodes"
+        ]
+      },
+      "CreateAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "reason"
+        ]
+      },
+      "SaveAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissionCodes",
+          "expectedRevision",
+          "reason"
+        ]
+      },
+      "SaveAccessAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "principalKind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "organization"
+            ]
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roleId",
+          "principalKind",
+          "principalId",
+          "scope",
+          "active",
+          "reason"
         ]
       },
       "CreateOrganizationDto": {
@@ -3546,6 +6406,68 @@
             "type": "boolean"
           }
         }
+      },
+      "CommonPermissionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect"
+        ]
+      },
+      "CommonPermissionUpdateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect",
+          "expectedUpdatedAt"
+        ]
       },
       "RequestPasswordResetDto": {
         "type": "object",
@@ -3743,19 +6665,77 @@
           }
         }
       },
+      "RetryEmailDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt"
+        ]
+      },
       "DecideRegistrationRequestDto": {
         "type": "object",
         "properties": {
+          "expectedUpdatedAt": {
+            "type": "string",
+            "description": "조회한 가입 신청 변경 시각"
+          },
           "roleCode": {
             "type": "string",
             "description": "승인 시 부여할 역할 코드",
             "default": "user"
           },
           "memo": {
-            "type": "object",
+            "type": "string",
             "description": "승인/반려 메모"
           }
         }
+      },
+      "UpdateIntegrationSettingsDto": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "description": "제공자별 연결 설정. 비밀값은 secret으로 분리합니다."
+          },
+          "secret": {
+            "type": "object",
+            "description": "공백은 기존 값 유지, null은 삭제. 응답에 반환하지 않습니다."
+          },
+          "expectedUpdatedAt": {
+            "type": "object",
+            "nullable": true,
+            "description": "조회 시 받은 updatedAt, 최초 저장은 null"
+          },
+          "reason": {
+            "type": "string",
+            "description": "변경 사유"
+          }
+        },
+        "required": [
+          "config",
+          "expectedUpdatedAt",
+          "reason"
+        ]
+      },
+      "TestMailDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "시험 메일 수신 주소"
+          }
+        },
+        "required": [
+          "to"
+        ]
       },
       "UserProfileDto": {
         "type": "object",
@@ -4011,12 +6991,50 @@
               "sns",
               "pms",
               "admin",
-              "crm"
+              "bms"
             ]
           }
         },
         "required": [
           "path"
+        ]
+      },
+      "RetryAiJobDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedRevision"
+        ]
+      },
+      "ReindexEmbeddingDto": {
+        "type": "object",
+        "properties": {
+          "sourceApp": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "bms",
+              "pms",
+              "dms",
+              "sns"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "재색인 사유"
+          }
+        },
+        "required": [
+          "sourceApp",
+          "reason"
         ]
       }
     }

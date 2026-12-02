@@ -222,7 +222,7 @@ Docker compose는 컨테이너 내부 DB 연결에 `DOCKER_DATABASE_URL`/`DOCKER
 - `postgres` (`5432`)
 - `server` (`4000`)
 - `admin` (`3000`)
-- `crm` (`3001`)
+- `bms` (`3001`)
 - `pms` (`3002`)
 - `dms` (`3003`)
 - `sns` (`3004`)
@@ -236,7 +236,7 @@ pnpm dev
 # 또는 개별 실행
 pnpm dev:server   # 백엔드: http://localhost:4000
 pnpm dev:web-admin  # Admin: http://localhost:3000
-pnpm dev:web-crm    # CRM:   http://localhost:3001
+pnpm dev:web-bms    # BMS:   http://localhost:3001
 pnpm dev:web-pms    # PMS:   http://localhost:3002
 pnpm dev:web-dms    # DMS:   http://localhost:3003
 pnpm dev:web-sns    # SNS:   http://localhost:3004
@@ -332,7 +332,7 @@ node ./node_modules/next/dist/bin/next dev --port 3002
    → {"success":true,"data":{"status":"ok","service":"ssoo-server","version":"0.0.1"}}
 
 ✅ Web Admin: http://localhost:3000
-✅ Web CRM: http://localhost:3001
+✅ Web BMS: http://localhost:3001
 ✅ Web PMS: http://localhost:3002
 ✅ Web DMS: http://localhost:3003
 ✅ Web SNS: http://localhost:3004

@@ -1,15 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { Button } from '@ssoo/web-ui';
+import { SsooDataWorkspacePage } from '@ssoo/web-shell';
+import { useAuthStore } from '@/stores/auth.store';
 import {
-  Breadcrumb,
   BreadcrumbItem,
-  Header,
   HeaderProps,
-  Content,
   ContentProps,
-  DataGrid,
   DataGridProps,
 } from '../common';
 
@@ -83,26 +81,16 @@ export function ListPageTemplate<TData, TValue>({
   className,
   children,
 }: ListPageTemplateProps<TData, TValue>) {
-  return (
-    <div className={cn('flex flex-col h-full p-4 gap-4', className)}>
-      {/* 브레드크럼 */}
-      {breadcrumb && breadcrumb.length > 0 && (
-        <Breadcrumb items={breadcrumb} />
-      )}
-
-      {/* 페이지 헤더 (액션 + 필터, 접기/펼치기) */}
-      <Header {...header} />
-
-      {/* 페이지 컨텐츠 */}
-      {children ? (
-        <Content {...content}>{children}</Content>
-      ) : (
-        <Content {...content}>
-          <DataGrid {...table} />
-        </Content>
-      )}
-    </div>
-  );
+  const userId = useAuthStore(state => state.user?.userId);
+  const { filterNotice, ...toolbar } = header;
+  return <SsooDataWorkspacePage
+    breadcrumb={breadcrumb?.map(item => typeof item === 'string' ? item : { label: item.onClick ? <Button variant="link" size="sm" onClick={item.onClick}>{item.label}</Button> : item.href ? <a href={item.href}>{item.label}</a> : item.label })}
+    toolbar={toolbar}
+    statusSlot={filterNotice}
+    content={content}
+    table={{ ...table, preferenceScope: table.preferenceScope ?? (userId ? String(userId) : undefined) }}
+    className={className}
+  >{children}</SsooDataWorkspacePage>;
 }
 
 // displayName for DataGrid child detection

@@ -4,7 +4,7 @@ import { isSsooSidebarDestination } from '@ssoo/web-shell';
 import { SNS_HOME_TAB } from '@/stores/tab.store';
 
 import { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   getSsooAppIdentity,
   SsooSidebarEmptyState,
@@ -25,7 +25,6 @@ interface SidebarProps {
 
 export function Sidebar({ isCollapsed, onToggleCollapse, toggleLabel }: SidebarProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const tabs = useTabStore((state) => state.tabs);
   const activeTabId = useTabStore((state) => state.activeTabId);
   const openTab = useTabStore((state) => state.openTab);
@@ -82,8 +81,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse, toggleLabel }: SidebarP
               isNodeActive={(item) => currentSection === item.key}
               isNodeDisabled={(item) => Boolean(item.requiresFeedAccess && !canReadFeed)}
               onNodeSelect={(item) => {
-                const opened = openTab(getSnsShellTabOptions(item.href));
-                if (opened && pathname.startsWith('/post/')) router.push(item.href);
+                openTab(getSnsShellTabOptions(item.href));
               }}
               disclosureIcon={ChevronRight}
               emptyState={<SsooSidebarEmptyState>검색 결과가 없습니다.</SsooSidebarEmptyState>}

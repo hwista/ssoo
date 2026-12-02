@@ -331,13 +331,13 @@ URL: http://localhost:3000/ (항상 고정)
 - 권한 기반 메뉴 DB 제어
 - MDI 탭 시스템과 통합
 
-### 권한 관리: UNION 방식
+### 플랫폼 공통 메뉴·권한 (2026-11-24)
 
-```
-최종 권한 = 역할 권한 (cm_role_menu_r)
-           ∪ 사용자 추가 권한 (override_type = 'grant')
-           - 사용자 권한 박탈 (override_type = 'revoke')
-```
+- Admin/PMS/BMS 메뉴·역할·범위 할당은 `common/navigation`, `common/access`, `@ssoo/web-auth`의 공통 관리·트리 컴포넌트가 소유한다. PMS API는 공통 처리로 위임한다.
+- 메뉴와 검색 별칭·역할별 기준값은 `common.cm_menu_m/cm_role_menu_r` 데이터다. 앱 로컬 메뉴 판정·편집·검색 별칭을 복제하지 않는다.
+- 메뉴 접근은 업무 실행 권한을 부여하지 않는다. 프로젝트 관계 사실은 PMS가 제공하고 역할의 기능 집합은 공통 데이터로 연결한다.
+- 새 경로는 화면·MDI 등록과 middleware 허용 목록까지 대조한다. 직접 URL과 새로고침을 실제 브라우저로 검증한다.
+- 공통화의 상태와 미검증 범위는 `docs/common/explanation/architecture/2026-11-23-platform-navigation-access.md`를 따른다.
 
 ---
 

@@ -49,9 +49,9 @@ Codex 작업 시 참조 순서, 규칙 정본, 검증 루틴을 고정해 일관
 
 ## 현재 앱/패키지 기준선
 
-- 앱: `apps/server`, `apps/web/admin`, `apps/web/crm`, `apps/web/pms`, `apps/web/dms`, `apps/web/sns`
+- 앱: `apps/server`, `apps/web/admin`, `apps/web/bms`, `apps/web/pms`, `apps/web/dms`, `apps/web/sns`
 - 공용 패키지: `packages/database`, `packages/types`, `packages/web-auth`, `packages/web-shell`, `packages/web-ui`
-- path-specific instruction 은 server/pms/dms/database/types/testing 기준으로 적용하고, SNS/Admin/CRM 웹 앱은 `.github/instructions/sns.instructions.md`, `.github/copilot-instructions.md`, `docs/common/explanation/architecture/ssoo-frame-system.md`의 공용 auth/shell 기준을 함께 적용합니다.
+- path-specific instruction 은 server/pms/dms/database/types/testing 기준으로 적용하고, SNS/Admin/BMS 웹 앱은 `.github/instructions/sns.instructions.md`, `.github/copilot-instructions.md`, `docs/common/explanation/architecture/ssoo-frame-system.md`의 공용 auth/shell 기준을 함께 적용합니다.
 
 ## 주의
 

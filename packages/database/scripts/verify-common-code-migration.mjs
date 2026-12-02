@@ -1,3 +1,4 @@
+// Historical pre-BMS migration exercise: CRM schema and migration identifiers are intentional.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

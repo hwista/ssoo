@@ -2,10 +2,11 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useSettingsPageNavigationStore, useTabStore, HOME_TAB } from '@/stores';
-import { useAssistantPanelStore, useConfirmStore } from '@/stores';
+import { useAssistantPanelStore } from '@/stores';
 import { useEditorMultiStore } from '@/stores/editor-core.store';
-import { SsooMdiTabBar } from '@ssoo/web-shell';
-import { X, Minimize2, ChevronLeft, ChevronRight, Home, FileText, Bot, Search, Sparkles, FileSearch, Settings, FilePenLine } from 'lucide-react';
+import { SsooMdiTabBar, refreshSsooMdiCache } from '@ssoo/web-shell';
+import { useQueryClient } from '@tanstack/react-query';
+import { X, Minimize2, Home, FileText, Bot, Search, Sparkles, FileSearch, Settings, FilePenLine } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { isSettingsTabPath } from '@/components/pages/settings/_utils/settingsNavigation';
 import { APP_HOME_PATH } from '@/lib/constants/routes';
@@ -20,10 +21,11 @@ import { APP_HOME_PATH } from '@/lib/constants/routes';
 export function TabBar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { tabs, activeTabId, activateTab, closeTab, reorderTabs } = useTabStore();
+  const lifecycle = useTabStore();
+  const queryClient = useQueryClient();
+  const { tabs, activeTabId } = lifecycle;
   const exitSettings = useSettingsPageNavigationStore((state) => state.exitSettings);
   const openPanel = useAssistantPanelStore((state) => state.openPanel);
-  const { confirm } = useConfirmStore();
   const editors = useEditorMultiStore((state) => state.editors);
 
   // 탭 아이콘 결정 (tab.icon 필드 기반)
@@ -49,11 +51,10 @@ export function TabBar() {
 
   return (
     <SsooMdiTabBar
+      lifecycle={lifecycle} onRefreshTab={() => refreshSsooMdiCache(queryClient)}
       tabs={tabs}
       activeTabId={activeTabId}
       homeTabId={HOME_TAB.id}
-      leftControlIconSlot={<ChevronLeft />}
-      rightControlIconSlot={<ChevronRight />}
       getTabIcon={(tab) => {
         if (tab.isEditing) {
           return <FilePenLine />;
@@ -73,55 +74,19 @@ export function TabBar() {
           ? (tab.path.startsWith('/ai/chat') ? <Minimize2 /> : <X />)
           : null
       )}
-      onActivateTab={(tab) => {
-        activateTab(tab.id);
+      onNavigateTab={tab => {
         if (isSettingsTabPath(tab.path)) {
-          router.push(tab.path);
-        } else if (tab.id === HOME_TAB.id && (pathname === '/settings' || pathname.startsWith('/settings/'))) {
-          router.push(APP_HOME_PATH);
+          if (`${window.location.pathname}${window.location.search}` !== tab.path) router.push(tab.path);
+        } else if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+          exitSettings();
+          router.replace(APP_HOME_PATH);
         }
       }}
       onActionTab={async (tab, event) => {
         event.stopPropagation();
         if (tab.path.startsWith('/ai/chat')) {
-          closeTab(tab.id);
-          openPanel();
-          return;
-        }
-        if (editors[tab.id]?.hasUnsavedChanges) {
-          const confirmed = await confirm({
-            title: '변경사항 폐기',
-            description: '저장하지 않은 변경사항이 있습니다. 정말로 진행하시겠습니까?',
-            confirmText: '확인',
-            cancelText: '돌아가기',
-          });
-          if (!confirmed) return;
-        }
-        const isClosingActiveSettingsTab = tab.id === activeTabId && isSettingsTabPath(tab.path);
-        const settingsTabs = tabs.filter((candidate) => isSettingsTabPath(candidate.path));
-        const remainingSettingsTabs = settingsTabs.filter((candidate) => candidate.id !== tab.id);
-        const closedSettingsIndex = settingsTabs.findIndex((candidate) => candidate.id === tab.id);
-        const nextSettingsTab = remainingSettingsTabs[Math.min(closedSettingsIndex, remainingSettingsTabs.length - 1)];
-
-        closeTab(tab.id);
-
-        if (isClosingActiveSettingsTab) {
-          if (nextSettingsTab) {
-            activateTab(nextSettingsTab.id);
-          } else {
-            exitSettings();
-            activateTab(HOME_TAB.id);
-            if (pathname === '/settings' || pathname.startsWith('/settings/')) {
-              router.replace(APP_HOME_PATH);
-            }
-          }
-        }
-      }}
-      onReorderTabs={(fromIndex, toIndex) => {
-        const fromTab = tabs[fromIndex];
-        const toTab = tabs[toIndex];
-        if (!fromTab || !toTab) return;
-        reorderTabs(fromIndex, toIndex);
+          if (await lifecycle.requestCloseTab(tab.id)) openPanel();
+        } else lifecycle.closeTab(tab.id);
       }}
     />
   );

@@ -28,8 +28,21 @@ export class PostAccessService {
     const requests = await this.db.client.snsPostAccessRequest.findMany({ where: {
       postId, isActive: true, ...(canManage ? {} : { requesterUserId: BigInt(user.userId) }),
     }, orderBy: { createdAt: 'desc' } });
-    // No title, body, attachment, or other applicant information is exposed to a non-reader.
-    return { postId, canRead, canManage, requests };
+    const now = new Date();
+    const people = requests.length ? await this.db.user.findMany({
+      where: { id: { in: [...new Set(requests.map(request => request.requesterUserId))] } },
+      select: { id: true, userName: true, displayName: true, departmentCode: true },
+    }) : [];
+    const names = new Map(people.map(person => [person.id.toString(), person]));
+    const permission = await this.access.getAccessSnapshot(user);
+    const canEdit = canRead && permission.features.canCreatePost && (canManage || requests.some(request =>
+      request.requesterUserId === BigInt(user.userId) && request.requestedRole === 'write' && request.statusCode === 'approved' && (!request.expiresAt || request.expiresAt > now)));
+    // Non-managers only receive their own requests; post content is never exposed here.
+    return { postId, canRead, canManage, canEdit, requests: requests.map(request => {
+      const person = names.get(request.requesterUserId.toString());
+      return { ...request, requester: { name: person?.displayName || person?.userName || '탈퇴한 사용자', department: person?.departmentCode ?? null },
+        effectiveStatus: request.statusCode === 'approved' && request.expiresAt && request.expiresAt <= now ? 'expired' : request.statusCode };
+    }) };
   }
 
   async request(postId: bigint, user: TokenPayload, dto: RequestPostAccessDto) {

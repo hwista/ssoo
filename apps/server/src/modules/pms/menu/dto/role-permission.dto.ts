@@ -1,8 +1,12 @@
-import { IsString, IsArray, ValidateNested, IsIn } from 'class-validator';
+import { IsString, IsArray, ValidateNested, IsIn, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 class PermissionItemDto {
+  @IsOptional()
+  @IsIn(['full', 'read', 'none'])
+  expectedAccessType?: string;
+
   @ApiProperty({ description: '메뉴 ID' })
   @IsString()
   menuId!: string;

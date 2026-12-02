@@ -1,22 +1,15 @@
 'use client';
 
-import { ColumnDef } from '@tanstack/react-table';
-import { ArrowUpDown, MoreHorizontal } from 'lucide-react';
+import { SsooGridActions, SsooGridLink, type SsooDataGridColumnDef as ColumnDef, type SsooGridHeaderContext } from '@ssoo/web-shell';
+import { ArrowUpDown } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+
 
 /**
  * 정렬 가능한 헤더를 생성하는 유틸리티 함수
- * 
+ *
  * @example
  * ```tsx
  * const columns: ColumnDef<User>[] = [
@@ -28,30 +21,22 @@ import {
  * ```
  */
 export function createSortableHeader(label: string) {
-  const SortableHeader = ({ 
-    column 
-  }: { 
-    column: { 
-      toggleSorting: (desc?: boolean) => void; 
-      getIsSorted: () => 'asc' | 'desc' | false;
-    };
-  }) => (
-    <Button
-      variant="ghost"
-      className="-ml-4"
+  const SortableHeader = ({ column }: SsooGridHeaderContext) => (
+    <SsooGridLink
+      disabled={!column.getCanSort()}
       onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
     >
       {label}
       <ArrowUpDown className="ml-2 icon-body" />
-    </Button>
+    </SsooGridLink>
   );
   SortableHeader.displayName = `SortableHeader(${label})`;
   return SortableHeader;
 }
 
 /**
- * 액션 메뉴 컬럼을 생성하는 유틸리티 함수
- * 
+ * 작업 버튼 컬럼을 생성하는 유틸리티 함수
+ *
  * @example
  * ```tsx
  * const columns: ColumnDef<User>[] = [
@@ -72,40 +57,29 @@ export function createActionsColumn<TData>(
 ): ColumnDef<TData> {
   return {
     id: 'actions',
+    header: '작업',
+    enableSorting: false,
+    enableColumnFilter: false,
+    minSize: 160,
     enableHiding: false,
     cell: ({ row }) => {
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <SsooGridActions>
+          {actions.map((action, index) => (
             <Button
+              key={index}
               variant="ghost"
-              size="icon"
-              className="h-control-h-sm w-control-h-sm"
-              onClick={(e) => e.stopPropagation()}
+              size="gridAction"
+              onClick={(event) => {
+                event.stopPropagation();
+                action.onClick(row.original);
+              }}
+              className={cn(action.variant === 'destructive' && 'text-destructive')}
             >
-              <span className="sr-only">메뉴 열기</span>
-              <MoreHorizontal className="icon-body" />
+              {action.label}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>작업</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {actions.map((action, index) => (
-              <DropdownMenuItem
-                key={index}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  action.onClick(row.original);
-                }}
-                className={cn(
-                  action.variant === 'destructive' && 'text-destructive'
-                )}
-              >
-                {action.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          ))}
+        </SsooGridActions>
       );
     },
   };

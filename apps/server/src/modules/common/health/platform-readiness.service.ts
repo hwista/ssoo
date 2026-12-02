@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../../database/database.service.js';
 import { SettingsService } from '../../dms/settings/settings.service.js';
 
-export const PLATFORM_APPS = ['admin', 'crm', 'pms', 'dms', 'sns'] as const;
+export const PLATFORM_APPS = ['admin', 'bms', 'pms', 'dms', 'sns'] as const;
 export type PlatformApp = typeof PLATFORM_APPS[number];
 export type ReadinessStatus = 'ready' | 'blocked' | 'degraded' | 'unknown';
 export interface AppReadiness {
@@ -14,11 +14,11 @@ export interface AppReadiness {
 }
 
 // Constant, read-only probes: verify the deployed model can access each domain.
-// CRM business launch readiness is separate from deployment readiness.
+// BMS business launch readiness is separate from deployment readiness.
 // DMS retains its storage/Git runtime checks through its owning service.
 const SCHEMA_PROBES = {
   admin: 'SELECT user_id FROM common.cm_user_m LIMIT 0',
-  crm: 'SELECT opportunity_id FROM crm.crm_opportunity_m LIMIT 0',
+  bms: 'SELECT opportunity_id FROM bms.bms_opportunity_m LIMIT 0',
   pms: 'SELECT project_id FROM pms.pr_project_m LIMIT 0',
   sns: 'SELECT post_id FROM sns.sns_post_m LIMIT 0',
 } as const;

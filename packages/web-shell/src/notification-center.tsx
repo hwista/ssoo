@@ -1,5 +1,6 @@
 import { SsooErrorNotice } from './error-recovery';
 import type { CSSProperties, ReactNode, Ref } from 'react';
+import { useId, useState } from 'react';
 import { cn } from './cn';
 import { Button, SegmentedControl, SegmentedControlItem } from '@ssoo/web-ui';
 
@@ -67,6 +68,7 @@ export interface SsooNotificationPanelProps<TItem extends SsooNotificationPanelI
   filters?: SsooNotificationPanelFilter[];
   error?: unknown;
   onRetry?: () => void | Promise<unknown>;
+  onClose?: () => void;
   hasLoaded: boolean;
   isFetching?: boolean;
   unreadIsFetching?: boolean;
@@ -255,8 +257,10 @@ function SsooNotificationPanelCard<TItem extends SsooNotificationPanelItem>({
   onMarkRead,
   onMarkUnread,
 }: SsooNotificationPanelCardProps<TItem>) {
+  const [expanded, setExpanded] = useState(false);
+  const contentId = useId();
   const category = getCategory?.(item) ?? getDefaultCategory(item);
-  const referenceLabel = getReferenceLabel?.(item) ?? getDefaultReferenceLabel(item);
+  const referenceLabel = getReferenceLabel ? getReferenceLabel(item) : getDefaultReferenceLabel(item);
   const secondaryActions = getSecondaryActions?.(item) ?? [];
   const primaryAction: SsooNotificationPanelAction = {
     label: getPrimaryActionLabel?.(item) ?? getDefaultPrimaryActionLabel(item),
@@ -339,12 +343,20 @@ function SsooNotificationPanelCard<TItem extends SsooNotificationPanelItem>({
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5 pl-8">
         <SsooNotificationPanelActionButton action={primaryAction} />
+        <Button type="button" size="xs" variant="outline" aria-expanded={expanded} aria-controls={contentId}
+          onClick={() => setExpanded(value => !value)}>
+          {expanded ? '내용 접기' : '전체 내용'}
+        </Button>
         {secondaryActions.map((action, index) => (
           <SsooNotificationPanelActionButton
             key={`${item.id}-secondary-${index}`}
             action={action}
           />
         ))}
+      </div>
+      <div id={contentId} hidden={!expanded} className="mt-2 space-y-1 whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">
+        <p className="font-medium">{item.title}</p>
+        {item.message ? <p>{item.message}</p> : null}
       </div>
     </article>
   );
@@ -457,6 +469,7 @@ export function SsooNotificationPanel<TItem extends SsooNotificationPanelItem>({
   onMarkAllUnreadRead,
   onShowMoreUnread,
   onShowMoreRead,
+  onClose,
 }: SsooNotificationPanelProps<TItem>) {
   const hasNotifications = unreadTotal + readTotal > 0;
 
@@ -475,11 +488,14 @@ export function SsooNotificationPanel<TItem extends SsooNotificationPanelItem>({
     >
       <div className="flex items-center justify-between gap-3 border-b border-ssoo-content-border bg-background px-4 py-3">
         <p className="text-sm font-medium leading-5 text-ssoo-primary">{title}</p>
-        {isFetching && loadingSlot ? (
-          <span className="inline-flex animate-spin text-ssoo-primary/60 [&>svg]:h-4 [&>svg]:w-4">
-            {loadingSlot}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {isFetching && loadingSlot ? (
+            <span className="inline-flex animate-spin text-ssoo-primary/60 [&>svg]:h-4 [&>svg]:w-4">
+              {loadingSlot}
+            </span>
+          ) : null}
+          {onClose ? <Button type="button" variant="outline" size="sm" aria-label="알림 닫기" onClick={onClose}>닫기</Button> : null}
+        </div>
       </div>
 
       <SsooNotificationPanelFilters filters={filters} />

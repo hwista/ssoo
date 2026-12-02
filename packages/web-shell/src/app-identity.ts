@@ -4,11 +4,11 @@ import {
   type SsooAppIconDescriptor,
 } from './app-icon';
 
-export type SsooAppKey = 'admin' | 'crm' | 'pms' | 'dms' | 'sns';
+export type SsooAppKey = 'admin' | 'bms' | 'pms' | 'dms' | 'sns';
 
 export interface SsooAppIdentity {
   key: SsooAppKey;
-  productName: 'SSOT';
+  productName: 'SSOT' | 'SSOOT';
   appName: string;
   browserTitle: string;
   brandTitle: string;
@@ -33,13 +33,13 @@ export const SSOO_APP_IDENTITIES: Record<SsooAppKey, SsooAppIdentity> = {
     brandTitle: 'SSOT Platform',
     description: 'SSOT 플랫폼 관리 허브',
   },
-  crm: {
-    key: 'crm',
-    productName: 'SSOT',
-    appName: 'Sales',
-    browserTitle: 'SSOT Sales',
-    brandTitle: 'SSOT Sales',
-    description: 'SSOT 영업기회 워크스페이스',
+  bms: {
+    key: 'bms',
+    productName: 'SSOOT',
+    appName: 'Business',
+    browserTitle: 'SSOOT Business',
+    brandTitle: 'SSOOT Business',
+    description: 'SSOOT 사업관리 시스템',
   },
   pms: {
     key: 'pms',

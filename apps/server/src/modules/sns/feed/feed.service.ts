@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { encodeFeedCursor, parseFeedCursor } from './feed-cursor.js';
 import type { Prisma } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import type { FeedQueryDto, ReactionDto } from './dto/feed.dto.js';
@@ -42,18 +43,32 @@ export class FeedService {
       feedWhere.authorUserId = { in: [userId, ...followingIds] };
     }
 
-    if (params.cursor) {
-      feedWhere.id = { lt: BigInt(params.cursor) };
+    if (params.boardId) {
+      const board = await this.db.client.snsBoard.findFirst({ where: { id: BigInt(params.boardId), isActive: true }, select: { id: true } });
+      if (!board) throw new NotFoundException('게시판을 볼 수 없습니다.');
+      feedWhere.boardId = board.id;
     }
+    if (params.feedType === 'bookmarked') feedWhere.bookmarks = { some: { userId } };
 
     const where: Prisma.SnsPostWhereInput = {
       AND: [visibilityWhere, feedWhere],
     };
+    if (params.cursor !== undefined) {
+      const cursor = parseFeedCursor(params.cursor);
+      const position = typeof cursor === 'bigint'
+        ? await this.db.client.snsPost.findFirst({ where: { AND: [visibilityWhere, feedWhere, { id: cursor }] }, select: { id: true, createdAt: true } })
+        : cursor;
+      if (!position) throw new BadRequestException('목록 위치를 확인할 수 없습니다. 목록을 새로고침해 주세요.');
+      where.AND = [visibilityWhere, feedWhere, { OR: [
+        { createdAt: { lt: position.createdAt } },
+        { createdAt: position.createdAt, id: { lt: position.id } },
+      ] }];
+    }
 
     const data = await this.db.client.snsPost.findMany({
       where,
       take: limit + 1,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {
         postTags: { include: { tag: true } },
         attachments: { select: postImageSelect, orderBy: { sortOrder: 'asc' } },
@@ -64,7 +79,7 @@ export class FeedService {
     const hasMore = data.length > limit;
     const postRecords = hasMore ? data.slice(0, limit) : data;
     const nextCursor =
-      hasMore && postRecords.length > 0 ? postRecords[postRecords.length - 1].id.toString() : null;
+      hasMore && postRecords.length > 0 ? encodeFeedCursor(postRecords[postRecords.length - 1]) : null;
     const items = await this.buildTimelineItems(postRecords, userId);
 
     return { items, nextCursor, hasMore };

@@ -3,7 +3,7 @@ import type {
   SettingsProfileKey,
   SettingsScope,
 } from '@/types/settings';
-import type { DmsCrmContractApprovalRoutePolicy, DmsCrmContractExportPolicy } from '@ssoo/types/dms';
+import type { DmsBmsContractApprovalRoutePolicy, DmsBmsContractExportPolicy } from '@ssoo/types/dms';
 import type { LaunchReadinessSnapshot } from '@ssoo/types/common';
 import type { GitSyncStatusClient } from './collaborationApi';
 import { request, type ApiResponse } from './core';
@@ -54,8 +54,8 @@ export interface DmsSystemConfigClient {
     maxSummaryFileChars: number;
     maxImagesPerRequest: number;
   };
-  crmContractApprovalRoute: DmsCrmContractApprovalRoutePolicy;
-  crmContractExportPolicy: DmsCrmContractExportPolicy;
+  bmsContractApprovalRoute: DmsBmsContractApprovalRoutePolicy;
+  bmsContractExportPolicy: DmsBmsContractExportPolicy;
 }
 
 export interface DmsPersonalSettingsClient {

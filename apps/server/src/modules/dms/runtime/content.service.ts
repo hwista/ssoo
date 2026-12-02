@@ -139,6 +139,7 @@ function normalizePermissionGrants(value: unknown): DocumentPermissionGrant[] {
       grantedAt: normalizeOptionalString(entry.grantedAt),
       grantedBy: normalizeOptionalString(entry.grantedBy),
       source: entry.source === 'request'
+        || entry.source === 'direct'
         || entry.source === 'share'
         || entry.source === 'migration'
         || entry.source === 'owner-default'

@@ -1,4 +1,4 @@
-import { Home, LayoutGrid, Search, Settings, UserRound } from 'lucide-react';
+import { Home, LayoutGrid, Search, Settings, UserRound, Bookmark, Tags } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { getSsooGlobalSearchQueryFromPath, getSsooGlobalSearchTitle, SSOO_GLOBAL_SEARCH_APP_PATH } from '@ssoo/web-shell';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@ssoo/web-auth';
 import { APP_HOME_PATH } from '@/lib/constants/routes';
 
-export type SnsShellSectionKey = 'feed' | 'board' | 'search' | 'profile' | 'settings';
+export type SnsShellSectionKey = 'feed' | 'board' | 'search' | 'profile' | 'settings' | 'bookmarks' | 'skills';
 
 export interface SnsShellNavItem {
   key: SnsShellSectionKey;
@@ -48,6 +48,8 @@ export const SNS_SHELL_NAV_ITEMS: SnsShellNavItem[] = [
     icon: Search,
     requiresFeedAccess: true,
   },
+  { key: 'bookmarks', href: '/bookmarks', label: '저장한 게시물', description: '저장한 글 다시 보기', icon: Bookmark, requiresFeedAccess: true },
+  { key: 'skills', href: '/skills', label: '기술 관리', description: '기술 목록과 등록', icon: Tags, requiresFeedAccess: true },
   {
     key: 'profile',
     href: SSOO_USER_SURFACE_MY_PROFILE_PATH,
@@ -70,6 +72,8 @@ export function getSnsShellSection(pathname: string): SnsShellSectionKey {
     return userSurfaceRoute.kind === 'personal-settings' ? 'settings' : 'profile';
   }
 
+  if (pathname.startsWith('/bookmarks')) return 'bookmarks';
+  if (pathname.startsWith('/skills')) return 'skills';
   if (pathname.startsWith('/board')) {
     return 'board';
   }
@@ -101,7 +105,7 @@ export function getSnsShellTabOptions(path: string) {
     return {
       id: `post-${pathname.slice('/post/'.length)}`,
       title: '게시물',
-      path: pathname,
+      path: normalizedPath,
       closable: true,
     };
   }
@@ -119,7 +123,7 @@ export function getSnsShellTabOptions(path: string) {
   if (pathname.startsWith('/board/') && pathname !== '/board') {
     return {
       id: normalizedPath.replace(/[/?#=&]/g, '-').replace(/^-+|-+$/g, ''),
-      title: '게시글',
+      title: '게시판 상세',
       path: normalizedPath,
       closable: true,
     };

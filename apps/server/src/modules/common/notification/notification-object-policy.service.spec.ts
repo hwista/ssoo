@@ -52,8 +52,8 @@ describe('Notification object boundary', () => {
   it('fails closed when the source policy is not registered, without altering other sources', async () => {
     const policy = new NotificationObjectPolicyService();
     expect(JSON.stringify(await policy.protectItem(item))).not.toContain('secret');
-    const crm = { ...item, sourceApp: 'crm' as const };
-    await expect(policy.protectItem(crm)).resolves.toBe(crm);
+    const bms = { ...item, sourceApp: 'bms' as const };
+    await expect(policy.protectItem(bms)).resolves.toBe(bms);
   });
   it('retains only the safe SNS legacy notification ID required for read-state synchronization', async () => {
     const policy = new NotificationObjectPolicyService();

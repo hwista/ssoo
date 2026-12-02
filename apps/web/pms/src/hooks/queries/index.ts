@@ -81,12 +81,12 @@ export {
   useHomeSummary,
 } from './useHomeSummary';
 
-// CRM Handoff
+// BMS Handoff
 export {
-  crmHandoffKeys,
-  useCrmContractHandoffCandidates,
-  useCrmContractPmsHandoffPreview,
-} from './useCrmHandoff';
+  bmsHandoffKeys,
+  useBmsContractHandoffCandidates,
+  useBmsContractPmsHandoffPreview,
+} from './useBmsHandoff';
 
 // Projects
 export {
@@ -138,7 +138,7 @@ export {
   useCreateProjectHandoff,
   useUpdateProjectHandoff,
   useProjectContracts,
-  useApplyCrmContractHandoffSnapshot,
+  useApplyBmsContractHandoffSnapshot,
   useProjectTaskEffortLogs,
   useCreateTaskEffortLog,
   useUpdateTaskEffortLog,

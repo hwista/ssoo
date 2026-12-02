@@ -60,7 +60,7 @@ values
 on conflict do nothing;
 
 -- ─────────────────────────────────────────────────────────
--- 900006: CRM 마이그레이션 — PM(김프로), AM(박영업), 개발(이개발), 컨설(정컨설)
+-- 900006: BMS 마이그레이션 — PM(김프로), AM(박영업), 개발(이개발), 컨설(정컨설)
 -- ─────────────────────────────────────────────────────────
 insert into pms.pr_project_member_r_m (project_id, user_id, role_code, assigned_at, allocation_rate, sort_order, is_active, created_at, updated_at, last_source, last_activity)
 values

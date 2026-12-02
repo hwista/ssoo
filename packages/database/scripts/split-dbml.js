@@ -1,5 +1,5 @@
-// Split generated DBML (schema.dbml) into per-schema files: common, crm, pms, dms, sns.
-// Output: packages/database/dbml/{common,crm,pms,dms,sns}.dbml
+// Split generated DBML (schema.dbml) into per-schema files: common, bms, pms, dms, sns.
+// Output: packages/database/dbml/{common,bms,pms,dms,sns}.dbml
 // Refs are kept only if both sides belong to the target schema.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
@@ -13,21 +13,21 @@ const source = join(root, 'schema.dbml');
 const text = readFileSync(source, 'utf8');
 const lines = text.split(/\r?\n/);
 const headers = [];
-const bySchema = { common: [], crm: [], pms: [], dms: [], sns: [] };
-const refs = { common: [], crm: [], pms: [], dms: [], sns: [] };
+const bySchema = { common: [], bms: [], pms: [], dms: [], sns: [] };
+const refs = { common: [], bms: [], pms: [], dms: [], sns: [] };
 
 const mapByPrefix = (name) => {
   if (name.startsWith('cm_')) return 'common';
   if (name.startsWith('pr_')) return 'pms';
   if (name.startsWith('dm_')) return 'dms';
-  if (name.startsWith('crm_')) return 'crm';
+  if (name.startsWith('bms_')) return 'bms';
   if (name.startsWith('sns_')) return 'sns';
   return null;
 };
 
 const getSchemaFromName = (name) => {
   const schemaPart = name.includes('.') ? name.split('.')[0] : null;
-  if (schemaPart && ['common', 'crm', 'pms', 'dms', 'sns'].includes(schemaPart)) return schemaPart;
+  if (schemaPart && ['common', 'bms', 'pms', 'dms', 'sns'].includes(schemaPart)) return schemaPart;
   return mapByPrefix(name.includes('.') ? name.split('.')[1] ?? name : name);
 };
 
@@ -77,4 +77,4 @@ const writeSchema = (schema) => {
   console.log(`Split DBML for ${schema}: ${outFile}`);
 };
 
-['common', 'crm', 'pms', 'dms', 'sns'].forEach(writeSchema);
+['common', 'bms', 'pms', 'dms', 'sns'].forEach(writeSchema);

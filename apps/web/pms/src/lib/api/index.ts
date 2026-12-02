@@ -21,7 +21,7 @@ export { authApi } from './auth';
 // Endpoints
 export {
   codesApi,
-  crmHandoffApi,
+  bmsHandoffApi,
   customersApi,
   menusApi,
   pmsMasterApi,
@@ -34,8 +34,8 @@ export type {
   CodeItem,
   CreateCodeRequest,
   UpdateCodeRequest,
-  CrmContractHandoffCandidateFilters,
-  CrmContractPmsHandoffCandidate,
+  BmsContractHandoffCandidateFilters,
+  BmsContractPmsHandoffCandidate,
   CustomerItem,
   CustomerFilters,
   CloseConditionTemplateGroup,
@@ -69,7 +69,7 @@ export type {
 import { authApi } from './auth';
 import {
   codesApi,
-  crmHandoffApi,
+  bmsHandoffApi,
   customersApi,
   menusApi,
   pmsMasterApi,
@@ -81,7 +81,7 @@ import {
 export const api = {
   auth: authApi,
   codes: codesApi,
-  crmHandoff: crmHandoffApi,
+  bmsHandoff: bmsHandoffApi,
   customers: customersApi,
   pmsMaster: pmsMasterApi,
   pmsTemplates: pmsTemplatesApi,

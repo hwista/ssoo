@@ -275,6 +275,12 @@ function ContentBody() {
 
   return (
     <SsooRegisteredMdiContentArea
+      registerModifiedTabs={useTabStore.getState().registerModifiedTabs}
+      registerBusyTabs={useTabStore.getState().registerBusyTabs}
+      isTabModified={useTabStore.getState().isTabModified}
+      isTabBusy={useTabStore.getState().isTabBusy}
+      getTabPath={tab => tab.path}
+      onTabPathChange={(id, path) => useTabStore.getState().updateTab(id, { path })}
       tabs={tabs}
       activeTabId={activeTabId}
       getTabId={(tab) => tab.id}

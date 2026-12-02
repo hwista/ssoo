@@ -533,6 +533,7 @@ export class DocumentAclService {
         grantedAt: typeof grant['grantedAt'] === 'string' ? grant['grantedAt'] : undefined,
         grantedBy: typeof grant['grantedBy'] === 'string' ? grant['grantedBy'] : undefined,
         source: grant['source'] === 'request'
+          || grant['source'] === 'direct'
           || grant['source'] === 'share'
           || grant['source'] === 'migration'
           || grant['source'] === 'owner-default'

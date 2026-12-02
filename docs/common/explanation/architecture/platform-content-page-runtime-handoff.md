@@ -10,7 +10,7 @@ The platform shell and internal page recipe normalization work is complete for t
 
 - `@ssoo/web-shell` route registry exposes `contentPage` as the only public page route kind.
 - `legacyException`, shell-page route kinds, and legacy migration target types are removed from the public registry contract.
-- PMS, CRM, SNS, and Admin local pages are promoted to `contentPage` through app-local domain adapters.
+- PMS, BMS, SNS, and Admin local pages are promoted to `contentPage` through app-local domain adapters.
 - DMS home and stale route handoff pages are promoted to `contentPage` through `DMS PageTemplate` and `routeHandoffPage` adapters.
 - User profile/settings and global search routes remain shared content-page surfaces.
 - `verify:ssoo-frame` blocks reintroduction of legacy route kinds, app-wide direct low-level MDI content primitive consumption, stale header/search contracts, and page-recipe escape hatches.
@@ -34,7 +34,7 @@ Core implementation:
 App integration:
 
 - `apps/web/admin/src/components/layout/ContentArea.tsx`
-- `apps/web/crm/src/components/layout/ContentArea.tsx`
+- `apps/web/bms/src/components/layout/ContentArea.tsx`
 - `apps/web/pms/src/components/layout/ContentArea.tsx`
 - `apps/web/dms/src/components/layout/ContentArea.tsx`
 - `apps/web/sns/src/components/layout/ContentArea.tsx`
@@ -66,24 +66,24 @@ Local build and rule gates:
 - `pnpm --filter @ssoo/web-ui build` passed.
 - `pnpm --filter @ssoo/web-shell build` passed.
 - `pnpm run build:web-admin` passed.
-- `pnpm run build:web-crm` passed.
+- `pnpm run build:web-bms` passed.
 - `pnpm run build:web-pms` passed.
 - `pnpm run build:web-sns` passed.
 - `pnpm run codex:dms-guard` passed.
 
 Docker/runtime gates:
 
-- `pnpm docker:up` rebuilt and restarted `postgres`, `db-init`, `server`, `admin`, `crm`, `pms`, `dms`, and `sns`.
+- `pnpm docker:up` rebuilt and restarted `postgres`, `db-init`, `server`, `admin`, `bms`, `pms`, `dms`, and `sns`.
 - `pnpm docker:ps` showed all long-running services healthy:
   - `ssoo-server` on `4000`
   - `ssoo-admin` on `3000`
-  - `ssoo-crm` on `3001`
+  - `ssoo-bms` on `3001`
   - `ssoo-pms` on `3002`
   - `ssoo-dms` on `3003`
   - `ssoo-sns` on `3004`
   - `ssoo-postgres` on `5432`
 - `curl http://localhost:4000/api/health` returned `success: true` and `status: ok`.
-- HTTP root checks returned `200` for Admin, CRM, PMS, DMS, and SNS.
+- HTTP root checks returned `200` for Admin, BMS, PMS, DMS, and SNS.
 - `pnpm verify:access-smoke` passed against the Docker runtime.
 - `pnpm verify:pms-launch` passed against the Docker runtime.
 - `pnpm verify:access-admin` passed against the Docker runtime.

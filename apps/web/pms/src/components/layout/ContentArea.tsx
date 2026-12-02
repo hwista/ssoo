@@ -8,6 +8,7 @@ import { Suspense, lazy } from 'react';
 import { useTabStore } from '@/stores';
 import { TabContext } from '@/hooks/useCurrentTab';
 import type { TabItem } from '@/types';
+import { legacyNotificationEntry } from '@/lib/project-programs';
 import {
   SSOO_CONTENT_PAGE_ADAPTER_NAMES,
   SSOO_GLOBAL_SEARCH_APP_PATH,
@@ -40,10 +41,11 @@ const pageComponents: Record<string, React.LazyExoticComponent<React.ComponentTy
   '/execution': lazy(() => import('@/components/pages/execution/ListPage').then(m => ({ default: m.ExecutionListPage }))),
   '/transition': lazy(() => import('@/components/pages/transition/ListPage').then(m => ({ default: m.TransitionListPage }))),
   '/project/detail': lazy(() => import('@/components/pages/project/DetailPage').then(m => ({ default: m.ProjectDetailPage }))),
+  '/work': lazy(() => import('@/components/pages/project/ProgramPage').then(m => ({ default: m.ProjectProgramPage }))),
   '/project-settings': lazy(() => import('@/components/pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage }))),
   // Preserve already stored legacy PMS settings tabs; direct /settings still enters personal settings.
   '/settings': lazy(() => import('@/components/pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage }))),
-  // Settings/Admin pages are no longer primary PMS sidebar entries; keep routable as direct admin paths.
+  // Management menus and direct addresses use the same owning page bodies.
   [SSOO_GLOBAL_SEARCH_APP_PATH]: lazy(() => import('@/components/pages/search/GlobalSearchPage').then(m => ({ default: m.PmsGlobalSearchPage }))),
   '/admin/code': lazy(() => import('@/components/pages/admin/CodeManagementPage').then(m => ({ default: m.CodeManagementPage }))),
   '/admin/role': lazy(() => import('@/components/pages/admin/RoleManagementPage').then(m => ({ default: m.RoleManagementPage }))),
@@ -57,6 +59,8 @@ function stripQuery(path: string): string {
 }
 
 function renderPmsPage(tab: TabItem) {
+  const legacy = legacyNotificationEntry(tab.path);
+  if (legacy) tab = { ...tab, ...legacy, params: { ...tab.params, ...legacy.params }, id: tab.id };
   const path = tab.path;
   if (!path) return null;
 
@@ -133,7 +137,7 @@ function ContentBody() {
       kind: 'contentPage',
       template: 'domainAdapter',
       adapterName: PMS_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME,
-      match: (tab) => Boolean(tab.path && pageComponents[stripQuery(tab.path)]),
+      match: (tab) => Boolean(tab.path && (pageComponents[stripQuery(tab.path)] || legacyNotificationEntry(tab.path))),
       render: ({ tab }) => createSsooContentPageAdapterElement({
         adapterName: PMS_LOCAL_PAGE_CONTENT_PAGE_ADAPTER_NAME,
         children: renderPmsPage(tab),
@@ -149,6 +153,12 @@ function ContentBody() {
 
   return (
     <SsooRegisteredMdiContentArea
+      registerModifiedTabs={useTabStore.getState().registerModifiedTabs}
+      registerBusyTabs={useTabStore.getState().registerBusyTabs}
+      isTabModified={useTabStore.getState().isTabModified}
+      isTabBusy={useTabStore.getState().isTabBusy}
+      getTabPath={tab => tab.path}
+      onTabPathChange={(id, path) => useTabStore.getState().updateTab(id, { path })}
       tabs={tabs}
       activeTabId={activeTabId}
       getTabId={(tab) => tab.id}

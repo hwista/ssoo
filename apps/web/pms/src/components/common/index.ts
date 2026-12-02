@@ -6,7 +6,7 @@
  * 
  * 구조:
  * - page/: 레이아웃 빌딩블록 (Breadcrumb, Header, Content, FilterBar)
- * - datagrid/: 테이블 슬롯 컴포넌트 (DataGrid, Toolbar, Body, Footer, Pagination)
+ * - datagrid/: 공용 그리드 어댑터 (DataGrid)
  * - form/: 폼 슬롯 컴포넌트 (FormSection, FormActions, FormField)
  * - StateDisplay: 로딩/에러/빈 상태 표시
  * - ConfirmDialog: 확인 다이얼로그
@@ -32,10 +32,6 @@ export type {
 // DataGrid 슬롯 컴포넌트
 export { 
   DataGrid, 
-  Toolbar as DataGridToolbar,
-  Body as DataGridBody,
-  Footer as DataGridFooter,
-  Pagination,
   createSortableHeader, 
   createActionsColumn,
 } from './datagrid';

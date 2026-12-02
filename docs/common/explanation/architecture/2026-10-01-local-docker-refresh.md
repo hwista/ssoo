@@ -2,7 +2,7 @@
 
 > 2026-10-01 · 로컬 반영 및 로그인 기본 검증 완료
 
-사용자 요청에 따라 오류 공용화, 홈·탭 공용화, CRM 사업연도와 플랫폼 공통코드 이전을 포함한 현재 작업트리를 로컬 Docker에 반영한다. 실행 구성은 `compose.yaml + compose.local.yaml`, 기존 `ssoo_dev` DB와 DMS `dev` 문서 경로를 유지한다.
+사용자 요청에 따라 오류 공용화, 홈·탭 공용화, BMS 사업연도와 플랫폼 공통코드 이전을 포함한 현재 작업트리를 로컬 Docker에 반영한다. 실행 구성은 `compose.yaml + compose.local.yaml`, 기존 `ssoo_dev` DB와 DMS `dev` 문서 경로를 유지한다.
 
 ## 데이터 보존과 이전
 
@@ -28,7 +28,7 @@
 | 서비스 | 접속 주소 |
 |---|---|
 | Admin | <http://localhost:3000/login> |
-| CRM | <http://localhost:3001/login> |
+| BMS | <http://localhost:3001/login> |
 | PMS | <http://localhost:3002/login> |
 | DMS | <http://localhost:3003/login> |
 | SNS | <http://localhost:3004/login> |

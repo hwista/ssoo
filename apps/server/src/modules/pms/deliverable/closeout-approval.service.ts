@@ -1,9 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { ExtendedPrismaClient } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import {
   COMPLETED_DELIVERABLE_SUBMISSION_STATUSES,
-  isDeliverableSubmissionCompleted,
 } from './deliverable.constants.js';
 import type {
   CloseoutApprovalDecisionStatusCode,
@@ -95,6 +94,7 @@ export class CloseoutApprovalService {
     await this.assertApproversAreActiveProjectMembers(target.projectId, normalizedSteps.map((step) => step.approverUserId));
 
     await this.db.client.$transaction(async (tx) => {
+      await this.lockTarget(tx, target);
       await this.assertTargetExists(target, tx);
 
       await tx.projectCloseoutApprovalStep.updateMany({
@@ -141,22 +141,14 @@ export class CloseoutApprovalService {
   ): Promise<ProjectCloseoutApprovalStepRecord[]> {
     this.assertSupportedTargetType(target.targetTypeCode);
     const approvalStatusCode = this.normalizeDecisionStatus(dto.approvalStatusCode);
-    const step = await this.db.client.projectCloseoutApprovalStep.findFirst({
-      where: {
-        approvalStepId,
-        ...target,
-        isActive: true,
-      },
-    });
-
-    if (!step) {
-      throw new NotFoundException(`Closeout approval step not found: ${approvalStepId.toString()}`);
-    }
-    if (step.approverUserId !== currentUserId) {
-      throw new ForbiddenException('지정 승인자만 이 승인 단계를 처리할 수 있습니다.');
-    }
-
+    await this.assertApproversAreActiveProjectMembers(target.projectId, [currentUserId]);
     await this.db.client.$transaction(async (tx) => {
+      await this.lockTarget(tx, target);
+      await this.assertTargetExists(target, tx);
+      const step = await tx.projectCloseoutApprovalStep.findFirst({ where: { approvalStepId, ...target, isActive: true } });
+      if (!step) throw new NotFoundException('승인 단계가 변경되었거나 없습니다. 다시 조회해 주세요.');
+      if (step.approverUserId !== currentUserId) throw new ForbiddenException('지정 승인자만 이 승인 단계를 처리할 수 있습니다.');
+      if (step.approvalStatusCode !== 'pending') throw new ConflictException('이미 처리된 승인 단계입니다. 최신 결과를 확인해 주세요.');
       await tx.projectCloseoutApprovalStep.update({
         where: { approvalStepId },
         data: {
@@ -174,6 +166,31 @@ export class CloseoutApprovalService {
     });
 
     return this.findRoute(target);
+  }
+
+  /** Direct status edits share the same lock and approval contract as decisions. */
+  async withTargetStatusChange<T>(
+    target: ApprovalStepTarget,
+    completing: boolean,
+    change: (tx: CloseoutApprovalClient) => Promise<T>,
+  ): Promise<T> {
+    return this.db.client.$transaction(async tx => {
+      await this.lockTarget(tx, target);
+      if (completing) {
+        const steps = await tx.projectCloseoutApprovalStep.findMany({ where: { ...target, isActive: true } });
+        if (steps.some(step => !['approved', 'skipped'].includes(step.approvalStatusCode))) {
+          throw new BadRequestException('지정 승인자의 승인이 완료되지 않았습니다. 승인선에서 승인·반려 결과를 확인해 주세요.');
+        }
+      }
+      return change(tx);
+    });
+  }
+
+  private async lockTarget(tx: Pick<ExtendedPrismaClient, '$queryRaw'>, target: ApprovalStepTarget) {
+    const projectKey = `pms.closeout.project.${target.projectId}`;
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${projectKey}))`;
+    const key = `pms.closeout.${target.projectId}.${target.statusCode}.${target.targetTypeCode}.${target.targetCode}`;
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${key}))`;
   }
 
   private groupStepsByTargetCode(steps: ProjectCloseoutApprovalStepRecord[]): ApprovalStepMap {
@@ -223,6 +240,8 @@ export class CloseoutApprovalService {
         projectId,
         userId: { in: uniqueApproverIds },
         isActive: true,
+        assignedAt: { lte: new Date() },
+        OR: [{ releasedAt: null }, { releasedAt: { gte: new Date() } }],
       },
       select: {
         userId: true,
@@ -274,19 +293,6 @@ export class CloseoutApprovalService {
     currentUserId: bigint,
   ) {
     if (target.targetTypeCode === 'deliverable') {
-      const deliverable = await tx.projectDeliverable.findUnique({
-        where: {
-          pk_pr_project_deliverable_r_m: {
-            projectId: target.projectId,
-            statusCode: target.statusCode,
-            deliverableCode: target.targetCode,
-          },
-        },
-        select: { submissionStatusCode: true },
-      });
-      const nextStatus = deliverable && isDeliverableSubmissionCompleted(deliverable.submissionStatusCode)
-        ? deliverable.submissionStatusCode
-        : 'submitted';
       await tx.projectDeliverable.update({
         where: {
           pk_pr_project_deliverable_r_m: {
@@ -296,7 +302,7 @@ export class CloseoutApprovalService {
           },
         },
         data: {
-          submissionStatusCode: nextStatus,
+          submissionStatusCode: 'submitted',
           submittedAt: new Date(),
           submittedBy: currentUserId,
           updatedBy: currentUserId,

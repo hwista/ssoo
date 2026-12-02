@@ -91,7 +91,7 @@ assert_contains "$pipeline" 'bash "$CI_PROJECT_DIR/scripts/ci/run-app-job.sh" de
 assert_contains "$pipeline" 'when: manual'
 assert_contains "$pipeline" 'allow_failure: false'
 assert_contains "$pipeline" 'ADMIN_PORT: "3000"'
-assert_contains "$pipeline" 'CRM_PORT: "3001"'
+assert_contains "$pipeline" 'BMS_PORT: "3001"'
 assert_contains "$pipeline" 'PMS_PORT: "3002"'
 assert_contains "$pipeline" 'DMS_PORT: "3003"'
 assert_contains "$pipeline" 'SNS_PORT: "3004"'
@@ -123,7 +123,7 @@ assert_contains "$ci_verify_dockerfile" 'pnpm install --frozen-lockfile'
 assert_contains "$ci_verify_dockerfile" 'pnpm --filter @ssoo/database db:generate'
 assert_contains "$compose_file" 'name: ${COMPOSE_PROJECT_NAME:-ssoo}'
 assert_contains "$compose_file" '${ADMIN_PORT:-3000}:${ADMIN_PORT:-3000}'
-assert_contains "$compose_file" '${CRM_PORT:-3001}:${CRM_PORT:-3001}'
+assert_contains "$compose_file" '${BMS_PORT:-3001}:${BMS_PORT:-3001}'
 assert_contains "$compose_file" '${PMS_PORT:-3002}:${PMS_PORT:-3002}'
 assert_contains "$compose_file" '${DMS_PORT:-3003}:${DMS_PORT:-3003}'
 assert_contains "$compose_file" '${SNS_PORT:-3004}:${SNS_PORT:-3004}'
@@ -226,8 +226,8 @@ print_fake_config() {
   case "$*" in
     *'{{json .Config.Cmd}}'*) printf '["node","server.js"]\n' ;;
     *'{{json .Config.Entrypoint}}'*) printf 'null\n' ;;
-    *'{{json .Config.WorkingDir}}'*) printf '"/app/apps/web/crm"\n' ;;
-    *'{{.Config.WorkingDir}}'*) printf '/app/apps/web/crm\n' ;;
+    *'{{json .Config.WorkingDir}}'*) printf '"/app/apps/web/bms"\n' ;;
+    *'{{.Config.WorkingDir}}'*) printf '/app/apps/web/bms\n' ;;
     *'{{json .Config.User}}'*) printf '"nextjs"\n' ;;
     *'{{.Config.User}}'*) printf 'nextjs\n' ;;
     *'{{range .Config.Env}}'*) printf 'NODE_ENV=production\nPORT=3004\n' ;;
@@ -375,11 +375,11 @@ FAKE_COMPOSE_CONFIG
         if [[ "${FAKE_DOCKER_FAIL_COMPOSE_UP_NUMBER:-}" == "$up_count" ]]; then
           exit 1
         fi
-        for service in server pms dms sns admin crm db-init; do
+        for service in server pms dms sns admin bms db-init; do
           latest_id="$(resolve_image "app-$service:latest")"
           set_value "container:ssoo-$service" "$latest_id"
         done
-        for service in postgres server pms dms sns admin crm; do
+        for service in postgres server pms dms sns admin bms; do
           set_value "health:ssoo-$service" healthy
         done
         if [[ "${FAKE_DOCKER_FAIL_FIRST_DEPLOY_HEALTH:-}" == "1" && "$up_count" == "1" ]]; then
@@ -427,8 +427,8 @@ esac
 FAKE_DOCKER
 chmod +x "$fake_bin/docker"
 
-services=(server pms dms sns admin crm db-init)
-health_services=(postgres server pms dms sns admin crm)
+services=(server pms dms sns admin bms db-init)
+health_services=(postgres server pms dms sns admin bms)
 
 reset_fake_state() {
   : > "$fake_state"
@@ -477,15 +477,15 @@ for service in "${services[@]}"; do
   assert_contains "$fake_state" "app-$service:$second_sha|sha256:$service-built"
 done
 
-set_state container:ssoo-crm sha256:crm-missing
-remove_state image:sha256:crm-missing
+set_state container:ssoo-bms sha256:bms-missing
+remove_state image:sha256:bms-missing
 snapshot_manifest="$test_root/snapshot.manifest"
 PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" CI_COMMIT_SHA="$second_sha" \
   bash "$image_provenance" backup-running ci-backup-snapshot "$snapshot_manifest" >/dev/null
-assert_contains "$snapshot_manifest" 'crm|app-crm:ci-backup-snapshot|sha256:crm-snapshot|snapshot|sha256:crm-missing'
+assert_contains "$snapshot_manifest" 'bms|app-bms:ci-backup-snapshot|sha256:bms-snapshot|snapshot|sha256:bms-missing'
 
 tampered_manifest="$test_root/tampered.manifest"
-sed 's#app-crm:ci-backup-snapshot#app-server:ci-backup-snapshot#' "$snapshot_manifest" > "$tampered_manifest"
+sed 's#app-bms:ci-backup-snapshot#app-server:ci-backup-snapshot#' "$snapshot_manifest" > "$tampered_manifest"
 if PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" CI_COMMIT_SHA="$second_sha" \
   bash "$image_provenance" restore-backup "$tampered_manifest" >/dev/null 2>&1; then
   fail "restore accepted a backup image assigned to the wrong service"
@@ -504,30 +504,30 @@ PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" CI_COMMIT_SHA="$second_sh
   bash "$image_provenance" verify-backup "$snapshot_manifest" >/dev/null
 
 reset_fake_state
-set_state container:ssoo-crm sha256:crm-missing
-remove_state image:sha256:crm-missing
+set_state container:ssoo-bms sha256:bms-missing
+remove_state image:sha256:bms-missing
 export_manifest="$test_root/export.manifest"
-PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-crm \
+PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-bms \
   CI_COMMIT_SHA="$second_sha" bash "$image_provenance" backup-running ci-backup-export "$export_manifest" >/dev/null
-assert_contains "$export_manifest" 'crm|app-crm:ci-backup-export|sha256:crm-export|export|sha256:crm-missing'
+assert_contains "$export_manifest" 'bms|app-bms:ci-backup-export|sha256:bms-export|export|sha256:bms-missing'
 
 reset_fake_state
-set_state container:ssoo-crm sha256:crm-missing
-remove_state image:sha256:crm-missing
+set_state container:ssoo-bms sha256:bms-missing
+remove_state image:sha256:bms-missing
 mismatched_manifest="$test_root/mismatched.manifest"
-if PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-crm \
-  FAKE_DOCKER_CONFIG_MISMATCH_IMAGE=app-crm:ci-backup-mismatched \
+if PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-bms \
+  FAKE_DOCKER_CONFIG_MISMATCH_IMAGE=app-bms:ci-backup-mismatched \
   CI_COMMIT_SHA="$second_sha" bash "$image_provenance" backup-running ci-backup-mismatched "$mismatched_manifest" >/dev/null 2>&1; then
   fail "backup accepted a filesystem snapshot with mismatched runtime metadata"
 fi
 [[ ! -e "$mismatched_manifest" ]] || fail "mismatched filesystem snapshot published a completed manifest"
 
 reset_fake_state
-set_state container:ssoo-crm sha256:crm-missing
-remove_state image:sha256:crm-missing
+set_state container:ssoo-bms sha256:bms-missing
+remove_state image:sha256:bms-missing
 failed_manifest="$test_root/failed.manifest"
-if PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-crm \
-  FAKE_DOCKER_FAIL_EXPORT_CONTAINER=ssoo-crm \
+if PATH="$fake_bin:$PATH" FAKE_DOCKER_STATE="$fake_state" FAKE_DOCKER_FAIL_COMMIT_CONTAINER=ssoo-bms \
+  FAKE_DOCKER_FAIL_EXPORT_CONTAINER=ssoo-bms \
   CI_COMMIT_SHA="$second_sha" bash "$image_provenance" backup-running ci-backup-failed "$failed_manifest" >/dev/null 2>&1; then
   fail "backup accepted a missing running image when commit and filesystem snapshots failed"
 fi

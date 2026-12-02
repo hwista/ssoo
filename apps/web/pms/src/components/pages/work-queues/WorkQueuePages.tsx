@@ -1,21 +1,30 @@
 'use client';
+import { getProjectProgram, projectProgramEntry, projectProgramForParams } from '@/lib/project-programs';
+import { homeProjectEntry } from '@/lib/home-navigation';
+import { workspaceHref } from '@/lib/workspace-navigation';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooProgramLink } from '@ssoo/web-shell';
 import { SsooErrorPanel } from '@ssoo/web-shell';
 
 import { usePmsSettings } from '@/hooks/queries/usePmsSettings';
+import type { ProjectProgram } from '@/lib/project-programs';
+import { SsooSearchInput } from '@ssoo/web-shell';
 import { ProjectViews } from './ProjectViews';
+import { useTabValue } from '@/hooks/useTabValue';
 import { useMemo } from 'react';
-import type { ElementType, ReactNode } from 'react';
-import { BarChart3, CheckCircle2, Clock, FolderKanban, ListTodo, UserRoundX } from 'lucide-react';
+import { usePmsWorkQueue } from '@/hooks/queries/useHomeSummary';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import type { PmsHomeSignal } from '@ssoo/types/pms';
+import type { ReactNode } from 'react';
+import { ListTodo } from 'lucide-react';
 import { useProjectList } from '@/hooks/queries';
-import { useTabStore } from '@/stores';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Project, ProjectStatusCode } from '@/lib/api/endpoints/projects';
 import { formatProjectCustomerName, formatProjectExecutionAssetLabel } from '@/lib/project-display';
-import { formatPmsDate, getPmsTime } from '@/lib/pms-format';
-import { Button } from '@ssoo/web-ui';
-import { SSOO_CONTENT_PAGE_METRICS } from '@ssoo/web-shell';
+import { getPmsTime } from '@/lib/pms-format';
+import { Button, NativeSelect } from '@ssoo/web-ui';
+import { SsooWorkspacePage, SsooWorkspaceCollection, SsooWorkspaceDisclosure, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceResults, SsooWorkspaceSummary } from '@ssoo/web-shell';
 
 const STATUS_LABELS: Record<ProjectStatusCode, string> = {
   request: '요청/인계',
@@ -43,48 +52,53 @@ function getDaysSince(dateStr: string): number {
   return Math.max(0, Math.floor((Date.now() - then) / 86_400_000));
 }
 
-function useProjects() {
-  const { data, isLoading, error, refetch } = useProjectList({ pageSize: 100 });
-  return {
-    projects: data?.data?.items ?? [],
-    isLoading,
-    error,
-    refetch,
+function useOpenProjectDetail() {
+  const openTab = useOpenTabWithConfirm();
+  const source = useCurrentTab();
+  return (project: { id: string | number; projectName: string }, managementTab?: string, context?: Record<string, string>) => {
+    const program = projectProgramForParams({ ...(managementTab ? { managementTab } : {}), ...context });
+    if (program) {
+      const entry = projectProgramEntry(program, String(project.id));
+      void openTab({ ...entry, params: { ...entry.params, ...context } });
+      return;
+    }
+    void openTab({
+      menuCode: 'project.detail', menuId: `project.detail.${project.id}`,
+      title: `PRJ-${String(project.id).padStart(6, '0')} ${project.projectName}`,
+      path: '/project/detail', params: { id: String(project.id),
+        ...(managementTab ? { managementTab } : {}), ...context,
+        ...(source ? { returnTabId: source.id, returnPath: source.path ?? '/my-projects', returnTitle: source.title } : {}),
+      },
+    });
   };
 }
 
-function useOpenProjectDetail() {
-  const { openTab } = useTabStore();
-  return (project: Project) => {
-    openTab({
-      menuCode: 'project.detail',
-      menuId: `project.detail.${project.id}`,
-      title: `PRJ-${String(project.id).padStart(6, '0')} ${project.projectName}`,
-      path: '/project/detail',
-      params: { id: String(project.id) },
-    });
-  };
+type RecordStatus = 'active' | 'completed' | 'all';
+function RecordFilter({ value, onChange }: { value: RecordStatus; onChange: (value: RecordStatus) => void }) {
+  return <SsooWorkspaceFilterField label="프로젝트 상태">
+    <NativeSelect aria-label="프로젝트 상태" value={value} onChange={event => onChange(event.target.value as RecordStatus)}>
+      <option value="active">진행 대상</option><option value="completed">단계 종료 기록</option><option value="all">전체 기록</option>
+    </NativeSelect>
+  </SsooWorkspaceFilterField>;
 }
 
 function PageShell({
   title,
   description,
   children,
+  actions,
+  scrollBody = true,
 }: {
+  scrollBody?: boolean;
+  actions?: { label: string; onClick: () => void; variant?: 'outline' | 'default' }[];
   title: string;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <div className="h-full min-w-0 overflow-auto bg-muted p-4">
-      <div className="mx-auto w-full min-w-0 space-y-4" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx }}>
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-        </div>
-        {children}
-      </div>
-    </div>
+    <SsooWorkspacePage compact title={title} description={description} scrollBody={scrollBody} headerActions={{ extraActions: actions }}>
+      {children}
+    </SsooWorkspacePage>
   );
 }
 
@@ -106,22 +120,18 @@ function ErrorState({ onRetry }: { onRetry: () => Promise<unknown> }) {
   return <SsooErrorPanel title="프로젝트 데이터를 불러오지 못했습니다" onRetry={onRetry} />;
 }
 
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground shadow-sm">
-      {message}
-    </div>
-  );
-}
-
 function ProjectCard({
   project,
   reason,
   meta,
+  onOpen,
+  actionLabel = '프로젝트 상세 열기',
 }: {
   project: Project;
   reason?: string;
   meta?: string;
+  onOpen?: (project: Project) => void;
+  actionLabel?: string;
 }) {
   const openProject = useOpenProjectDetail();
   const staleDays = getDaysSince(project.updatedAt);
@@ -129,14 +139,10 @@ function ProjectCard({
   const executionAssetLabel = formatProjectExecutionAssetLabel(project);
 
   return (
-    <Button variant="plain" size="plain"
-      type="button"
-      onClick={() => openProject(project)}
-      className="flex w-full min-w-0 flex-col items-stretch justify-start gap-0 whitespace-normal break-words rounded-lg border bg-card p-4 text-left shadow-sm transition hover:border-ssoo-primary/40 hover:shadow-md"
-    >
+    <article className="min-w-0 space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">{project.projectName}</p>
+          <p className="break-words text-sm font-semibold text-foreground">{project.projectName}</p>
           <p className="mt-1 text-xs text-muted-foreground">PRJ-{String(project.id).padStart(6, '0')}</p>
         </div>
         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASSES[project.statusCode]}`}>
@@ -158,175 +164,132 @@ function ProjectCard({
         <p className="mt-3 text-xs font-medium text-ssoo-primary">{reason}</p>
       ) : null}
       {meta ? <p className="mt-1 text-xs text-muted-foreground">{meta}</p> : null}
-    </Button>
+      <Button variant="outline" size="sm" className="mt-3 self-start" onClick={() => (onOpen ?? openProject)(project)}>{actionLabel}</Button>
+    </article>
   );
 }
 
-function SummaryCard({
-  icon: Icon,
-  label,
-  value,
-  help,
-}: {
-  icon: ElementType;
-  label: string;
-  value: number;
-  help: string;
-}) {
-  return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="rounded-lg bg-ssoo-sitemap-bg p-2 text-ssoo-primary">
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="text-xl font-bold text-foreground">{value}</p>
-        </div>
-      </div>
-      <p className="mt-3 text-xs text-muted-foreground">{help}</p>
-    </div>
-  );
-}
-
-export function MyProjectsPage() {
+export function MyProjectsPage({ program, onSelectProject }: { program?: ProjectProgram; onSelectProject?: (project: Project) => void } = {}) {
   const settings = usePmsSettings();
-  const openProject = useOpenProjectDetail();
-  const view = settings.isError ? 'board' : settings.data?.defaultProjectView ?? 'board';
-  const { projects, isLoading, error, refetch } = useProjects();
-  const visibleProjects = useMemo(
-    () => [...projects].sort((a, b) => getPmsTime(b.updatedAt) - getPmsTime(a.updatedAt)),
-    [projects],
-  );
-
+  const openDetail = useOpenProjectDetail();
+  const openProject = onSelectProject ?? openDetail;
+  const openTab = useOpenTabWithConfirm();
+  const [viewOverride, setView] = useTabValue<'board' | 'list' | 'timeline' | null>('projectView', null);
+  const view = viewOverride ?? (settings.isError ? 'board' : settings.data?.defaultProjectView ?? 'board');
+  const [scope, setScope] = useTabValue<'mine' | 'accessible'>('scope', 'mine');
+  const [recordStatus, setRecordStatus] = useTabValue<RecordStatus>('recordStatus', 'active');
+  const [page, setPage] = useTabValue('page', 1);
+  const [search, setSearch] = useTabValue('projectSearch', '');
+  const [statusCode, setStatusCode] = useTabValue<string>('projectPhase', '');
+  const [conditionsOpen, setConditionsOpen] = useTabValue('projectConditionsOpen', false);
+  const query = useProjectList({ page, pageSize: 20, scope, recordStatus, search: search.trim() || undefined, statusCode: statusCode as ProjectStatusCode || undefined });
+  const result = query.data?.data;
+  const projects = result?.items ?? [];
   return (
-    <PageShell title="내 프로젝트" description="내가 맡았거나 최근 확인해야 하는 프로젝트에서 업무를 이어갑니다.">
+    <PageShell title={program ? `${program.label} · 프로젝트 선택` : '내 프로젝트'} description={program ? '처리할 프로젝트를 선택하세요.' : '담당 프로젝트와 열람 가능한 프로젝트를 구분해 조회합니다.'}
+      actions={[
+        ...(!program ? [{ label: '프로젝트 등록', onClick: () => { void openTab({ menuCode: 'request.create', menuId: 'request.create', title: '프로젝트 등록', path: '/request/create' }); } }] : []),
+        { label: '새로고침', variant: 'outline', onClick: () => { void query.refetch(); } },
+      ]}>
+      <SsooWorkspaceFilters label="프로젝트 검색" actions={<Button variant="outline" size="sm" onClick={() => {
+        setSearch(''); setScope('mine'); setRecordStatus('active'); setStatusCode(''); setView(null); setPage(1);
+      }}>조건 초기화</Button>}>
+        <SsooWorkspaceFilterField label="프로젝트 검색" size="wide">
+        <SsooSearchInput id="pms-project-list-search" name="pms-project-list-query" ariaLabel="프로젝트 이름 검색" intent="data-filter" placeholder="프로젝트 이름 검색" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} />
+        </SsooWorkspaceFilterField>
+      </SsooWorkspaceFilters>
+      <SsooWorkspaceDisclosure aria-label="프로젝트 조회 조건" open={conditionsOpen} onToggle={event => setConditionsOpen(event.currentTarget.open)}
+        summary={`조회 조건 · ${scope === 'mine' ? '내 담당·참여' : '열람 가능한 전체'} · ${{ active: '진행 대상', completed: '단계 종료 기록', all: '전체 기록' }[recordStatus]} · ${STATUS_LABELS[statusCode as ProjectStatusCode] ?? '전체 단계'} · ${{ board: '보드', list: '목록', timeline: '타임라인' }[view]}`}>
+      <SsooWorkspaceFilters label="프로젝트 조건 설정">
+        <div className="grid w-full min-w-0 grid-cols-2 items-end gap-3 sm:contents">
+        <SsooWorkspaceFilterField label="조회 범위">
+          <NativeSelect aria-label="프로젝트 조회 범위" value={scope} onChange={event => { setScope(event.target.value as typeof scope); setPage(1); }}>
+            <option value="mine">내 담당·참여</option><option value="accessible">열람 가능한 전체</option>
+          </NativeSelect>
+        </SsooWorkspaceFilterField>
+        <RecordFilter value={recordStatus} onChange={value => { setRecordStatus(value); setPage(1); }} />
+        <SsooWorkspaceFilterField label="업무 단계">
+          <NativeSelect aria-label="프로젝트 단계" value={statusCode} onChange={event => { setStatusCode(event.target.value); setPage(1); }}>
+            <option value="">전체 단계</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </NativeSelect>
+        </SsooWorkspaceFilterField>
+        <SsooWorkspaceFilterField label="보기">
+          <NativeSelect aria-label="프로젝트 보기" value={view} onChange={event => setView(event.target.value as 'board' | 'list' | 'timeline')}>
+            <option value="board">보드</option><option value="list">목록</option><option value="timeline">타임라인</option>
+          </NativeSelect>
+        </SsooWorkspaceFilterField>
+        </div>
+      </SsooWorkspaceFilters>
+      </SsooWorkspaceDisclosure>
       {settings.isError && <SsooErrorNotice as="p" compact>저장된 보기를 확인하지 못해 기본 보기를 표시합니다. <Button variant="outline" size="sm" onClick={() => settings.refetch()}>다시 확인</Button></SsooErrorNotice>}
-      {isLoading ? <LoadingCards /> : error ? <ErrorState onRetry={refetch} /> : visibleProjects.length === 0 ? (
-        <EmptyState message="표시할 프로젝트가 없습니다." />
-      ) : view !== 'board' ? (
-        <ProjectViews projects={visibleProjects} view={view} onOpen={openProject} />
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {visibleProjects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              reason={project.stageCode === 'in_progress' ? '진행 중인 프로젝트입니다.' : undefined}
-            />
-          ))}
-        </div>
-      )}
+      {view === 'board' ? <SsooWorkspaceCollection label="프로젝트 목록" viewport="workspace"
+        items={projects} itemKey={project => project.id}
+        loading={query.isLoading} error={query.error || (query.data && !query.data.success ? query.data.message : undefined)}
+        errorActions={[{ label: '다시 시도', intent: 'retry', onClick: () => query.refetch() }]}
+        empty={{ message: '선택한 범위에 프로젝트가 없습니다.', description: '조회 범위와 상태를 변경해 확인할 수 있습니다.' }}
+        pagination={{ page, pageSize: 20, total: result?.total ?? 0, onPageChange: setPage }}
+        renderItem={project => <ProjectCard project={project} onOpen={openProject} actionLabel={program ? `${program.label} 열기` : undefined} />}
+      /> : <SsooWorkspaceResults>
+        {query.isLoading ? <LoadingCards /> : query.error || !query.data?.success ? <ErrorState onRetry={query.refetch} /> : <ProjectViews projects={projects} view={view} onOpen={openProject} pagination={{ page, pageSize: 20, total: result?.total ?? 0, onPageChange: setPage }} />}
+      </SsooWorkspaceResults>}
+
     </PageShell>
   );
 }
 
-export function ActionRequiredPage() {
-  const { projects, isLoading, error, refetch } = useProjects();
-  const actionItems = useMemo(() => {
-    return projects
-      .map((project) => {
-        const reasons: string[] = [];
-        if (project.stageCode === 'in_progress' && getDaysSince(project.updatedAt) >= 7) {
-          reasons.push('7일 이상 업데이트 없음');
-        }
-        if (project.stageCode === 'in_progress' && !project.currentOwnerUserId) {
-          reasons.push('담당자 미지정');
-        }
-        if (project.statusCode === 'transition' || (project.statusCode === 'execution' && project.stageCode === 'done')) {
-          reasons.push('종료/전환 확인 필요');
-        }
-        return { project, reasons };
-      })
-      .filter((item) => item.reasons.length > 0)
-      .sort((a, b) => b.reasons.length - a.reasons.length || getDaysSince(b.project.updatedAt) - getDaysSince(a.project.updatedAt));
-  }, [projects]);
-
-  return (
-    <PageShell title="조치 필요" description="프로젝트별로 흩어진 항목 중 지금 확인하거나 처리해야 하는 것만 모읍니다.">
-      {isLoading ? <LoadingCards /> : error ? <ErrorState onRetry={refetch} /> : actionItems.length === 0 ? (
-        <EmptyState message="현재 조치가 필요한 항목이 없습니다." />
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {actionItems.map(({ project, reasons }) => (
-            <ProjectCard key={project.id} project={project} reason={reasons.join(' · ')} />
-          ))}
-        </div>
-      )}
-    </PageShell>
-  );
+function SignalCard({ signal }: { signal: PmsHomeSignal }) {
+  const openTab = useOpenTabWithConfirm();
+  const entry = homeProjectEntry({ ...signal, primaryAction: { targetTab: signal.targetTab } });
+  const destination = getProjectProgram(entry.path)?.label ?? '프로젝트 상세';
+  return <article className="space-y-2">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <h2 className="text-sm font-semibold">{signal.projectName}</h2><span className="text-xs">{signal.label}</span>
+    </div>
+    <p className="text-xs text-muted-foreground">{STATUS_LABELS[signal.statusCode]} · {STAGE_LABELS[signal.stageCode]}</p>
+    <p className="text-sm">{signal.reason}</p>
+    <SsooProgramLink href={workspaceHref(entry)} onNavigate={() => openTab(entry)}>{destination} 열기</SsooProgramLink>
+  </article>;
 }
 
-export function CloseoutPage() {
-  const { projects, isLoading, error, refetch } = useProjects();
-  const closeoutProjects = useMemo(() => {
-    return projects
-      .filter((project) => project.statusCode === 'transition' || (project.statusCode === 'execution' && project.stageCode === 'done'))
-      .sort((a, b) => getDaysSince(b.updatedAt) - getDaysSince(a.updatedAt));
-  }, [projects]);
+function OperationalQueue({ mode }: { mode: 'actions' | 'closeout' | 'operations' }) {
+  const [recordStatus, setRecordStatus] = useTabValue<RecordStatus>('recordStatus', 'active');
+  const [page, setPage] = useTabValue('page', 1);
+  const [summaryOpen, setSummaryOpen] = useTabValue('operationsSummaryOpen', false);
+  const query = usePmsWorkQueue(recordStatus);
+  const summary = query.data?.data;
+  const signals = useMemo(() => (summary?.signals ?? []).filter(signal => mode !== 'closeout' ||
+    ['closeout-blocked', 'stage-transition-ready', 'deliverable-approval-pending', 'my-review-request', 'my-report-publication'].includes(signal.kind)), [summary, mode]);
+  const totalPages = Math.max(1, Math.ceil(signals.length / 20));
+  const currentPage = Math.min(page, totalPages);
+  const title = mode === 'actions' ? '조치 필요' : mode === 'closeout' ? '종료/전환' : '전체 운영 현황';
+  return <PageShell title={title} description="열람 가능한 전체 프로젝트의 업무 상태를 확인하고 담당 화면에서 처리합니다.">
+    <div className="flex flex-wrap items-center gap-3">
+      <RecordFilter value={recordStatus} onChange={value => { setRecordStatus(value); setPage(1); }} />
+      <Button variant="outline" size="sm" onClick={() => query.refetch()}>새로고침</Button>
+    </div>
+    {summary && mode === 'operations' && <SsooWorkspaceDisclosure aria-label="프로젝트 운영 집계" open={summaryOpen} onToggle={event => setSummaryOpen(event.currentTarget.open)}
+      summary={`운영 집계 · 진행 ${summary.metrics.active} · 정체 ${summary.metrics.stale} · 담당자 미지정 ${summary.signals.filter(signal => signal.kind === 'project-unowned').length} · 종료 조건 미충족 ${summary.riskReportSummary.closeoutBlockedProjects}`}>
+      <SsooWorkspaceSummary label="프로젝트 운영 요약" items={[
+      { id: 'active', label: '진행 중', value: summary.metrics.active, description: '선택 범위의 진행 중 프로젝트' },
+      { id: 'stale', label: '정체', value: summary.metrics.stale, description: '7일 이상 업데이트 없는 진행 항목' },
+      { id: 'owner', label: '담당자 미지정', value: summary.signals.filter(signal => signal.kind === 'project-unowned').length, description: '책임자 지정이 필요한 프로젝트' },
+      { id: 'blocked', label: '종료 조건 미충족', value: summary.riskReportSummary.closeoutBlockedProjects, description: '현재 단계 종료 조건 확인 필요' },
+    ]} /></SsooWorkspaceDisclosure>}
+    <SsooWorkspaceCollection label={`${title} 항목`} viewport="workspace"
+      description={summary ? `프로젝트 ${summary.portfolioDashboard.projectCount}개 · 확인 항목 ${signals.length}건` : undefined}
+      items={signals.slice((currentPage - 1) * 20, currentPage * 20)} itemKey={signal => signal.id}
+      loading={query.isLoading} error={query.error || (query.data && !summary ? query.data.message : undefined)}
+      errorActions={[{ label: '다시 시도', intent: 'retry', onClick: () => query.refetch() }]}
+      empty={{ message: '선택한 범위에 확인할 업무 항목이 없습니다.' }}
+      pagination={{ page: currentPage, pageSize: 20, total: signals.length, onPageChange: setPage }}
+      renderItem={signal => <SignalCard signal={signal} />} />
 
-  return (
-    <PageShell title="종료/전환" description="완료 후보와 전환 대기 프로젝트의 막힌 조건과 다음 확인 대상을 봅니다.">
-      {isLoading ? <LoadingCards /> : error ? <ErrorState onRetry={refetch} /> : closeoutProjects.length === 0 ? (
-        <EmptyState message="종료/전환 확인 대상 프로젝트가 없습니다." />
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {closeoutProjects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              reason={project.statusCode === 'transition' ? '전환 진행 상태를 확인해야 합니다.' : '수행 완료 후 종료/전환 진입 여부를 확인해야 합니다.'}
-              meta={`전환 예정일: ${formatPmsDate(project.transitionDetail?.transitionDueAt)}`}
-            />
-          ))}
-        </div>
-      )}
-    </PageShell>
-  );
+  </PageShell>;
 }
 
-export function OperationsOverviewPage() {
-  const { projects, isLoading, error, refetch } = useProjects();
-  const summary = useMemo(() => {
-    const staleProjects = projects.filter((project) => project.stageCode === 'in_progress' && getDaysSince(project.updatedAt) >= 7);
-    const unownedProjects = projects.filter((project) => project.stageCode === 'in_progress' && !project.currentOwnerUserId);
-    const closeoutCandidates = projects.filter(
-      (project) => project.statusCode === 'transition' || (project.statusCode === 'execution' && project.stageCode === 'done'),
-    );
-    const activeProjects = projects.filter((project) => project.stageCode === 'in_progress');
-    return { staleProjects, unownedProjects, closeoutCandidates, activeProjects };
-  }, [projects]);
-
-  return (
-    <PageShell title="전체 운영 현황" description="상위 관리자와 PMO가 프로젝트 병목, 부하, 종료 후보를 한눈에 확인합니다.">
-      {isLoading ? <LoadingCards /> : error ? <ErrorState onRetry={refetch} /> : (
-        <>
-          <div className="grid gap-3 md:grid-cols-4">
-            <SummaryCard icon={FolderKanban} label="진행 중" value={summary.activeProjects.length} help="현재 실행 중인 프로젝트" />
-            <SummaryCard icon={Clock} label="정체" value={summary.staleProjects.length} help="7일 이상 업데이트가 없는 진행 항목" />
-            <SummaryCard icon={UserRoundX} label="담당자 미지정" value={summary.unownedProjects.length} help="소유자 확인이 필요한 항목" />
-            <SummaryCard icon={CheckCircle2} label="종료 후보" value={summary.closeoutCandidates.length} help="종료/전환 readiness 확인 대상" />
-          </div>
-
-          <div className="rounded-lg border bg-card p-4 shadow-sm">
-            <div className="mb-3 flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-ssoo-primary" />
-              <h2 className="text-sm font-semibold text-foreground">운영 판단 큐</h2>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {[...summary.staleProjects, ...summary.unownedProjects, ...summary.closeoutCandidates]
-                .filter((project, index, arr) => arr.findIndex((candidate) => candidate.id === project.id) === index)
-                .slice(0, 6)
-                .map((project) => (
-                  <ProjectCard key={project.id} project={project} reason="관리자 확인이 필요한 운영 병목 후보입니다." />
-                ))}
-            </div>
-          </div>
-        </>
-      )}
-    </PageShell>
-  );
-}
+export function ActionRequiredPage() { return <OperationalQueue mode="actions" />; }
+export function CloseoutPage() { return <OperationalQueue mode="closeout" />; }
+export function OperationsOverviewPage() { return <OperationalQueue mode="operations" />; }
 
 export function WorkQueuePlaceholder() {
   return (

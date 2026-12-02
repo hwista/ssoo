@@ -93,7 +93,7 @@ application_table_count() {
   psql "$PSQL_URL" -v ON_ERROR_STOP=1 -Atqc "
     SELECT COUNT(*)
       FROM information_schema.tables
-     WHERE table_schema IN ('common', 'crm', 'dms', 'pms', 'sns')
+     WHERE table_schema IN ('common', 'bms', 'dms', 'pms', 'sns')
        AND table_type = 'BASE TABLE';
   "
 }

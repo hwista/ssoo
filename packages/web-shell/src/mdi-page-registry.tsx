@@ -1,6 +1,8 @@
-import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Fragment, createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { SsooMdiTabbedContentArea } from './content-area';
+import { SsooDraftScope } from './unsaved-changes';
+import { SsooWorkspaceViewScope } from './workspace-view-state';
 import {
   SsooContentPageTemplate,
   type SsooContentPageTemplateProps,
@@ -11,7 +13,7 @@ export type SsooMdiContentPageTemplateContract = 'SsooContentPageTemplate' | 'do
 
 export const SSOO_CONTENT_PAGE_ADAPTER_NAMES = {
   adminLocalPage: 'Admin Local Page',
-  crmLocalPage: 'CRM Local Page',
+  bmsLocalPage: 'BMS Local Page',
   dmsPageTemplate: 'DMS PageTemplate',
   globalSearchPage: 'SsooGlobalSearchPage',
   pmsLocalPage: 'PMS Local Page',
@@ -143,7 +145,13 @@ export function resolveSsooMdiPageRoute<TTab>(
   return routes.find((route) => route.match(tab, state));
 }
 
-export interface SsooRegisteredMdiContentAreaProps<TTab> {
+export interface SsooRegisteredMdiContentAreaProps<TTab extends { refreshVersion?: number }> {
+  getTabPath?: (tab: TTab) => string | undefined;
+  onTabPathChange?: (id: string, path: string) => void;
+  registerModifiedTabs?: (read: (id: string) => boolean) => () => void;
+  registerBusyTabs?: (read: (id: string) => boolean) => () => void;
+  isTabModified?: (id: string) => boolean;
+  isTabBusy?: (id: string) => boolean;
   activeTabId: string | null;
   className?: string;
   emptySlot?: ReactNode;
@@ -153,7 +161,13 @@ export interface SsooRegisteredMdiContentAreaProps<TTab> {
   unknownRouteSlot?: (tab: TTab, state: SsooMdiPageRouteMatchState) => ReactNode;
 }
 
-export function SsooRegisteredMdiContentArea<TTab>({
+export function SsooRegisteredMdiContentArea<TTab extends { refreshVersion?: number }>({
+  registerModifiedTabs,
+  registerBusyTabs,
+  isTabModified,
+  isTabBusy,
+  getTabPath,
+  onTabPathChange,
   activeTabId,
   className,
   emptySlot,
@@ -180,7 +194,13 @@ export function SsooRegisteredMdiContentArea<TTab>({
 
         const rendered = route.render({ ...matchState, active, tab });
         assertContentPageRouteRender(route, rendered);
-        return rendered;
+        const content = registerModifiedTabs
+          ? <SsooDraftScope tabId={tabId} registerModifiedTabs={registerModifiedTabs} registerBusyTabs={registerBusyTabs}>{rendered}</SsooDraftScope>
+          : rendered;
+        const path = getTabPath?.(tab);
+        return <Fragment key={tab.refreshVersion ?? 0}>{path && onTabPathChange
+          ? <SsooWorkspaceViewScope path={path} active={active} isModified={() => isTabModified?.(tabId) ?? false} isBusy={() => isTabBusy?.(tabId) ?? false} onPathChange={path => onTabPathChange(tabId, path)}>{content}</SsooWorkspaceViewScope>
+          : content}</Fragment>;
       }}
     />
   );

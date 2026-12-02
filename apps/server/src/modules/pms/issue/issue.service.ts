@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import type {
@@ -64,6 +64,25 @@ export class IssueService {
     });
   }
 
+  async findArchive(projectId: bigint) {
+    return this.db.client.legacyIssueArchive.findMany({ where: { projectId, isActive: true }, orderBy: [{ archivedAt: 'desc' }, { archiveId: 'desc' }] });
+  }
+
+  async restoreArchive(projectId: bigint, archiveId: bigint) {
+    return this.db.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`legacy-project:${projectId}`}, 0))`;
+      const archive = await tx.legacyIssueArchive.findFirst({ where: { archiveId, projectId, isActive: true } });
+      if (!archive) throw new NotFoundException('보존 기록을 찾을 수 없습니다. 다시 조회해 주세요.');
+      if (archive.archivedReasonCode === this.legacyIssueCanonicalizedArchiveReasonCode) throw new BadRequestException('이미 전환한 기록입니다. 전환된 담당 화면에서 처리해 주세요.');
+      const restored = await tx.issue.update({ where: { id: archive.sourceIssueId }, data: {
+        isActive: true, statusCode: archive.statusCode, resolvedAt: archive.resolvedAt, resolution: archive.resolution,
+        lastSource: 'pms.legacy-issue.restore', lastActivity: 'legacy_archive_restored',
+      } });
+      await tx.legacyIssueArchive.update({ where: { archiveId }, data: { isActive: false, lastActivity: 'legacy_archive_restored' } });
+      return restored;
+    });
+  }
+
   async getCleanupSummary(projectId: bigint): Promise<LegacyIssueCleanupSummary> {
     const where = { projectId, isActive: true };
     const [
@@ -122,72 +141,45 @@ export class IssueService {
   }
 
   async archiveTerminalCleanupRows(projectId: bigint): Promise<LegacyIssueCleanupArchiveResult> {
-    const terminalIssues = await this.db.client.issue.findMany({
-      where: {
-        projectId,
-        isActive: true,
-        statusCode: { in: this.terminalLegacyIssueStatusCodes },
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
-
-    if (terminalIssues.length > 0) {
-      const archivedAt = new Date();
-      await this.db.client.$transaction(async (tx) => {
-        for (const issue of terminalIssues) {
-          await this.archiveAndHideIssue(tx, issue, {
-            archivedAt,
-            archivedReasonCode: this.legacyIssueTerminalArchiveReasonCode,
-            fallbackResolution: '완료된 legacy Issue cleanup 일괄 숨김 처리됨',
-          });
-        }
+    const archivedCount = await this.db.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`legacy-project:${projectId}`}, 0))`;
+      const terminalIssues = await tx.issue.findMany({
+        where: { projectId, isActive: true, statusCode: { in: this.terminalLegacyIssueStatusCodes } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
-    }
+      for (const issue of terminalIssues) {
+        await this.archiveAndHideIssue(tx, issue, {
+          archivedAt: new Date(), archivedReasonCode: this.legacyIssueTerminalArchiveReasonCode,
+          fallbackResolution: '완료된 기존 기록 보관',
+        });
+      }
+      return terminalIssues.length;
+    });
+    return { ...await this.getCleanupSummary(projectId), archivedCount };
+  }
 
-    const summary = await this.getCleanupSummary(projectId);
+  async canonicalizePendingCleanupRows(projectId: bigint, issueId?: bigint): Promise<LegacyIssueCleanupCanonicalizeResult> {
+    const counts = { issue: 0, risk: 0, change: 0 };
+    const convertedCount = await this.db.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`legacy-project:${projectId}`}, 0))`;
+      const pendingIssues = await tx.issue.findMany({
+        where: { projectId, isActive: true, statusCode: { notIn: this.terminalLegacyIssueStatusCodes }, ...(issueId !== undefined ? { id: issueId } : {}) },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      if (issueId !== undefined && pendingIssues.length === 0) throw new NotFoundException('전환 대상이 변경되었습니다. 다시 조회해 주세요.');
+      for (const issue of pendingIssues) {
+        const target = await this.canonicalizeAndHideIssue(tx, issue, new Date());
+        counts[target] += 1;
+      }
+      return pendingIssues.length;
+    });
     return {
-      ...summary,
-      archivedCount: terminalIssues.length,
+      ...await this.getCleanupSummary(projectId), convertedCount,
+      projectIssueCount: counts.issue, riskCount: counts.risk, changeRequestCount: counts.change,
     };
   }
 
-  async canonicalizePendingCleanupRows(projectId: bigint): Promise<LegacyIssueCleanupCanonicalizeResult> {
-    const pendingIssues = await this.db.client.issue.findMany({
-      where: {
-        projectId,
-        isActive: true,
-        statusCode: { notIn: this.terminalLegacyIssueStatusCodes },
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
-
-    const counts = {
-      issue: 0,
-      risk: 0,
-      change: 0,
-    };
-
-    if (pendingIssues.length > 0) {
-      const archivedAt = new Date();
-      await this.db.client.$transaction(async (tx) => {
-        for (const issue of pendingIssues) {
-          const target = await this.canonicalizeAndHideIssue(tx, issue, archivedAt);
-          counts[target] += 1;
-        }
-      });
-    }
-
-    const summary = await this.getCleanupSummary(projectId);
-    return {
-      ...summary,
-      convertedCount: pendingIssues.length,
-      projectIssueCount: counts.issue,
-      riskCount: counts.risk,
-      changeRequestCount: counts.change,
-    };
-  }
-
-  async findOne(id: bigint) {
+  async findOne(id: bigint, projectId: bigint) {
     const issue = await this.db.client.issue.findUnique({
       where: { id },
       include: {
@@ -195,49 +187,52 @@ export class IssueService {
         assignee: { select: this.userSelect },
       },
     });
-    if (!issue) throw new NotFoundException(`Issue ${id} not found`);
+    if (!issue || issue.projectId !== projectId) throw new NotFoundException(`Issue ${id} not found`);
     return issue;
   }
 
-  async update(id: bigint, dto: UpdateIssueDto) {
-    const existing = await this.db.client.issue.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Issue ${id} not found`);
+  async update(id: bigint, dto: UpdateIssueDto, projectId: bigint) {
+    return this.db.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`legacy-project:${projectId}`}, 0))`;
+      const existing = await tx.issue.findUnique({ where: { id } });
+      if (!existing || existing.projectId !== projectId) throw new NotFoundException(`Issue ${id} not found`);
 
-    return this.db.client.issue.update({
-      where: { id },
-      data: {
-        ...(dto.issueTitle !== undefined && { issueTitle: dto.issueTitle }),
-        ...(dto.description !== undefined && { description: dto.description }),
-        ...(dto.issueTypeCode !== undefined && { issueTypeCode: dto.issueTypeCode }),
-        ...(dto.statusCode !== undefined && { statusCode: dto.statusCode }),
-        ...(dto.priorityCode !== undefined && { priorityCode: dto.priorityCode }),
-        ...(dto.assigneeUserId !== undefined && { assigneeUserId: dto.assigneeUserId ? BigInt(dto.assigneeUserId) : null }),
-        ...(dto.dueAt !== undefined && { dueAt: dto.dueAt ? new Date(dto.dueAt) : null }),
-        ...(dto.resolvedAt !== undefined && { resolvedAt: dto.resolvedAt ? new Date(dto.resolvedAt) : null }),
-        ...(dto.resolution !== undefined && { resolution: dto.resolution }),
-        ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
-        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        ...(dto.memo !== undefined && { memo: dto.memo }),
-      },
-      include: {
-        reportedBy: { select: this.userSelect },
-        assignee: { select: this.userSelect },
-      },
+      if (!existing.isActive) throw new BadRequestException('보관·전환된 기록은 수정할 수 없습니다. 보존 이력에서 복구하거나 전환된 담당 화면을 열어 주세요.');
+      return tx.issue.update({
+        where: { id },
+        data: {
+          ...(dto.issueTitle !== undefined && { issueTitle: dto.issueTitle }),
+          ...(dto.description !== undefined && { description: dto.description }),
+          ...(dto.issueTypeCode !== undefined && { issueTypeCode: dto.issueTypeCode }),
+          ...(dto.statusCode !== undefined && { statusCode: dto.statusCode }),
+          ...(dto.priorityCode !== undefined && { priorityCode: dto.priorityCode }),
+          ...(dto.assigneeUserId !== undefined && { assigneeUserId: dto.assigneeUserId ? BigInt(dto.assigneeUserId) : null }),
+          ...(dto.dueAt !== undefined && { dueAt: dto.dueAt ? new Date(dto.dueAt) : null }),
+          ...(dto.resolvedAt !== undefined && { resolvedAt: dto.resolvedAt ? new Date(dto.resolvedAt) : null }),
+          ...(dto.resolution !== undefined && { resolution: dto.resolution }),
+          ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+          ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+          ...(dto.memo !== undefined && { memo: dto.memo }),
+        },
+        include: {
+          reportedBy: { select: this.userSelect },
+          assignee: { select: this.userSelect },
+        },
+      });
     });
   }
 
-  async remove(id: bigint) {
-    const existing = await this.db.client.issue.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Issue ${id} not found`);
-
-    const archivedAt = new Date();
-    return this.db.client.$transaction((tx) => (
-      this.archiveAndHideIssue(tx, existing, {
-        archivedAt,
-        archivedReasonCode: this.legacyIssueArchiveReasonCode,
+  async remove(id: bigint, projectId: bigint) {
+    return this.db.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`legacy-project:${projectId}`}, 0))`;
+      const existing = await tx.issue.findUnique({ where: { id } });
+      if (!existing || existing.projectId !== projectId) throw new NotFoundException(`Issue ${id} not found`);
+      if (!existing.isActive) throw new BadRequestException('이미 보관·전환된 기록입니다. 보존 이력을 확인해 주세요.');
+      return this.archiveAndHideIssue(tx, existing, {
+        archivedAt: new Date(), archivedReasonCode: this.legacyIssueArchiveReasonCode,
         fallbackResolution: '호환성 인박스에서 숨김 처리됨',
-      })
-    ));
+      });
+    });
   }
 
   private buildLegacyIssueArchive(

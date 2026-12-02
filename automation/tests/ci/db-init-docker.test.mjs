@@ -54,11 +54,11 @@ async function signature(db, normalize = false) {
     CREATE FUNCTION pg_temp.signature() RETURNS jsonb LANGUAGE plpgsql AS $$
     DECLARE r record; digest jsonb; result jsonb := '{}'::jsonb;
     BEGIN
-      FOR r IN SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('common','crm','dms','pms','sns') ORDER BY 1,2 LOOP
+      FOR r IN SELECT schemaname, tablename FROM pg_tables WHERE schemaname IN ('common','bms','dms','pms','sns') ORDER BY 1,2 LOOP
         EXECUTE format('SELECT jsonb_build_object(''count'', count(*), ''hash'', md5(coalesce(string_agg(v, E''\\n'' ORDER BY v), ''''))) FROM (SELECT (to_jsonb(t) ${normalize ? "- ''owner_organization_id''" : ''})::text v FROM %I.%I t) rows', r.schemaname, r.tablename) INTO digest;
         result := result || jsonb_build_object(r.schemaname || '.' || r.tablename, digest);
       END LOOP;
-      FOR r IN SELECT schemaname, sequencename FROM pg_sequences WHERE schemaname IN ('common','crm','dms','pms','sns') ORDER BY 1,2 LOOP
+      FOR r IN SELECT schemaname, sequencename FROM pg_sequences WHERE schemaname IN ('common','bms','dms','pms','sns') ORDER BY 1,2 LOOP
         EXECUTE format('SELECT jsonb_build_object(''last_value'', last_value, ''is_called'', is_called) FROM %I.%I', r.schemaname, r.sequencename) INTO digest;
         result := result || jsonb_build_object('sequence:' || r.schemaname || '.' || r.sequencename, digest);
       END LOOP;
@@ -86,16 +86,16 @@ try {
   passed('strict pre-baseline rejection preserves existing data');
   await createDb('reference_test');
   assert.notEqual((await runInit('reference_test')).code, 0);
-  assert.equal(await sql('reference_test', "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('common','crm','dms','pms','sns');"), '0');
+  assert.equal(await sql('reference_test', "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('common','bms','dms','pms','sns');"), '0');
   passed('empty deployment rejected before schema writes');
   assert.equal((await runInit('reference_test', 'bootstrap')).code, 0);
   assert.equal(await sql('reference_test', `SELECT (SELECT count(*) FROM common.cm_user_m) +
-    (SELECT count(*) FROM common.cm_user_auth_m) + (SELECT count(*) FROM crm.crm_opportunity_m) +
-    (SELECT count(*) FROM crm.crm_contract_m) + (SELECT count(*) FROM pms.pr_project_m);`), '0');
+    (SELECT count(*) FROM common.cm_user_auth_m) + (SELECT count(*) FROM bms.bms_opportunity_m) +
+    (SELECT count(*) FROM bms.bms_contract_m) + (SELECT count(*) FROM pms.pr_project_m);`), '0');
   assert.equal(await sql('reference_test', `SELECT (EXISTS (SELECT 1 FROM common.cm_permission_m WHERE permission_code='system.override') AND
     EXISTS (SELECT 1 FROM common.cm_role_m WHERE role_code='admin') AND EXISTS (SELECT 1 FROM pms.cm_menu_m) AND
     EXISTS (SELECT 1 FROM dms.dm_config_m) AND EXISTS (SELECT 1 FROM sns.sns_board_m) AND
-    EXISTS (SELECT 1 FROM crm.crm_config_m))::int;`), '1');
+    EXISTS (SELECT 1 FROM bms.bms_config_m))::int;`), '1');
   const fresh = await signature('reference_test');
   assert.notEqual((await runInit('reference_test', 'bootstrap')).code, 0);
   assert.notEqual((await runInit('reference_test', 'demo', 'compat')).code, 0);
@@ -105,10 +105,10 @@ try {
 
   await createDb('demo_test');
   assert.notEqual((await runInit('demo_test', 'demo')).code, 0);
-  assert.equal(await sql('demo_test', "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('common','crm','dms','pms','sns');"), '0');
+  assert.equal(await sql('demo_test', "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('common','bms','dms','pms','sns');"), '0');
   assert.equal((await runInit('demo_test', 'demo', 'compat')).code, 0);
   await sql('demo_test', `UPDATE common.cm_user_auth_m SET password_hash='fixture-custom-hash', account_status_code='locked' WHERE login_id='admin';
-    UPDATE crm.crm_quote_seller_profile_m SET company_name='Fixture custom supplier', ci_storage_ref='fixture://approved-ci' WHERE profile_code='default';
+    UPDATE bms.bms_quote_seller_profile_m SET company_name='Fixture custom supplier', ci_storage_ref='fixture://approved-ci' WHERE profile_code='default';
     UPDATE common.cm_platform_enrollment_m SET status_code='suspended' WHERE user_id=(SELECT user_id FROM common.cm_user_auth_m WHERE login_id='admin');
     UPDATE common.cm_role_permission_r SET is_active=false WHERE role_id=(SELECT role_id FROM common.cm_role_m WHERE role_code='admin');`);
   assert.equal(await sql('demo_test', "SELECT count(*) FROM common.cm_user_auth_m WHERE login_id='admin' AND password_hash='fixture-custom-hash';"), '1');
@@ -131,7 +131,7 @@ try {
     report.migrationsBefore = Number(await sql('restored_test', 'SELECT count(*) FROM public._prisma_migrations;'));
     assert.equal((await runInit('restored_test')).code, 0);
     const next = await signature('restored_test', true);
-    const protectedKeys = Object.keys(prior).filter(key => /common\.cm_user_auth_|crm\.crm_quote_seller_profile_|crm\.crm_contract_|dms\.dm_config_/u.test(key));
+    const protectedKeys = Object.keys(prior).filter(key => /common\.cm_user_auth_|bms\.bms_quote_seller_profile_|bms\.bms_contract_|dms\.dm_config_/u.test(key));
     assert.ok(protectedKeys.length > 10);
     for (const key of protectedKeys) assert.deepEqual(next[key], prior[key], key);
     const upgraded = await signature('restored_test');

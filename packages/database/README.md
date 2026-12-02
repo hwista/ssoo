@@ -173,8 +173,8 @@ const globalForPrisma = globalThis as unknown as {
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === 'development' 
-      ? ['query', 'error', 'warn'] 
+    log: process.env.NODE_ENV === 'development'
+      ? ['query', 'error', 'warn']
       : ['error'],
   });
 
@@ -358,6 +358,8 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 ---
 
 ## Changelog
+
+- 2026-11-23: `20261123090000_pms_report_approval_workflow`로 PMS 보고 이벤트와 변경 이력에 nullable `approval_workflow` JSONB 추가. 결재 정책·순서·결정자/일시/사유와 반복 예약 요청 식별을 보존하며 기존 기록은 null을 유지한다. 신규 설치·populated 복원·실제 DB 검증에서 23 migrations / 91 triggers / drift 0 확인. [실화면 검수 및 검증 범위](../../docs/pms/planning/2026-11-20-ralph-execution.md).
 
 - 2026-09-30: `20260930100000_move_common_codes`로 공통코드 마스터/이력을 `common`으로 이전하고 `/api/codes` 모듈을 CommonModule로 이관. 도메인 의미·특화 화면은 각 서비스 소유로 유지. [소유권 계약](../../docs/common/explanation/architecture/common-code-ownership.md).
 - 2026-09-30: `20260930090000_move_crm_business_years`로 사업연도와 이력을 `crm.crm_business_year_m`/`crm_business_year_h`로 이전. 공용 코드의 `biz_year` 재생성을 CHECK로 차단. `scripts/verify-crm-business-year-migration.mjs`로 populated 이전·rollback·이력 보존을 검증.

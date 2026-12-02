@@ -1,32 +1,8 @@
-export type PmsAccessType = 'full' | 'read' | 'none' | string;
+import type { ApplicationMenuItem, ApplicationFavorite, NavigationAccess } from '../common/navigation';
 
-export interface PmsAccessMenuItem {
-  menuId: string;
-  menuCode: string;
-  menuName: string;
-  menuNameEn?: string | null;
-  menuType: string;
-  menuPath?: string | null;
-  icon?: string | null;
-  sortOrder: number;
-  menuLevel: number;
-  parentMenuId?: string | null;
-  isVisible: boolean;
-  isAdminMenu: boolean;
-  description?: string | null;
-  accessType: PmsAccessType;
-  children: PmsAccessMenuItem[];
-}
-
-export interface PmsFavoriteMenuItem {
-  id: string;
-  menuId: string;
-  menuCode: string;
-  menuName: string;
-  menuPath?: string | null;
-  icon?: string | null;
-  sortOrder: number;
-}
+export type PmsAccessType = NavigationAccess;
+export type PmsAccessMenuItem = ApplicationMenuItem;
+export type PmsFavoriteMenuItem = ApplicationFavorite;
 
 /**
  * PMS navigation-centric access snapshot.

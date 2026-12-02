@@ -35,12 +35,13 @@ export interface CommonGlobalSearchPageAdapter {
   openResult: (result: CommonSearchResult, context: CommonGlobalSearchOpenContext) => void | Promise<void>;
 }
 
-const COMMON_SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'crm', 'pms', 'dms', 'sns']);
+const COMMON_SEARCH_SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'bms', 'pms', 'dms', 'sns']);
 
 function normalizeCommonSearchSourceApp(value: string | null): CommonSearchSourceApp | undefined {
   if (!value) return undefined;
-  return COMMON_SEARCH_SOURCE_APPS.has(value as CommonSearchSourceApp)
-    ? value as CommonSearchSourceApp
+  const sourceApp = value === 'crm' ? 'bms' : value;
+  return COMMON_SEARCH_SOURCE_APPS.has(sourceApp as CommonSearchSourceApp)
+    ? sourceApp as CommonSearchSourceApp
     : undefined;
 }
 

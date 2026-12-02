@@ -8,7 +8,7 @@ export class ParticipationListQuery {
   @ApiPropertyOptional() @IsIn(['all', 'active', 'inactive']) status: 'all' | 'active' | 'inactive' = 'all';
   @ApiPropertyOptional() @IsInt() @Min(1) @Max(100000) page: number = 1;
   @ApiPropertyOptional() @IsInt() @Min(1) @Max(100) pageSize: number = 20;
-  @ApiPropertyOptional() @IsOptional() @IsIn(['crm', 'pms', 'dms', 'sns']) serviceCode?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['bms', 'pms', 'dms', 'sns']) serviceCode?: string;
 }
 
 export class ParticipationReasonDto {
@@ -48,7 +48,7 @@ export class GrantFieldsDto extends ParticipationReasonDto {
 export class CreateServiceGrantDto extends GrantFieldsDto {
   @ApiProperty() @Matches(/^[1-9]\d{0,18}$/) userId!: string;
   @ApiProperty() @Matches(/^[1-9]\d{0,18}$/) organizationId!: string;
-  @ApiProperty() @IsIn(['crm', 'pms', 'dms', 'sns']) serviceCode!: string;
+  @ApiProperty() @IsIn(['bms', 'pms', 'dms', 'sns']) serviceCode!: string;
 }
 
 export class UpdateServiceGrantDto extends GrantFieldsDto {

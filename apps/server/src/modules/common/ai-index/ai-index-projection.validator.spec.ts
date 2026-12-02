@@ -6,10 +6,10 @@ import {
 
 function createProjection(overrides: Partial<AiIndexObjectProjection> = {}): AiIndexObjectProjection {
   return {
-    sourceApp: 'crm',
-    sourceName: 'CRM',
+    sourceApp: 'bms',
+    sourceName: 'BMS',
     sourceKind: 'domain',
-    adapterCode: 'crm.opportunity.ai-index',
+    adapterCode: 'bms.opportunity.ai-index',
     embeddingProfileCode: 'default',
     capabilities: {
       keyword: true,
@@ -26,7 +26,7 @@ function createProjection(overrides: Partial<AiIndexObjectProjection> = {}): AiI
     bodyText: 'Customer wants a cloud migration assessment and project transition plan.',
     summary: 'Cloud migration opportunity for AI/RAG projection contract validation.',
     target: {
-      sourceApp: 'crm',
+      sourceApp: 'bms',
       path: '/opportunities/opp-001',
     },
     metadata: {
@@ -43,7 +43,7 @@ function createProjection(overrides: Partial<AiIndexObjectProjection> = {}): AiI
       contextEligible: true,
       snapshot: {
         organizationIds: ['10'],
-        policy: 'crm.opportunity.read',
+        policy: 'bms.opportunity.read',
       },
     },
     chunks: [
@@ -87,7 +87,7 @@ describe('AI index object projection validator', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(AiIndexProjectionValidationError);
       expect(error instanceof AiIndexProjectionValidationError ? error.issues : []).toContain(
-        'target.sourceApp must match sourceApp crm',
+        'target.sourceApp must match sourceApp bms',
       );
     }
   });

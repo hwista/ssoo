@@ -12,6 +12,8 @@ import {
 } from '@ssoo/web-auth';
 import {
   SsooHeaderNotificationCenter,
+  SsooNotificationToastDescription,
+  SsooNotificationToastTitle,
   type SsooNotificationPanelCategory,
 } from '@ssoo/web-shell';
 import {
@@ -24,12 +26,12 @@ import {
 } from 'lucide-react';
 import { ssooToast as toast } from '@ssoo/web-shell';
 import { useTabStore } from '@/stores/tab.store';
-import { getAdminTabOptions } from './navigation';
+import { getAdminNavItem, getAdminTabOptions, normalizeAdminPath } from './navigation';
 
 const NOTIFICATION_PAGE_SIZE = 20;
 const NOTIFICATION_APP_URLS: SsooNotificationAppUrls = {
   admin: process.env.NEXT_PUBLIC_ADMIN_APP_URL,
-  crm: process.env.NEXT_PUBLIC_CRM_APP_URL,
+  bms: (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL),
   pms: process.env.NEXT_PUBLIC_PMS_APP_URL,
   dms: process.env.NEXT_PUBLIC_DMS_APP_URL,
   sns: process.env.NEXT_PUBLIC_SNS_APP_URL,
@@ -44,7 +46,13 @@ function getCategory(item: CommonNotificationItem): SsooNotificationPanelCategor
 }
 
 function getPrimaryActionLabel(item: CommonNotificationItem): string {
-  return item.sourceApp === 'system' ? '확인' : '열기';
+  if (item.sourceApp === 'system') return '확인';
+  const path = getCommonNotificationPath(item) ?? '/';
+  const navigation = getAdminNavItem(path);
+  const destination = item.sourceApp === 'admin' && navigation.href === normalizeAdminPath(path).split('?')[0]
+    ? navigation.label
+    : getCommonNotificationSourceLabel(item.sourceApp);
+  return `${destination} 열기`;
 }
 
 export function HeaderNotifications() {
@@ -58,8 +66,8 @@ function ActiveHeaderNotifications() {
     pageSize: NOTIFICATION_PAGE_SIZE,
     preferredSourceApp: 'admin',
     onNotification: (item) => {
-      toast.info(item.title.trim() || '새 알림', {
-        description: item.message?.trim() || undefined,
+      toast.info(() => <SsooNotificationToastTitle title={item.title} />, {
+        description: <SsooNotificationToastDescription message={item.message} />,
       });
     },
     onError: (error) => {

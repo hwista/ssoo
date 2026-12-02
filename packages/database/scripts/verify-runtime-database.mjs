@@ -91,8 +91,8 @@ try {
          AND to_regclass('pms.cm_code_m') IS NULL
          AND to_regclass('pms.cm_code_h') IS NULL AS platform_code_storage_exists,
        to_regclass('dms.dm_chat_session_m') IS NOT NULL AS chat_session_table_exists,
-       to_regclass('crm.crm_business_plan_performance_actual_d') IS NOT NULL AS performance_table_exists,
-       to_regclass('crm.crm_report_confirmation_m') IS NOT NULL AS confirmation_table_exists,
+       to_regclass('bms.bms_business_plan_performance_actual_d') IS NOT NULL AS performance_table_exists,
+       to_regclass('bms.bms_report_confirmation_m') IS NOT NULL AS confirmation_table_exists,
        (
          SELECT COUNT(*) = 10
            FROM pg_constraint
@@ -103,9 +103,9 @@ try {
             'ck_pr_project_closeout_approval_step_m_sequence',
             'ck_pr_task_effort_log_m_actual_hours',
             'ck_pr_legacy_issue_archive_m_reason',
-            'ck_crm_contract_approval_actor',
-            'ck_crm_contract_approval_state',
-            'ck_crm_contract_approval_reason',
+            'ck_bms_contract_approval_actor',
+            'ck_bms_contract_approval_state',
+            'ck_bms_contract_approval_reason',
             'ck_pr_user_settings_view'
           )
        ) AS native_checks_exist,
@@ -113,41 +113,41 @@ try {
          SELECT COUNT(*) = 7
            FROM pg_indexes
           WHERE indexname IN (
-            'ux_crm_report_confirmation_m_active_basis',
+            'ux_bms_report_confirmation_m_active_basis',
             'ux_pr_project_closeout_approval_step_m_sequence',
-            'ux_crm_business_plan_m_confirmed_year',
-            'ux_crm_contract_dms_handoff_m_active_contract_template',
-            'ux_crm_quote_dms_handoff_m_active_opportunity_template',
-            'ux_crm_cost_plan_accounting_handoff_m_active_basis',
-            'ux_crm_contract_approval_pending'
+            'ux_bms_business_plan_m_confirmed_year',
+            'ux_bms_contract_dms_handoff_m_active_contract_template',
+            'ux_bms_quote_dms_handoff_m_active_opportunity_template',
+            'ux_bms_cost_plan_accounting_handoff_m_active_basis',
+            'ux_bms_contract_approval_pending'
           )
        ) AS native_partial_indexes_exist,
        EXISTS (
          SELECT 1
            FROM information_schema.columns
-          WHERE table_schema = 'crm'
-            AND table_name = 'crm_cost_plan_accounting_handoff_m'
+          WHERE table_schema = 'bms'
+            AND table_name = 'bms_cost_plan_accounting_handoff_m'
             AND column_name = 'execution_evidence_snapshot'
        ) AS execution_evidence_column_exists,
        (
          SELECT COUNT(*) = 4
            FROM information_schema.columns
-          WHERE table_schema = 'crm'
+          WHERE table_schema = 'bms'
             AND (
-              (table_name = 'crm_contract_m' AND column_name IN ('client_contact', 'owner_user_id'))
-              OR (table_name = 'crm_contract_h' AND column_name IN ('client_contact', 'owner_user_id'))
+              (table_name = 'bms_contract_m' AND column_name IN ('client_contact', 'owner_user_id'))
+              OR (table_name = 'bms_contract_h' AND column_name IN ('client_contact', 'owner_user_id'))
             )
        ) AS contract_party_columns_exist,
        EXISTS (
          SELECT 1
            FROM pg_constraint
-          WHERE conname = 'fk_crm_contract_m_owner_user'
-            AND conrelid = 'crm.crm_contract_m'::regclass
+          WHERE conname = 'fk_bms_contract_m_owner_user'
+            AND conrelid = 'bms.bms_contract_m'::regclass
             AND confrelid = 'common.cm_user_m'::regclass
             AND confdeltype = 'n'
             AND confupdtype = 'c'
        ) AS contract_owner_fk_exists,
-       to_regclass('crm.ix_crm_contract_m_owner_user') IS NOT NULL
+       to_regclass('bms.ix_bms_contract_m_owner_user') IS NOT NULL
          AS contract_owner_index_exists`,
   );
   assertNativeContract(nativeContract.rows[0]);

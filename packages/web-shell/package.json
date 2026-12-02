@@ -28,9 +28,11 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
+    "@ag-grid-community/locale": "36.3.0",
     "@ssoo/types": "workspace:*",
     "@ssoo/web-ui": "workspace:*",
-    "@tanstack/react-table": "^8.21.3",
+    "ag-grid-community": "36.3.0",
+    "ag-grid-react": "36.3.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.548.0",
     "sonner": "^1.7.4",

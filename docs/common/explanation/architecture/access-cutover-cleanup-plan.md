@@ -1,10 +1,12 @@
 # Access Cutover Cleanup Plan
 
-> 최종 업데이트: 2026-04-15
+> 역사 문서: 2026-04-15 종료 기준. 현재 계약 갱신: 2026-11-24
 
 공용 auth/access contract rollout 이후에도 남아 있는 **legacy compatibility path** 를 어떤 순서로 줄일지 정리한 실행 계획입니다.
 
 > 2026-04-15 closure update: Phase 1~5 실행이 닫혔고, 이 문서는 현재 rollback/history package 로 유지됩니다. 현재 live 기준으로는 PMS `cm_role_menu_r`가 **공식 role override layer** 로 유지되며, `roleCode` token propagation / `userTypeCode` bridge / `isAdmin`·`permission_codes` tail 은 제거되었습니다.
+
+> 2026-11-24 대체 기준: 아래 PMS 단독 저장소·코드 baseline 설명은 당시 이력이다. 현재 메뉴와 역할별 메뉴는 `common.cm_menu_m/cm_role_menu_r`, 기준값은 `baseline_access_type` 데이터, 변경·판정은 `common/navigation`이 소유한다. Admin/PMS/BMS은 동일 관리·트리 컴포넌트를 사용한다. 플랫폼 전용 기능과 앱 위임 관리는 구분한다. 현재 상태는 [플랫폼 공통화 이행 대장](2026-11-23-platform-navigation-access.md)을 따른다.
 
 ---
 
@@ -147,7 +149,7 @@
 
 ## 관련 문서
 
-- [인증 시스템 아키텍처](./auth-system.md)
+- [인증 시스템 아키텍처](auth-system.md)
 - [DMS 인증/권한 준비도](../../../dms/planning/auth-access-readiness.md)
 - [Access Verification Runbook](../../guides/access-verification-runbook.md)
 

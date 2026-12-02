@@ -20,7 +20,7 @@
 |-----------|-----------|------|-------------------|
 | 인증 세션 | memory-only Access Token, HttpOnly refresh/session cookie, DB session hash, rotation/revoke | ✅ | 실제 배포 cookie/domain/TLS 설정 확인 |
 | 서버 인증 | 전역 `JwtAuthGuard`, 명시적 `@Public()` allowlist, access token type/session 상태 검증 | ✅ | 최신 이미지에서 auth lifecycle smoke |
-| 인가 | 공용 permission foundation + domain feature/object guard | ✅ | Admin/CRM/PMS/DMS/SNS persona별 runtime smoke |
+| 인가 | 공용 permission foundation + domain feature/object guard | ✅ | Admin/BMS/PMS/DMS/SNS persona별 runtime smoke |
 | 브라우저 CSRF | same-origin auth proxy의 `X-SSOO-CSRF`, Origin/Referer/Fetch Metadata 검사, 서버 Origin 검사 | ✅ | 실제 배포 origin 목록 확인 |
 | XSS | React 기본 escaping, DMS Markdown DOMPurify, URL protocol allowlist, Mermaid strict mode | ✅ | 브라우저 smoke와 CSP report 확인 |
 | 파일 처리 | DMS 크기/확장자/MIME/이미지 signature 검사, active content 강제 다운로드, root containment | ✅ | 대표 업로드/다운로드 runtime smoke |
@@ -65,8 +65,8 @@
 |------|-----------|------|
 | 전역 인증 | 모든 Nest route는 기본적으로 JWT 필요, 공개 route만 `@Public()` | ✅ |
 | 수직 권한 상승 방지 | `@Roles('admin')`은 문자열 role claim이 아니라 DB 기반 `system.override` 판정 | ✅ |
-| 도메인 기능 권한 | CRM/PMS/DMS/SNS feature guard와 permission code | ✅ |
-| 객체 권한 | PMS project, CRM customer/opportunity, DMS document ACL | ✅ |
+| 도메인 기능 권한 | BMS/PMS/DMS/SNS feature guard와 permission code | ✅ |
+| 객체 권한 | PMS project, BMS customer/opportunity, DMS document ACL | ✅ |
 | 읽기 제한 데이터 redaction | DMS 잠긴 문서/검색 결과에서 원문과 snippet 제거 | ✅ |
 | 전 도메인 IDOR runtime 증거 | 허용 객체와 타 사용자/타 프로젝트 객체 deny smoke | ⚠️ |
 
@@ -96,11 +96,11 @@ UI에서 버튼을 숨기는 것은 보안 통제가 아닙니다. 쓰기/관리
 | CORS | 명시 origin 목록과 credentials 조합 | ✅ |
 | 보안 헤더 | Nest Helmet + 5개 Next 앱 공용 header factory | ✅ |
 | 에러 응답 | 5xx 내부 예외/stack 비노출, 공용 envelope | ✅ |
-| 외부 fetch timeout | Microsoft OAuth와 CRM 회계 지급 연동 AbortController | ✅ |
+| 외부 fetch timeout | Microsoft OAuth와 BMS 회계 지급 연동 AbortController | ✅ |
 | 외부 endpoint trust | Azure/Microsoft 고정 endpoint 또는 운영 env endpoint | ⚠️ |
 | OpenAPI 노출 정책 | `/api/openapi.json`의 production 공개/인증/비활성 정책 | 🔲 |
 
-운영 env로 주입되는 CRM 회계 지급 endpoint는 사용자 입력 SSRF 표면은 아니지만, 공개 배포 전 HTTPS/host allowlist 정책을 확정해야 합니다.
+운영 env로 주입되는 BMS 회계 지급 endpoint는 사용자 입력 SSRF 표면은 아니지만, 공개 배포 전 HTTPS/host allowlist 정책을 확정해야 합니다.
 
 ## 6. 세션 관리
 
@@ -171,7 +171,7 @@ pnpm run security:audit
 ### 런타임/사용자 게이트
 
 1. 현재 source/lockfile로 새 이미지를 빌드하고 현재 migration/trigger/seed를 적용합니다.
-2. Admin/CRM/PMS/DMS/SNS의 허용 persona와 deny persona를 각각 검증합니다.
+2. Admin/BMS/PMS/DMS/SNS의 허용 persona와 deny persona를 각각 검증합니다.
 3. 로그인, session restore, logout/revoke, password reset, WebSocket reconnect를 검증합니다.
 4. DMS path traversal/symlink, active content 다운로드, 이미지 signature, 문서 ACL을 검증합니다.
 5. 데스크톱/모바일에서 오류/빈 상태/수동 복구 동선을 포함한 브라우저 smoke를 수행합니다.
@@ -203,7 +203,7 @@ pnpm run security:audit
 | P0 | production Compose와 durable path 검증 | `docker:production:verify-env/config` 통과, DB/DMS backup·restore evidence |
 | P0 | 동일 release SHA와 공개 Ralph 증거 | local/GitHub/GitLab/server/DMS/Admin SHA 일치, `verify:dms-go-live` GO report |
 | P1 | OpenAPI production 노출 정책 | authenticated/disabled/public 중 명시 결정과 회귀 |
-| P1 | CRM 외부 endpoint HTTPS/host 정책 | production config validation과 테스트 |
+| P1 | BMS 외부 endpoint HTTPS/host 정책 | production config validation과 테스트 |
 | P1 | 구조화 보안/인증 감사 로그 | 민감정보 redaction 포함 운영 sink 증거 |
 | P1 | CSP report 수집 후 enforce 확대 | 브라우저 회귀와 violation 0 근거 |
 | P2 | MFA, idle timeout, password history | 제품 정책 결정과 구현 |
@@ -213,8 +213,8 @@ pnpm run security:audit
 
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
-- [인증 시스템](./auth-system.md)
-- [개발 표준](./development-standards.md)
+- [인증 시스템](auth-system.md)
+- [개발 표준](development-standards.md)
 
 ## Changelog
 

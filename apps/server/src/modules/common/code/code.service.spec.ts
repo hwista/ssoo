@@ -39,7 +39,7 @@ describe('CodeService input contract', () => {
     expect(model.findUnique).not.toHaveBeenCalled();
   });
 
-  it('rejects duplicate group/value changes and CRM business-year reassignment', async () => {
+  it('rejects duplicate group/value changes and BMS business-year reassignment', async () => {
     const { service, model, row } = fixture();
     model.findFirst.mockResolvedValueOnce({ id: 2n });
     await expect(service.update(row.id, { codeValue: 'duplicate' })).rejects.toThrow(ConflictException);
@@ -56,7 +56,7 @@ describe('CodeService input contract', () => {
     expect(model.update).toHaveBeenCalledTimes(1);
   });
 
-  it('does not allow moving CRM business-year records into another group', async () => {
+  it('does not allow moving BMS business-year records into another group', async () => {
     const { service, model, row } = fixture();
     row.codeGroup = 'biz_year';
     await expect(service.update(row.id, { codeGroup: 'payment_term' })).rejects.toThrow(BadRequestException);
@@ -68,7 +68,7 @@ describe('CodeService input contract', () => {
     const { service, model, row } = fixture();
     model.count.mockResolvedValue(2);
     const usage = await service.usage(row.id);
-    expect(usage.owner).toBe('crm');
+    expect(usage.owner).toBe('bms');
     expect(usage.total).toBe(2);
     expect(usage.coverage).toContain('별도 확인');
   });

@@ -11,7 +11,8 @@ import {
   type SsooUserSurfaceTabKind,
 } from '@ssoo/web-auth';
 import { LOGIN_PATH } from '@/lib/constants/routes';
-import { useAuthStore, useTabStore } from '@/stores';
+import { useAuthStore, useMenuStore } from '@/stores';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 
 interface UserMenuProps {
   /** 드롭다운 너비 (부모 액션 영역 기준) */
@@ -26,7 +27,10 @@ interface UserMenuProps {
  */
 export function UserMenu({ dropdownWidth }: UserMenuProps) {
   const user = useAuthStore((state) => state.user);
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
+  const menuMap = useMenuStore((state) => state.menuMap);
+  const managementShortcuts = [...menuMap.values()].filter(menu =>
+    menu.accessType !== 'none' && ['/admin/code', '/admin/menu', '/admin/role'].includes(menu.menuPath ?? ''));
   const router = useRouter();
   const handleLogout = useSharedLogout({
     authStore: useAuthStore,
@@ -54,8 +58,11 @@ export function UserMenu({ dropdownWidth }: UserMenuProps) {
       dropdownWidth={dropdownWidth}
       onLogout={handleLogout}
       actions={[{ key: 'project-settings', label: '프로젝트 사용 설정', icon: Settings, onSelect: () => {
-        openTab({ menuCode: 'PMS-SETTINGS', menuId: 'pms-settings', title: '프로젝트 사용 설정', path: '/project-settings', icon: 'Settings', closable: true, activate: true });
-      } }]}
+        openTab({ menuCode: 'project.settings', menuId: 'pms-settings', title: '프로젝트 사용 설정', path: '/project-settings', icon: 'Settings', closable: true, activate: true });
+      } }, ...managementShortcuts.map(menu => ({
+        key: menu.menuCode, label: menu.menuName, icon: Settings,
+        onSelect: () => { void openTab({ menuCode: menu.menuCode, menuId: menu.menuId, title: menu.menuName, path: menu.menuPath!, closable: true, activate: true }); },
+      }))]}
       accountCenter={{ snsAppUrl: process.env.NEXT_PUBLIC_SNS_APP_URL }}
       userSurfaces={{
         myProfile: { onSelect: () => openUserSurfaceTab('my-profile') },

@@ -68,20 +68,20 @@ jobs:
       - name: DMS Launch Contract
         run: pnpm run verify:dms-launch-contract
 
-      - name: CRM Go-Live Contract Self-Test
-        run: pnpm run verify:crm-go-live:self-test
+      - name: BMS Go-Live Contract Self-Test
+        run: pnpm run verify:bms-go-live:self-test
 
-      - name: CRM Final Browser Evidence Contract Self-Test
-        run: pnpm run verify:crm-go-live:final:self-test
+      - name: BMS Final Browser Evidence Contract Self-Test
+        run: pnpm run verify:bms-go-live:final:self-test
 
-      - name: CRM Worktree Evidence Identity Self-Test
-        run: pnpm run verify:crm-worktree-identity:self-test
+      - name: BMS Worktree Evidence Identity Self-Test
+        run: pnpm run verify:bms-worktree-identity:self-test
 
-      - name: CRM UIUX Evidence Contract Self-Test
-        run: pnpm run verify:crm-uiux-parity:self-test
+      - name: BMS UIUX Evidence Contract Self-Test
+        run: pnpm run verify:bms-uiux-parity:self-test
 
-      - name: CRM Current Demo Strict Gate Self-Test
-        run: pnpm run verify:crm-current-demo:self-test
+      - name: BMS Current Demo Strict Gate Self-Test
+        run: pnpm run verify:bms-current-demo:self-test
 
       - name: DMS Launch Types
         run: pnpm run verify:dms-launch-types
@@ -110,8 +110,8 @@ jobs:
       - name: Type Check (Server)
         run: pnpm --filter server exec tsc --noEmit
 
-      - name: Type Check (CRM)
-        run: pnpm --filter web-crm exec tsc --noEmit
+      - name: Type Check (BMS)
+        run: pnpm --filter web-bms exec tsc --noEmit
 
       - name: Type Check (PMS)
         run: pnpm --filter web-pms exec tsc --noEmit
@@ -243,7 +243,7 @@ jobs:
       sns: ${{ steps.filter.outputs.sns }}
       database: ${{ steps.filter.outputs.database }}
       admin: ${{ steps.filter.outputs.admin }}
-      crm: ${{ steps.filter.outputs.crm }}
+      bms: ${{ steps.filter.outputs.bms }}
     
     steps:
       - name: Checkout
@@ -266,8 +266,8 @@ jobs:
               - 'apps/web/sns/**'
             admin:
               - 'apps/web/admin/**'
-            crm:
-              - 'apps/web/crm/**'
+            bms:
+              - 'apps/web/bms/**'
 
   # 서버 빌드 (서버 변경 시에만)
   build-server:
@@ -294,11 +294,11 @@ jobs:
       - name: Build
         run: pnpm build:server
 
-  # CRM 빌드 (CRM 변경 시에만)
-  build-crm:
-    name: Build CRM
+  # BMS 빌드 (BMS 변경 시에만)
+  build-bms:
+    name: Build BMS
     needs: [validate, analyze-changes]
-    if: needs.analyze-changes.outputs.crm == 'true'
+    if: needs.analyze-changes.outputs.bms == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -317,7 +317,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm build:web-crm
+        run: pnpm build:web-bms
 
   # PMS 빌드 (PMS 변경 시에만)
   build-pms:
@@ -422,7 +422,7 @@ jobs:
   # PR 코멘트
   pr-comment:
     name: PR Summary
-    needs: [validate, access-verification, analyze-changes, build-server, build-crm, build-pms, build-dms, build-sns, build-admin]
+    needs: [validate, access-verification, analyze-changes, build-server, build-bms, build-pms, build-dms, build-sns, build-admin]
     runs-on: ubuntu-latest
     if: always()
     
@@ -434,13 +434,13 @@ jobs:
             const validate = '${{ needs.validate.result }}';
             const accessVerification = '${{ needs.access-verification.result }}';
             const buildServer = '${{ needs.build-server.result }}';
-            const buildCrm = '${{ needs.build-crm.result }}';
+            const buildBms = '${{ needs.build-bms.result }}';
             const buildPms = '${{ needs.build-pms.result }}';
             const buildDms = '${{ needs.build-dms.result }}';
             const buildSns = '${{ needs.build-sns.result }}';
             const buildAdmin = '${{ needs.build-admin.result }}';
             const server = '${{ needs.analyze-changes.outputs.server }}';
-            const crm = '${{ needs.analyze-changes.outputs.crm }}';
+            const bms = '${{ needs.analyze-changes.outputs.bms }}';
             const pms = '${{ needs.analyze-changes.outputs.pms }}';
             const dms = '${{ needs.analyze-changes.outputs.dms }}';
             const sns = '${{ needs.analyze-changes.outputs.sns }}';
@@ -456,7 +456,7 @@ jobs:
               validate,
               accessVerification,
               buildServer,
-              buildCrm,
+              buildBms,
               buildPms,
               buildDms,
               buildSns,
@@ -477,7 +477,7 @@ jobs:
             body += `| Validate PR | ${formatResult(validate)} ${validate} |\n`;
             body += `| Access Verification | ${formatResult(accessVerification)} ${accessVerification} |\n`;
             body += `| Build Server | ${formatResult(buildServer)} ${buildServer} |\n`;
-            body += `| Build CRM | ${formatResult(buildCrm)} ${buildCrm} |\n`;
+            body += `| Build BMS | ${formatResult(buildBms)} ${buildBms} |\n`;
             body += `| Build PMS | ${formatResult(buildPms)} ${buildPms} |\n`;
             body += `| Build DMS | ${formatResult(buildDms)} ${buildDms} |\n`;
             body += `| Build SNS | ${formatResult(buildSns)} ${buildSns} |\n`;
@@ -487,7 +487,7 @@ jobs:
             body += `| 영역 | 변경 여부 |\n`;
             body += `|------|----------|\n`;
             body += `| Server | ${server === 'true' ? '✅' : '➖'} |\n`;
-            body += `| CRM | ${crm === 'true' ? '✅' : '➖'} |\n`;
+            body += `| BMS | ${bms === 'true' ? '✅' : '➖'} |\n`;
             body += `| PMS | ${pms === 'true' ? '✅' : '➖'} |\n`;
             body += `| DMS | ${dms === 'true' ? '✅' : '➖'} |\n`;
             body += `| SNS | ${sns === 'true' ? '✅' : '➖'} |\n`;

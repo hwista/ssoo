@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
+import './verify-editor-exit.mjs';
 
 const root = new URL('../apps/web/dms/', import.meta.url);
 const require = createRequire(new URL('package.json', root));

@@ -12,3 +12,7 @@ export function useHomeSummary() {
     staleTime: 60 * 1000,
   });
 }
+
+export function usePmsWorkQueue(recordStatus: 'active' | 'completed' | 'all') {
+  return useQuery({ queryKey: [...homeSummaryKeys.all, 'work-queue', recordStatus], queryFn: () => homeApi.getWorkQueue(recordStatus), staleTime: 30_000 });
+}

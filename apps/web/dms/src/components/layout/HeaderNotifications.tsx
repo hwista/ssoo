@@ -24,6 +24,8 @@ import {
 } from '@ssoo/web-auth';
 import {
   SsooHeaderNotificationCenter,
+  SsooNotificationToastDescription,
+  SsooNotificationToastTitle,
   type SsooNotificationPanelCategory,
 } from '@ssoo/web-shell';
 import { accessRequestKeys, useDocumentAccessRequestStore } from '@/features/access';
@@ -39,6 +41,7 @@ import {
   type DmsLockTakeoverResponseNoticeEventDetail,
 } from '@/lib/notification-events';
 import { toast } from '@/lib/toast';
+import { ssooToast as notificationToast } from '@ssoo/web-shell';
 
 const NOTIFICATION_PAGE_SIZE = 20;
 const NOTIFICATION_PANEL_ID = 'dms-header-notifications-panel';
@@ -55,34 +58,34 @@ const DOCUMENT_ACCESS_REFRESH_NOTIFICATION_TYPES = new Set([
 const DOCUMENT_ACCESS_CHANGED_DOMAIN_EVENT_TYPE = 'dms.document-access.changed';
 const NOTIFICATION_APP_URLS: SsooNotificationAppUrls = {
   admin: process.env.NEXT_PUBLIC_ADMIN_APP_URL,
-  crm: process.env.NEXT_PUBLIC_CRM_APP_URL,
+  bms: (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL),
   pms: process.env.NEXT_PUBLIC_PMS_APP_URL,
   dms: process.env.NEXT_PUBLIC_DMS_APP_URL,
   sns: process.env.NEXT_PUBLIC_SNS_APP_URL,
 };
 
 function showNotificationToast(item: CommonNotificationItem): void {
-  const title = item.title.trim() || '새 알림';
-  const description = item.message?.trim() || undefined;
+  const title = () => <SsooNotificationToastTitle title={item.title} />;
+  const description = <SsooNotificationToastDescription message={item.message} />;
   const options = {
     description,
     duration: NOTIFICATION_TOAST_DURATION_MS,
   };
 
   if (item.severity === 'error') {
-    toast.error(title, options);
+    notificationToast.error(title, options);
     return;
   }
   if (item.severity === 'warning') {
-    toast.warning(title, options);
+    notificationToast.warning(title, options);
     return;
   }
   if (item.severity === 'success') {
-    toast.success(title, options);
+    notificationToast.success(title, options);
     return;
   }
 
-  toast.info(title, options);
+  notificationToast.info(title, options);
 }
 
 function dispatchDocumentAccessRefresh(item: CommonNotificationItem): void {

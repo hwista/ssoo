@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { RolesGuard } from '../../common/auth/guards/roles.guard.js';
 import { CurrentUser } from '../../common/auth/decorators/current-user.decorator.js';
 import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.js';
@@ -10,6 +10,7 @@ import { RequireProjectFeature } from '../project/require-project-feature.decora
 import { success, deleted } from '../../../common/index.js';
 import { serializeBigInt } from '../../../common/utils/bigint.util.js';
 import {
+  UpdateDeliverableMemoDto,
   ApplyDeliverableTemplateDto,
   DeliverableTemplateGroupDto,
   DeliverableTemplateApplyResultDto,
@@ -94,9 +95,26 @@ export class DeliverableController {
   @ApiUnauthorizedResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
   @ApiInternalServerErrorResponse({ type: ApiError, description: '서버 오류' })
-  async upsert(@Param('projectId') projectId: string, @Body() dto: UpsertDeliverableDto) {
-    const result = await this.deliverableService.upsert(BigInt(projectId), dto);
+  async upsert(@Param('projectId') projectId: string, @Body() dto: UpsertDeliverableDto, @CurrentUser() currentUser: TokenPayload) {
+    const result = await this.deliverableService.upsert(BigInt(projectId), dto, BigInt(currentUser.userId));
     return success(serializeBigInt(result));
+  }
+
+  @Patch(':statusCode/:deliverableCode/memo')
+  @RequireProjectFeature('canManageDeliverables')
+  @ApiOperation({ summary: '기존 활성 산출물 메모 수정 (생성·재활성화 없음)' })
+  @ApiOkResponse({ type: ProjectDeliverableDto })
+  @ApiUnauthorizedResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError, description: '해당 프로젝트·단계의 활성 대상이 없음' })
+  @ApiInternalServerErrorResponse({ type: ApiError, description: '서버 오류' })
+  async updateMemo(
+    @Param('projectId') projectId: string,
+    @Param('statusCode') statusCode: string,
+    @Param('deliverableCode') deliverableCode: string,
+    @Body() dto: UpdateDeliverableMemoDto,
+  ) {
+    return success(serializeBigInt(await this.deliverableService.updateMemo(BigInt(projectId), statusCode, deliverableCode, dto)));
   }
 
   @Patch(':statusCode/:deliverableCode/submission')
@@ -111,12 +129,14 @@ export class DeliverableController {
     @Param('statusCode') statusCode: string,
     @Param('deliverableCode') deliverableCode: string,
     @Body() dto: UpdateSubmissionDto,
+    @CurrentUser() currentUser: TokenPayload,
   ) {
     const result = await this.deliverableService.updateSubmission(
       BigInt(projectId),
       statusCode,
       deliverableCode,
       dto,
+      BigInt(currentUser.userId),
     );
     return success(serializeBigInt(result));
   }
@@ -149,7 +169,7 @@ export class DeliverableController {
   }
 
   @Patch(':statusCode/:deliverableCode/approval-steps/:approvalStepId/decision')
-  @RequireProjectFeature('canManageDeliverables')
+  @RequireProjectFeature('canViewProject')
   @ApiOperation({ summary: '산출물 승인 단계 승인/반려' })
   @ApiOkResponse({ type: [ProjectCloseoutApprovalStepDto] })
   @ApiUnauthorizedResponse({ type: ApiError })

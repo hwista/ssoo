@@ -1,0 +1,93 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getSharedAccessToken } from '@ssoo/web-auth';
+
+export type BmsSourceCodeGroup = 'payment_term' | 'biz_type' | 'group_type';
+
+export interface BmsCommonCodeOption {
+  value: string;
+  label: string;
+  active?: boolean;
+}
+
+interface CodeItemResponse {
+  codeValue: string;
+  displayNameKo: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+interface CodeListResponse {
+  success: boolean;
+  data?: CodeItemResponse[];
+}
+
+const requestCache = new Map<string, Promise<BmsCommonCodeOption[]>>();
+
+async function fetchGroup(group: BmsSourceCodeGroup, force: boolean): Promise<BmsCommonCodeOption[]> {
+  const accessToken = getSharedAccessToken();
+  const key = `${group}:${accessToken ?? ''}`;
+  const existing = requestCache.get(key);
+  if (existing && !force) return existing;
+  const request = fetch(`/api/codes?codeGroup=${encodeURIComponent(group)}`, {
+    cache: 'no-store',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+  })
+    .then(async (response) => {
+      const payload = await response.json().catch(() => null) as CodeListResponse | null;
+      if (!response.ok || payload?.success !== true) throw new Error('공통코드를 불러오지 못했습니다.');
+      return (payload.data ?? [])
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.codeValue.localeCompare(b.codeValue))
+        .map((item) => ({ value: item.codeValue, label: item.displayNameKo, active: item.isActive }));
+    })
+    .finally(() => { if (requestCache.get(key) === request) requestCache.delete(key); });
+  requestCache.set(key, request);
+  return request;
+}
+
+export function useBmsCommonCodeOptions(groups: BmsSourceCodeGroup[]) {
+  const groupKey = groups.join(',');
+  const [options, setOptions] = useState<Partial<Record<BmsSourceCodeGroup, BmsCommonCodeOption[]>>>({});
+  const [allOptions, setAllOptions] = useState<Partial<Record<BmsSourceCodeGroup, BmsCommonCodeOption[]>>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  const requestVersion = useRef(0);
+  const reload = useCallback(async (force = true) => {
+    const version = ++requestVersion.current;
+    try {
+      const loaded = await Promise.all(groups.map(async (group) => [group, await fetchGroup(group, force)] as const));
+      if (version !== requestVersion.current) return;
+      setAllOptions(Object.fromEntries(loaded));
+      setOptions(Object.fromEntries(loaded.map(([group, items]) => [group, items.filter((item) => item.active)])));
+      setError(null);
+    } catch (nextError) {
+      if (version !== requestVersion.current) return;
+      setError(nextError instanceof Error ? nextError.message : '공통코드를 불러오지 못했습니다.');
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupKey]);
+
+  useEffect(() => {
+    void reload(false);
+    const handleFocus = () => void reload();
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('bms-common-codes-changed', handleFocus);
+    return () => {
+      requestVersion.current += 1;
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('bms-common-codes-changed', handleFocus);
+    };
+  }, [reload]);
+
+  return { options, allOptions, error, reload };
+}
+
+export function withCurrentCodeOption(
+  options: BmsCommonCodeOption[],
+  value: string,
+  fallbackLabel?: string,
+): BmsCommonCodeOption[] {
+  if (!value || options.some((option) => option.value === value)) return options;
+  return [{ value, label: fallbackLabel ?? value }, ...options];
+}

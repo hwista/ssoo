@@ -83,11 +83,11 @@ values
 on conflict (task_id) do nothing;
 
 -- ─────────────────────────────────────────────────────────
--- 900006: CRM 마이그레이션 — 분석/매핑/이관/검증
+-- 900006: BMS 마이그레이션 — 분석/매핑/이관/검증
 -- ─────────────────────────────────────────────────────────
 insert into pms.pr_task_m (task_id, project_id, parent_task_id, task_code, task_name, task_type_code, status_code, priority_code, assignee_user_id, planned_start_at, planned_end_at, progress_rate, depth, sort_order, is_active, created_at, updated_at, last_source)
 values
-  (6001, 900006, null, 'T6-001', '현행 CRM 데이터 분석','analysis',    'completed',   'high',   6, '2026-02-10', '2026-02-28', 100, 0, 1, true, now(), now(), 'SEED'),
+  (6001, 900006, null, 'T6-001', '현행 BMS 데이터 분석','analysis',    'completed',   'high',   6, '2026-02-10', '2026-02-28', 100, 0, 1, true, now(), now(), 'SEED'),
   (6002, 900006, null, 'T6-002', '데이터 매핑 설계',    'design',      'in_progress', 'high',   3, '2026-03-01', '2026-03-20', 80,  0, 2, true, now(), now(), 'SEED'),
   (6003, 900006, null, 'T6-003', '이관 스크립트 개발',  'development', 'not_started', 'normal', 3, '2026-03-20', '2026-04-15', 0,   0, 3, true, now(), now(), 'SEED'),
   (6004, 900006, null, 'T6-004', '정합성 검증',         'test',        'not_started', 'high',   3, '2026-04-15', '2026-05-10', 0,   0, 4, true, now(), now(), 'SEED')

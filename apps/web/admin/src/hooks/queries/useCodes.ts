@@ -63,8 +63,11 @@ export function useRemoveCodePermanently() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: CodeMutationRequest }) => codesApi.removePermanently(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: codeKeys.all });
+    onSuccess: (_, { id }) => {
+      // The dialog still observes usage until mutateAsync returns and closes it.
+      // Do not request a resource that this successful mutation just deleted.
+      queryClient.invalidateQueries({ queryKey: codeKeys.all,
+        predicate: query => !(query.queryKey[1] === 'usage' && query.queryKey[2] === id) });
     },
   });
 }

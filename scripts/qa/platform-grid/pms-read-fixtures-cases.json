@@ -1,0 +1,135 @@
+{
+  "status": "PREPARED_NOT_BROWSER_EXECUTED",
+  "installer": "scripts/qa/platform-grid/pms-read-fixtures.js",
+  "run": "playwright-cli --session=<authenticated-pms-qa> run-code \"$(cat scripts/qa/platform-grid/pms-read-fixtures.js)\"",
+  "origin": "http://localhost:3002",
+  "fixtureId": 99001303,
+  "entry": {
+    "mechanism": "Existing PMS MDI tabs; sessionStorage ssoo-tabs, state ownerUserId=current ssoo-auth.state.user.userId, tabs HOME plus QA tab, activeTabId=QA tab.id, version0; then goto origin",
+    "detailTab": {
+      "path": "/project/detail",
+      "params": {
+        "id": "99001303",
+        "managementTab": "tasks"
+      }
+    }
+  },
+  "screens": [
+    {
+      "owner": "request/ListPage",
+      "path": "/request",
+      "expect": "pms.request.projects row QA request; click first grid row to show pms.request.detail; request number opens same project owner detail",
+      "selector": "[data-grid-id=\"pms.request.projects\"]",
+      "secondary": "[data-grid-id=\"pms.request.detail\"]"
+    },
+    {
+      "owner": "proposal/ListPage",
+      "path": "/proposal",
+      "selector": "[data-grid-id=\"pms.proposal.projects\"]",
+      "expect": "견적금액 header/body right edge agrees; 상세 보기 button visible"
+    },
+    {
+      "owner": "execution/ListPage",
+      "path": "/execution",
+      "selector": "[data-grid-id=\"pms.execution.projects\"]",
+      "expect": "계약금액 header/body right edge agrees; 상세 보기 button visible"
+    },
+    {
+      "owner": "transition/ListPage",
+      "path": "/transition",
+      "selector": "[data-grid-id=\"pms.transition.projects\"]",
+      "expect": "상세 보기 visible"
+    },
+    {
+      "owner": "work-queues/ProjectViews",
+      "path": "/my-projects",
+      "selector": "[data-grid-id=\"pms.my-projects.list\"]",
+      "expect": "4 rows, long project link starts on header baseline, PRJ identity secondary below, clicking title opens correctid"
+    },
+    {
+      "owner": "MembersTab",
+      "managementTab": "members",
+      "selector": "[data-grid-id=\"pms.project.members\"]",
+      "expect": "2 members, 배정 해제 visible, action buttons32/40"
+    },
+    {
+      "owner": "TasksTab and WbsPanel",
+      "managementTab": "tasks",
+      "selector": "[data-testid=\"pms-task-effort-log-table\"], table[data-ssoo-table-density]",
+      "expect": "desktop3 retained tables(WBS,effort,task), mobile cards;2WBS,2tasks,1effort; visible 삭제; input/select32/40; indentchild16px; fields remainenabled",
+      "rowTexts": [
+        "QA-WBS-1.1",
+        "QA-TASK-1.1",
+        "QA 표시 전용 공수 기록"
+      ]
+    },
+    {
+      "owner": "MilestonesTab and ObjectivesPanel",
+      "managementTab": "milestones",
+      "selector": "table[data-ssoo-table-density]",
+      "expect": "desktop2 tables (objective2rows/milestone1row), mobile cards; childindent16px, visible 삭제, selector32/40",
+      "rowTexts": [
+        "QA-OBJ-1.1",
+        "QA-MS-1"
+      ]
+    },
+    {
+      "owner": "ControlsTab and DomainPanels",
+      "managementTab": "controls",
+      "selector": "[data-testid=\"pms-legacy-issue-row\"], table[data-ssoo-table-density]",
+      "expect": "canonical issue/requirements/risk/change/event rows and legacyissue; each tab branch must click actual ownersection; 숨기기/전환/삭제 visible, no mutationclick",
+      "rowTexts": [
+        "QA-ISSUE-1",
+        "QA-REQ-1",
+        "QA-RISK-1",
+        "QA-CHANGE-1",
+        "QA-EVENT-1",
+        "QA-LEGACY-1"
+      ]
+    },
+    {
+      "owner": "DeliverablesTab",
+      "managementTab": "deliverables",
+      "selector": "table[data-ssoo-table-density]",
+      "expect": "execution deliverable1row,2selectors32/40,삭제 visible",
+      "rowTexts": [
+        "QA-DLV-1"
+      ]
+    },
+    {
+      "owner": "ReviewSummaryTab",
+      "managementTab": "review",
+      "selector": "[data-testid=\"pms-review-summary-tab\"]",
+      "expect": "All four review Tables:7PMR/PRRledgerrows,1launchfeedback,8reviewevents,andnonemptyfeedbackqueue; inspect actionswithoutsubmit",
+      "children": [
+        "[data-testid=\"pms-review-pmr-prr-ledger-item\"]",
+        "[data-testid=\"pms-review-launch-feedback-item\"]",
+        "[data-testid=\"pms-review-event-list\"]"
+      ]
+    }
+  ],
+  "measure": [
+    "PC1440x1000 and mobile390x844",
+    "tableheader/tablecell paddingLeft12px; defaultvertical8px;controlvertical4px",
+    "rowbuttons/selects minheight32PC40mobile; nohoveronlyopacity0",
+    "visible control rect inside cell/card rect",
+    "same header/action alignleft; statuscenter retained",
+    "treeindent shared12+depth16",
+    "no mutation request success expected; blocked-write trace must stayempty duringdisplaytest"
+  ],
+  "safety": [
+    "DedicatedQApage only; authenticatedrealidentity but browser-localfakepermissionresponse",
+    "projects/settings/template-groups writes409, no networkforward; auth/notifier/otherreadAPIremainreal",
+    "Unmountinterceptors byclosingdedicatedpage; fixturewrites neverstored",
+    "No claims of real APIauthorization or businessmutationpass",
+    "synthetic unknownread endpointreturns501 and must bereported missingfixture, notproductfailure"
+  ],
+  "trace": "await page.evaluate(() => window.readPmsFixtureTrace())",
+  "unverified": [
+    "Browser rendering notexecuted byfixturepreparer",
+    "Allrowstates/permissions notcovered; maincase isownerallowed",
+    "Sourceenum fallback labels mayexposecodes; detectandadjustfixture againstlegalenum sources",
+    "Menu/Role retained rows useexistingserverdata, allremaining20Tabledata supplied byproject/templatefixture orlocalCSV; browserexecutionstillrequired"
+  ],
+  "retainedTableMapping": "scripts/qa/platform-grid/pms-retained-table-cases.json"
+}

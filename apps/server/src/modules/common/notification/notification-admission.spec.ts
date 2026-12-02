@@ -31,7 +31,7 @@ describe('Notification app admission', () => {
     await service.getUnreadCount(1n);
     expect(queries).toHaveLength(3);
     for (const query of queries) expect(query.where.sourceAppCode.in).toEqual(['system', 'sns']);
-    await service.findAll(1n, { sourceApp: 'crm' });
+    await service.findAll(1n, { sourceApp: 'bms' });
     expect(queries.at(-1)?.where.sourceAppCode.in).toEqual([]);
   });
 
@@ -49,7 +49,7 @@ describe('Notification app admission', () => {
     const subscription = service.streamForUser(1n).subscribe((event) => events.push(event));
     try {
       service.publishDomainEvent('sns', 'permitted', { title: 'visible' });
-      service.publishDomainEvent('crm', 'restricted', { title: 'secret' });
+      service.publishDomainEvent('bms', 'restricted', { title: 'secret' });
       await flush();
       expect(events.filter((event) => event.type === 'domain-event')).toHaveLength(1);
       revoke();

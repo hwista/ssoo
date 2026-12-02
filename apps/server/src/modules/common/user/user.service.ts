@@ -815,6 +815,7 @@ export class UserService {
     const companyName = this.normalizeOptionalText(dto.companyName);
     const customerId = this.toOptionalBigInt(dto.customerId);
     const user = await this.db.client.$transaction(async (tx) => {
+      if (dto.roleCode && await tx.role.count({ where: { roleCode: dto.roleCode, applicationCode: { not: null } } })) throw new BadRequestException('앱 역할은 앱 메뉴·역할 관리에서 범위를 지정해 부여해 주세요.');
       const createdUser = await tx.user.create({
         data: {
           userName,
@@ -917,6 +918,7 @@ export class UserService {
 
     await this.accountTransaction(async (tx) => {
       await this.assertCurrentAdministrator(tx, operatorUserId);
+      if (dto.roleCode && await tx.role.count({ where: { roleCode: dto.roleCode, applicationCode: { not: null } } })) throw new BadRequestException('앱 역할은 앱 메뉴·역할 관리에서 범위를 지정해 부여해 주세요.');
       await tx.user.update({
         where: { id: userId },
         data: updateData,
@@ -1047,7 +1049,7 @@ export class UserService {
   async getAdminStats() {
     const [activeUsers, roles, organizations, permissions] = await Promise.all([
       this.db.user.count({ where: { isActive: true } }),
-      this.db.client.role.count({ where: { isActive: true } }),
+      this.db.client.role.count({ where: { isActive: true, applicationCode: null } }),
       this.db.client.cmCode.count({
         where: { codeGroup: 'USER_DEPARTMENT', isActive: true },
       }),

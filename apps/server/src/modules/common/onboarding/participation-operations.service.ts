@@ -13,13 +13,19 @@ const membershipInclude = {
 type MembershipRow = Prisma.UserOrganizationRelationGetPayload<{ include: typeof membershipInclude }>;
 
 function membershipItem(row: MembershipRow, now = new Date()): ManagedMembership {
+  const inactiveReasons = [
+    !row.isActive ? '소속 종료' : null,
+    !row.user.isActive ? '사용자 비활성' : null,
+    !row.organization.isActive ? '조직 비활성' : null,
+    row.effectiveFrom && row.effectiveFrom > now ? '시작일 전' : null,
+    row.effectiveTo && row.effectiveTo <= now ? '기간 만료' : null,
+  ].filter((reason): reason is string => reason !== null);
   return {
     id: row.userOrgRelationId.toString(), userId: row.userId.toString(), userName: row.user.userName,
     organizationId: row.orgId.toString(), organizationName: row.organization.orgName,
     isPrimary: row.isPrimary, isLeader: row.isLeader, positionCode: row.positionCode,
     effectiveFrom: row.effectiveFrom?.toISOString() ?? null, effectiveTo: row.effectiveTo?.toISOString() ?? null,
-    isActive: row.isActive, effective: row.isActive && row.user.isActive && row.organization.isActive
-      && (!row.effectiveFrom || row.effectiveFrom <= now) && (!row.effectiveTo || row.effectiveTo > now),
+    isActive: row.isActive, effective: inactiveReasons.length === 0, inactiveReason: inactiveReasons.join(' · ') || null,
     reason: row.memo, updatedAt: row.updatedAt.toISOString(),
   };
 }

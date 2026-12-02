@@ -16,6 +16,7 @@ describe('Functional approval inbox', () => {
     } } as never, {
       isPlatformAdmin: async () => admin,
       state: async () => ({ status: 'active' }),
+      reviewAuthorities: async () => authorities,
     } as never);
     return { service, filters, counts };
   }
@@ -51,7 +52,7 @@ describe('Functional approval inbox', () => {
       onboardingRequest: { findFirst: async (args: unknown) => { lookups.push(args); return null; } },
     };
     const service = new OnboardingService({ client: { $transaction: async (operation: (client: typeof tx) => Promise<unknown>) => operation(tx) } } as never,
-      { isPlatformAdmin: async () => false, state: async () => ({ status: 'active' }) } as never);
+      { isPlatformAdmin: async () => false, state: async () => ({ status: 'active' }), reviewAuthorities: async () => [] } as never);
     await expect(service.decide(42n, 5n, { decision: 'approve', message: 'review' })).rejects.toThrow('승인 권한이 없습니다');
     expect(lookups).toEqual([expect.objectContaining({ where: { id: 42n, AND: [{ id: { in: [] } }] } })]);
   });

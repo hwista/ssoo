@@ -27,6 +27,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   const toggleMobileMenu = useCallback(() => setIsMobileMenuOpen((current) => !current), []);
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const navigationKey = useTabStore(state => {
+    const active = state.tabs.find(tab => tab.id === state.activeTabId);
+    return active ? `${active.id}:${new Date(active.lastActiveAt).getTime()}` : null;
+  });
   const openTab = useTabStore((state) => state.openTab);
   const currentPath = useMemo(() => {
     const search = searchParams.toString();
@@ -34,7 +38,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   }, [pathname, searchParams]);
 
   useEffect(() => {
-    openTab(getSnsShellTabOptions(currentPath));
+    if (!openTab(getSnsShellTabOptions(currentPath))) {
+      const state = useTabStore.getState();
+      const active = state.tabs.find(tab => tab.id === state.activeTabId);
+      if (active) window.history.replaceState(window.history.state, '', active.path);
+    }
   }, [currentPath, openTab]);
 
   useEffect(() => {
@@ -54,6 +62,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <SsooMobileSidebarOverlay
             id="sns-mobile-sidebar"
             label="SNS 모바일 메뉴"
+            navigationKey={navigationKey}
             onDismiss={closeMobileMenu}
           >
             <Sidebar

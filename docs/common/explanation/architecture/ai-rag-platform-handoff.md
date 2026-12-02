@@ -2,15 +2,15 @@
 
 > Last updated: 2026-07-08
 > Status: active, overall implementation progress 78.30%; central common foundation 89.26%
-> Next selected work: central `AI-RAG-10A provider-ready runtime proof`; service rollout backlog remains `AI-RAG-08A residual CRM provider-ready evidence`, `AI-RAG-08C residual SNS board/comment/backfill + AI-RAG-08D Admin adapter expansion`
+> Next selected work: central `AI-RAG-10A provider-ready runtime proof`; service rollout backlog remains `AI-RAG-08A residual BMS provider-ready evidence`, `AI-RAG-08C residual SNS board/comment/backfill + AI-RAG-08D Admin adapter expansion`
 
 This document is the handoff point for continuing the AI/RAG commonization workstream without reconstructing the previous session history.
 
 ## Current Status
 
-The AI/RAG platform work is no longer only a schema or roadmap baseline. The current implementation has a common AI data plane, common retrieval, DMS reference projection, PMS project/task RDB projection plus write-hook queueing, PMS project/task controlled backfill queueing, CRM opportunity/customer/activity RDB ledger projection plus write-hook queueing, CRM customer/activity controlled backfill queueing, CRM customer/activity API access guard/snapshot first slice, DMS Ask common retrieval consumption, conversation/run audit, and a common model gateway for DMS Ask.
+The AI/RAG platform work is no longer only a schema or roadmap baseline. The current implementation has a common AI data plane, common retrieval, DMS reference projection, PMS project/task RDB projection plus write-hook queueing, PMS project/task controlled backfill queueing, BMS opportunity/customer/activity RDB ledger projection plus write-hook queueing, BMS customer/activity controlled backfill queueing, BMS customer/activity API access guard/snapshot first slice, DMS Ask common retrieval consumption, conversation/run audit, and a common model gateway for DMS Ask.
 
-Central common foundation progress is tracked separately from service rollout backlog. The central view counts common data plane, shared types, registry/status, guarded job operations, worker execution boundary, disabled-by-default scheduler binding, retry observability, embedding/retrieval/conversation/model gateway, static verifier, central completion verifier, and runtime smoke entrypoints. It does not count CRM provider-ready evidence, SNS board/comment, Admin adapter, or web assistant feature rollout as central foundation blockers.
+Central common foundation progress is tracked separately from service rollout backlog. The central view counts common data plane, shared types, registry/status, guarded job operations, worker execution boundary, disabled-by-default scheduler binding, retry observability, embedding/retrieval/conversation/model gateway, static verifier, central completion verifier, and runtime smoke entrypoints. It does not count BMS provider-ready evidence, SNS board/comment, Admin adapter, or web assistant feature rollout as central foundation blockers.
 
 Completed in the current slice:
 
@@ -25,15 +25,15 @@ Completed in the current slice:
 - `AI-RAG-07C` common model gateway integration for DMS Ask.
 - `AI-RAG-03A` common index operations hardening: `/ai-index/jobs` and `/ai-index/jobs/run` now require system-override/admin guard, job execution goes through `AiIndexWorkerService`, `AiIndexSchedulerService` provides env-gated scheduler binding, and `/ai-index/jobs/metrics` exposes runnable/pending/running/failed/exhausted/retry-waiting queue metrics.
 - Central completion guard: `verify:ai-rag-central-foundation` checks central-only static evidence, while `verify:ai-rag-central-foundation:complete` fails unless a provider-ready runtime report proves embeddings, common retrieval `ragReady`, Ask run-source audit, and legacy/common comparison.
-- Planned source status coverage: `/ai-index/status` now returns DMS/CRM/PMS/SNS as registered adapters and Admin as `registrationStatus: "missing_adapter"` instead of hiding unimplemented domain adapters.
-- `AI-RAG-08A` partial: CRM now has `crm.crm_opportunity_m`/`crm.crm_opportunity_line_d` opportunity ledger tables, `crm.crm_customer_m`/`crm.crm_customer_activity_d` customer/activity ledger tables, history triggers, seed/backfill data, RDB-backed opportunity/customer read/write services, opportunity create/update/confirm/reopen/add-version AI index queueing, customer create/update and activity create AI index queueing, system-override/admin controlled customer/activity backfill queueing, owner-aware customer/activity ACL snapshots, customer/activity API access guards/snapshots, and `CrmAiIndexAdapter` for provider-gated opportunity/customer/activity projection. Provider-ready CRM vector evidence remains open.
+- Planned source status coverage: `/ai-index/status` now returns DMS/BMS/PMS/SNS as registered adapters and Admin as `registrationStatus: "missing_adapter"` instead of hiding unimplemented domain adapters.
+- `AI-RAG-08A` partial: BMS now has `bms.bms_opportunity_m`/`bms.bms_opportunity_line_d` opportunity ledger tables, `bms.bms_customer_m`/`bms.bms_customer_activity_d` customer/activity ledger tables, history triggers, seed/backfill data, RDB-backed opportunity/customer read/write services, opportunity create/update/confirm/reopen/add-version AI index queueing, customer create/update and activity create AI index queueing, system-override/admin controlled customer/activity backfill queueing, owner-aware customer/activity ACL snapshots, customer/activity API access guards/snapshots, and `BmsAiIndexAdapter` for provider-gated opportunity/customer/activity projection. Provider-ready BMS vector evidence remains open.
 - `AI-RAG-08B` partial: `PmsAiIndexAdapter` projects PMS project RDB rows, stage/detail/status text, member/org ACL snapshot, task RDB rows, WBS/assignee text, and PMS target metadata into the common AI index contract. `ProjectService` now queues common AI index jobs after project create/update/delete, detail upsert, and stage transition storage points, and exposes a system-override/admin controlled backfill endpoint for existing project rows. `TaskService` queues common AI index jobs after task create/update/delete and exposes a project-scoped controlled backfill endpoint for existing task rows. Provider readiness still gates PMS semantic/vector/RAG capability.
 - `AI-RAG-08C` partial: `SnsAiIndexAdapter` projects SNS post RDB rows, board/category/tag/count metadata, and conservative visibility ACL snapshots into the common AI index contract. `PostService` queues common AI index jobs after post create/update/delete storage points. SNS board/comment projection, controlled backfill, and provider-ready SNS vector evidence remain open.
 
 The platform remains not production-ready until provider-ready runtime smoke proves configured embeddings, vector retrieval, and DMS Ask context assembly against a live Docker stack.
 Provider-unavailable runtime smoke passed on 2026-07-02 against local Docker Postgres with placeholder embedding deployment semantics. The smoke was rerun after retrieval log item audit coverage was strengthened, and it passed again. Provider-ready smoke with a real embedding deployment remains open.
 Static AI/RAG guard integration is in place: `codex:preflight` and `codex:push-guard` run `verify:ai-rag-platform` when AI/RAG platform paths change. `verify:ai-rag-runtime` ready mode now prechecks Azure OpenAI endpoint/deployment/credential inputs before live calls and keeps retrieval log item plus DMS Ask run-source audit checks active after provider-mode assertions. Live provider-ready smoke is still separate because it requires a running server, Docker Postgres, and Azure OpenAI embedding configuration.
-Provider-ready CI/operational entrypoint is now fixed in `.github/workflows/ai-rag-runtime.yml`. It is manual `workflow_dispatch` only. The workflow writes Azure OpenAI values into the server `.env` only for `provider_mode=ready`; `provider_mode=unavailable` forces placeholder/empty provider env so fallback smoke is deterministic even when repository secrets exist. In ready mode the workflow now delegates the live proof to `complete:ai-rag-central-foundation -- --docker-runtime --docker-runtime-cleanup --dry-run`, so provider-ready precheck, Docker runtime start, `/api/health` wait, live smoke, report verification, Markdown summary, and evidence block artifact generation all use the same ordered runner. In unavailable mode, the workflow keeps the fallback/stale runtime smoke and report verification path. For local or artifact replay closeout, `pnpm run complete:ai-rag-central-foundation` without `--dry-run` remains the ordered completion runner across provider-ready precheck, live smoke, report verification, evidence recording, and central completion gate. On a verification host, `--docker-runtime --docker-runtime-cleanup` starts the server stack through explicit `compose.yaml + compose.local.yaml`, waits for `/api/health`, and stops the runtime without deleting volumes. If provider-ready Azure values live in a separate file, `--env-file=<path>` / `AI_RAG_PROVIDER_READY_ENV_FILE=<path>` feeds the same values to the smoke runner and Docker Compose interpolation; `compose.yaml` exposes the server Azure OpenAI env keys explicitly. This is a local verification profile, not the public deployment profile; public deployment uses the fail-closed `.env.production + compose.production.yaml` path. The report and Markdown summary include `sourceCoverage` evidence showing DMS/CRM/PMS/SNS registered and Admin still `missing_adapter`. A successful ready run with real Azure embedding secrets and a verified summary/evidence block artifact is still the open proof.
+Provider-ready CI/operational entrypoint is now fixed in `.github/workflows/ai-rag-runtime.yml`. It is manual `workflow_dispatch` only. The workflow writes Azure OpenAI values into the server `.env` only for `provider_mode=ready`; `provider_mode=unavailable` forces placeholder/empty provider env so fallback smoke is deterministic even when repository secrets exist. In ready mode the workflow now delegates the live proof to `complete:ai-rag-central-foundation -- --docker-runtime --docker-runtime-cleanup --dry-run`, so provider-ready precheck, Docker runtime start, `/api/health` wait, live smoke, report verification, Markdown summary, and evidence block artifact generation all use the same ordered runner. In unavailable mode, the workflow keeps the fallback/stale runtime smoke and report verification path. For local or artifact replay closeout, `pnpm run complete:ai-rag-central-foundation` without `--dry-run` remains the ordered completion runner across provider-ready precheck, live smoke, report verification, evidence recording, and central completion gate. On a verification host, `--docker-runtime --docker-runtime-cleanup` starts the server stack through explicit `compose.yaml + compose.local.yaml`, waits for `/api/health`, and stops the runtime without deleting volumes. If provider-ready Azure values live in a separate file, `--env-file=<path>` / `AI_RAG_PROVIDER_READY_ENV_FILE=<path>` feeds the same values to the smoke runner and Docker Compose interpolation; `compose.yaml` exposes the server Azure OpenAI env keys explicitly. This is a local verification profile, not the public deployment profile; public deployment uses the fail-closed `.env.production + compose.production.yaml` path. The report and Markdown summary include `sourceCoverage` evidence showing DMS/BMS/PMS/SNS registered and Admin still `missing_adapter`. A successful ready run with real Azure embedding secrets and a verified summary/evidence block artifact is still the open proof.
 
 <!-- AI_RAG_PROVIDER_READY_EVIDENCE:START -->
 Provider-ready evidence status: pending
@@ -54,9 +54,9 @@ The user-confirmed direction is now fixed in the roadmap:
 - The AI/RAG layer is a common projection/index/audit layer over those RDB records, not a replacement for domain tables.
 - The current vector store is PostgreSQL `pgvector` in `common.cm_ai_embedding_m`, not a separate vector DB product.
 - No production embedding model/deployment is assigned yet. Empty or placeholder embedding deployment values are treated as provider unavailable, and stale index state plus DMS legacy fallback are expected until an embedding profile is configured and smoked.
-- Current technology decision: do not adopt LangChain or LangGraph for `AI-RAG-10A`, DMS reference path hardening, or CRM/PMS/SNS/Admin adapter expansion. SSOO owns the custom pipeline around chunking, embeddings, vector search, keyword fallback, ACL filtering, context assembly, model gateway, and run audit, with AI SDK as the provider/model boundary.
+- Current technology decision: do not adopt LangChain or LangGraph for `AI-RAG-10A`, DMS reference path hardening, or BMS/PMS/SNS/Admin adapter expansion. SSOO owns the custom pipeline around chunking, embeddings, vector search, keyword fallback, ACL filtering, context assembly, model gateway, and run audit, with AI SDK as the provider/model boundary.
 - Type contract status: legacy retrieval compatibility names are explicit as `AiLegacyRetrieval*`, while canonical common RAG retrieval names are `CommonAiRetrieval*`. New assistant/web surface work should consume `CommonAiRetrieval*`.
-- Source coverage status: registered adapters and planned source apps share the `/ai-index/status` surface. DMS, CRM, PMS, and SNS are registered; the missing Admin adapter is explicit as `missing_adapter`, so the roadmap gap remains visible until implemented. CRM remains partial because provider-ready vector evidence is still open, and SNS remains partial because only post projection/write-hook is implemented.
+- Source coverage status: registered adapters and planned source apps share the `/ai-index/status` surface. DMS, BMS, PMS, and SNS are registered; the missing Admin adapter is explicit as `missing_adapter`, so the roadmap gap remains visible until implemented. BMS remains partial because provider-ready vector evidence is still open, and SNS remains partial because only post projection/write-hook is implemented.
 - Projection contract status: `AiIndexingService` validates every adapter `AiIndexObjectProjection` before DB/object/chunk/embedding writes. The validator rejects source/target drift, invalid ACL search/context eligibility, invalid JSON metadata/snapshots, and duplicate or empty chunks so future domain adapters fail at the common boundary.
 - Operations contract status: common AI index queue/run endpoints are admin/system-override guarded; queued job execution is separated behind `AiIndexWorkerService`; `AiIndexSchedulerService` can be enabled with `AI_INDEX_WORKER_ENABLED=true`; retry backlog observability is available through `/ai-index/jobs/metrics`.
 
@@ -64,7 +64,7 @@ Immediate implementation gap from the design check:
 
 - DMS is the reference adapter, and its `semantic`/`vector`/`ragContext` source capability now follows embedding provider readiness. Provider-unavailable runtime proof is complete; provider-ready vector proof is still open and must not be treated as production RAG readiness.
 - PMS project/task is the first write-hooked RDB-domain adapter path. It proves the intended direction for domain-oriented RDB data and now has storage-point queue hooks plus project/task controlled backfill. Provider-ready vector proof is still open.
-- CRM opportunity/customer/activity is the first CRM RDB-domain adapter slice. It proves the CRM direction for sales ledger rows and now queues opportunity create/update/confirm/reopen/add-version, customer create/update, activity create, and controlled customer/activity backfill jobs. Customer/activity API access guards and snapshots have a first slice; provider-ready vector evidence remains open.
+- BMS opportunity/customer/activity is the first BMS RDB-domain adapter slice. It proves the BMS direction for sales ledger rows and now queues opportunity create/update/confirm/reopen/add-version, customer create/update, activity create, and controlled customer/activity backfill jobs. Customer/activity API access guards and snapshots have a first slice; provider-ready vector evidence remains open.
 - SNS post is registered as the first SNS slice, while SNS board/comment/backfill and Admin adapter remain open.
 
 ## Source Of Truth
@@ -86,9 +86,9 @@ Common data plane:
 - `packages/database/prisma/triggers/63_cm_ai_source_h_trigger.sql`
 - `packages/database/prisma/triggers/64_cm_ai_object_h_trigger.sql`
 - `packages/database/prisma/triggers/65_cm_ai_index_state_h_trigger.sql`
-- `packages/database/prisma/triggers/66_crm_opportunity_h_trigger.sql`
-- `packages/database/prisma/triggers/67_crm_opportunity_line_h_trigger.sql`
-- `packages/database/prisma/seeds/52_crm_opportunities.sql`
+- `packages/database/prisma/triggers/66_bms_opportunity_h_trigger.sql`
+- `packages/database/prisma/triggers/67_bms_opportunity_line_h_trigger.sql`
+- `packages/database/prisma/seeds/52_bms_opportunities.sql`
 - `packages/database/scripts/apply-triggers.ts`
 - `scripts/db-init-entrypoint.sh`
 - `scripts/verify-ai-rag-runtime-smoke.mjs`
@@ -100,7 +100,7 @@ Shared contracts:
 - `packages/types/src/common/ai.ts`
 - `packages/types/src/common/ai-index.ts`
 - `packages/types/src/common/ai-retrieval.ts`
-- `packages/types/src/crm/customer.ts`
+- `packages/types/src/bms/customer.ts`
 - `packages/types/src/pms/project.ts`
 - `packages/types/src/pms/task.ts`
 - `packages/types/src/common/index.ts`
@@ -121,14 +121,14 @@ Server implementation:
 - `apps/server/src/modules/common/ai-index/ai-conversation.service.ts`
 - `apps/server/src/modules/common/ai-index/ai-model-gateway.service.ts`
 - `apps/server/src/modules/common/ai-index/ai-index.controller.ts`
-- `apps/server/src/modules/crm/opportunity/opportunity.service.ts`
-- `apps/server/src/modules/crm/opportunity/opportunity.service.spec.ts`
-- `apps/server/src/modules/crm/customer/customer.controller.ts`
-- `apps/server/src/modules/crm/customer/customer.service.ts`
-- `apps/server/src/modules/crm/customer/customer.service.spec.ts`
-- `apps/server/src/modules/crm/search/crm-ai-index.adapter.ts`
-- `apps/server/src/modules/crm/search/crm-ai-index.adapter.spec.ts`
-- `apps/server/src/modules/crm/search/search.module.ts`
+- `apps/server/src/modules/bms/opportunity/opportunity.service.ts`
+- `apps/server/src/modules/bms/opportunity/opportunity.service.spec.ts`
+- `apps/server/src/modules/bms/customer/customer.controller.ts`
+- `apps/server/src/modules/bms/customer/customer.service.ts`
+- `apps/server/src/modules/bms/customer/customer.service.spec.ts`
+- `apps/server/src/modules/bms/search/bms-ai-index.adapter.ts`
+- `apps/server/src/modules/bms/search/bms-ai-index.adapter.spec.ts`
+- `apps/server/src/modules/bms/search/search.module.ts`
 - `apps/server/src/modules/pms/project/project.controller.ts`
 - `apps/server/src/modules/pms/project/project.module.ts`
 - `apps/server/src/modules/pms/project/project.service.ts`
@@ -191,7 +191,7 @@ Using that workaround, these images were rebuilt successfully:
 - `ssoo-server`
 - `ssoo-dms`
 - `ssoo-pms`
-- `ssoo-crm`
+- `ssoo-bms`
 - `ssoo-sns`
 - `ssoo-admin`
 - `ssoo-db-init`
@@ -213,7 +213,7 @@ Runtime smoke evidence on 2026-07-02:
 - Provider-ready comparison coverage: `verify-ai-rag-runtime-smoke.mjs` compares legacy `dms_document_embeddings` chunks with common retrieval results/context for the same DMS fixture and fails if either path misses the smoke query.
 - Provider-ready CI/operational gate: `.github/workflows/ai-rag-runtime.yml` exists and is wired to `verify:ai-rag-runtime:ready-precheck`, `verify:ai-rag-runtime:ready`, `verify:ai-rag-runtime:unavailable`, and `verify:ai-rag-runtime-report`. Its server `.env` writer is provider-mode separated, so unavailable smoke does not accidentally consume configured Azure secrets. The workflow verifies the structured smoke report JSON, writes a Markdown evidence summary, and uploads both as `ai-rag-runtime-smoke-${provider_mode}`.
 - Legacy vector transition gate: `dms_document_embeddings` write/read path and `loadLegacySearchContext` fallback are statically guarded until provider-ready workflow is green, legacy/common retrieval drift is recorded, and the staged `parallel read/write -> common default -> legacy read disable -> archival/drop` sequence is explicitly executed.
-- Planned source coverage: `/ai-index/status` includes DMS/CRM/PMS/SNS as registered sources and Admin as an inactive `missing_adapter` row until its adapter is implemented. `verify-ai-rag-runtime-smoke.mjs` copies that coverage into JSON report `sourceCoverage`, and `verify-ai-rag-runtime-report.mjs` requires it before writing the Markdown summary.
+- Planned source coverage: `/ai-index/status` includes DMS/BMS/PMS/SNS as registered sources and Admin as an inactive `missing_adapter` row until its adapter is implemented. `verify-ai-rag-runtime-smoke.mjs` copies that coverage into JSON report `sourceCoverage`, and `verify-ai-rag-runtime-report.mjs` requires it before writing the Markdown summary.
 - Projection guard: common AI indexing now calls `assertAiIndexObjectProjection` before any adapter projection is persisted. This is the required gate for remaining SNS board/comment/backfill and Admin adapter work.
 
 ## Remote Publish Procedure
@@ -241,7 +241,7 @@ After a GitLab sync merge, rerun validation and Docker rebuild before publishing
 
 ## Immediate Next Work
 
-For the central common foundation objective, continue `AI-RAG-10A provider-ready runtime proof` when a real Azure embedding deployment is available. Use `pnpm run complete:ai-rag-central-foundation` as the ordered closeout path once the target environment has the provider-ready server/Docker/Azure inputs, or add `--docker-runtime --docker-runtime-cleanup` when the runner should start and stop the Docker server runtime itself. CRM provider-ready evidence, SNS board/comment/backfill, and Admin adapter work remain service rollout backlog: they consume the common AI/RAG module but do not change whether the central module boundary exists.
+For the central common foundation objective, continue `AI-RAG-10A provider-ready runtime proof` when a real Azure embedding deployment is available. Use `pnpm run complete:ai-rag-central-foundation` as the ordered closeout path once the target environment has the provider-ready server/Docker/Azure inputs, or add `--docker-runtime --docker-runtime-cleanup` when the runner should start and stop the Docker server runtime itself. BMS provider-ready evidence, SNS board/comment/backfill, and Admin adapter work remain service rollout backlog: they consume the common AI/RAG module but do not change whether the central module boundary exists.
 
 Recommended scope:
 
@@ -255,10 +255,10 @@ Recommended scope:
 - Confirm `cm_ai_retrieval_log_m`, `cm_ai_retrieval_log_item_m`, `cm_ai_conversation_m`, `cm_ai_message_m`, `cm_ai_run_m`, and `cm_ai_run_source_r` rows are written as expected.
 - Keep the PMS project controlled backfill endpoint limited to system-override/admin users and bounded batch limits.
 - Keep the PMS task controlled backfill endpoint project-scoped through `canManageTasks` and bounded batch limits.
-- Keep the CRM customer/activity controlled backfill endpoint limited to system-override/admin users and bounded entity-type batch limits.
-- Keep CRM full/SNS residual/Admin production rollout blocked until their adapters have the same projection validator, source coverage, and runtime evidence shape.
+- Keep the BMS customer/activity controlled backfill endpoint limited to system-override/admin users and bounded entity-type batch limits.
+- Keep BMS full/SNS residual/Admin production rollout blocked until their adapters have the same projection validator, source coverage, and runtime evidence shape.
 
-Do not claim PMS/CRM/SNS vector/RAG production readiness, DMS legacy vector transition, or CRM full/SNS residual/Admin adapter rollout complete until the provider-ready workflow passes with real Azure embedding configuration and the result is documented.
+Do not claim PMS/BMS/SNS vector/RAG production readiness, DMS legacy vector transition, or BMS full/SNS residual/Admin adapter rollout complete until the provider-ready workflow passes with real Azure embedding configuration and the result is documented.
 
 ## Changelog
 

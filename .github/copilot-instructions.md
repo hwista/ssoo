@@ -8,20 +8,20 @@
 
 ## 저장소 개요
 
-SSOO(삼삼오오)는 SI/SM 조직의 **Opportunity -> Project -> System** 흐름을 하나로 묶는 pnpm workspace + Turborepo 모노레포입니다. 서버와 Admin/CRM/PMS/DMS/SNS 웹 앱이 공유 타입, 공용 인증 런타임, 공용 웹 셸을 함께 사용하고, 프로세스 정본은 `.github/`, 산출물 문서는 `docs/`와 `docs/dms/`에 둡니다.
+SSOO(삼삼오오)는 SI/SM 조직의 **Opportunity -> Project -> System** 흐름을 하나로 묶는 pnpm workspace + Turborepo 모노레포입니다. 서버와 Admin/BMS/PMS/DMS/SNS 웹 앱이 공유 타입, 공용 인증 런타임, 공용 웹 셸을 함께 사용하고, 프로세스 정본은 `.github/`, 산출물 문서는 `docs/`와 `docs/dms/`에 둡니다.
 
 | 영역 | 위치 | 역할 |
 |------|------|------|
 | Server | `apps/server` | NestJS REST API, JWT 인증, Swagger/OpenAPI, 공통 백엔드 진입점 |
 | Admin | `apps/web/admin` | 사용자/역할/조직 및 DMS 운영 설정을 다루는 관리 프론트엔드 |
-| CRM | `apps/web/crm` | 영업기회/견적/계약/PMS 인계 흐름을 다루는 영업 프론트엔드 |
+| BMS | `apps/web/bms` | 영업기회/견적/계약/PMS 인계 흐름을 다루는 영업 프론트엔드 |
 | PMS | `apps/web/pms` | 프로젝트 관리 프론트엔드, keep-alive MDI 탭 셸 |
 | DMS | `apps/web/dms` | 문서 관리 프론트엔드, same-origin Next API 프록시를 통해 서버 DMS 모듈과 통신 |
 | SNS | `apps/web/sns` | 콘텐츠 관리 프론트엔드, App Router 기반 피드/게시판/프로필 셸 |
 | Database | `packages/database` | Prisma Client, multi-schema PostgreSQL, request-context 기반 감사 메타데이터 |
-| Types | `packages/types` | `common/`, `crm/`, `pms/`, `dms/`, `sns/` 서브패스 중심의 type-only 공유 계약 |
+| Types | `packages/types` | `common/`, `bms/`, `pms/`, `dms/`, `sns/` 서브패스 중심의 type-only 공유 계약 |
 | Web Auth | `packages/web-auth` | 공통 auth storage, auth API adapter, auth store factory, bootstrap UI |
-| Web Shell | `packages/web-shell` | Admin/CRM/PMS/DMS/SNS가 공통으로 쓰는 4슬롯 app frame, header, sidebar, tabbar, content/page chrome primitive |
+| Web Shell | `packages/web-shell` | Admin/BMS/PMS/DMS/SNS가 공통으로 쓰는 4슬롯 app frame, header, sidebar, tabbar, content/page chrome primitive |
 | Web UI | `packages/web-ui` | 공통 Tailwind preset, semantic typography/spacing/radius token, Button/Badge/Card/Input/Table primitive |
 
 핵심 도메인 키워드: `Project`, `Customer`, `Menu`, `Post`, `Skill`, `Document`.
@@ -38,13 +38,13 @@ SSOO(삼삼오오)는 SI/SM 조직의 **Opportunity -> Project -> System** 흐�
 |------|------|------|
 | 초기 세팅 | `cp .env.example .env && pnpm install` | 루트 워크스페이스 설치 |
 | DMS 로컬 env | `cp apps/web/dms/.env.example apps/web/dms/.env.local` | DMS runtime env가 필요할 때 |
-| Docker 로컬 전체 스택 | `pnpm docker:up` | `compose.yaml + compose.local.yaml`, postgres + db-init + server + Admin + CRM + PMS + DMS + SNS |
+| Docker 로컬 전체 스택 | `pnpm docker:up` | `compose.yaml + compose.local.yaml`, postgres + db-init + server + Admin + BMS + PMS + DMS + SNS |
 | Docker 프로덕션 gate/실행 | `pnpm docker:production:verify-env` → `pnpm docker:production:config` → `pnpm docker:production:up` | `.env.production + compose.production.yaml`, fail-closed 보안/경로 검증 선행 |
 | DB 부트스트랩 | `pnpm db:setup` | DB 생성/스키마/시드/트리거 초기화 |
 | 전체 개발 서버 | `pnpm dev` | Turborepo 개발 서버 |
 | 서버 개발 서버 | `pnpm dev:server` | `http://localhost:4000` |
 | Admin 개발 서버 | `pnpm dev:web-admin` | `http://localhost:3000` |
-| CRM 개발 서버 | `pnpm dev:web-crm` | `http://localhost:3001` |
+| BMS 개발 서버 | `pnpm dev:web-bms` | `http://localhost:3001` |
 | PMS 개발 서버 | `pnpm dev:web-pms` | `http://localhost:3002` |
 | DMS 개발 서버 | `pnpm dev:web-dms` | `http://localhost:3003` |
 | SNS 개발 서버 | `pnpm dev:web-sns` | `http://localhost:3004` |
@@ -58,13 +58,13 @@ SSOO(삼삼오오)는 SI/SM 조직의 **Opportunity -> Project -> System** 흐�
 | 전체 빌드 | `pnpm build` | 관측형 wrapper (`pnpm run build:raw` = `turbo build --concurrency=1`) |
 | 전체 린트 | `pnpm lint` | 관측형 wrapper (`pnpm run lint:raw` = `turbo lint`) |
 | 서버 빌드 | `pnpm build:server` | |
-| CRM 빌드 | `pnpm build:web-crm` | |
+| BMS 빌드 | `pnpm build:web-bms` | |
 | PMS 빌드 | `pnpm build:web-pms` | |
 | DMS 빌드 | `pnpm build:web-dms` | |
 | SNS 빌드 | `pnpm build:web-sns` | |
 | Admin 빌드 | `pnpm build:web-admin` | |
 | 서버 타입 체크 | `pnpm --filter server exec tsc --noEmit` | |
-| CRM 타입 체크 | `pnpm --filter web-crm exec tsc --noEmit` | |
+| BMS 타입 체크 | `pnpm --filter web-bms exec tsc --noEmit` | |
 | PMS 타입 체크 | `pnpm --filter web-pms exec tsc --noEmit` | |
 | DMS 타입 체크 | `pnpm --filter web-dms exec tsc --noEmit` | |
 | SNS 타입 체크 | `pnpm --filter web-sns exec tsc --noEmit` | |
@@ -151,7 +151,7 @@ CI 기준선: `.github/workflows/pr-validation.yml`
 ```text
 apps/server   -> packages/database, packages/types
 apps/web/admin -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
-apps/web/crm  -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
+apps/web/bms  -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/pms  -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/dms  -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
 apps/web/sns  -> packages/types, packages/web-auth, packages/web-shell, packages/web-ui
@@ -180,14 +180,14 @@ packages/*    -> never import apps/*
 ### 공유 인증 구조
 
 - `packages/web-auth`는 shared storage, `createAuthApiAdapter`, `createAuthStore`, `useProtectedAppBootstrap`, 로그인/로딩 UI를 제공합니다.
-- Admin/CRM/PMS/DMS/SNS의 `src/stores/auth.store.ts`는 모두 `createAuthStore(...)`를 감싼 thin wrapper입니다.
+- Admin/BMS/PMS/DMS/SNS의 `src/stores/auth.store.ts`는 모두 `createAuthStore(...)`를 감싼 thin wrapper입니다.
 - 각 앱의 `src/app/(main)/layout.tsx`는 `useProtectedAppBootstrap(...)`로 hydration, auth 확인, access hydrate, redirect를 공통 처리합니다.
 - PMS/DMS는 기본 `AuthIdentity`를 그대로 쓰고, SNS/Admin은 profile display 필드를 덧붙인 `AuthUser`를 씁니다.
 
 ### 프론트엔드 앱별 큰 흐름
 
 - **Admin**: App Router 기반 관리 앱입니다. `@ssoo/web-auth`를 공유하고, 사용자/역할/조직 화면과 DMS 운영 설정 화면을 `apps/web/admin/src/components/pages/*`와 `src/app/(main)/*`에서 연결합니다.
-- **CRM**: 영업기회 중심 앱이며, `SsooWorkbenchShell`, `SsooAppHeader`, `SsooSidebarSurface`, `SsooMdiTabBar`, `SsooMdiTabbedContentArea`를 통해 4슬롯 app frame을 소비합니다.
+- **BMS**: 영업기회 중심 앱이며, `SsooWorkbenchShell`, `SsooAppHeader`, `SsooSidebarSurface`, `SsooMdiTabBar`, `SsooMdiTabbedContentArea`를 통해 4슬롯 app frame을 소비합니다.
 - **PMS**: URL을 `/`에 고정한 keep-alive MDI 구조입니다. `apps/web/pms/src/components/layout/ContentArea.tsx`의 `pageComponents` 맵이 메뉴 path를 실제 페이지에 연결하고, 열린 탭은 unmount 하지 않은 채 숨깁니다.
 - **DMS**: 브라우저는 `apps/web/dms/src/app/api/*/route.ts`를 호출하고, 이 라우트는 `serverApiProxy.ts`로 `authorization`/`cookie`를 전달해 서버 `/dms/*` 엔드포인트로 프록시합니다. `apps/server/src/modules/dms/dms.module.ts`가 access/search/ask/create/chat/git/file/storage/ingest/template 등 서버 기능 모듈을 묶습니다.
 - DMS의 binary route는 `serverApiProxy.ts`에서 `/auth/session`으로 access token을 복원해 upstream 요청을 재시도할 수 있습니다.
@@ -240,7 +240,7 @@ packages/*    -> never import apps/*
 | `apps/web/sns/**` | `.github/instructions/sns.instructions.md` |
 | `apps/web/dms/**` | `.github/instructions/dms.instructions.md` |
 | `apps/web/admin/**` | 전용 파일 없음. `docs/common/explanation/architecture/ssoo-frame-system.md`와 공용 auth/shell 패턴을 우선 준용 |
-| `apps/web/crm/**` | 전용 파일 없음. `docs/common/explanation/architecture/ssoo-frame-system.md`와 공용 auth/shell 패턴을 우선 준용 |
+| `apps/web/bms/**` | 전용 파일 없음. `docs/common/explanation/architecture/ssoo-frame-system.md`와 공용 auth/shell 패턴을 우선 준용 |
 | `packages/database/**` | `.github/instructions/database.instructions.md` |
 | `packages/types/**` | `.github/instructions/types.instructions.md` |
 | `packages/web-auth/**`, `packages/web-shell/**`, `packages/web-ui/**` | `.github/instructions/project.instructions.md`와 기존 패키지 export/build 패턴 |

@@ -1,0 +1,291 @@
+[
+  {
+    "id": "admin-users",
+    "route": "/users",
+    "expected": [
+      "admin.users"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-accounts",
+    "route": "/accounts",
+    "expected": [
+      "admin.accounts"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-users-source",
+    "route": "/users?mode=source-compatible",
+    "expected": [
+      "admin.users.source-compatible"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-organizations",
+    "route": "/organizations",
+    "expected": [
+      "admin.organizations"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-memberships",
+    "route": "/memberships",
+    "expected": [
+      "admin.memberships"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-grants",
+    "route": "/service-grants",
+    "expected": [
+      "admin.service-grants"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-applications",
+    "route": "/applications",
+    "expected": [
+      "admin.applications"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-org-permissions",
+    "route": "/organization-permissions",
+    "expected": [
+      "admin.permissions.organization"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-user-permissions",
+    "route": "/user-permissions",
+    "expected": [
+      "admin.permissions.user"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-exceptions",
+    "route": "/user-permissions?tab=exceptions",
+    "expected": [
+      "admin.exceptions"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-roles",
+    "route": "/roles",
+    "expected": [
+      "admin.roles.impact"
+    ],
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]"
+  },
+  {
+    "id": "admin-catalog",
+    "route": "/roles?tab=catalog",
+    "expected": [
+      "admin.roles.catalog."
+    ],
+    "bodyKind": "overview",
+    "reason": "multiple independent catalogs"
+  },
+  {
+    "id": "admin-diagnosis",
+    "route": "/access-diagnosis",
+    "expected": [
+      "admin.diagnosis.exceptions."
+    ],
+    "bodyKind": "collection",
+    "primary": "[data-ssoo-collection-viewport=\"workspace\"]"
+  },
+  {
+    "id": "admin-history",
+    "route": "/operation-history",
+    "expected": [
+      "admin.history"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-audit",
+    "route": "/operation-history?view=events",
+    "expected": [
+      "admin.audit"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-registration",
+    "route": "/approvals?view=registration",
+    "expected": [
+      "admin.registration"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-email-recent",
+    "route": "/email-operations",
+    "expected": [
+      "admin.email.recent"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-email-records",
+    "route": "/email-operations",
+    "expected": [
+      "admin.email.history"
+    ],
+    "click": "전체 전송 기록",
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]",
+    "clickRole": "tab"
+  },
+  {
+    "id": "admin-ai-jobs",
+    "route": "/ai-operations",
+    "expected": [
+      "admin.ai.jobs"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-ai-sources",
+    "route": "/ai-operations",
+    "expected": [
+      "admin.ai.sources"
+    ],
+    "click": "색인 대상",
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]",
+    "clickRole": "tab"
+  },
+  {
+    "id": "admin-codes",
+    "route": "/codes",
+    "expected": [
+      "admin.codes"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-codes-source",
+    "route": "/codes?mode=source-compatible",
+    "expected": [
+      "admin.codes"
+    ],
+    "bodyKind": "grid",
+    "primary": "[data-grid-height-mode=\"fill\"]"
+  },
+  {
+    "id": "admin-home",
+    "route": "/",
+    "click": null,
+    "bodyKind": "overview",
+    "reason": "navigation overview"
+  },
+  {
+    "id": "admin-my-org",
+    "route": "/my-organizations",
+    "click": null,
+    "bodyKind": "collection",
+    "primary": "[data-ssoo-collection-viewport=\"workspace\"]"
+  },
+  {
+    "id": "admin-my-services",
+    "route": "/my-services",
+    "click": null,
+    "bodyKind": "collection",
+    "primary": "[data-ssoo-collection-viewport=\"workspace\"]"
+  },
+  {
+    "id": "admin-approvals",
+    "route": "/approvals",
+    "click": null,
+    "bodyKind": "collection",
+    "primary": "[data-ssoo-collection-viewport=\"workspace\"]"
+  },
+  {
+    "id": "admin-authorities",
+    "route": "/approval-authorities",
+    "click": null,
+    "bodyKind": "collection",
+    "primary": "[data-ssoo-collection-viewport=\"workspace\"]"
+  },
+  {
+    "id": "admin-auth-policy",
+    "route": "/auth",
+    "click": null,
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]"
+  },
+  {
+    "id": "admin-mail-connection",
+    "route": "/email-operations",
+    "click": "연결·시험 발송·수신함",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "clickRole": "tab"
+  },
+  {
+    "id": "admin-ai-readiness",
+    "route": "/ai-operations",
+    "click": "연결 준비 상태",
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]",
+    "clickRole": "tab"
+  },
+  {
+    "id": "admin-search",
+    "route": "/ssoo/search?q=관리",
+    "click": null,
+    "bodyKind": "search",
+    "reason": "shared multi-pane search owns its scroll"
+  },
+  {
+    "id": "admin-profile",
+    "route": "/__user/profile/me",
+    "click": null,
+    "bodyKind": "overview",
+    "reason": "profile and feed overview"
+  },
+  {
+    "id": "admin-settings",
+    "route": "/__user/settings",
+    "click": null,
+    "bodyKind": "form",
+    "primary": "[data-ssoo-section-layout=\"scroll\"]"
+  },
+  {
+    "id": "admin-application-access",
+    "route": "/roles?tab=application-access",
+    "expected": [],
+    "bodyKind": "form",
+    "primary": "[aria-label=\"공통 역할 편집\"]",
+    "verification": "Platform navigation/access PA-06; role assignment and menu grids tested in the same program"
+  }
+]

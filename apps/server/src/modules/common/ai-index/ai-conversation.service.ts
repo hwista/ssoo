@@ -28,7 +28,7 @@ import type {
 import { DatabaseService } from '../../../database/database.service.js';
 import type { TokenPayload } from '../auth/interfaces/auth.interface.js';
 
-const SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'crm', 'pms', 'dms', 'sns']);
+const SOURCE_APPS = new Set<CommonSearchSourceApp>(['admin', 'bms', 'pms', 'dms', 'sns']);
 const ENTITY_TYPES = new Set<CommonSearchEntityType>([
   'document',
   'person',

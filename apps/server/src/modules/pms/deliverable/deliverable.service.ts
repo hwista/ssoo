@@ -1,12 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../../database/database.service.js';
 import type {
+  UpdateDeliverableMemoDto,
   ApplyDeliverableTemplateDto,
   UpsertDeliverableTemplateGroupDto,
   UpsertDeliverableDto,
   UpdateSubmissionDto,
 } from './dto/deliverable.dto.js';
 import {
+  isDeliverableSubmissionCompleted,
   normalizeDeliverableSubmissionStatusCode,
   type DeliverableSubmissionStatusCode,
 } from './deliverable.constants.js';
@@ -108,6 +110,14 @@ const TEMPLATE_GROUP_SOURCE = 'pms-template-group';
 const TEMPLATE_RESTORE_SOURCE = 'pms-template-restore';
 const TEMPLATE_APPROVAL_STATUSES = new Set(['draft', 'approved', 'archived']);
 
+function submissionAudit(status: string, actor: bigint, existing?: { submittedAt: Date | null; submittedBy: bigint | null } | null) {
+  if (status === 'not_submitted') return { submittedAt: null, submittedBy: null };
+  if (status === 'submitted' || (isDeliverableSubmissionCompleted(status) && status !== 'not_required')) {
+    return { submittedAt: existing?.submittedAt ?? new Date(), submittedBy: existing?.submittedBy ?? actor };
+  }
+  return {};
+}
+
 @Injectable()
 export class DeliverableService {
   constructor(
@@ -159,10 +169,10 @@ export class DeliverableService {
   async findTemplateGroups(options: { includeInactive?: boolean } = {}) {
     const includeInactive = options.includeInactive ?? false;
     const groups = await this.db.client.deliverableGroup.findMany({
-      where: includeInactive ? {} : { isActive: true },
+      where: includeInactive ? { isActive: {} } : { isActive: true },
       include: {
         groupItems: {
-          where: includeInactive ? {} : { isActive: true },
+          where: includeInactive ? { isActive: {} } : { isActive: true },
           include: {
             deliverable: {
               select: {
@@ -450,10 +460,39 @@ export class DeliverableService {
     return group;
   }
 
-  async upsert(projectId: bigint, dto: UpsertDeliverableDto) {
-    const submissionStatusCode = this.normalizeSubmissionStatusCode(dto.submissionStatusCode);
+  /** The active target predicate participates in the write, including concurrent deletion. */
+  async updateMemo(projectId: bigint, statusCode: string, deliverableCode: string, dto: UpdateDeliverableMemoDto) {
+    return this.db.client.$transaction(async tx => {
+      const changed = await tx.projectDeliverable.updateMany({
+        where: { projectId, statusCode, deliverableCode, isActive: true },
+        data: { memo: dto.memo },
+      });
+      if (changed.count !== 1) throw new NotFoundException('수정할 산출물이 없거나 삭제되었습니다. 목록을 다시 확인해 주세요.');
+      // The write holds this row lock until the matching result is read.
+      return tx.projectDeliverable.findUniqueOrThrow({
+        where: { pk_pr_project_deliverable_r_m: { projectId, statusCode, deliverableCode } },
+        include: { deliverable: { select: { deliverableName: true, description: true, sortOrder: true } }, event: { select: { eventId: true, eventCode: true, eventName: true } } },
+      });
+    });
+  }
 
-    return this.db.client.projectDeliverable.upsert({
+  async upsert(projectId: bigint, dto: UpsertDeliverableDto, currentUserId: bigint) {
+    const submissionStatusCode = this.normalizeSubmissionStatusCode(dto.submissionStatusCode);
+    const deliverable = await this.db.client.deliverable.findUnique({
+      where: { deliverableCode: dto.deliverableCode },
+      select: { deliverableCode: true },
+    });
+    if (!deliverable) {
+      throw new BadRequestException('등록되지 않은 산출물 코드입니다. 산출물 이름으로 선택하거나 등록된 코드를 입력해 주세요.');
+    }
+    const existing = await this.db.client.projectDeliverable.findUnique({ where: {
+      pk_pr_project_deliverable_r_m: { projectId, statusCode: dto.statusCode, deliverableCode: dto.deliverableCode },
+    } });
+    const audit = submissionAudit(submissionStatusCode, currentUserId, existing);
+
+    return this.closeoutApprovalService.withTargetStatusChange(
+      { projectId, statusCode: dto.statusCode, targetTypeCode: 'deliverable', targetCode: dto.deliverableCode }, isDeliverableSubmissionCompleted(submissionStatusCode),
+      tx => tx.projectDeliverable.upsert({
       where: {
         pk_pr_project_deliverable_r_m: {
           projectId,
@@ -462,12 +501,14 @@ export class DeliverableService {
         },
       },
       update: {
+        ...audit,
         ...(dto.eventId !== undefined && { eventId: dto.eventId ? BigInt(dto.eventId) : null }),
         submissionStatusCode,
         ...(dto.memo !== undefined && { memo: dto.memo }),
         isActive: true,
       },
       create: {
+        ...audit,
         projectId,
         statusCode: dto.statusCode,
         deliverableCode: dto.deliverableCode,
@@ -491,7 +532,7 @@ export class DeliverableService {
           },
         },
       },
-    });
+    }));
   }
 
   async applyTemplate(projectId: bigint, dto: ApplyDeliverableTemplateDto) {
@@ -620,6 +661,7 @@ export class DeliverableService {
     statusCode: string,
     deliverableCode: string,
     dto: UpdateSubmissionDto,
+    currentUserId: bigint,
   ) {
     const submissionStatusCode = this.normalizeSubmissionStatusCode(dto.submissionStatusCode);
     const existing = await this.db.client.projectDeliverable.findUnique({
@@ -634,12 +676,15 @@ export class DeliverableService {
       );
     }
 
-    return this.db.client.projectDeliverable.update({
+    return this.closeoutApprovalService.withTargetStatusChange(
+      { projectId, statusCode, targetTypeCode: 'deliverable', targetCode: deliverableCode }, isDeliverableSubmissionCompleted(submissionStatusCode),
+      tx => tx.projectDeliverable.update({
       where: {
         pk_pr_project_deliverable_r_m: { projectId, statusCode, deliverableCode },
       },
       data: {
         submissionStatusCode,
+        ...submissionAudit(submissionStatusCode, currentUserId, existing),
       },
       include: {
         deliverable: {
@@ -650,7 +695,7 @@ export class DeliverableService {
           },
         },
       },
-    });
+    }));
   }
 
   async delete(projectId: bigint, statusCode: string, deliverableCode: string) {

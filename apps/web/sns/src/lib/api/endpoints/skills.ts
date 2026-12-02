@@ -22,6 +22,7 @@ export interface ExpertItem {
 }
 
 export const skillsApi = {
+  create: (data: { skillName: string; skillCategory: string; description?: string }) => apiClient.post<ApiResponse<SkillItem>>('/sns/skills', data),
   list: (params?: { category?: string }, signal?: AbortSignal) =>
     apiClient.get<ApiResponse<SkillItem[]>>('/sns/skills', { params, signal }),
 

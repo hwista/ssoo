@@ -1,0 +1,674 @@
+{
+  "status": "BROWSER_VERIFIED_2026_11_13",
+  "tables": [
+    {
+      "source": "apps/web/pms/src/components/pages/admin/MasterDataPage.tsx",
+      "line": 1776,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "local-file-no-upload",
+      "path": "/admin/master",
+      "case": "pms-import-file-mapping",
+      "headers": [
+        "반입 필드",
+        "필수",
+        "파일 컬럼"
+      ],
+      "prepare": "기준정보 반입 → CSV/TSV 파일 → input[type=file].setInputFiles(scripts/qa/platform-grid/pms-import-read-only.csv); parsing is entirely browser local. Do not 미리보기/반입 적용/공유 매핑 저장.",
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/import-final-1440.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/import-final-390.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/admin/MasterDataPage.tsx",
+      "line": 1819,
+      "tableOccurrence": 2,
+      "executionStatus": "PASS",
+      "data": "local-file-no-upload",
+      "path": "/admin/master",
+      "case": "pms-import-file-preview",
+      "headers": [
+        "siteCode",
+        "siteName",
+        "siteTypeCode"
+      ],
+      "prepare": "Same open dialog+local CSV as mapping; second Table renders parsed file rows, no API upload.",
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/import-final-1440.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/import-final-390.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx",
+      "line": 626,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-template",
+      "path": "/admin/templates",
+      "case": "pms-template-deliverable-items",
+      "headers": [
+        "코드",
+        "산출물",
+        "상태"
+      ],
+      "prepare": "Click 산출물 then QA 표시 전용 표준 그룹; read selected group items.",
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-12.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-12.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx",
+      "line": 654,
+      "tableOccurrence": 2,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-template",
+      "path": "/admin/templates",
+      "case": "pms-template-condition-items",
+      "headers": [
+        "종료조건",
+        "산출물 필요",
+        "상태"
+      ],
+      "prepare": "Click 종료조건 then QA 표시 전용 표준 그룹; read selected group items.",
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-12.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-12.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/TasksTab.tsx",
+      "line": 582,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-task-effort-rows",
+      "managementTab": "tasks",
+      "headers": [
+        "작업일",
+        "공수",
+        "요약"
+      ],
+      "selector": "[data-testid=\"pms-task-effort-log-table\"]",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-6.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-6.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/TasksTab.tsx",
+      "line": 704,
+      "tableOccurrence": 2,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-task-editable-rows",
+      "managementTab": "tasks",
+      "headers": [
+        "계획 구조",
+        "태스크 코드",
+        "태스크명",
+        "진척률"
+      ],
+      "expectedRows": 2,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-6.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-6.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/planning/WbsPanel.tsx",
+      "line": 241,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-wbs-hierarchy",
+      "managementTab": "tasks",
+      "headers": [
+        "코드",
+        "WBS명",
+        "목표",
+        "상위WBS"
+      ],
+      "expectedRows": 2,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-6.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-6.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/MilestonesTab.tsx",
+      "line": 280,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-milestone-rows",
+      "managementTab": "milestones",
+      "headers": [
+        "코드",
+        "마일스톤명",
+        "목표",
+        "기한"
+      ],
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-6.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-6.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/planning/ObjectivesPanel.tsx",
+      "line": 239,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-objective-hierarchy",
+      "managementTab": "milestones",
+      "headers": [
+        "코드",
+        "목표명",
+        "상위목표",
+        "기한"
+      ],
+      "expectedRows": 2,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-6.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-6.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/ControlsTab.tsx",
+      "line": 521,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-legacy-issue",
+      "managementTab": "controls",
+      "headers": [
+        "코드",
+        "제목",
+        "정식 전환",
+        "숨김"
+      ],
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx",
+      "line": 468,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-canonical-issue",
+      "managementTab": "controls",
+      "panel": "이슈",
+      "rowText": "QA-ISSUE-1",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx",
+      "line": 610,
+      "tableOccurrence": 2,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-requirement",
+      "managementTab": "controls",
+      "panel": "요구사항",
+      "rowText": "QA-REQ-1",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx",
+      "line": 751,
+      "tableOccurrence": 3,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-risk",
+      "managementTab": "controls",
+      "panel": "리스크",
+      "rowText": "QA-RISK-1",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx",
+      "line": 889,
+      "tableOccurrence": 4,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-change",
+      "managementTab": "controls",
+      "panel": "변경요청",
+      "rowText": "QA-CHANGE-1",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx",
+      "line": 1036,
+      "tableOccurrence": 5,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-event",
+      "managementTab": "controls",
+      "panel": "이벤트",
+      "rowText": "QA-EVENT-1",
+      "expectedRows": 9,
+      "checks": [
+        "Known workflow current label retained without adding allowed transitions",
+        "qa_unknown current state remains visible as disabled current option"
+      ],
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-1440-9.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-fixture-390-9.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/DeliverablesTab.tsx",
+      "line": 486,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-deliverable-rows",
+      "managementTab": "deliverables",
+      "rowText": "QA-DLV-1",
+      "expectedRows": 1,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-0.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-0.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx",
+      "line": 1883,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-review-pmr-prr-ledger",
+      "managementTab": "review",
+      "selector": "[data-testid=\"pms-review-pmr-prr-ledger\"] table",
+      "expectedRows": 7,
+      "checks": [
+        "planned/rejected→승인 요청 enabled",
+        "approval_requested with current owner→승인+반려 enabled at same height",
+        "approved→발행 완료 enabled",
+        "completed→발행 완료 text",
+        "manual→수동 기록 text",
+        "other approver→승인+반려 disabled",
+        "Do not click mutation actions"
+      ],
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-2.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-2.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx",
+      "line": 1969,
+      "tableOccurrence": 2,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-review-launch-feedback",
+      "managementTab": "review",
+      "selector": "[data-testid=\"pms-review-launch-feedback-list\"] table",
+      "expectedRows": 1,
+      "checks": [
+        "memo=review-feedback required; resolver button and status selector sameheight; nochangevalue"
+      ],
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-2.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-2.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx",
+      "line": 2069,
+      "tableOccurrence": 3,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-review-event-list",
+      "managementTab": "review",
+      "selector": "[data-testid=\"pms-review-event-list\"] table",
+      "expectedRows": 8,
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-2.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-2.json",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx",
+      "line": 2128,
+      "tableOccurrence": 4,
+      "executionStatus": "PASS",
+      "data": "browser-read-fixture-project",
+      "path": "/project/detail",
+      "fixtureProjectId": "99001303",
+      "case": "pms-review-feedback-queue",
+      "managementTab": "review",
+      "selector": "[data-testid=\"pms-review-feedback-queue\"] table",
+      "checks": [
+        "Open issue/risk/change and pendingdeliverable generate signals. Require nonempty table; exactcount generated by real owner function."
+      ],
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-2.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "mobile-owner-cards",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-2.json",
+          "status": "PASS"
+        }
+      ]
+    }
+  ],
+  "viewportRule": "Check all22 at1440. For mobile branch cards in owner pages inspect equivalent fields/actions instead of asserting hidden Table visible. Menu/Role/Master/Template retain responsive scroll Tables.",
+  "distinction": "MasterData has2 retained Tables, both CSVcolumnmapping and rawrowpreview. Relationship fields belong4 standardmastergrids and are in parent ordinarygridcases; no separate relationship Table exists.",
+  "lastVerified": "2026-11-13",
+  "evidenceSummary": "output/playwright/platform-grid-standard-20261113/pms/final-coverage-summary.json",
+  "visualReview": "output/playwright/platform-grid-standard-20261113/pms/visual-review.json",
+  "archivedTables": [
+    {
+      "source": "apps/web/pms/src/components/pages/admin/MenuManagementPage.tsx",
+      "line": 294,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "existing-read-only-server",
+      "path": "/admin/menu",
+      "case": "pms-menu",
+      "headers": [
+        "메뉴명",
+        "메뉴코드",
+        "경로",
+        "작업"
+      ],
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-1440-0.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/correction-390-0.json",
+          "status": "PASS"
+        }
+      ],
+      "archivedAt": "2026-11-24",
+      "archiveReason": "PMS local table replaced by platform shared grid; historical PASS is not evidence for the new component."
+    },
+    {
+      "source": "apps/web/pms/src/components/pages/admin/RoleManagementPage.tsx",
+      "line": 344,
+      "tableOccurrence": 1,
+      "executionStatus": "PASS",
+      "data": "existing-read-only-server",
+      "path": "/admin/role",
+      "case": "pms-roles",
+      "headers": [
+        "메뉴명",
+        "경로"
+      ],
+      "prepare": "Select existing role; do not save",
+      "browserEvidence": [
+        {
+          "width": 1440,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-real-1440-12.json",
+          "status": "PASS"
+        },
+        {
+          "width": 390,
+          "mode": "table",
+          "sourceResult": "output/playwright/platform-grid-standard-20261113/pms/final-real-390-12.json",
+          "status": "PASS"
+        }
+      ],
+      "archivedAt": "2026-11-24",
+      "archiveReason": "PMS local table replaced by platform shared grid; historical PASS is not evidence for the new component."
+    }
+  ]
+}

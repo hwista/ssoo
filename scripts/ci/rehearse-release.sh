@@ -50,14 +50,14 @@ done
 "${rehearse[@]}" exec -T postgres pg_restore --exit-on-error --no-owner --no-acl -U ssoo -d ssoo_candidate < "$rehearsal/database.dump"
 "${rehearse[@]}" --profile operations run --rm --no-deps db-init
 "${rehearse[@]}" --profile operations run --rm --no-deps db-init
-"${rehearse[@]}" up -d --no-build --no-deps server admin crm pms dms sns
+"${rehearse[@]}" up -d --no-build --no-deps server admin bms pms dms sns
 passed=0
 for attempt in $(seq 1 30); do
   if docker run --rm --network "${project}_default" --user "$(id -u):$(id -g)" \
     --volume "$APP_DIR:$APP_DIR:ro" --volume "$release_root:$release_root" \
     --volume "$CI_SMOKE_TOKEN_FILE:/run/smoke-token:ro" --env CI_SMOKE_TOKEN_FILE=/run/smoke-token \
     --env CI_SERVER_SMOKE_URL=http://server:4000/api --env CI_ADMIN_SMOKE_URL=http://admin:3000 \
-    --env CI_CRM_SMOKE_URL=http://crm:3001 --env CI_PMS_SMOKE_URL=http://pms:3002 \
+    --env CI_BMS_SMOKE_URL=http://bms:3001 --env CI_PMS_SMOKE_URL=http://pms:3002 \
     --env CI_DMS_SMOKE_URL=http://dms:3003 --env CI_SNS_SMOKE_URL=http://sns:3004 \
     --workdir "$APP_DIR" --entrypoint node "$node_image" scripts/ci/verify-platform-release.mjs \
     "$release_dir/release.json" "$release_dir/rehearsal-runtime.json"; then passed=1; break; fi

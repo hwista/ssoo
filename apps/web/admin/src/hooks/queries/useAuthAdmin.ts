@@ -75,7 +75,7 @@ export function useEmailDeliveryStatus() {
   });
 }
 
-function useEmailDeliveryMutation(operation: () => Promise<unknown>) {
+function useEmailDeliveryMutation<T>(operation: () => Promise<T>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: operation,
@@ -105,7 +105,10 @@ export function useRegistrationRequests(params?: RegistrationRequestListParams) 
   return useQuery({
     queryKey: authAdminKeys.registrationRequests(params),
     queryFn: () => authAdminApi.listRegistrationRequests(params),
-    staleTime: 30 * 1000,
+    // A decision dialog must recheck its exact target on every entry, including
+    // a quick reopen after another operator has processed the request.
+    staleTime: params?.requestId ? 0 : 30 * 1000,
+    refetchOnMount: params?.requestId ? 'always' : true,
   });
 }
 

@@ -17,13 +17,13 @@ function metadata(value: Prisma.JsonValue | null): Prisma.JsonObject {
 export class AiJobOperationsService {
   constructor(private readonly db: DatabaseService, private readonly admission: PlatformAdmissionService) {}
 
-  private item(job: AiIndexJob): ManagedAiJob {
+  private item(job: AiIndexJob, targetTitle: string | null = null): ManagedAiJob {
     const info = metadata(job.metadataJson);
     const retryJobId = typeof info.manualRetryJobId === 'string' ? info.manualRetryJobId : null;
     const retryOfJobId = typeof info.manualRetryOfJobId === 'string' ? info.manualRetryOfJobId : null;
     return {
       id: job.aiIndexJobId.toString(), sourceApp: job.sourceAppCode, entityType: job.entityTypeCode, entityId: job.entityId,
-      jobType: job.jobTypeCode, status: job.jobStatusCode, attemptCount: job.attemptCount, maxAttempts: job.maxAttempts,
+      targetTitle, jobType: job.jobTypeCode, status: job.jobStatusCode, attemptCount: job.attemptCount, maxAttempts: job.maxAttempts,
       requestedAt: job.requestedAt.toISOString(), startedAt: job.startedAt?.toISOString() ?? null,
       finishedAt: job.finishedAt?.toISOString() ?? null, nextRetryAt: job.nextRetryAt?.toISOString() ?? null,
       lastError: job.lastErrorMessage, requestedBy: job.requestedBy?.toString() ?? null, reason: job.memo,
@@ -38,13 +38,21 @@ export class AiJobOperationsService {
       this.db.client.aiIndexJob.findMany({ where, orderBy: [{ requestedAt: 'desc' }, { aiIndexJobId: 'desc' }], skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
       this.db.client.aiIndexJob.count({ where }),
     ]);
-    return { items: items.map(job => this.item(job)), total, page: query.page, pageSize: query.pageSize };
+    const targets = items.length ? await this.db.client.aiObject.findMany({
+      where: { OR: items.map(job => ({ sourceAppCode: job.sourceAppCode, entityTypeCode: job.entityTypeCode, entityId: job.entityId })) },
+      select: { sourceAppCode: true, entityTypeCode: true, entityId: true, title: true },
+    }) : [];
+    return { items: items.map(job => this.item(job, targets.find(target => target.sourceAppCode === job.sourceAppCode
+      && target.entityTypeCode === job.entityTypeCode && target.entityId === job.entityId)?.title ?? null)), total, page: query.page, pageSize: query.pageSize };
   }
 
   async detail(id: string) {
     const job = await this.db.client.aiIndexJob.findUnique({ where: { aiIndexJobId: participationId(id) } });
     if (!job?.isActive) throw new NotFoundException('작업을 찾을 수 없습니다.');
-    return this.item(job);
+    const target = await this.db.client.aiObject.findFirst({
+      where: { sourceAppCode: job.sourceAppCode, entityTypeCode: job.entityTypeCode, entityId: job.entityId }, select: { title: true },
+    });
+    return this.item(job, target?.title ?? null);
   }
 
   async retry(id: string, dto: RetryAiJobDto, actor: bigint) {

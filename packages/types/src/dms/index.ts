@@ -19,12 +19,12 @@ export type {
 } from './home';
 
 export type {
-  DmsCrmOpportunityContractLifecycleArtifact,
-  DmsCrmOpportunityContractLifecycleExecutionRequest,
-  DmsCrmOpportunityContractLifecycleExecutionResult,
-  DmsCrmOpportunityContractLifecycleTemplateVersion,
-  DmsCrmOpportunityContractLifecycleVariable,
-} from './crm-opportunity-contract-lifecycle';
+  DmsBmsOpportunityContractLifecycleArtifact,
+  DmsBmsOpportunityContractLifecycleExecutionRequest,
+  DmsBmsOpportunityContractLifecycleExecutionResult,
+  DmsBmsOpportunityContractLifecycleTemplateVersion,
+  DmsBmsOpportunityContractLifecycleVariable,
+} from './bms-opportunity-contract-lifecycle';
 
 export type {
   DocumentAcl,
@@ -109,57 +109,57 @@ export type {
 } from './create';
 
 export type {
-  DmsCrmContractArtifactKind,
-  DmsCrmContractApprovalRoutePolicy,
-  DmsCrmContractExportPolicy,
-  DmsCrmContractLifecycleAttachment,
-  DmsCrmContractLifecycleAttachmentFinalizationItem,
-  DmsCrmContractLifecycleAttachmentFinalizationLedger,
-  DmsCrmContractLifecycleAttachmentFinalizationStatus,
-  DmsCrmContractLifecycleApprovalActor,
-  DmsCrmContractLifecycleApprovalRoute,
-  DmsCrmContractLifecycleApprovalRouteActor,
-  DmsCrmContractLifecycleApprovalRouteLedger,
-  DmsCrmContractLifecycleApprovalRouteLedgerSyncStatus,
-  DmsCrmContractLifecycleApprovalStatus,
-  DmsCrmContractLifecycleArtifact,
-  DmsCrmContractLifecycleDirectorySyncStatus,
-  DmsCrmContractLifecycleEvidenceStep,
-  DmsCrmContractLifecycleExecutionRequest,
-  DmsCrmContractLifecycleExecutionResult,
-  DmsCrmContractLifecycleExportPolicyRecord,
-  DmsCrmContractLifecycleGovernance,
-  DmsCrmContractLifecycleOwner,
-  DmsCrmContractLifecycleStatus,
-  DmsCrmContractLifecycleStep,
-  DmsCrmContractLifecycleStepKey,
-  DmsCrmContractLifecycleTemplateChangeRequestLedger,
-  DmsCrmContractLifecycleTemplateChangeRequestStatus,
-  DmsCrmContractLifecycleTemplateChangeReview,
-  DmsCrmContractLifecycleTemplateChangeStatus,
-  DmsCrmContractLifecycleTemplateVersion,
-  DmsCrmContractLifecycleVariable,
-} from './crm-contract-lifecycle';
+  DmsBmsContractArtifactKind,
+  DmsBmsContractApprovalRoutePolicy,
+  DmsBmsContractExportPolicy,
+  DmsBmsContractLifecycleAttachment,
+  DmsBmsContractLifecycleAttachmentFinalizationItem,
+  DmsBmsContractLifecycleAttachmentFinalizationLedger,
+  DmsBmsContractLifecycleAttachmentFinalizationStatus,
+  DmsBmsContractLifecycleApprovalActor,
+  DmsBmsContractLifecycleApprovalRoute,
+  DmsBmsContractLifecycleApprovalRouteActor,
+  DmsBmsContractLifecycleApprovalRouteLedger,
+  DmsBmsContractLifecycleApprovalRouteLedgerSyncStatus,
+  DmsBmsContractLifecycleApprovalStatus,
+  DmsBmsContractLifecycleArtifact,
+  DmsBmsContractLifecycleDirectorySyncStatus,
+  DmsBmsContractLifecycleEvidenceStep,
+  DmsBmsContractLifecycleExecutionRequest,
+  DmsBmsContractLifecycleExecutionResult,
+  DmsBmsContractLifecycleExportPolicyRecord,
+  DmsBmsContractLifecycleGovernance,
+  DmsBmsContractLifecycleOwner,
+  DmsBmsContractLifecycleStatus,
+  DmsBmsContractLifecycleStep,
+  DmsBmsContractLifecycleStepKey,
+  DmsBmsContractLifecycleTemplateChangeRequestLedger,
+  DmsBmsContractLifecycleTemplateChangeRequestStatus,
+  DmsBmsContractLifecycleTemplateChangeReview,
+  DmsBmsContractLifecycleTemplateChangeStatus,
+  DmsBmsContractLifecycleTemplateVersion,
+  DmsBmsContractLifecycleVariable,
+} from './bms-contract-lifecycle';
 
 export {
-  DEFAULT_DMS_CRM_CONTRACT_APPROVAL_ROUTE_POLICY,
-  DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY,
-} from './crm-contract-lifecycle';
+  DEFAULT_DMS_BMS_CONTRACT_APPROVAL_ROUTE_POLICY,
+  DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY,
+} from './bms-contract-lifecycle';
 
 export type {
-  DmsCrmQuoteArtifactKind,
-  DmsCrmQuoteLifecycleArtifact,
-  DmsCrmQuoteLifecycleEvidenceStep,
-  DmsCrmQuoteLifecycleExecutionRequest,
-  DmsCrmQuoteLifecycleExecutionResult,
-  DmsCrmQuoteLifecycleGovernance,
-  DmsCrmQuoteLifecycleOwner,
-  DmsCrmQuoteLifecycleStatus,
-  DmsCrmQuoteLifecycleStep,
-  DmsCrmQuoteLifecycleStepKey,
-  DmsCrmQuoteLifecycleTemplateVersion,
-  DmsCrmQuoteLifecycleVariable,
-} from './crm-quote-lifecycle';
+  DmsBmsQuoteArtifactKind,
+  DmsBmsQuoteLifecycleArtifact,
+  DmsBmsQuoteLifecycleEvidenceStep,
+  DmsBmsQuoteLifecycleExecutionRequest,
+  DmsBmsQuoteLifecycleExecutionResult,
+  DmsBmsQuoteLifecycleGovernance,
+  DmsBmsQuoteLifecycleOwner,
+  DmsBmsQuoteLifecycleStatus,
+  DmsBmsQuoteLifecycleStep,
+  DmsBmsQuoteLifecycleStepKey,
+  DmsBmsQuoteLifecycleTemplateVersion,
+  DmsBmsQuoteLifecycleVariable,
+} from './bms-quote-lifecycle';
 
 export type {
   DmsFeatureAccess,

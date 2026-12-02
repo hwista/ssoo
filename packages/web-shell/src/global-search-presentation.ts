@@ -1,7 +1,7 @@
 import type { CommonSearchResult, CommonSearchSourceApp } from '@ssoo/types/common';
 
 export const SEARCH_RESULT_SOURCE_LABELS: Record<CommonSearchSourceApp, string> = {
-  admin: '관리자', crm: '영업관리', pms: '프로젝트관리', dms: '문서관리', sns: '협업',
+  admin: '관리자', bms: '사업관리', pms: '프로젝트관리', dms: '문서관리', sns: '협업',
 };
 
 const CUSTOMER_TYPES: Record<string, string> = {
@@ -32,10 +32,10 @@ function label(labels: Record<string, string>, value: string): string {
 }
 
 export function getSearchResultBadgeLabel(result: CommonSearchResult, value: string): string {
-  if (result.sourceApp === 'crm' && result.entityType === 'customer') {
+  if (result.sourceApp === 'bms' && result.entityType === 'customer') {
     return label(CUSTOMER_TYPES, value).replace(/^(\d+) activities$/, '활동 $1건');
   }
-  if (result.sourceApp === 'crm' && result.entityType === 'opportunity') {
+  if (result.sourceApp === 'bms' && result.entityType === 'opportunity') {
     return label(PRIORITIES, label(OPPORTUNITY_STATUSES, value));
   }
   if (result.sourceApp === 'admin' && result.entityType === 'user') return label(USER_ROLES, value);
@@ -54,9 +54,9 @@ export function getSearchResultSummary(result: CommonSearchResult): string {
       ? `${label(PROJECT_STATUSES, metadata.statusCode)} · ${label(PROJECT_STAGES, metadata.stageCode)}`
       : summary;
   }
-  const code = result.sourceApp === 'crm' && result.entityType === 'customer'
+  const code = result.sourceApp === 'bms' && result.entityType === 'customer'
     ? metadata.customerType
-    : result.sourceApp === 'crm' && result.entityType === 'opportunity'
+    : result.sourceApp === 'bms' && result.entityType === 'opportunity'
       ? metadata.status
       : result.sourceApp === 'admin' && result.entityType === 'user'
         ? result.badges?.[0]?.label
@@ -68,15 +68,18 @@ export function getSearchResultSummary(result: CommonSearchResult): string {
 export function getSearchResultMetadata(result: CommonSearchResult): Array<[string, string]> {
   const metadata = result.metadata ?? {};
   let entries: Array<[string, string | undefined]>;
-  if (result.sourceApp === 'crm' && result.entityType === 'customer') {
+  if (result.sourceApp === 'bms' && result.entityType === 'customer') {
     entries = [['고객 코드', metadata.customerCode], ['담당자', metadata.ownerName ?? result.ownerLabel]];
-  } else if (result.sourceApp === 'crm' && result.entityType === 'opportunity') {
+  } else if (result.sourceApp === 'bms' && result.entityType === 'opportunity') {
     entries = [['고객', metadata.customerName], ['담당자', result.ownerLabel]];
   } else if (result.sourceApp === 'pms' && result.entityType === 'project') {
     entries = [
       ['상태', metadata.statusCode ? label(PROJECT_STATUSES, metadata.statusCode) : undefined],
       ['진행 단계', metadata.stageCode ? label(PROJECT_STAGES, metadata.stageCode) : undefined],
     ];
+  } else if (result.sourceApp === 'pms' && ['task', 'projectIssue'].includes(result.entityType)) {
+    // Project/code/state are already in the summary; routing IDs stay available to the owner link.
+    entries = [['담당자', result.ownerLabel]];
   } else if (result.sourceApp === 'dms' && result.entityType === 'document') {
     entries = [['문서 위치', metadata.path]];
   } else {

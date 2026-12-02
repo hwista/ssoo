@@ -132,7 +132,7 @@ describe('AiIndexingService source status coverage', () => {
 
     const statuses = await service.getSourceStatuses();
 
-    expect(statuses.map((status) => status.sourceApp)).toEqual(['admin', 'crm', 'dms', 'pms', 'sns']);
+    expect(statuses.map((status) => status.sourceApp)).toEqual(['admin', 'bms', 'dms', 'pms', 'sns']);
     expect(findStatus(statuses, 'admin')).toMatchObject({
       sourceApp: 'admin',
       registered: false,
@@ -155,9 +155,9 @@ describe('AiIndexingService source status coverage', () => {
       staleCount: 1,
       lastIndexedAt: '2026-07-02T00:00:00.000Z',
     });
-    expect(findStatus(statuses, 'crm')).toMatchObject({
-      sourceApp: 'crm',
-      label: 'CRM',
+    expect(findStatus(statuses, 'bms')).toMatchObject({
+      sourceApp: 'bms',
+      label: 'BMS',
       registered: false,
       registrationStatus: 'missing_adapter',
       sourceKind: 'domain',
@@ -178,17 +178,17 @@ describe('AiIndexingService source status coverage', () => {
     ]);
     const service = createService(queryMock.queryRawUnsafe);
 
-    const statuses = await service.getSourceStatuses('crm');
+    const statuses = await service.getSourceStatuses('bms');
 
     expect(statuses).toEqual([expect.objectContaining({
-      sourceApp: 'crm',
-      label: 'CRM',
+      sourceApp: 'bms',
+      label: 'BMS',
       registered: false,
       registrationStatus: 'missing_adapter',
       sourceKind: 'domain',
       objectCount: 0,
     })]);
-    expect(queryMock.calls[1]?.[1]).toBe('crm');
+    expect(queryMock.calls[1]?.[1]).toBe('bms');
   });
 });
 

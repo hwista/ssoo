@@ -14,6 +14,10 @@ export class ApprovalCandidatesQueryDto {
 }
 
 export class ApprovalReviewsQueryDto {
+  @ApiPropertyOptional({ description: '이력에서 전달된 신청 대상. 상태에 관계없이 현재 기록을 조회합니다.' })
+  @IsOptional() @Matches(/^[1-9]\d{0,18}$/)
+  requestId?: string;
+
   @ApiPropertyOptional({ enum: ['pending', 'approved', 'rejected', 'cancelled'] })
   @IsIn(['pending', 'approved', 'rejected', 'cancelled'])
   status: 'pending' | 'approved' | 'rejected' | 'cancelled' = 'pending';
@@ -40,8 +44,8 @@ export class CreateOnboardingRequestDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MinLength(1) @MaxLength(120)
   organizationName?: string;
 
-  @ApiPropertyOptional({ enum: ['crm', 'pms', 'dms', 'sns'] })
-  @IsOptional() @IsIn(['crm', 'pms', 'dms', 'sns'])
+  @ApiPropertyOptional({ enum: ['bms', 'pms', 'dms', 'sns'] })
+  @IsOptional() @IsIn(['bms', 'pms', 'dms', 'sns'])
   serviceCode?: OnboardingServiceCode;
 
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(2000)
@@ -79,8 +83,8 @@ export class SetApprovalAuthorityDto {
   @ApiPropertyOptional() @IsOptional() @Matches(/^[1-9]\d{0,18}$/)
   organizationId?: string;
 
-  @ApiPropertyOptional({ enum: ['crm', 'pms', 'dms', 'sns'] })
-  @IsOptional() @IsIn(['crm', 'pms', 'dms', 'sns'])
+  @ApiPropertyOptional({ enum: ['bms', 'pms', 'dms', 'sns'] })
+  @IsOptional() @IsIn(['bms', 'pms', 'dms', 'sns'])
   serviceCode?: OnboardingServiceCode;
 
   @ApiProperty({ enum: ['viewer', 'user', 'manager'] }) @IsIn(['viewer', 'user', 'manager'])

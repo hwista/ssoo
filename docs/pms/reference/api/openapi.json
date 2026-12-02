@@ -646,6 +646,35 @@
         ]
       }
     },
+    "/api/projects/{projectId}/control/events/report-reservations": {
+      "post": {
+        "operationId": "ControlController_createReportReservations",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "보고 반복 예약을 전체 저장하고 동일 재시도 중복 방지",
+        "tags": [
+          "project-control"
+        ]
+      }
+    },
     "/api/projects/{projectId}/control/events/{eventId}": {
       "put": {
         "operationId": "ControlController_updateEvent",
@@ -1219,6 +1248,108 @@
           }
         ],
         "summary": "산출물 템플릿 그룹 저장",
+        "tags": [
+          "project-deliverables"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/deliverables/{statusCode}/{deliverableCode}/memo": {
+      "patch": {
+        "operationId": "DeliverableController_updateMemo",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statusCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliverableCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeliverableMemoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDeliverableDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "해당 프로젝트·단계의 활성 대상이 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "서버 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "기존 활성 산출물 메모 수정 (생성·재활성화 없음)",
         "tags": [
           "project-deliverables"
         ]
@@ -1936,6 +2067,108 @@
           }
         ],
         "summary": "종료조건 템플릿 그룹 저장",
+        "tags": [
+          "project-close-conditions"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/close-conditions/{statusCode}/{conditionCode}/details": {
+      "patch": {
+        "operationId": "CloseConditionController_updateDetails",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statusCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "conditionCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCloseConditionDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCloseConditionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "해당 프로젝트·단계의 활성 대상이 없음",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "서버 오류",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "기존 활성 종료조건 설명·필요 산출물·순서 수정 (생성·재활성화 없음)",
         "tags": [
           "project-close-conditions"
         ]
@@ -2766,6 +2999,26 @@
         ]
       }
     },
+    "/api/home/work-queue": {
+      "get": {
+        "operationId": "HomeController_getWorkQueue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "현재/완료 범위의 업무 신호와 운영 집계"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PMS 전체 접근 범위의 업무별 판단 큐",
+        "tags": [
+          "home"
+        ]
+      }
+    },
     "/api/home/summary": {
       "get": {
         "operationId": "HomeController_getSummary",
@@ -2956,12 +3209,120 @@
         ]
       }
     },
+    "/api/projects/{projectId}/issues/{id}/canonicalize": {
+      "post": {
+        "operationId": "IssueController_canonicalizeOne",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "issues"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/issues/archive": {
+      "get": {
+        "operationId": "IssueController_findArchive",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "issues"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/issues/archive/{archiveId}/restore": {
+      "post": {
+        "operationId": "IssueController_restoreArchive",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "archiveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "issues"
+        ]
+      }
+    },
     "/api/projects/{projectId}/issues/{id}": {
       "get": {
         "operationId": "IssueController_findOne",
         "parameters": [
           {
             "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
             "required": true,
             "in": "path",
             "schema": {
@@ -2994,6 +3355,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3016,6 +3385,14 @@
         "parameters": [
           {
             "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
             "required": true,
             "in": "path",
             "schema": {
@@ -4819,6 +5196,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "includeInactive",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6525,6 +6910,7 @@
     },
     "/api/projects/{id}/handoffs/{handoffId}": {
       "put": {
+        "description": "내용 편집은 활성 대기 인계만 허용합니다. 조회 이후 다른 작업이 상태를 바꾸거나 삭제하면409로 거부합니다.",
         "operationId": "ProjectController_updateHandoff",
         "parameters": [
           {
@@ -6616,9 +7002,9 @@
         ]
       }
     },
-    "/api/projects/{id}/contracts/crm-handoff-snapshot": {
+    "/api/projects/{id}/contracts/bms-handoff-snapshot": {
       "post": {
-        "operationId": "ProjectController_applyCrmContractHandoffSnapshot",
+        "operationId": "ProjectController_applyBmsContractHandoffSnapshot",
         "parameters": [
           {
             "name": "id",
@@ -6631,7 +7017,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "CRM PMS 인계 preview 스냅샷",
+          "description": "BMS PMS 인계 preview 스냅샷",
           "content": {
             "application/json": {
               "schema": {
@@ -6642,7 +7028,7 @@
         },
         "responses": {
           "200": {
-            "description": "PMS에 반영된 CRM 계약 인계 스냅샷"
+            "description": "PMS에 반영된 BMS 계약 인계 스냅샷"
           }
         },
         "security": [
@@ -6650,7 +7036,7 @@
             "bearer": []
           }
         ],
-        "summary": "CRM 계약 인계 스냅샷을 PMS 프로젝트 계약/핸드오프로 반영",
+        "summary": "BMS 계약 인계 스냅샷을 PMS 프로젝트 계약/핸드오프로 반영",
         "tags": [
           "projects"
         ]
@@ -8755,6 +9141,18 @@
           "submissionStatusCode"
         ]
       },
+      "UpdateDeliverableMemoDto": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string",
+            "description": "프로젝트 산출물 메모. 빈 문자열로 지울 수 있습니다."
+          }
+        },
+        "required": [
+          "memo"
+        ]
+      },
       "UpdateSubmissionDto": {
         "type": "object",
         "properties": {
@@ -9182,6 +9580,29 @@
           "statusCode",
           "conditionCode",
           "requiresDeliverable"
+        ]
+      },
+      "UpdateCloseConditionDetailsDto": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string",
+            "description": "종료조건 설명. 빈 문자열로 지울 수 있습니다."
+          },
+          "requiresDeliverable": {
+            "type": "boolean",
+            "description": "산출물 필요 여부"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "표시 순서",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "memo",
+          "requiresDeliverable",
+          "sortOrder"
         ]
       },
       "ToggleCheckDto": {
@@ -10715,6 +11136,13 @@
       "UpdateRolePermissionsDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string",
+            "description": "조회한 역할 권한의 revision"
+          },
           "permissionCodes": {
             "description": "역할에 활성화할 전체 permission code 집합",
             "type": "array",
@@ -10724,6 +11152,8 @@
           }
         },
         "required": [
+          "reason",
+          "expectedRevision",
           "permissionCodes"
         ]
       },
@@ -10927,7 +11357,7 @@
           "serviceCode": {
             "type": "string",
             "enum": [
-              "crm",
+              "bms",
               "pms",
               "dms",
               "sns"
@@ -10972,6 +11402,15 @@
       "SetApprovalAuthorityDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
           "userId": {
             "type": "string"
           },
@@ -10988,7 +11427,7 @@
           "serviceCode": {
             "type": "string",
             "enum": [
-              "crm",
+              "bms",
               "pms",
               "dms",
               "sns"
@@ -11004,9 +11443,557 @@
           }
         },
         "required": [
+          "reason",
           "userId",
           "authorityKind",
           "maxRoleCode"
+        ]
+      },
+      "ParticipationRevisionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt"
+        ]
+      },
+      "InitialSetupDto": {
+        "type": "object",
+        "properties": {
+          "loginId": {
+            "type": "string",
+            "description": "로그인 ID",
+            "example": "john.doe"
+          },
+          "password": {
+            "type": "string",
+            "description": "비밀번호",
+            "example": "Password1!"
+          },
+          "userName": {
+            "type": "string",
+            "description": "사용자명",
+            "example": "홍길동"
+          },
+          "email": {
+            "type": "string",
+            "description": "이메일",
+            "example": "john@example.com"
+          },
+          "setupCode": {
+            "type": "string",
+            "description": "설치 담당자가 준비한 최초 설정 코드"
+          }
+        },
+        "required": [
+          "loginId",
+          "password",
+          "userName",
+          "email",
+          "setupCode"
+        ]
+      },
+      "CreateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "userId",
+          "organizationId"
+        ]
+      },
+      "UpdateMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isLeader": {
+            "type": "boolean"
+          },
+          "positionCode": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "isPrimary",
+          "isLeader",
+          "expectedUpdatedAt"
+        ]
+      },
+      "TransferMembershipDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "expectedUpdatedAt",
+          "organizationId"
+        ]
+      },
+      "CreateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "userId",
+          "organizationId",
+          "serviceCode"
+        ]
+      },
+      "UpdateServiceGrantDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "roleCode",
+          "expectedUpdatedAt"
+        ]
+      },
+      "NavigationRoleChangeDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "accessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "expectedAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "menuId",
+          "accessType",
+          "expectedAccessType"
+        ]
+      },
+      "NavigationRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavigationRoleChangeDto"
+            }
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "NavigationFavoriteDto": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "menuId"
+        ]
+      },
+      "CreateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "menuCode",
+          "menuName",
+          "reason"
+        ]
+      },
+      "UpdateNavigationDto": {
+        "type": "object",
+        "properties": {
+          "menuCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "menuName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "menuNameEn": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "searchKeywords": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "menuType": {
+            "type": "string",
+            "enum": [
+              "group",
+              "menu",
+              "action"
+            ]
+          },
+          "parentMenuId": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "menuPath": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "openType": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "modal",
+              "external"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "isAdminMenu": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "defaultAccessType": {
+            "type": "string",
+            "enum": [
+              "full",
+              "read",
+              "none"
+            ]
+          },
+          "requiredPermissionCode": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "NavigationActiveDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "active",
+          "reason",
+          "expectedRevision"
+        ]
+      },
+      "CreateAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "reason"
+        ]
+      },
+      "SaveAccessRoleDto": {
+        "type": "object",
+        "properties": {
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissionCodes",
+          "expectedRevision",
+          "reason"
+        ]
+      },
+      "SaveAccessAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "principalKind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "organization"
+            ]
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roleId",
+          "principalKind",
+          "principalId",
+          "scope",
+          "active",
+          "reason"
         ]
       },
       "CreateOrganizationDto": {
@@ -11092,6 +12079,68 @@
             "type": "boolean"
           }
         }
+      },
+      "CommonPermissionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect"
+        ]
+      },
+      "CommonPermissionUpdateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "permissionCode": {
+            "type": "string"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "object"
+          },
+          "effectiveTo": {
+            "type": "object"
+          },
+          "expectedUpdatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "targetId",
+          "permissionCode",
+          "effect",
+          "expectedUpdatedAt"
+        ]
       }
     }
   }

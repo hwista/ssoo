@@ -9,8 +9,8 @@ import { CollaborationModule } from './collaboration/collaboration.module.js';
 import { CommentsModule } from './comments/comments.module.js';
 import { ContentModule } from './content/content.module.js';
 import { CreateModule } from './create/create.module.js';
-import { DmsCrmContractLifecycleModule } from './crm-contract-lifecycle/crm-contract-lifecycle.module.js';
-import { DmsCrmQuoteLifecycleModule } from './crm-quote-lifecycle/crm-quote-lifecycle.module.js';
+import { DmsBmsContractLifecycleModule } from './bms-contract-lifecycle/bms-contract-lifecycle.module.js';
+import { DmsBmsQuoteLifecycleModule } from './bms-quote-lifecycle/bms-quote-lifecycle.module.js';
 import { DocAssistModule } from './doc-assist/doc-assist.module.js';
 import { EventsModule } from './events/events.module.js';
 import { FileModule } from './file/file.module.js';
@@ -50,8 +50,8 @@ const logger = new Logger('DmsModule');
     EventsModule,
     SettingsModule,
     TemplatesModule,
-    DmsCrmContractLifecycleModule,
-    DmsCrmQuoteLifecycleModule,
+    DmsBmsContractLifecycleModule,
+    DmsBmsQuoteLifecycleModule,
     DocAssistModule,
     FilesModule,
     ContentModule,
@@ -73,8 +73,8 @@ const logger = new Logger('DmsModule');
     EventsModule,
     SettingsModule,
     TemplatesModule,
-    DmsCrmContractLifecycleModule,
-    DmsCrmQuoteLifecycleModule,
+    DmsBmsContractLifecycleModule,
+    DmsBmsQuoteLifecycleModule,
     DocAssistModule,
     FilesModule,
     ContentModule,

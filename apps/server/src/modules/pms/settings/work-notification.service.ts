@@ -58,6 +58,7 @@ export class PmsWorkNotificationService {
   async create(tx: Pick<DatabaseService['client'], 'pmsUserSettings' | '$queryRaw' | 'user' | 'projectMember' | 'commonNotification'>, input: {
     projectId: bigint; actorUserId: bigint; recipients: (bigint | null)[];
     kind: 'task-assignment' | 'issue-update'; referenceId: bigint; title: string;
+    feedback?: boolean;
   }): Promise<CommonNotificationItem[]> {
     const recipientIds = [...new Set(input.recipients.filter((id): id is bigint => id !== null && id !== input.actorUserId))]
       .sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
@@ -67,14 +68,16 @@ export class PmsWorkNotificationService {
       const prefs = await this.settings.read(userId, tx);
       if (!(input.kind === 'task-assignment' ? prefs.notifyTaskAssignment : prefs.notifyIssueUpdate)) continue;
       if (!await this.eligible(input.projectId, userId, tx)) continue;
-      const path = `/?projectId=${input.projectId}&tab=${input.kind === 'task-assignment' ? 'tasks' : 'controls'}&workNotification=true`;
+      const isTask = input.kind === 'task-assignment';
+      const section = isTask ? 'tasks' : input.feedback ? 'feedback' : 'issue';
+      const path = `/work?program=${isTask ? 'tasks' : input.feedback ? 'feedback' : 'issues'}&projectId=${input.projectId}&work=${isTask ? 'tasks' : input.feedback ? 'review' : 'controls'}&section=${section}&itemId=${input.referenceId}`;
       items.push(await this.notifications.createInTransaction(tx, {
         recipientUserId: userId, actorUserId: input.actorUserId, sourceApp: 'pms',
         notificationType: input.kind,
         title: input.kind === 'task-assignment' ? '작업이 배정되었습니다' : '프로젝트 이슈가 변경되었습니다',
         message: input.title.slice(0, 1000),
         reference: { type: input.kind === 'task-assignment' ? 'task' : 'project-issue', id: String(input.referenceId), path },
-        action: { type: 'open-pms-reference', payload: { path, projectId: String(input.projectId) } },
+        action: { type: 'open-pms-reference', payload: { path, projectId: String(input.projectId), section } },
       }));
     }
     return items;

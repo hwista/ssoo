@@ -10,7 +10,8 @@
     "check:shell-body-contract": "node scripts/validate-shell-body-contract.mjs",
     "check:golden-example": "node scripts/validate-golden-example.mjs",
     "check:user-scope-contract": "node scripts/validate-user-scope-contract.mjs",
-    "check:document-hydration-contract": "node scripts/validate-document-hydration-contract.mjs"
+    "check:document-hydration-contract": "node scripts/validate-document-hydration-contract.mjs",
+    "check:grant-revoke-cache": "node scripts/validate-grant-revoke-cache.mjs"
   },
   "dependencies": {
     "@ai-sdk/azure": "^3.0.28",

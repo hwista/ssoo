@@ -30,15 +30,12 @@ export class MenuController {
   async getMyMenu(@CurrentUser() currentUser: TokenPayload) {
     const userId = BigInt(currentUser.userId);
 
-    const [menuData, favorites] = await Promise.all([
-      this.menuService.getMenuTreeByUserId(userId),
-      this.menuService.getFavoritesByUserId(userId),
-    ]);
+    const menuData = await this.menuService.getMenuTreeByUserId(userId);
 
     const snapshot: PmsAccessSnapshot = {
       generalMenus: menuData.generalMenus,
       adminMenus: menuData.adminMenus,
-      favorites };
+      favorites: menuData.favorites };
 
     return success(snapshot);
   }

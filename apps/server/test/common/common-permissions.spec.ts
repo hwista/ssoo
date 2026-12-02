@@ -33,7 +33,7 @@ describe('Common permission management boundaries', () => {
     expect(transaction.mock.calls[0][1]).toEqual({ isolationLevel: 'Serializable' });
   });
 
-  it.each(['system.override', 'dms.document.read', 'crm.customer.write'])('rejects privileged or domain permission %s', async code => {
+  it.each(['system.override', 'dms.document.read', 'bms.customer.write'])('rejects privileged or domain permission %s', async code => {
     const { service, createUser } = setup();
     await expect(service.create('user', 2n, { ...input, permissionCode: code })).rejects.toThrow('공통 action');
     expect(createUser).not.toHaveBeenCalled();
@@ -106,6 +106,7 @@ describe('Common permission resolution', () => {
       { effectType: 'revoke', permission: { permissionCode: 'common.code.read' } },
     ]);
     const db = { user: { findUnique: async () => ({ roleCode: 'user' }) }, client: {
+      accessRoleAssignment: { findMany: async () => [] },
       userOrganizationRelation: { findMany: relationQuery }, rolePermission: { findMany: roleQuery },
       organizationPermission: { findMany: orgQuery }, userPermissionException: { findMany: exceptionQuery },
     } };

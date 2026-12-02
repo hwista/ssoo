@@ -886,6 +886,7 @@ Table pr_event_m {
   statusCode String [not null, default: 'planned']
   scheduledAt DateTime
   occurredAt DateTime
+  approvalWorkflow Json
   summary String
   ownerUserId BigInt
   sortOrder Int [not null, default: 0]
@@ -1818,6 +1819,7 @@ Table pr_event_h {
   statusCode String [not null]
   scheduledAt DateTime
   occurredAt DateTime
+  approvalWorkflow Json
   summary String
   ownerUserId BigInt
   sortOrder Int [not null]

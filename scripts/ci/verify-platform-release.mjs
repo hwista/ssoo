@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-export const APPS = ['admin', 'crm', 'pms', 'dms', 'sns'];
+export const APPS = ['admin', 'bms', 'pms', 'dms', 'sns'];
 export async function verifyPlatform({ manifest, serverUrl, appUrls, token, request = fetch }) {
   if (!token) throw new Error('Deployment smoke requires a dedicated read-only account token');
   const checks = [];
@@ -31,9 +31,9 @@ export async function verifyPlatform({ manifest, serverUrl, appUrls, token, requ
     if (String(session.userId) !== String(principal.userId)) throw new Error(`${app} session principal mismatch`);
   }
   // Read-only domain routes exercise authorization and actual handlers.
-  // CRM logo/template approvals and business data quality remain in its own
+  // BMS logo/template approvals and business data quality remain in its own
   // launch-readiness API; they do not determine technical deployment success.
-  const domainRoutes = { admin: '/users?page=1&limit=1', crm: '/crm/opportunities', pms: '/projects?page=1&limit=1', dms: '/dms/settings/readiness', sns: '/sns/boards' };
+  const domainRoutes = { admin: '/users?page=1&limit=1', bms: '/bms/opportunities', pms: '/projects?page=1&limit=1', dms: '/dms/settings/readiness', sns: '/sns/boards' };
   for (const app of APPS) await read(`${app} domain read`, `${serverUrl}${domainRoutes[app]}`, true);
   return { status: 'passed', releaseId: manifest.releaseId, checkedAt: new Date().toISOString(), checks };
 }

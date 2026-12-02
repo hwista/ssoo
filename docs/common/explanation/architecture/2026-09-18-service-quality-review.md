@@ -52,7 +52,7 @@
 증거: `output/playwright/quality-review-20260918/`.
 
 - `server-tests.log`: 캐시를 재사용하지 않은 서버 검사 595건.
-- `crm-data.json`, `crm-fields.json`과 각 영상·추적 기록: 실제 업무 브라우저 4건.
+- `bms-data.json`, `bms-fields.json`과 각 영상·추적 기록: 실제 업무 브라우저 4건.
 - `pms-settings.json`: 설정 3종 저장·재조회와 동일 프로젝트 6개, 원래 값 복원.
 - `pms-list-layout.json`, `pms-list-confirmed-390.png`, `pms-list-confirmed-1440.png`: 이름·번호 영역 측정과 재현 화면.
 - `admin-input.json`: 입력 보존 4회·두 목록·저장 없이 취소.

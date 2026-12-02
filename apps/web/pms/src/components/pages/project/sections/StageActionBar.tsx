@@ -1,4 +1,5 @@
 'use client';
+import { SsooErrorNotice } from '@ssoo/web-shell';
 
 import { useState } from 'react';
 import { Play, CheckCircle2, ChevronDown, AlertTriangle } from 'lucide-react';
@@ -8,13 +9,13 @@ import type { DoneResultCode } from '@/lib/api/endpoints/projects';
 
 const DONE_RESULT_OPTIONS: Record<string, { value: DoneResultCode; label: string }[]> = {
   request: [
-    { value: 'accepted', label: '채용 (제안 단계로)' },
+    { value: 'accepted', label: '실행 검토 수락 (제안 참조 단계로)' },
     { value: 'rejected', label: '거절' },
     { value: 'hold', label: '보류' },
   ],
   proposal: [
-    { value: 'won', label: '수주 (수행 단계로)' },
-    { value: 'lost', label: '실주' },
+    { value: 'won', label: '착수 확정 (수행 단계로)' },
+    { value: 'lost', label: '미착수' },
     { value: 'hold', label: '보류' },
   ],
   execution: [
@@ -44,10 +45,10 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const RESULT_LABELS: Record<string, string> = {
-  accepted: '채용',
+  accepted: '실행 검토 수락',
   rejected: '거절',
-  won: '수주',
-  lost: '실주',
+  won: '착수 확정',
+  lost: '미착수',
   completed: '완료',
   transfer_pending: '전환 필요',
   linked: '연계',
@@ -73,11 +74,13 @@ export function StageActionBar({
 }: StageActionBarProps) {
   const [showResultPicker, setShowResultPicker] = useState(false);
   const advanceMutation = useAdvanceStage();
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data: readinessResponse } = useTransitionReadiness(
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
+  const readinessQuery = useTransitionReadiness(
     stageCode === 'in_progress' ? projectId : undefined,
   );
-  const canAdvanceStage = accessResponse?.data?.features.canAdvanceStage ?? false;
+  const { data: readinessResponse } = readinessQuery;
+  const canAdvanceStage = !accessQuery.isError && (accessResponse?.data?.features.canAdvanceStage ?? false);
   const readiness = readinessResponse?.data ?? null;
   const completedDeliverables = readiness?.deliverables.completed ?? readiness?.deliverables.approved ?? 0;
 
@@ -89,7 +92,7 @@ export function StageActionBar({
       });
       onTransitioned();
     } catch {
-      // error handled by mutation
+      setShowResultPicker(false);
     }
   };
 
@@ -102,7 +105,7 @@ export function StageActionBar({
       setShowResultPicker(false);
       onTransitioned();
     } catch {
-      // error handled by mutation
+      setShowResultPicker(false);
     }
   };
 
@@ -114,7 +117,14 @@ export function StageActionBar({
         : 'bg-ssoo-success-bg text-ssoo-success';
 
   return (
-    <div className="flex items-center gap-3 bg-muted/30 rounded-lg px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 bg-muted/30 rounded-lg px-4 py-2.5">
+      {(accessQuery.isError || (stageCode === 'in_progress' && readinessQuery.isError)) && <SsooErrorNotice>단계 처리 조건을 확인하지 못했습니다.
+        <Button size="sm" variant="outline" onClick={() => Promise.all([accessQuery.refetch(), readinessQuery.refetch()])}>조건 다시 확인</Button>
+      </SsooErrorNotice>}
+      {advanceMutation.isError && <SsooErrorNotice className="w-full">
+        {advanceMutation.error.message}
+        <Button size="sm" variant="outline" onClick={() => Promise.all([accessQuery.refetch(), readinessQuery.refetch()])}>조건 다시 확인</Button>
+      </SsooErrorNotice>}
       {/* Current state display */}
       <div className="flex items-center gap-2 text-sm">
         <span className="font-medium">
@@ -172,7 +182,7 @@ export function StageActionBar({
                 size="sm"
                 variant="outline"
                 onClick={() => setShowResultPicker(!showResultPicker)}
-                disabled={advanceMutation.isPending}
+                disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
                 className="gap-1.5"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -191,7 +201,7 @@ export function StageActionBar({
                       <Button variant="plain" size="plain"
                         key={option.value}
                         onClick={() => handleComplete(option.value)}
-                        disabled={advanceMutation.isPending}
+                        disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
                         className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 disabled:opacity-50"
                       >
                         {option.label}

@@ -1,0 +1,1 @@
+async page=>{await page.bringToFront();await page.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('ssoo:grid:v1:qa-'))localStorage.removeItem(key);});await page.setViewportSize({width:1440,height:1000});await page.reload();await page.getByRole('heading',{name:'공용 그리드 검증'}).waitFor();return 'reset';}

@@ -38,6 +38,18 @@ export class PostNotificationPolicyService implements OnModuleInit, Notification
   async canReadDomainEvent(userId: bigint, event: CommonNotificationDomainEvent): Promise<boolean> {
     const postId = id(event.payload?.postId);
     if (event.payload?.postId !== undefined && !postId) return false;
+    if (event.payload?.deleted === true) {
+      if (event.type !== 'sns.feed.changed' || !postId
+        || Object.keys(event.payload).some(key => key !== 'postId' && key !== 'deleted')) return false;
+      const user = { userId: userId.toString(), loginId: '' };
+      try {
+        await this.access.assertFeatures(user, ['canReadFeed']);
+        return await this.access.canReadDeletedPostReference(user, postId);
+      } catch (error) {
+        if (error instanceof ForbiddenException || error instanceof NotFoundException) return false;
+        throw error;
+      }
+    }
     if (postId) return this.canRead(userId, postId);
     return ['sns.follow.changed', 'user.profile.updated'].includes(event.type);
   }

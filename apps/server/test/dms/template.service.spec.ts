@@ -235,15 +235,28 @@ describe('TemplateService', () => {
     }
   });
 
+  it('keeps an upgraded template attached to its existing CRM source file', async () => {
+    const relativePath = 'system/crm-contract-v1.md';
+    const absolutePath = path.join(tempRoot, '_templates', relativePath);
+    fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+    fs.writeFileSync(absolutePath, '# 사용자 계약서\n영업 담당자 {{ownerName}}\nCRM 고객사');
+    rows.push(makeRow({ templateId: 77n, templateKey: 'bms-contract-v1', relativePath, templateScopeCode: 'system', ownerRef: 'system' }));
+    await templateService.ensureDefaultTemplatesSynced();
+    expect(rows.filter(row => row.templateKey === 'bms-contract-v1')).toHaveLength(1);
+    expect(rows.find(row => row.templateId === 77n)?.relativePath).toBe(relativePath);
+    expect(fs.readFileSync(absolutePath, 'utf8')).toBe('# 사용자 계약서\n영업 담당자 {{ownerName}}\nCRM 고객사');
+    expect(fs.existsSync(path.join(tempRoot, '_templates/system/bms-contract-v1.md'))).toBe(false);
+  });
+
   it('maps stored system scope rows to global templates without reseeding duplicate paths', async () => {
     const templates = await templateService.list('1');
 
     expect(templates.global.map((item) => item.id)).toEqual([
       'system-doc-default',
       'system-folder-default',
-      'crm-contract-v1',
-      'crm-opportunity-contract-v1',
-      'crm-quote-v1',
+      'bms-contract-v1',
+      'bms-opportunity-contract-v1',
+      'bms-quote-v1',
     ]);
     expect(templates.personal.map((item) => item.id)).toEqual(['tpl-6b582033']);
     expect(findManyMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -293,12 +306,12 @@ describe('TemplateService', () => {
 
   it('stores and verifies an uploaded DOCX binary on a document template', async () => {
     const templates = await templateService.list('1');
-    const template = templates.global.find((item) => item.id === 'crm-contract-v1');
+    const template = templates.global.find((item) => item.id === 'bms-contract-v1');
     expect(template).toBeDefined();
 
     const uploadedBuffer = await createDocxTemplateFromText('계약명: {contractName}');
     const uploaded = await templateService.saveDocxBinary(
-      'crm-contract-v1',
+      'bms-contract-v1',
       'global',
       '1',
       { buffer: uploadedBuffer, originalName: '영업계약서.docx' },
@@ -308,7 +321,7 @@ describe('TemplateService', () => {
     expect(uploaded.docxTemplate).toEqual(expect.objectContaining({
       fileName: '영업계약서.docx',
       origin: 'uploaded',
-      sourcePath: 'system/crm-contract-v1.docx',
+      sourcePath: 'system/bms-contract-v1.docx',
       size: uploadedBuffer.length,
       uploadedBy: 'admin',
     }));
@@ -324,7 +337,7 @@ describe('TemplateService', () => {
     await templateService.list('1');
 
     await expect(templateService.saveDocxBinary(
-      'crm-contract-v1',
+      'bms-contract-v1',
       'global',
       '1',
       { buffer: Buffer.from('not-a-docx'), originalName: 'invalid.docx' },

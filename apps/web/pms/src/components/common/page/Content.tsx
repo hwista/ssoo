@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 export interface ContentProps {
   /** 레이아웃 타입 */
   layout?: 'single' | 'vertical' | 'horizontal';
+  /** Grid owns its visible surface; other content may retain the enclosing panel. */
+  surface?: 'panel' | 'plain';
   /** 그리드 비율 (2개일 때) - 예: [60, 40] */
   ratio?: [number, number];
   /** 자식 컴포넌트 (DataGrid들) */
@@ -19,10 +21,10 @@ export interface ContentProps {
 
 /**
  * Content 컴포넌트 (page/Content)
- * 
+ *
  * 표준 해상도에 맞는 고정 크기 컨텐츠 영역을 제공합니다.
  * 내부에 DataGrid를 배치하여 테이블+페이지네이션 또는 차트를 표시합니다.
- * 
+ *
  * @example
  * ```tsx
  * // 단일 그리드
@@ -32,13 +34,13 @@ export interface ContentProps {
  *     <Pagination ... />
  *   </DataGrid>
  * </Content>
- * 
+ *
  * // 상하 2그리드
  * <Content layout="vertical" ratio={[60, 40]}>
  *   <DataGrid>...</DataGrid>
  *   <DataGrid>...</DataGrid>
  * </Content>
- * 
+ *
  * // 좌우 2그리드
  * <Content layout="horizontal" ratio={[50, 50]}>
  *   <DataGrid scrollable>...</DataGrid>
@@ -48,6 +50,7 @@ export interface ContentProps {
  */
 export function Content({
   layout = 'single',
+  surface = 'panel',
   ratio = [50, 50],
   children,
   className,
@@ -74,7 +77,8 @@ export function Content({
   return (
     <div
       className={cn(
-        'min-h-0 flex-1 overflow-hidden rounded-lg border border-ssoo-content-border bg-card',
+        'min-h-0 flex-1 overflow-hidden',
+        surface === 'panel' && 'rounded-lg border border-ssoo-content-border bg-card',
         layoutStyles[layout],
         className
       )}

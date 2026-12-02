@@ -2,7 +2,9 @@
 
 > 사용자가 콘텐츠를 발행하고 공유하는 소셜 네트워크 서비스 — SSOO 모노레포 3번째 앱
 
-> 2026-09-17 최신: [링크·이미지 첨부 완료](../common/explanation/architecture/2026-09-17-post-attachments-handoff.md). [현재 첨부 동작](explanation/architecture/post-attachments.md)을 따른다. 공유까지 세 기능 모두 완료, 전체 승인 항목 18완료·4잔여·운영 증거 0/5.
+> 2026-11-24 정비 적용: [공용 계층·업무 경계 적용 대장](planning/2026-11-24-maintenance.md). 게시판 작성·목록 추가 조회, 게시물 수정·삭제, 저장 목록, 기술·개인 경력 관리와 공유 판단을 보완한다. 검증 상태는 대장에 별도 기록한다.
+
+> 2026-09-17 당시:  [링크·이미지 첨부 완료](../common/explanation/architecture/2026-09-17-post-attachments-handoff.md). [현재 첨부 동작](explanation/architecture/post-attachments.md)을 따른다. 공유까지 세 기능 모두 완료, 전체 승인 항목 18완료·4잔여·운영 증거 0/5.
 
 > 2026-09-17 공유 단계 당시: [공유 단계 완료](../common/explanation/architecture/2026-09-17-post-sharing-handoff.md). 공유 창·복사·게시물 보기·권한/실패 복구를 검증했다. [현재 동작](explanation/architecture/post-sharing.md)을 따른다. 링크·이미지 첨부는 미구현이며 전체 17완료·5잔여를 유지한다.
 
@@ -48,7 +50,7 @@ SNS는 PMS/DMS와 같은 첫 진입 계약을 따른다.
 | `/` | 인증 후 기본 홈 |
 | `/login` | 인증 진입 |
 | `/post/:id` | 공유받은 게시물 한 건 보기. 기존 로그인·열람 권한 적용 |
-| `/board`, `/search`, `/ssoo/search` | SNS 인증 앱 영역 |
+| `/board`, `/board/:id`, `/bookmarks`, `/skills`, `/search`, `/ssoo/search` | SNS 인증 앱 영역 |
 | `/__user/profile/me`, `/__user/profile/:userId`, `/__user/settings` | 현재 앱 프레임 탭 안에서 렌더링되는 공용 사용자 profile/settings 표면 |
 | `/profile/*`, `/settings` | 기존 링크 호환용 route-entry 입력. `ContentArea`에서 canonical `__user` route로 인계하며 물리 SNS page를 렌더링하지 않는다. |
 

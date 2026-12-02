@@ -7,7 +7,7 @@ describe('git-stage.util', () => {
   it('TC-DMS-GIT-01 keeps runtime DOCX binaries outside discard-all scope', () => {
     const result = filterDiscardableGitManagedPaths([
       'ingest/launch-smoke.md',
-      '_templates/system/crm-quote-v1.docx',
+      '_templates/system/bms-quote-v1.docx',
       'attachments/evidence.pdf',
       'ingest\\launch-smoke.md',
     ]);

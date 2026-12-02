@@ -1,7 +1,12 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { Button } from '@/components/ui/button';
+import { useCustomerOptions } from '@/hooks/queries/useCustomers';
+import { usePlantSiteOptions, useSystemInstanceOptions } from '@/hooks/queries/usePmsMaster';
+
+import { SsooErrorNotice, ssooToast } from '@ssoo/web-shell';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/lib/validations/zod';
@@ -17,9 +22,9 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { useTabStore } from '@/stores';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 import { useCreateProject, useUpdateProject, useUpsertRequestDetail } from '@/hooks/queries/useProjects';
-import { useCustomerList } from '@/hooks/queries/useCustomers';
-import { usePlantSites, useSystemInstances } from '@/hooks/queries/usePmsMaster';
 import { useBusinessOrganizations } from '@/hooks/queries/useBusinessOrganizations';
 import { formatCustomerLookupCaption } from '@/lib/project-display';
 
@@ -67,13 +72,18 @@ type FormData = z.infer<typeof createRequestSchema>;
 const EMPTY_SELECT_VALUE = '__none__';
 
 export function RequestCreatePage() {
-  const { openTab } = useTabStore();
+  const openTab = useOpenTabWithConfirm();
+  const currentTab = useCurrentTab();
+  const tabPrompt = useTabStore(state => state.tabPrompt);
   const createProject = useCreateProject();
   const updateProject = useUpdateProject();
   const createdProjectId = useRef<number | null>(null);
   const submitting = useRef(false);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
+  const completionHandled = useRef(false);
   const upsertRequestDetail = useUpsertRequestDetail();
-  const { data: customersData } = useCustomerList({ page: 1, pageSize: 100 });
+  const customerQuery = useCustomerOptions();
+  const { data: customersData } = customerQuery;
   const customers = customersData?.data?.items ?? [];
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -93,6 +103,7 @@ export function RequestCreatePage() {
     },
     mode: 'onChange',
   });
+  useSsooUnsavedChanges(form.formState.isDirty, createProject.isPending || updateProject.isPending || upsertRequestDetail.isPending);
 
   const organizationQuery = useBusinessOrganizations();
   const organizations = useMemo(() => organizationQuery.data?.data ?? [], [organizationQuery.data]);
@@ -115,41 +126,37 @@ export function RequestCreatePage() {
     ...(selectedCustomerId && { customerId: selectedCustomerId }),
     ...(selectedPlantId && { siteId: selectedPlantId }),
   }), [selectedCustomerId, selectedPlantId]);
-  const siteQuery = usePlantSites(siteFilters);
-  const instanceQuery = useSystemInstances(instanceFilters);
+  const siteQuery = usePlantSiteOptions(siteFilters);
+  const instanceQuery = useSystemInstanceOptions(instanceFilters);
   const sites = useMemo(() => siteQuery.data?.data?.items ?? [], [siteQuery.data]);
   const instances = useMemo(() => instanceQuery.data?.data?.items ?? [], [instanceQuery.data]);
 
-  useEffect(() => {
-    const selectedSite = form.getValues('plantId');
-    if (!selectedSite || siteQuery.isLoading) return;
-    if (!sites.some((site) => site.siteId === selectedSite)) {
-      form.setValue('plantId', '');
-      form.setValue('systemInstanceId', '');
-    }
-  }, [form, siteQuery.isLoading, sites]);
-
-  useEffect(() => {
-    const selectedInstance = form.getValues('systemInstanceId');
-    if (!selectedInstance || instanceQuery.isLoading) return;
-    if (!instances.some((instance) => instance.systemInstanceId === selectedInstance)) {
-      form.setValue('systemInstanceId', '');
-    }
-  }, [form, instanceQuery.isLoading, instances]);
 
   const loading = createProject.isPending || updateProject.isPending || upsertRequestDetail.isPending;
 
-  const navigateToList = () => {
-    openTab({
+  const navigateToList = useCallback(() => {
+    return openTab({
       menuCode: 'request.list',
       menuId: 'request.list',
       title: '요청 목록',
       path: '/request',
     });
-  };
+  }, [openTab]);
+
+  useEffect(() => {
+    if (!registrationComplete || loading || form.formState.isDirty || tabPrompt || completionHandled.current) return;
+    const store = useTabStore.getState();
+    if (currentTab && (store.isTabBusy(currentTab.id) || store.isTabModified(currentTab.id))) return;
+    completionHandled.current = true;
+    if (currentTab && !store.closeTab(currentTab.id)) {
+      completionHandled.current = false;
+      return;
+    }
+    void navigateToList();
+  }, [registrationComplete, loading, form.formState.isDirty, tabPrompt, currentTab, navigateToList]);
 
   const onSubmit = async (data: FormData) => {
-    if (submitting.current) return;
+    if (submitting.current || registrationComplete) return;
     submitting.current = true;
     setSubmitError(null);
 
@@ -194,8 +201,11 @@ export function RequestCreatePage() {
         });
       }
 
-      createdProjectId.current = null;
-      navigateToList();
+      // Accept the saved baseline first. The effect closes the pane only after
+      // the shared dirty/busy readers observe that completion.
+      form.reset(data);
+      setRegistrationComplete(true);
+      ssooToast.success(`${data.projectName} 프로젝트를 등록했습니다.`);
     } catch {
       setSubmitError(createdProjectId.current === null
         ? '서버 오류가 발생했습니다'
@@ -218,12 +228,15 @@ export function RequestCreatePage() {
           title: '기본 정보',
           description: '프로젝트의 기본 정보를 입력합니다',
           children: (
-            <>
-              <FormField label="업무 조직" required error={form.formState.errors.ownerOrganizationId?.message}
-                hint="이 조직의 업무 자료로 등록됩니다. 담당자가 변경되어도 업무 조직은 유지됩니다.">
+            <fieldset disabled={loading || registrationComplete} className="contents">
+{[customerQuery, siteQuery, instanceQuery].some(query => query.isError) && <SsooErrorNotice>고객·실행 자산 선택 목록을 확인하지 못했습니다. 기존 입력은 유지됩니다.
+        <Button variant="outline" size="sm" onClick={() => Promise.all([customerQuery.refetch(), siteQuery.refetch(), instanceQuery.refetch()])}>선택 목록 다시 조회</Button>
+      </SsooErrorNotice>}
+              <FormField group label="업무 조직" required error={form.formState.errors.ownerOrganizationId?.message}
+                hint="이 조직의 업무 자료로 등록됩니다. 담당자가 변경되어도 업무 조직은 유지됩니다.">{controlProps => <>
                 <Controller name="ownerOrganizationId" control={form.control} render={({ field }) => (
                   <Select value={field.value || EMPTY_SELECT_VALUE} onValueChange={(value) => field.onChange(value === EMPTY_SELECT_VALUE ? '' : value)}>
-                    <SelectTrigger aria-label="업무 조직" disabled={organizationQuery.isLoading}><SelectValue placeholder="승인된 조직을 선택하세요" /></SelectTrigger>
+                    <SelectTrigger {...controlProps} aria-label="업무 조직" disabled={organizationQuery.isLoading}><SelectValue placeholder="승인된 조직을 선택하세요" /></SelectTrigger>
                     <SelectContent><SelectItem value={EMPTY_SELECT_VALUE}>업무 조직 선택</SelectItem>
                       {organizations.map((organization) => <SelectItem key={organization.id} value={organization.id}>{organization.name}</SelectItem>)}
                     </SelectContent>
@@ -231,12 +244,12 @@ export function RequestCreatePage() {
                 )} />
                 {organizationQuery.error ? <SsooErrorNotice error={organizationQuery.error} actions={[{ label: '다시 조회', onClick: () => organizationQuery.refetch(), intent: 'retry' }]} /> : null}
                 {!organizationQuery.isLoading && !organizationQuery.error && organizations.length === 0 ? <p className="text-sm text-muted-foreground">PMS 이용이 승인된 소속 조직이 없습니다. 사용자 메뉴에서 소속·서비스 이용을 신청해 주세요.</p> : null}
-              </FormField>
+              </>}</FormField>
               <FormField
                 label="프로젝트명"
                 required
                 error={form.formState.errors.projectName?.message}
-                hint="고객사로부터 접수된 요청의 프로젝트명을 입력하세요"
+
               >
                 <Input
                   {...form.register('projectName')}
@@ -245,18 +258,16 @@ export function RequestCreatePage() {
               </FormField>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField label="고객사">
+                <FormField group label="고객사">{controlProps => <>
                   <Controller
                     name="customerId"
                     control={form.control}
                     render={({ field }) => (
                       <Select
                         value={field.value || EMPTY_SELECT_VALUE}
-                        onValueChange={(v) =>
-                          field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
-                        }
+                        onValueChange={(v) => { field.onChange(v === EMPTY_SELECT_VALUE ? '' : v); form.setValue('plantId', ''); form.setValue('systemInstanceId', ''); }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="고객사를 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -272,9 +283,9 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
 
-                <FormField label="우선순위">
+                <FormField group label="우선순위">{controlProps => <>
                   <Controller
                     name="requestPriorityCode"
                     control={form.control}
@@ -285,7 +296,7 @@ export function RequestCreatePage() {
                           field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="우선순위를 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -301,22 +312,20 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField label="플랜트/사이트">
+                <FormField group label="플랜트/사이트">{controlProps => <>
                   <Controller
                     name="plantId"
                     control={form.control}
                     render={({ field }) => (
                       <Select
                         value={field.value || EMPTY_SELECT_VALUE}
-                        onValueChange={(v) =>
-                          field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
-                        }
+                        onValueChange={(v) => { field.onChange(v === EMPTY_SELECT_VALUE ? '' : v); form.setValue('systemInstanceId', ''); }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="플랜트/사이트를 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -332,9 +341,9 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
 
-                <FormField label="시스템 인스턴스">
+                <FormField group label="시스템 인스턴스">{controlProps => <>
                   <Controller
                     name="systemInstanceId"
                     control={form.control}
@@ -345,7 +354,7 @@ export function RequestCreatePage() {
                           field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="시스템 인스턴스를 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -361,11 +370,11 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField label="요청 출처">
+                <FormField group label="요청 출처">{controlProps => <>
                   <Controller
                     name="requestSourceCode"
                     control={form.control}
@@ -376,7 +385,7 @@ export function RequestCreatePage() {
                           field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="요청 출처를 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -392,9 +401,9 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
 
-                <FormField label="요청 채널">
+                <FormField group label="요청 채널">{controlProps => <>
                   <Controller
                     name="requestChannelCode"
                     control={form.control}
@@ -405,7 +414,7 @@ export function RequestCreatePage() {
                           field.onChange(v === EMPTY_SELECT_VALUE ? '' : v)
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger {...controlProps}>
                           <SelectValue placeholder="요청 채널을 선택하세요" />
                         </SelectTrigger>
                         <SelectContent>
@@ -421,9 +430,9 @@ export function RequestCreatePage() {
                       </Select>
                     )}
                   />
-                </FormField>
+                </>}</FormField>
               </div>
-            </>
+            </fieldset>
           ),
         },
         {
@@ -431,10 +440,10 @@ export function RequestCreatePage() {
           title: '상세 정보',
           description: '요청 상세 내용을 입력합니다',
           children: (
-            <>
+            <fieldset disabled={loading || registrationComplete} className="contents">
               <FormField
                 label="요청 요약"
-                hint="고객 요청의 핵심 내용을 간략히 요약하세요"
+
               >
                 <Textarea
                   {...form.register('requestSummary')}
@@ -445,7 +454,7 @@ export function RequestCreatePage() {
 
               <FormField
                 label="상세 설명"
-                hint="고객 요청 사항을 자세히 입력하세요"
+
               >
                 <Textarea
                   {...form.register('description')}
@@ -469,7 +478,7 @@ export function RequestCreatePage() {
                   <li>• 단계: <strong>대기 (Waiting)</strong></li>
                 </ul>
               </div>
-            </>
+            </fieldset>
           ),
         },
       ]}
@@ -477,8 +486,8 @@ export function RequestCreatePage() {
       onCancel={navigateToList}
       submitLabel="등록"
       cancelLabel="취소"
-      submitting={loading}
-      submitDisabled={!form.formState.isValid}
+      submitting={loading || registrationComplete}
+      submitDisabled={registrationComplete || !form.formState.isValid}
     />
   );
 }

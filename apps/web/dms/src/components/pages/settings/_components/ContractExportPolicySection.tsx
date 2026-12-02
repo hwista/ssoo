@@ -4,8 +4,8 @@ import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, RotateCcw, Save } from 'lucide-react';
 import {
-  DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY,
-  type DmsCrmContractExportPolicy,
+  DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY,
+  type DmsBmsContractExportPolicy,
 } from '@ssoo/types/dms';
 import { LoadingSpinner } from '@/components/common/StateDisplay';
 import { Button } from '@/components/ui/button';
@@ -15,14 +15,14 @@ import type { DeepPartialClient, DmsSettingsConfigClient } from '@/lib/api/endpo
 type ContractExportPolicyAnchorKey = 'status' | 'policy' | 'paths';
 
 interface ContractExportPolicySectionProps {
-  policy?: DmsCrmContractExportPolicy | null;
+  policy?: DmsBmsContractExportPolicy | null;
   isSavingSettings?: boolean;
   onUpdateSettings?: (partial: DeepPartialClient<DmsSettingsConfigClient>) => Promise<boolean>;
   anchorIds?: Partial<Record<ContractExportPolicyAnchorKey, string>>;
 }
 
-function cloneDefaultPolicy(): DmsCrmContractExportPolicy {
-  return { ...DEFAULT_DMS_CRM_CONTRACT_EXPORT_POLICY };
+function cloneDefaultPolicy(): DmsBmsContractExportPolicy {
+  return { ...DEFAULT_DMS_BMS_CONTRACT_EXPORT_POLICY };
 }
 
 function normalizeRootPath(value: string, fallback: string): string {
@@ -38,7 +38,7 @@ function normalizeRootPath(value: string, fallback: string): string {
   return segments.join('/') || fallback;
 }
 
-function normalizePolicy(policy: DmsCrmContractExportPolicy): DmsCrmContractExportPolicy {
+function normalizePolicy(policy: DmsBmsContractExportPolicy): DmsBmsContractExportPolicy {
   const fallback = cloneDefaultPolicy();
   return {
     policyKey: policy.policyKey.trim() || fallback.policyKey,
@@ -55,11 +55,11 @@ function normalizePolicy(policy: DmsCrmContractExportPolicy): DmsCrmContractExpo
   };
 }
 
-function toPolicyDraft(policy?: DmsCrmContractExportPolicy | null): DmsCrmContractExportPolicy {
+function toPolicyDraft(policy?: DmsBmsContractExportPolicy | null): DmsBmsContractExportPolicy {
   return normalizePolicy(policy ?? cloneDefaultPolicy());
 }
 
-function getValidationError(policy: DmsCrmContractExportPolicy): string | null {
+function getValidationError(policy: DmsBmsContractExportPolicy): string | null {
   if (!policy.policyKey.trim()) return '정책 식별자를 입력하세요.';
   if (!policy.policyVersion.trim()) return '정책 버전을 입력하세요.';
   if (!policy.organizationScope.trim()) return '적용 조직을 입력하세요.';
@@ -68,7 +68,7 @@ function getValidationError(policy: DmsCrmContractExportPolicy): string | null {
   return null;
 }
 
-function isSamePolicy(left: DmsCrmContractExportPolicy, right: DmsCrmContractExportPolicy): boolean {
+function isSamePolicy(left: DmsBmsContractExportPolicy, right: DmsBmsContractExportPolicy): boolean {
   return JSON.stringify(normalizePolicy(left)) === JSON.stringify(normalizePolicy(right));
 }
 
@@ -79,7 +79,7 @@ export function ContractExportPolicySection({
   anchorIds = {},
 }: ContractExportPolicySectionProps) {
   const persistedPolicy = useMemo(() => toPolicyDraft(policy), [policy]);
-  const [draft, setDraft] = useState<DmsCrmContractExportPolicy>(persistedPolicy);
+  const [draft, setDraft] = useState<DmsBmsContractExportPolicy>(persistedPolicy);
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'failed'>('idle');
 
   useEffect(() => {
@@ -89,10 +89,10 @@ export function ContractExportPolicySection({
 
   const validationError = getValidationError(draft);
   const hasChanges = !isSamePolicy(draft, persistedPolicy);
-  const resolvedRecordPreview = `${normalizeRootPath(draft.markdownRecordRootPath, cloneDefaultPolicy().markdownRecordRootPath)}/${draft.organizationScope.trim() || 'global'}/CRM-CT-001`;
-  const resolvedArtifactPreview = `${normalizeRootPath(draft.storageArtifactRootPath, cloneDefaultPolicy().storageArtifactRootPath)}/${draft.organizationScope.trim() || 'global'}/CRM-CT-001`;
+  const resolvedRecordPreview = `${normalizeRootPath(draft.markdownRecordRootPath, cloneDefaultPolicy().markdownRecordRootPath)}/${draft.organizationScope.trim() || 'global'}/BMS-CT-001`;
+  const resolvedArtifactPreview = `${normalizeRootPath(draft.storageArtifactRootPath, cloneDefaultPolicy().storageArtifactRootPath)}/${draft.organizationScope.trim() || 'global'}/BMS-CT-001`;
 
-  const updateDraftField = (field: keyof DmsCrmContractExportPolicy, value: string) => {
+  const updateDraftField = (field: keyof DmsBmsContractExportPolicy, value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
     setSaveState('idle');
   };
@@ -112,7 +112,7 @@ export function ContractExportPolicySection({
     const nextPolicy = normalizePolicy(draft);
     const partial = {
       system: {
-        crmContractExportPolicy: nextPolicy,
+        bmsContractExportPolicy: nextPolicy,
       },
     } as DeepPartialClient<DmsSettingsConfigClient>;
     const success = await onUpdateSettings(partial);
@@ -130,7 +130,7 @@ export function ContractExportPolicySection({
             <p className="text-badge text-ssoo-primary/70">현재 적용 정책</p>
             <h3 className="mt-1 text-label-strong text-ssoo-primary">{persistedPolicy.policyKey}</h3>
             <p className="mt-2 text-body-sm text-ssoo-primary/80">
-              CRM 계약 lifecycle은 이 정책으로 markdown evidence와 Word/PDF artifact 경로를 결정합니다.
+              BMS 계약 lifecycle은 이 정책으로 markdown evidence와 Word/PDF artifact 경로를 결정합니다.
             </p>
           </div>
           <span className="shrink-0 rounded-full border px-2 py-0.5 text-caption ssoo-tone-success-surface">
@@ -175,7 +175,7 @@ export function ContractExportPolicySection({
             <Input
               value={draft.policyKey}
               onChange={(event) => updateDraftField('policyKey', event.target.value)}
-              placeholder="dms-crm-contract-export-standard"
+              placeholder="dms-bms-contract-export-standard"
             />
           </label>
           <label className="min-w-0 space-y-1">
@@ -183,7 +183,7 @@ export function ContractExportPolicySection({
             <Input
               value={draft.policyVersion}
               onChange={(event) => updateDraftField('policyVersion', event.target.value)}
-              placeholder="dms-crm-contract-export-standard@2026-07-10"
+              placeholder="dms-bms-contract-export-standard@2026-07-10"
             />
           </label>
           <label className="min-w-0 space-y-1 md:col-span-2 [@container(max-width:559px)]:col-span-1">
@@ -208,7 +208,7 @@ export function ContractExportPolicySection({
             <Input
               value={draft.markdownRecordRootPath}
               onChange={(event) => updateDraftField('markdownRecordRootPath', event.target.value)}
-              placeholder="_generated/crm-contract-lifecycle"
+              placeholder="_generated/bms-contract-lifecycle"
             />
           </label>
           <label className="min-w-0 space-y-1">
@@ -216,7 +216,7 @@ export function ContractExportPolicySection({
             <Input
               value={draft.storageArtifactRootPath}
               onChange={(event) => updateDraftField('storageArtifactRootPath', event.target.value)}
-              placeholder="_assets/crm-contract-lifecycle"
+              placeholder="_assets/bms-contract-lifecycle"
             />
           </label>
         </div>

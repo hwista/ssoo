@@ -9,7 +9,7 @@ export type SsooNotificationAppUrls = Partial<Record<CommonNotificationSourceApp
 export const DEFAULT_SSOO_NOTIFICATION_APP_URLS: Record<CommonNotificationSourceApp, string | null> = {
   system: null,
   admin: 'http://localhost:3000',
-  crm: 'http://localhost:3001',
+  bms: 'http://localhost:3001',
   pms: 'http://localhost:3002',
   dms: 'http://localhost:3003',
   sns: 'http://localhost:3004',

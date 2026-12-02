@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../../database/database.service.js';
 import type {
+  UpdateCloseConditionDetailsDto,
   ApplyCloseConditionTemplateDto,
   UpsertCloseConditionTemplateGroupDto,
   UpsertCloseConditionDto,
@@ -137,10 +138,10 @@ export class CloseConditionService {
   async findTemplateGroups(options: { includeInactive?: boolean } = {}) {
     const includeInactive = options.includeInactive ?? false;
     const groups = await this.db.client.closeConditionGroup.findMany({
-      where: includeInactive ? {} : { isActive: true },
+      where: includeInactive ? { isActive: {} } : { isActive: true },
       include: {
         groupItems: {
-          where: includeInactive ? {} : { isActive: true },
+          where: includeInactive ? { isActive: {} } : { isActive: true },
           orderBy: [{ sortOrder: 'asc' }, { conditionCode: 'asc' }],
         },
       },
@@ -399,6 +400,22 @@ export class CloseConditionService {
     return group;
   }
 
+  /** The active target predicate participates in the write, including concurrent deletion. */
+  async updateDetails(projectId: bigint, statusCode: string, conditionCode: string, dto: UpdateCloseConditionDetailsDto) {
+    return this.db.client.$transaction(async tx => {
+      const changed = await tx.projectCloseCondition.updateMany({
+        where: { projectId, statusCode, conditionCode, isActive: true },
+        data: { memo: dto.memo, requiresDeliverable: dto.requiresDeliverable, sortOrder: dto.sortOrder },
+      });
+      if (changed.count !== 1) throw new NotFoundException('수정할 종료조건이 없거나 삭제되었습니다. 목록을 다시 확인해 주세요.');
+      // The write holds this row lock until the matching result is read.
+      return tx.projectCloseCondition.findUniqueOrThrow({
+        where: { pk_pr_project_close_condition_r_m: { projectId, statusCode, conditionCode } },
+        include: { event: { select: { eventId: true, eventCode: true, eventName: true } } },
+      });
+    });
+  }
+
   async upsert(projectId: bigint, dto: UpsertCloseConditionDto) {
     return this.db.client.projectCloseCondition.upsert({
       where: {
@@ -543,6 +560,7 @@ export class CloseConditionService {
     statusCode: string,
     conditionCode: string,
     dto: ToggleCheckDto,
+    currentUserId: bigint,
   ) {
     const existing = await this.db.client.projectCloseCondition.findUnique({
       where: {
@@ -576,15 +594,18 @@ export class CloseConditionService {
       }
     }
 
-    return this.db.client.projectCloseCondition.update({
+    return this.closeoutApprovalService.withTargetStatusChange(
+      { projectId, statusCode, targetTypeCode: 'close_condition', targetCode: conditionCode }, dto.isChecked,
+      tx => tx.projectCloseCondition.update({
       where: {
         pk_pr_project_close_condition_r_m: { projectId, statusCode, conditionCode },
       },
       data: {
         isChecked: dto.isChecked,
         checkedAt: dto.isChecked ? new Date() : null,
+        checkedBy: dto.isChecked ? currentUserId : null,
       },
-    });
+    }));
   }
 
   async delete(projectId: bigint, statusCode: string, conditionCode: string) {

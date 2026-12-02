@@ -99,3 +99,31 @@ describe('failed image attempt cleanup', () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
+
+describe('board image submission retries', () => {
+  it('reuses the same board submission and rejects changing board under the same request id', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'sns-board-images-'));
+    const post = { id: 1n, boardId: 5n, isActive: true };
+    let existing: { filePath: string; post: typeof post } | null = null;
+    const createPost = jest.fn(async () => post);
+    const afterCreate = jest.fn(async () => undefined);
+    const tx = { $queryRaw: async () => [], snsAttachment: {
+      findFirst: async () => existing,
+      create: async ({ data }: { data: { filePath: string } }) => { existing = { filePath: data.filePath, post }; return existing; },
+    } };
+    const db = { client: { $transaction: async (run: (value: typeof tx) => Promise<unknown>) => run(tx) } } as unknown as DatabaseService;
+    const service = new PostImagesService(db, { resolvePostVisibility: async () => ({ visibilityScopeCode: 'self', targetOrgId: null }) } as unknown as AccessService,
+      { createInTransaction: createPost, afterCreate } as unknown as PostService, new ConfigService({ SNS_IMAGE_STORAGE_PATH: root }));
+    const dto = { submissionId: '2e579db4-e0c9-4d02-a3e2-7ab047c9f26d', content: 'board image', boardId: '5', visibilityScopeCode: 'self' };
+    const image = await fixture();
+    const user = { userId: '3', loginId: 'writer' };
+    try {
+      expect(await service.create(dto, [image], user)).toBe(post);
+      expect(await service.create(dto, [image], user)).toBe(post);
+      await expect(service.create({ ...dto, boardId: '6' }, [image], user)).rejects.toMatchObject({ status: 409 });
+      expect(createPost).toHaveBeenCalledTimes(1);
+      expect(createPost).toHaveBeenCalledWith(tx, { content: dto.content, boardId: '5' }, 3n, { visibilityScopeCode: 'self', targetOrgId: null });
+      expect(afterCreate).toHaveBeenCalledTimes(1);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});

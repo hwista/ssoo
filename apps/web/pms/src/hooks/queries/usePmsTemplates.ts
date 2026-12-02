@@ -1,3 +1,4 @@
+import { invalidatePmsTemplateViews } from './pms-template-cache';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pmsTemplatesApi } from '@/lib/api/endpoints/templates';
 import type {
@@ -18,18 +19,8 @@ function useInvalidatePmsTemplates() {
   const queryClient = useQueryClient();
 
   return {
-    invalidateDeliverables: (groupCode?: string) => {
-      queryClient.invalidateQueries({ queryKey: pmsTemplateKeys.deliverables() });
-      if (groupCode) {
-        queryClient.invalidateQueries({ queryKey: pmsTemplateKeys.deliverableHistory(groupCode) });
-      }
-    },
-    invalidateCloseConditions: (groupCode?: string) => {
-      queryClient.invalidateQueries({ queryKey: pmsTemplateKeys.closeConditions() });
-      if (groupCode) {
-        queryClient.invalidateQueries({ queryKey: pmsTemplateKeys.closeConditionHistory(groupCode) });
-      }
-    },
+    invalidateDeliverables: () => invalidatePmsTemplateViews(queryClient, 'deliverables'),
+    invalidateCloseConditions: () => invalidatePmsTemplateViews(queryClient, 'close-conditions'),
   };
 }
 
@@ -55,7 +46,7 @@ export function useSavePmsDeliverableTemplateGroup() {
 
   return useMutation({
     mutationFn: (data: UpsertDeliverableTemplateGroupRequest) => pmsTemplatesApi.saveDeliverableGroup(data),
-    onSuccess: (_response, variables) => invalidateDeliverables(variables.groupCode),
+    onSuccess: () => invalidateDeliverables(),
   });
 }
 
@@ -70,7 +61,7 @@ export function useUpdatePmsDeliverableTemplateGroupApproval() {
       groupCode: string;
       approvalStatusCode: TemplateGroupApprovalStatusCode;
     }) => pmsTemplatesApi.updateDeliverableApproval(groupCode, { approvalStatusCode }),
-    onSuccess: (_response, variables) => invalidateDeliverables(variables.groupCode),
+    onSuccess: () => invalidateDeliverables(),
   });
 }
 
@@ -80,7 +71,7 @@ export function useRestorePmsDeliverableTemplateGroup() {
   return useMutation({
     mutationFn: ({ groupCode, historySeq }: { groupCode: string; historySeq: string }) =>
       pmsTemplatesApi.restoreDeliverableGroup(groupCode, historySeq),
-    onSuccess: (_response, variables) => invalidateDeliverables(variables.groupCode),
+    onSuccess: () => invalidateDeliverables(),
   });
 }
 
@@ -89,7 +80,7 @@ export function useDeactivatePmsDeliverableTemplateGroup() {
 
   return useMutation({
     mutationFn: (groupCode: string) => pmsTemplatesApi.deactivateDeliverableGroup(groupCode),
-    onSuccess: (_response, groupCode) => invalidateDeliverables(groupCode),
+    onSuccess: () => invalidateDeliverables(),
   });
 }
 
@@ -115,7 +106,7 @@ export function useSavePmsCloseConditionTemplateGroup() {
 
   return useMutation({
     mutationFn: (data: UpsertCloseConditionTemplateGroupRequest) => pmsTemplatesApi.saveCloseConditionGroup(data),
-    onSuccess: (_response, variables) => invalidateCloseConditions(variables.groupCode),
+    onSuccess: () => invalidateCloseConditions(),
   });
 }
 
@@ -130,7 +121,7 @@ export function useUpdatePmsCloseConditionTemplateGroupApproval() {
       groupCode: string;
       approvalStatusCode: TemplateGroupApprovalStatusCode;
     }) => pmsTemplatesApi.updateCloseConditionApproval(groupCode, { approvalStatusCode }),
-    onSuccess: (_response, variables) => invalidateCloseConditions(variables.groupCode),
+    onSuccess: () => invalidateCloseConditions(),
   });
 }
 
@@ -140,7 +131,7 @@ export function useRestorePmsCloseConditionTemplateGroup() {
   return useMutation({
     mutationFn: ({ groupCode, historySeq }: { groupCode: string; historySeq: string }) =>
       pmsTemplatesApi.restoreCloseConditionGroup(groupCode, historySeq),
-    onSuccess: (_response, variables) => invalidateCloseConditions(variables.groupCode),
+    onSuccess: () => invalidateCloseConditions(),
   });
 }
 
@@ -149,6 +140,6 @@ export function useDeactivatePmsCloseConditionTemplateGroup() {
 
   return useMutation({
     mutationFn: (groupCode: string) => pmsTemplatesApi.deactivateCloseConditionGroup(groupCode),
-    onSuccess: (_response, groupCode) => invalidateCloseConditions(groupCode),
+    onSuccess: () => invalidateCloseConditions(),
   });
 }

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const repoRoot = process.cwd();
-const apps = ['pms', 'dms', 'sns', 'admin', 'crm'];
+const apps = ['pms', 'dms', 'sns', 'admin', 'bms'];
 const packageJson = (path) => JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
 const file = (path) => readFileSync(join(repoRoot, path), 'utf8');
 const exists = (path) => existsSync(join(repoRoot, path));
@@ -116,7 +116,7 @@ for (const app of apps) {
 
 const authController = file('apps/server/src/modules/common/auth/auth.controller.ts');
 assert(authController.includes("return 'admin';"), 'server auth issuedApp resolver must include admin');
-assert(authController.includes("return 'crm';"), 'server auth issuedApp resolver must include crm');
+assert(authController.includes("return 'bms';"), 'server auth issuedApp resolver must include bms');
 assert(!authController.includes('@Post("refresh")'), 'server auth controller must not expose direct /auth/refresh');
 assert(!authController.includes('RefreshTokenDto'), 'server auth controller must not depend on direct refresh DTO');
 assert(!authController.includes('roleCode: user.roleCode'), 'server auth responses must not expose roleCode');
@@ -147,14 +147,15 @@ assert(sharedLoginUi.includes('아이디 저장'), 'shared login UI must expose 
 assert(sharedLoginUi.includes('window.localStorage.setItem(AUTH_REMEMBERED_LOGIN_ID_STORAGE_KEY, value)'), 'shared login UI must persist the remembered login ID after successful submit');
 assert(!sharedLoginUi.includes('localStorage.setItem(AUTH_REMEMBERED_LOGIN_ID_STORAGE_KEY, password)'), 'shared login UI must never persist a password');
 
-const crmLoginPage = file('apps/web/crm/src/app/(auth)/login/page.tsx');
-assert(crmLoginPage.includes('rememberLoginIdEnabled'), 'CRM login must opt into source-compatible remember-login-ID control');
-assert(crmLoginPage.includes('passwordVisibilityEnabled'), 'CRM login must opt into source-compatible password visibility control');
+const bmsLoginPage = file('apps/web/bms/src/app/(auth)/login/page.tsx');
+assert(bmsLoginPage.includes('rememberLoginIdEnabled'), 'BMS login must opt into source-compatible remember-login-ID control');
+assert(bmsLoginPage.includes('passwordVisibilityEnabled'), 'BMS login must opt into source-compatible password visibility control');
 
+// Approved contract: docs/common/explanation/architecture/2026-09-22-login-options-handoff.md
 for (const app of ['admin', 'dms', 'pms', 'sns']) {
   const loginPage = file(`apps/web/${app}/src/app/(auth)/login/page.tsx`);
-  assert(!loginPage.includes('rememberLoginIdEnabled'), `${app} login must not inherit CRM-only remember-login-ID UI without an explicit decision`);
-  assert(!loginPage.includes('passwordVisibilityEnabled'), `${app} login must not inherit CRM-only password visibility UI without an explicit decision`);
+  assert(loginPage.includes('rememberLoginIdEnabled'), `${app} login must retain the explicitly approved remember-login-ID control`);
+  assert(loginPage.includes('passwordVisibilityEnabled'), `${app} login must retain the explicitly approved password visibility control`);
 }
 
 const protectedAppBootstrap = file('packages/web-auth/src/protected-app-bootstrap.ts');
@@ -197,15 +198,15 @@ assert(
 
 const compose = file('compose.yaml');
 assert(compose.includes('ADMIN_SERVER_API_URL: ${ADMIN_SERVER_API_URL:-http://server:4000/api}'), 'compose admin service must provide ADMIN_SERVER_API_URL for container-to-container auth proxying');
-assert(compose.includes('CRM_SERVER_API_URL: ${CRM_SERVER_API_URL:-http://server:4000/api}'), 'compose crm service must provide CRM_SERVER_API_URL for container-to-container auth proxying');
+assert(compose.includes('BMS_SERVER_API_URL: ${BMS_SERVER_API_URL:-http://server:4000/api}'), 'compose bms service must provide BMS_SERVER_API_URL for container-to-container auth proxying');
 
 const adminDockerfile = file('apps/web/admin/Dockerfile');
 assert(adminDockerfile.includes('ARG ADMIN_SERVER_API_URL=http://server:4000/api'), 'admin Dockerfile must accept ADMIN_SERVER_API_URL build arg');
 assert(adminDockerfile.includes('ENV ADMIN_SERVER_API_URL='), 'admin Dockerfile must expose ADMIN_SERVER_API_URL to the standalone runtime');
 
-const crmMainLayout = file('apps/web/crm/src/app/(main)/layout.tsx');
-assert(crmMainLayout.includes('useProtectedAppBootstrap'), 'crm protected layout must use shared useProtectedAppBootstrap');
-assert(!crmMainLayout.includes('useRef'), 'crm protected layout must not duplicate checkAuth bootstrap state');
+const bmsMainLayout = file('apps/web/bms/src/app/(main)/layout.tsx');
+assert(bmsMainLayout.includes('useProtectedAppBootstrap'), 'bms protected layout must use shared useProtectedAppBootstrap');
+assert(!bmsMainLayout.includes('useRef'), 'bms protected layout must not duplicate checkAuth bootstrap state');
 
 const axiosClientFactory = file('packages/web-auth/src/axios-api-client.ts');
 assert(axiosClientFactory.includes('createSharedAxiosApiClient'), 'shared Axios API client factory must exist');

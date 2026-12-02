@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
 
 export class InspectAccessQueryDto {
   @ApiPropertyOptional({ description: '대상 사용자 ID(BigInt string)' })
@@ -21,6 +21,11 @@ export class InspectAccessQueryDto {
   @IsString()
   @IsOptional()
   targetObjectId?: string;
+
+  @ApiPropertyOptional({ description: '등록된 자료 검색 ID를 소유 모듈의 판정 식별자·조직 문맥으로 해석', enum: ['registry'] })
+  @IsIn(['registry'])
+  @IsOptional()
+  objectIdKind?: 'registry';
 
   @ApiPropertyOptional({
     description: 'object resolution 전에 더할 domain permission codes (comma-separated)',

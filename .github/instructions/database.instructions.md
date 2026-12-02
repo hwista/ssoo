@@ -25,15 +25,15 @@ applyTo: "packages/database/**"
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["common", "crm", "pms", "dms", "sns"]
+  schemas  = ["common", "bms", "pms", "dms", "sns"]
 }
 ```
 
 | 스키마 | 테이블 접두사 | 용도 |
 |--------|--------------|------|
-| `common` | `cm_*` | 공통코드·사용자·인증·권한 (전체 공유) |
-| `crm` | `crm_*` | CRM 영업·계약·원가 계획 |
-| `pms` | `cm_*`, `pr_*` | PMS 전용 (메뉴, 프로젝트) |
+| `common` | `cm_*` | 공통코드·사용자·인증·권한·앱 메뉴 (전체 공유) |
+| `bms` | `bms_*` | BMS 영업·계약·원가 계획 |
+| `pms` | `pr_*` | PMS 프로젝트 업무 |
 | `dms` | `dm_*` | DMS 전용 (문서, 설정, 대화 세션) |
 | `sns` | `sns_*` | SNS 게시물·댓글·반응 |
 
@@ -41,9 +41,12 @@ datasource db {
 
 ## 공통코드 소유권
 
+- Admin/PMS/BMS 메뉴·역할·범위 할당은 `common`과 공통 서비스가 소유한다. 앱별 메뉴 테이블·판정·편집 처리를 다시 만들지 않는다.
+- 메뉴 이전은 ID·즐겨찾기·기존 제한·이력을 보존한다. 프로젝트 소유·참여 사실과 업무 실행 조건은 PMS에 남긴다. 메뉴 접근 값으로 업무 권한을 신규 부여하지 않는다.
+
 - 공통코드 저장·이력은 `common.cm_code_m`/`common.cm_code_h`, 기본 API는 `modules/common/code`가 소유한다.
 - 도메인별 코드 의미·검증·특화 관리 기능은 해당 서비스가 소유한다. 다른 서비스의 조회·참조가 공동 변경 책임을 뜻하지 않는다.
-- 기존 서비스 화면·API 계약을 유지하고 도메인 기능을 공용 화면으로 임의 흡수하지 않는다. 사업연도는 CRM 전용 저장소/API를 유지한다.
+- 기존 서비스 화면·API 계약을 유지하고 도메인 기능을 공용 화면으로 임의 흡수하지 않는다. 사업연도는 BMS 전용 저장소/API를 유지한다.
 - 스키마 이동은 기존 ID·이력·시퀀스를 보존하는 launch migration과 populated 이전 검증으로 수행한다.
 
 ## 테이블 네이밍 규칙
@@ -61,7 +64,7 @@ datasource db {
 |--------|--------|------|
 | common | `cm_` | Common 도메인 |
 | pms | `pr_` | Project 도메인 |
-| pms | `cm_` | PMS 메뉴·메뉴 권한 |
+| common | `cm_` | 앱 메뉴·메뉴 권한·역할 범위 할당 |
 | dms | `dm_` | Document 도메인 |
 
 ---

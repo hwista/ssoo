@@ -11,7 +11,11 @@ export function SnsGlobalSearchPage({ path }: { path?: string }) {
     currentApp: 'sns',
     currentPath: path,
     openCurrentAppResult: (result) => {
-      openTab(getSnsShellTabOptions(result.target.path));
+      const target = result.target.path;
+      const destination = target.startsWith('/post/') && path
+        ? `${target}${target.includes('?') ? '&' : '?'}from=${encodeURIComponent(path)}`
+        : target;
+      openTab(getSnsShellTabOptions(destination));
     },
   });
 

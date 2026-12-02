@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../../database/database.service.js';
 import type { CreateMilestoneDto, UpdateMilestoneDto } from '@ssoo/types';
 
@@ -20,6 +20,7 @@ export class MilestoneService {
   }
 
   async create(projectId: bigint, dto: CreateMilestoneDto) {
+    if (dto.statusCode !== undefined && !['not_started', 'in_progress', 'achieved', 'missed', 'cancelled'].includes(dto.statusCode)) throw new BadRequestException('마일스톤 상태가 올바르지 않습니다.');
     const objectiveId = await this.resolveObjectiveId(projectId, dto.objectiveId);
 
     return this.db.client.milestone.create({
@@ -28,6 +29,7 @@ export class MilestoneService {
         objectiveId,
         milestoneCode: dto.milestoneCode,
         milestoneName: dto.milestoneName,
+        statusCode: dto.statusCode ?? 'not_started',
         description: dto.description,
         dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
         sortOrder: dto.sortOrder ?? 0,

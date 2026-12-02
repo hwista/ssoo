@@ -26,13 +26,14 @@ SSOO 데이터베이스 구조 및 사용 가이드입니다.
 | Service Name | `SSOT` (임시 플랫폼 표기; repository slug는 `ssoo`) |
 | DBMS | PostgreSQL 15+ |
 | ORM | Prisma 6.x |
-| 스키마 관리 | Multi-Schema (common, crm, pms, dms, sns) |
+| 스키마 관리 | Multi-Schema (common, bms, pms, dms, sns) |
 
 ### Launch migration 기준선
 
 - 새 DB와 `_prisma_migrations`에 launch baseline 기록이 있는 DB의 정식 경로는 `packages/database/prisma.launch.config.ts`와 `packages/database/prisma/launch-migrations/`입니다.
 - `pnpm db:migrate:deploy`는 pending launch migration을 적용하고 `pnpm db:migrate:status`는 적용 상태를 확인합니다.
-- `pnpm db:baseline:verify`는 일회용 DB를 만들고 launch migration 전체를 적용한 뒤 master seed 35개, database-native CHECK/부분 인덱스/CRM 계약 trigger, source trigger 78개, Prisma schema parity를 검증하고 DB를 제거합니다.
+- 실패한 migration을 원인 보완 후 명시적으로 rolled-back 처리하고 재적용하면 이전 실패 행은 감사 이력에 남습니다. 런타임 검증은 rolled-back 행을 현재 적용 상태로 계산하지 않으며, 유효한 성공 행의 누락·중복·미완료·체크섬 변경과 예상하지 않은 migration 이름은 계속 거부합니다. 이력 행을 삭제해 검사를 우회하지 않습니다.
+- `pnpm db:baseline:verify`는 일회용 DB를 만들고 launch migration 전체를 적용한 뒤 master seed 35개, database-native CHECK/부분 인덱스/BMS 계약 trigger, source trigger 78개, Prisma schema parity를 검증하고 DB를 제거합니다.
 - `pnpm db:runtime:verify -- --phase=schema`는 seed/trigger 쓰기 전에 실제 대상 DB의 launch migration/native/schema 계약을 읽기 전용으로 확인합니다. 기본 `pnpm db:runtime:verify`는 설치된 전체 79개 trigger까지 확인합니다.
 - 기존 pre-baseline DB는 자동으로 baseline 처리하지 않습니다. 백업 후 schema drift가 0임을 확인한 경우에만 `DATABASE_URL=... DB_BASELINE_RESOLVE_CONFIRM=0_launch_baseline pnpm db:baseline:resolve`를 실행합니다. drift가 있으면 명령은 쓰기 전에 실패합니다.
 - `packages/database/prisma/migrations/`의 기존 SQL은 pre-baseline volume 호환과 protected patch 검증을 위해 보존합니다. 신규 배포 이력의 정본은 `prisma/launch-migrations/`입니다.
@@ -47,7 +48,7 @@ SSOO 데이터베이스 구조 및 사용 가이드입니다.
 | 스키마 | 접두사 | 설명 |
 |--------|--------|------|
 | `common` | `cm_` | 공통 사용자, 인증, AI/RAG projection |
-| `crm` | `crm_` | 영업·계약·원가 계획 |
+| `bms` | `bms_` | 영업·계약·원가 계획 |
 | `pms` | `cm_`, `pr_` | 코드, 메뉴, 프로젝트 실행 |
 | `dms` | `dm_` | 문서, 설정, 대화 세션 |
 | `sns` | `sns_` | 게시물·댓글·반응 |
@@ -62,7 +63,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["common", "crm", "pms", "dms", "sns"]
+  schemas  = ["common", "bms", "pms", "dms", "sns"]
 }
 ```
 
@@ -260,14 +261,14 @@ docker compose --env-file .env.production -f compose.yaml -f compose.production.
 | PK | `{entity}_id` (bigserial) |
 | 공통 컬럼 | `transaction_id`, `created_by`, `updated_at` 등 |
 
-상세 내용: [데이터베이스 설계 규칙](./rules.md)
+상세 내용: [데이터베이스 설계 규칙](rules.md)
 
 ---
 
 ## 관련 문서
 
 - [히스토리 관리 가이드](../../pms/guides/history-management.md) - PMS 트리거 가이드
-- [데이터베이스 설계 규칙](./rules.md)
+- [데이터베이스 설계 규칙](rules.md)
 - [Prisma Schema](../../../packages/database/prisma/schema.prisma)
 
 ---
@@ -276,6 +277,7 @@ docker compose --env-file .env.production -f compose.yaml -f compose.production.
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-11-20 | 정상 롤백·재적용의 감사 이력을 보존하는 migration 검증 계약과 실패 회귀 테스트 추가 |
 | 2026-07-22 | 운영 strict baseline mode와 실제 DB release-ready 검증 명령, local-only db push 경계 추가 |
 | 2026-01-25 | ERD 링크 추가, 테이블 상세 문서 삭제 (ERD로 대체) |
 | 2026-01-24 | Multi-Schema 분리 완료 (common/pms) |

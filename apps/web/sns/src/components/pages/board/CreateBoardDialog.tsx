@@ -1,9 +1,9 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooField, SsooWorkspaceDialogContent, useSsooUnsavedChanges, useSsooEditorExit } from '@ssoo/web-shell';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import {
-  Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader,
+  Button, Dialog, DialogDescription, DialogFooter, DialogHeader,
   DialogTitle, Input, NativeSelect, Textarea,
 } from '@ssoo/web-ui';
 import { useCreateBoard } from '@/hooks/queries/useBoards';
@@ -23,6 +23,10 @@ export function CreateBoardDialog({ onClose, onCreated }: CreateBoardDialogProps
   const [draft, setDraft] = useState({ boardCode: '', boardName: '', boardType: 'general', description: '' });
   const [error, setError] = useState<string | null>(null);
 
+  const dirty = Boolean(draft.boardCode || draft.boardName || draft.description || draft.boardType !== 'general');
+  useSsooUnsavedChanges(dirty, mutation.isPending);
+  const { requestExit, dialog } = useSsooEditorExit({ scopeKey: id, dirty, busy: mutation.isPending, confirmation: { title: '게시판 작성 취소', description: '작성 중인 게시판 내용을 버리고 닫을까요?', confirmLabel: '작성 내용 버리기', cancelLabel: '계속 작성', destructive: true } });
+  const close = () => requestExit(onClose);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
@@ -41,8 +45,10 @@ export function CreateBoardDialog({ onClose, onCreated }: CreateBoardDialogProps
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !submitting.current) onClose(); }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+    <>
+    {dialog}
+    <Dialog open onOpenChange={(open) => { if (!open) void close(); }}>
+      <SsooWorkspaceDialogContent>
         <DialogHeader>
           <DialogTitle>새 게시판</DialogTitle>
           <DialogDescription>코드·이름·유형은 필수이며, 설명은 선택 항목입니다.</DialogDescription>
@@ -50,35 +56,32 @@ export function CreateBoardDialog({ onClose, onCreated }: CreateBoardDialogProps
         <form onSubmit={submit} className="space-y-4" aria-busy={mutation.isPending}>
           {error && <SsooErrorNotice as="p" compact id={`${id}-error`} error={error} />}
           <fieldset disabled={mutation.isPending} className="space-y-4" aria-describedby={error ? `${id}-error` : undefined}>
-            <div className="space-y-1">
-              <label htmlFor={`${id}-code`} className="text-body-sm">게시판 코드 (필수)</label>
+            <SsooField label="게시판 코드" htmlFor={`${id}-code`}>
               <Input id={`${id}-code`} value={draft.boardCode} required maxLength={50} autoComplete="off"
                 onChange={(event) => setDraft({ ...draft, boardCode: event.target.value })} />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`${id}-name`} className="text-body-sm">게시판 이름 (필수)</label>
+            </SsooField>
+            <SsooField label="게시판 이름" htmlFor={`${id}-name`}>
               <Input id={`${id}-name`} value={draft.boardName} required maxLength={200} autoComplete="off"
                 onChange={(event) => setDraft({ ...draft, boardName: event.target.value })} />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`${id}-type`} className="text-body-sm">게시판 유형 (필수)</label>
+            </SsooField>
+            <SsooField label="게시판 유형" htmlFor={`${id}-type`}>
               <NativeSelect id={`${id}-type`} value={draft.boardType} required
                 onChange={(event) => setDraft({ ...draft, boardType: event.target.value })}>
                 {BOARD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
               </NativeSelect>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`${id}-description`} className="text-body-sm">설명</label>
+            </SsooField>
+            <SsooField label="설명" htmlFor={`${id}-description`}>
               <Textarea id={`${id}-description`} value={draft.description} maxLength={1000}
                 onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
-            </div>
+            </SsooField>
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={onClose}>취소</Button>
+              <Button type="button" variant="outline" onClick={() => void close()}>취소</Button>
               <Button type="submit">{mutation.isPending ? '생성 중...' : '생성'}</Button>
             </DialogFooter>
           </fieldset>
         </form>
-      </DialogContent>
+      </SsooWorkspaceDialogContent>
     </Dialog>
+    </>
   );
 }

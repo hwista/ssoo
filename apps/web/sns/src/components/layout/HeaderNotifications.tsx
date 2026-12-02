@@ -12,6 +12,8 @@ import {
 } from '@ssoo/web-auth';
 import {
   SsooHeaderNotificationCenter,
+  SsooNotificationToastDescription,
+  SsooNotificationToastTitle,
   type SsooNotificationPanelCategory,
 } from '@ssoo/web-shell';
 import {
@@ -27,7 +29,7 @@ import { ssooToast as toast } from '@ssoo/web-shell';
 const NOTIFICATION_PAGE_SIZE = 20;
 const NOTIFICATION_APP_URLS: SsooNotificationAppUrls = {
   admin: process.env.NEXT_PUBLIC_ADMIN_APP_URL,
-  crm: process.env.NEXT_PUBLIC_CRM_APP_URL,
+  bms: (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL),
   pms: process.env.NEXT_PUBLIC_PMS_APP_URL,
   dms: process.env.NEXT_PUBLIC_DMS_APP_URL,
   sns: process.env.NEXT_PUBLIC_SNS_APP_URL,
@@ -51,8 +53,8 @@ export function HeaderNotifications() {
     pageSize: NOTIFICATION_PAGE_SIZE,
     preferredSourceApp: 'sns',
     onNotification: (item) => {
-      toast.info(item.title.trim() || '새 알림', {
-        description: item.message?.trim() || undefined,
+      toast.info(() => <SsooNotificationToastTitle title={item.title} />, {
+        description: <SsooNotificationToastDescription message={item.message} />,
       });
     },
     onError: (error) => {

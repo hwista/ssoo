@@ -98,7 +98,7 @@ export class ParticipationWriteService {
     userId: bigint; orgId: bigint; serviceCode: string; roleCode: string; expiresAt: Date | null; reason: string;
   }, actor: bigint, activity: string) {
     assertParticipationReason(value.reason);
-    if (!['crm', 'pms', 'dms', 'sns'].includes(value.serviceCode) || !['viewer', 'user', 'manager'].includes(value.roleCode)) {
+    if (!['bms', 'pms', 'dms', 'sns'].includes(value.serviceCode) || !['viewer', 'user', 'manager'].includes(value.roleCode)) {
       throw new BadRequestException('서비스와 부여할 역할을 확인해 주세요.');
     }
     const state = await this.assertSubject(tx, value.userId);

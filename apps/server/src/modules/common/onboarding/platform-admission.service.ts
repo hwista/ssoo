@@ -6,11 +6,11 @@ import { DatabaseService } from '../../../database/database.service.js';
 
 export function serviceForController(path: string): OnboardingServiceCode | null {
   const root = path.replace(/^\//, '').split('/')[0];
-  if (['crm', 'dms', 'sns'].includes(root)) return root as OnboardingServiceCode;
+  if (['bms', 'dms', 'sns'].includes(root)) return root as OnboardingServiceCode;
   return ['projects', 'pms', 'master', 'customers', 'home', 'menus', 'roles'].includes(root) ? 'pms' : null;
 }
 
-export const ONBOARDING_SERVICES: OnboardingServiceCode[] = ['crm', 'pms', 'dms', 'sns'];
+export const ONBOARDING_SERVICES: OnboardingServiceCode[] = ['bms', 'pms', 'dms', 'sns'];
 export const activeMembershipWhere = (userId: bigint, now = new Date()): Prisma.UserOrganizationRelationWhereInput => ({
   userId, isActive: true, organization: { isActive: true, orgClass: 'permanent' },
   AND: [{ OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }] },
@@ -31,6 +31,17 @@ export class PlatformAdmissionService {
     return { status, user, enrollment } as const;
   }
 
+  async reviewAuthorities(userId: bigint, tx: OnboardingTransaction = this.db.client) {
+    if ((await this.state(userId, tx)).status !== 'active') return [];
+    const now = new Date();
+    const memberships = await tx.userOrganizationRelation.findMany({ where: activeMembershipWhere(userId, now) });
+    return tx.approvalAuthority.findMany({ where: {
+      userId, isActive: true,
+      AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+        { OR: [{ orgId: null }, { orgId: { in: memberships.map(membership => membership.orgId) } }] }],
+    } });
+  }
+
   async isPlatformAdmin(userId: bigint, tx: OnboardingTransaction = this.db.client): Promise<boolean> {
     const state = await this.state(userId, tx);
     if (state.status !== 'active' || !state.user) return false;
@@ -44,7 +55,7 @@ export class PlatformAdmissionService {
     if (exceptions.some((entry) => entry.effectType === 'revoke')) return false;
     if (exceptions.some((entry) => entry.effectType === 'grant')) return true;
     return (await tx.rolePermission.count({ where: {
-      isActive: true, role: { roleCode: state.user.roleCode, isActive: true },
+      isActive: true, role: { roleCode: state.user.roleCode, applicationCode: null, isActive: true },
       permission: { permissionCode: 'system.override', isActive: true },
     } })) > 0;
   }

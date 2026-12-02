@@ -7,8 +7,9 @@ export interface ProgramContextValue {
 export function readProgramContext(path: string): ProgramContextValue {
   const params = new URLSearchParams(path.split('?')[1]);
   const id = (key: string) => /^\d+$/.test(params.get(key) ?? '') ? params.get(key)! : undefined;
-  const service = params.get('serviceCode') ?? '';
-  return { userId: id('userId'), organizationId: id('organizationId'), serviceCode: ['crm', 'pms', 'dms', 'sns'].includes(service) ? service : undefined };
+  const requestedService = params.get('serviceCode') ?? '';
+  const service = requestedService === 'crm' ? 'bms' : requestedService;
+  return { userId: id('userId'), organizationId: id('organizationId'), serviceCode: ['bms', 'pms', 'dms', 'sns'].includes(service) ? service : undefined };
 }
 
 export function programPath(path: string, context: Record<string, string | number | undefined | null>) {

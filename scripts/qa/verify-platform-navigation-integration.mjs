@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+const url = new URL(process.env.DATABASE_URL);
+url.pathname='/ssoo_test_platform_access_restore';
+process.env.DATABASE_URL=url.toString();
+process.env.NODE_ENV='test';
+const {DatabaseService}=await import('../../apps/server/dist/database/database.service.js');
+const {AccessFoundationService}=await import('../../apps/server/dist/modules/common/access/access-foundation.service.js');
+const {ApplicationAccessService}=await import('../../apps/server/dist/modules/common/access/application-access.service.js');
+const {AccessObjectRegistry}=await import('../../apps/server/dist/modules/common/access/access-object-registry.js');
+const {NavigationAdminService}=await import('../../apps/server/dist/modules/common/navigation/navigation-admin.service.js');
+const {NavigationRoleService}=await import('../../apps/server/dist/modules/common/navigation/navigation-role.service.js');
+const {NavigationService}=await import('../../apps/server/dist/modules/common/navigation/navigation.service.js');
+const {ScopedAccessService}=await import('../../apps/server/dist/modules/common/access/scoped-access.service.js');
+const {PlatformAdmissionService}=await import('../../apps/server/dist/modules/common/onboarding/platform-admission.service.js');
+const {ApplicationAccessHistoryService}=await import('../../apps/server/dist/modules/common/access/application-access-history.service.js');
+const db=new DatabaseService();await db.onModuleInit();
+const foundation=new AccessFoundationService(db),admission=new PlatformAdmissionService(db),scoped=new ScopedAccessService(db);
+const access=new ApplicationAccessService(db,foundation,new AccessObjectRegistry());
+const menus=new NavigationAdminService(db,access),roles=new NavigationRoleService(db,access),nav=new NavigationService(db,foundation,admission,scoped),history=new ApplicationAccessHistoryService(db,access);
+const actor=loginId=>db.user.findFirst({where:{authAccount:{loginId}}}).then(row=>({userId:row.id.toString(),loginId}));
+const report=[];
+const run=Date.now().toString(36);
+try {
+ const admin=await actor('admin'),subject=await actor('dev.park');
+ for(const app of ['admin','pms','bms']) {
+  const role=await access.createRole(app,admin,{code:'qa.integration.'+run+'.'+app,name:'Integration '+app,reason:'isolated integration verification'});
+  const saved=await access.saveRole(app,role.id,admin,{permissionCodes:[app+'.access.manage'],expectedRevision:role.revision,reason:'isolated grant'});
+  await assert.rejects(access.saveRole(app,role.id,admin,{permissionCodes:[],expectedRevision:role.revision,reason:'stale'}),/변경됐습니다/);
+  await access.saveAssignment(app,null,admin,{roleId:role.id,principalKind:'user',principalId:subject.userId,scope:{kind:'application',application:app},active:true,reason:'isolated app delegation'});
+  assert.equal(await access.authorize(app,subject),app);
+  for(const other of ['admin','pms','bms'].filter(value=>value!==app)) await assert.rejects(access.authorize(other,subject),/권한이 없습니다/);
+  const group=await menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.root',menuName:'Integration root',menuType:'group',defaultAccessType:'read',reason:'test'});
+  const middle=await menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.middle',menuName:'Integration middle',menuType:'group',parentMenuId:group.id,defaultAccessType:'read',reason:'test'});
+  const leaf=await menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.leaf',menuName:'Integration leaf',parentMenuId:middle.id,menuPath:'/qa-integration',defaultAccessType:'read',reason:'test'});
+  await assert.rejects(menus.save(app,subject,group.id,{parentMenuId:middle.id,expectedRevision:group.revision,reason:'cycle'}),/하위 메뉴/);
+  await assert.rejects(menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.fourth',menuName:'invalid',parentMenuId:leaf.id,menuType:'menu',reason:'invalid parent'}),/분류 메뉴/);
+  const deep=await menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.third',menuName:'Third group',menuType:'group',parentMenuId:middle.id,reason:'test'});
+  await assert.rejects(menus.save(app,subject,null,{menuCode:'qa.integration.'+run+'.fourth',menuName:'invalid',parentMenuId:deep.id,reason:'depth'}),/3단계/);
+  await roles.save(app,role.code,subject,[{menuId:leaf.id,accessType:'full',expectedAccessType:'read'}]);
+  await assert.rejects(roles.save(app,role.code,subject,[{menuId:leaf.id,accessType:'none',expectedAccessType:'read'}]),/다른 작업/);
+  await nav.addFavorite(app,subject,BigInt(leaf.id));
+  assert((await nav.snapshot(app,subject)).favorites.some(row=>row.menuId===leaf.id));
+  await nav.removeFavorite(app,subject,BigInt(leaf.id));
+  const changed=await menus.save(app,subject,leaf.id,{menuName:'Changed leaf',expectedRevision:leaf.revision,reason:'edit'});
+  await assert.rejects(menus.save(app,subject,leaf.id,{menuName:'stale',expectedRevision:leaf.revision,reason:'stale'}),/変更|변경/);
+  await menus.setActive(app,subject,group.id,false,'cascade',group.revision);
+  assert((await menus.list(app,subject)).filter(row=>[group.id,middle.id,leaf.id,deep.id].includes(row.id)).every(row=>!row.isActive));
+  await assert.rejects(menus.setActive(app,subject,leaf.id,true,'restore child',(await menus.list(app,subject)).find(row=>row.id===leaf.id).revision),/상위 분류/);
+  await menus.setActive(app,subject,group.id,true,'restore',(await menus.list(app,subject)).find(row=>row.id===group.id).revision);
+  assert((await history.list(app,'menu',leaf.id,1,subject)).total>=3);
+  const assignment=(await access.assignments(app,admin)).find(row=>row.roleId===role.id);
+  await access.saveAssignment(app,assignment.id,admin,{roleId:role.id,principalKind:'user',principalId:subject.userId,scope:assignment.scope,active:false,reason:'revoke',expectedRevision:assignment.revision});
+  await assert.rejects(access.authorize(app,subject),/권한이 없습니다/);
+  report.push({app,role:true,delegation:true,crossAppDenied:true,tree:true,conflicts:true,favorites:true,cascade:true,history:true,revocation:true});
+ }
+ console.log(JSON.stringify({status:'PASS',database:url.pathname,report}));
+} finally {await db.onModuleDestroy();}

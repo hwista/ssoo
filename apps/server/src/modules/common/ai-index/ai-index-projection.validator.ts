@@ -8,7 +8,7 @@ import type {
   AiIndexSourceApp,
 } from '@ssoo/types/common';
 
-const AI_INDEX_SOURCE_APPS: AiIndexSourceApp[] = ['admin', 'crm', 'dms', 'pms', 'sns'];
+const AI_INDEX_SOURCE_APPS: AiIndexSourceApp[] = ['admin', 'bms', 'dms', 'pms', 'sns'];
 const AI_INDEX_SENSITIVITY_CODES: AiIndexSensitivityCode[] = [
   'public',
   'internal',

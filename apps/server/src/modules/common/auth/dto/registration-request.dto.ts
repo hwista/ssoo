@@ -1,7 +1,11 @@
-import { IsIn, IsInt, IsISO8601, Matches, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsUUID, Matches, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ListRegistrationRequestsQueryDto {
+  @ApiPropertyOptional({ description: '이력에서 전달된 가입 신청 대상', format: 'uuid' })
+  @IsOptional() @IsUUID()
+  requestId?: string;
+
   @ApiPropertyOptional({ description: '페이지 번호', default: 1 })
   @IsInt()
   @Min(1)

@@ -513,6 +513,29 @@ export class UpsertDeliverableDto {
   memo?: string;
 }
 
+/** Editing an existing memo never registers or reactivates a deliverable. */
+export class UpdateDeliverableMemoDto {
+  @ApiProperty({ description: '프로젝트 산출물 메모. 빈 문자열로 지울 수 있습니다.' })
+  @IsString()
+  memo!: string;
+}
+
+/** Metadata only: checked state, approval, event and activation stay unchanged. */
+export class UpdateCloseConditionDetailsDto {
+  @ApiProperty({ description: '종료조건 설명. 빈 문자열로 지울 수 있습니다.' })
+  @IsString()
+  memo!: string;
+
+  @ApiProperty({ description: '산출물 필요 여부' })
+  @IsBoolean()
+  requiresDeliverable!: boolean;
+
+  @ApiProperty({ description: '표시 순서', type: 'integer', minimum: 0 })
+  @IsInt()
+  @Min(0)
+  sortOrder!: number;
+}
+
 export class UpdateSubmissionDto {
   @ApiProperty({ description: '제출 상태 코드', enum: DELIVERABLE_SUBMISSION_STATUS_INPUT_CODES })
   @IsString()

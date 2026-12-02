@@ -1,7 +1,9 @@
 'use client';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 
 import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SsooField, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { GitBranchPlus, Link2, Plus, X } from 'lucide-react';
 import {
   useCreateProjectRelation,
@@ -74,14 +76,17 @@ interface RelationsSectionProps {
 }
 
 export function RelationsSection({ projectId }: RelationsSectionProps) {
+  const openTab = useOpenTabWithConfirm();
   const [projectSearch, setProjectSearch] = useState('');
   const [selectedTargetProjectId, setSelectedTargetProjectId] = useState('');
-  const { data, isLoading, error } = useProjectRelations(projectId);
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const canEditProject = accessResponse?.data?.features.canEditProject ?? false;
+  const [selectedLabel, setSelectedLabel] = useState('');
+  const { data, isLoading, error, refetch } = useProjectRelations(projectId);
+  const accessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = accessQuery;
+  const canEditProject = !accessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
   const {
     data: projectLookupResponse,
-    isLoading: isProjectLookupLoading,
+    isLoading: isProjectLookupLoading, isFetching: isProjectLookupFetching,
     isError: isProjectLookupError,
     refetch: refetchProjectLookup,
   } = useProjectList(
@@ -91,6 +96,13 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
   const createProjectRelation = useCreateProjectRelation();
   const removeProjectRelation = useRemoveProjectRelation();
   const { confirm } = useConfirmStore();
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const busy = saving || createProjectRelation.isPending || removeProjectRelation.isPending;
+  useSsooUnsavedChanges(Boolean(selectedTargetProjectId), busy);
+
   const relations = data?.data ?? [];
   const linkedTargetProjectIds = new Set(
     relations
@@ -111,6 +123,8 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
   );
 
   const handleAdd = async () => {
+    if (inFlight.current || busy || isProjectLookupFetching || !canEditProject || isProjectLookupError || !selectedProject) return;
+
     if (!selectedTargetProjectId) {
       toast.error('연결할 프로젝트를 선택해주세요.', {
         description: '조회 가능한 프로젝트 목록에서 직접 연결 대상을 선택합니다.',
@@ -118,7 +132,14 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
       return;
     }
 
+    inFlight.current = true;
+    setSaving(true);
     try {
+      const [permission, lookup] = await Promise.all([accessQuery.refetch(), refetchProjectLookup()]);
+      if (!mounted.current) return;
+      if (permission.isError || !permission.data?.data?.features.canEditProject || lookup.isError || !(lookup.data?.data?.items ?? []).some(item => String(item.id) === selectedTargetProjectId)) {
+        throw new Error('선택한 대상이나 편집 권한을 확인하지 못했습니다. 입력은 유지되며 다시 조회한 뒤 연결할 수 있습니다.');
+      }
       await createProjectRelation.mutateAsync({
         projectId,
         data: {
@@ -135,10 +156,11 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
       toast.error('연결 프로젝트를 추가하지 못했습니다.', {
         description: getErrorMessage(createError, '잠시 후 다시 시도해주세요.'),
       });
-    }
+    } finally { inFlight.current = false; if (mounted.current) setSaving(false); }
   };
 
   const handleRemove = async (relation: ProjectRelationItem) => {
+    if (inFlight.current || busy || !canEditProject) return;
     const counterpartProjectName = formatCounterpartProjectName(relation, true);
     const confirmed = await confirm({
       title: '연결 관계를 제거할까요?',
@@ -146,11 +168,14 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
       confirmText: '제거',
     });
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed || !mounted.current || inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
 
     try {
+      const permission = await accessQuery.refetch();
+      if (!mounted.current) return;
+      if (permission.isError || !permission.data?.data?.features.canEditProject) throw new Error('편집 권한을 확인하지 못했습니다. 다시 확인해 주세요.');
       await removeProjectRelation.mutateAsync({
         projectId,
         targetProjectId: String(relation.targetProjectId),
@@ -161,7 +186,7 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
       toast.error('연결 프로젝트를 제거하지 못했습니다.', {
         description: getErrorMessage(removeError, '잠시 후 다시 시도해주세요.'),
       });
-    }
+    } finally { inFlight.current = false; if (mounted.current) setSaving(false); }
   };
 
   return (
@@ -172,14 +197,13 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
           <h3 className="text-sm font-medium">연결 프로젝트</h3>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          <code>nextProjectId</code> 기반 후속 프로젝트는 계속 기준 반영되고, 종료사유{' '}
-          <code>linked</code> 는 별도입니다. 실제 연결 대상을 남길 때만 여기서 직접
-          연결합니다.
+          수행 정보의 후속 프로젝트가 자동 반영됩니다. 추가 관계는 연결할 프로젝트를 선택해 등록합니다.
         </p>
       </div>
 
+      {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. <Button size="sm" variant="outline" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
       {canEditProject ? (
-        <div className="mb-4 rounded-md border border-dashed bg-card p-3">
+        <fieldset disabled={busy} className="mb-4 rounded-md border border-dashed bg-card p-3">
           <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr),minmax(240px,1.35fr),auto]">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">프로젝트 검색</label>
@@ -192,23 +216,21 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
                 value={projectSearch}
                 onChange={(event) => {
                   setProjectSearch(event.target.value);
-                  setSelectedTargetProjectId('');
                 }}
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">연결 대상 프로젝트</label>
-              <Select
+            <SsooField label="연결 대상 프로젝트" required>{controlProps => (<Select
                 value={selectedTargetProjectId}
-                onValueChange={setSelectedTargetProjectId}
-                disabled={isProjectLookupLoading || projectOptions.length === 0}
+                onValueChange={value => { const item = projectOptions.find(item => String(item.id) === value); if (item) { setSelectedTargetProjectId(value); setSelectedLabel(formatProjectOption(item)); } }}
+                disabled={busy || isProjectLookupFetching || isProjectLookupLoading || (projectOptions.length === 0 && !selectedTargetProjectId)}
               >
-                <SelectTrigger>
+                <SelectTrigger {...controlProps}>
                   <SelectValue
                     placeholder={isProjectLookupLoading ? '조회 중...' : '프로젝트 선택'}
                   />
                 </SelectTrigger>
                 <SelectContent>
+                  {selectedTargetProjectId && !selectedProject && <SelectItem value={selectedTargetProjectId} disabled>{selectedLabel} · 다시 확인 필요</SelectItem>}
                   {projectOptions.length === 0 ? (
                     <SelectItem value="__empty" disabled>
                       조회 결과 없음
@@ -221,18 +243,19 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
                     ))
                   )}
                 </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-end">
+              </Select>)}</SsooField>
+            <div className="flex flex-wrap items-end gap-2">
               <Button
                 size="sm"
                 className="w-full sm:w-auto"
                 onClick={handleAdd}
-                disabled={createProjectRelation.isPending || !selectedTargetProjectId}
+                disabled={busy || isProjectLookupFetching || isProjectLookupError || !selectedProject}
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
                 연결 추가
               </Button>
+              <Button variant="ghost" size="sm" disabled={busy || !selectedTargetProjectId} onClick={() => setSelectedTargetProjectId('')}>선택 취소</Button>
+
             </div>
           </div>
           {isProjectLookupError ? (
@@ -255,13 +278,13 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
                 : '조회 가능한 프로젝트 중 직접 연결할 대상을 선택합니다.'}
             </p>
           )}
-        </div>
+        </fieldset>
       ) : null}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">프로젝트 관계를 불러오는 중...</p>
       ) : error ? (
-        <SsooErrorNotice as="p" compact>프로젝트 관계를 불러오지 못했습니다.</SsooErrorNotice>
+        <SsooErrorNotice as="p" compact>프로젝트 관계를 불러오지 못했습니다. <Button size="sm" variant="outline" onClick={() => refetch()}>다시 조회</Button></SsooErrorNotice>
       ) : relations.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           현재 연결된 프로젝트 관계가 없습니다.
@@ -306,15 +329,18 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
                   <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     {provenanceLabel}
                   </span>
+                  <Button variant="outline" size="sm" onClick={() => {
+                    const target = getCounterpartProject(relation, isOutgoing);
+                    if (target) void openTab({ menuCode: 'project.detail', menuId: `project.detail.${target.id}`, title: target.projectName, path: '/project/detail', params: { id: String(target.id) } });
+                  }}>프로젝트 상세 열기</Button>
                   {canRemove ? (
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      disabled={removeProjectRelation.isPending}
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
                       onClick={() => handleRemove(relation)}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-4 w-4" /> 연결 해제
                     </Button>
                   ) : null}
                 </div>

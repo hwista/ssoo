@@ -25,6 +25,9 @@ CHANGED="$(
 echo "[dms-guard] validating DMS runtime profile contract"
 pnpm run verify:dms-runtime-profile-contract
 
+echo "[dms-guard] validating public document entry contract"
+node --test scripts/verify-dms-document-entry.test.mjs
+
 if changed_matches '^apps/web/(admin|dms)/|^automation/(playwright\.config\.ts|scripts/playwright/start-dms-e2e-stack\.sh|tests/e2e/)|^scripts/(dms-go-live-contract|run-dms-go-live-gate|verify-dms-launch-contract|verify-prisma-deepmerge-security)\.mjs$|^docs/dms/|^pnpm-(lock|workspace)\.yaml$|^package\.json$'; then
   echo "[dms-guard] validating launch evidence contract"
   pnpm run verify:dms-launch-contract
@@ -48,6 +51,9 @@ pnpm --filter web-dms check:golden-example
 
 echo "[dms-guard] validating document hydration contract"
 pnpm --filter web-dms check:document-hydration-contract
+
+echo "[dms-guard] validating confirmed grant revocation cache contract"
+pnpm --filter web-dms check:grant-revoke-cache
 
 echo "[dms-guard] DMS changes detected. running workspace build for web-dms"
 bash .codex/scripts/dms-build.sh

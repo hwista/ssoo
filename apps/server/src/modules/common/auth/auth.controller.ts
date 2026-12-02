@@ -111,7 +111,7 @@ export class AuthController {
       return 'admin';
     }
     if (hostHeader.includes(':3001')) {
-      return 'crm';
+      return 'bms';
     }
     if (hostHeader.includes(':3002')) {
       return 'pms';

@@ -3,7 +3,7 @@ import { AccessOperationsService } from '../../src/modules/common/access/access-
 
 describe('Role permission operations', () => {
   function setup() {
-    const role = { roleId: 4n, roleCode: 'fixture', roleName: '검증', roleScopeCode: 'system', description: null, isActive: true, updatedAt: new Date('2026-11-04T00:00:00Z'), rolePermissions: [{ permission: { permissionCode: 'common.user.manage' } }] };
+    const role = { roleId: 4n, roleCode: 'fixture', roleName: '검증', roleScopeCode: 'system', applicationCode: null as string | null, description: null, isActive: true, updatedAt: new Date('2026-11-04T00:00:00Z'), rolePermissions: [{ permission: { permissionCode: 'common.user.manage' } }] };
     const update = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({});
     const create = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({});
     const revoke = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({ count: 1 });
@@ -17,11 +17,18 @@ describe('Role permission operations', () => {
     const transaction = jest.fn<(fn: (client: typeof tx) => Promise<unknown>, options: unknown) => Promise<unknown>>().mockImplementation(fn => fn(tx));
     const admin = jest.fn<() => Promise<boolean>>().mockResolvedValue(true);
     const continuity = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
-    const service = new AccessOperationsService({ client: { ...tx, $transaction: transaction } } as never, {} as never, { isPlatformAdmin: admin, assertUsableAdministratorRemains: continuity } as never);
+    const service = new AccessOperationsService({ client: { ...tx, $transaction: transaction } } as never, {} as never, { isPlatformAdmin: admin, assertUsableAdministratorRemains: continuity } as never, {} as never);
     const dto = async () => ({ permissionCodes: ['common.user.manage'], reason: '역할 운영 검증', expectedRevision: (await service.listRolesWithPermissions())[0].revision });
     return { service, role, dto, tx, transaction, admin, continuity, update, create, revoke, permissionLookup };
   }
 
+  it('rejects app roles in the platform role mutation path', async () => {
+    const fixture = setup();
+    fixture.role.applicationCode = 'pms';
+    await expect(fixture.service.updateRolePermissions('fixture', await fixture.dto(), 1n)).rejects.toThrow('앱 메뉴·역할 관리');
+    expect(fixture.update).not.toHaveBeenCalled();
+    expect(fixture.revoke).not.toHaveBeenCalled();
+  });
   it('reports role assignment counts including suspended users separately', async () => {
     const { service } = setup();
     expect((await service.listRolesWithPermissions())[0]).toMatchObject({ assignedUserCount: 7, activeUserCount: 5, revision: expect.stringMatching(/^[a-f0-9]{64}$/) });

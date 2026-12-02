@@ -458,11 +458,14 @@ export class SearchService implements OnModuleInit {
 
     const rootDir = this.runtime.getDocDir();
     const concurrency = Math.max(1, this.runtime.getSearchConfig().summaryConcurrency);
+    // Enrichment shares one deadline across all workers; the existing extracted
+    // summaries remain usable when the model cannot finish within a search request.
+    const summarySignal = AbortSignal.timeout(5_000);
     const summaries = new Map<string, string>();
     let nextIndex = 0;
 
     const runWorker = async () => {
-      while (nextIndex < summaryTargets.length) {
+      while (nextIndex < summaryTargets.length && !summarySignal.aborted) {
         const target = summaryTargets[nextIndex];
         nextIndex += 1;
 
@@ -484,6 +487,8 @@ export class SearchService implements OnModuleInit {
 
           const completion = await generateText({
             model,
+            abortSignal: summarySignal,
+            maxRetries: 0,
             temperature: 0.2,
             maxOutputTokens: SEARCH_SUMMARY_MAX_OUTPUT_TOKENS,
             system: [
@@ -512,6 +517,7 @@ export class SearchService implements OnModuleInit {
             summaries.set(target.path, summary);
           }
         } catch (error) {
+          if (summarySignal.aborted) break;
           this.logger.warn(`검색 결과 AI 요약 생성 실패 (${target.path}): ${getErrorMessage(error)}`);
         }
       }

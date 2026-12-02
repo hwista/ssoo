@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 
 const PMS_MASTER_IMPORT_PROFILE_ENTITY_TYPES = ['sites', 'systemCatalogs', 'systemInstances', 'integrations'] as const;
@@ -40,6 +41,10 @@ export class FindMasterItemsDto {
   systemInstanceId?: string;
 
   @ApiPropertyOptional({ description: '비활성 데이터 포함 여부' })
+  @Transform(({ obj, key }) => {
+    const value: unknown = obj[key];
+    return value === 'true' ? true : value === 'false' ? false : value;
+  })
   @IsBoolean()
   @IsOptional()
   includeInactive?: boolean;

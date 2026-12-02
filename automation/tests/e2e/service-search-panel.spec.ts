@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { monitorBrowserFailures, restoreLaunchSession } from './support/launch-browser';
 
-test.skip(!process.env.CRM_FORM_ISOLATED_DATABASE?.startsWith('ssoo_crm_ralph_'),
+test.skip(!process.env.BMS_FORM_ISOLATED_DATABASE?.startsWith('ssoo_bms_ralph_'),
   'requires the isolated launch verification runtime');
 
 for (const [app, port] of [['admin', 3110], ['pms', 3111], ['sns', 3100], ['dms', 3113]] as const) {
@@ -49,10 +49,10 @@ for (const [app, port] of [['admin', 3110], ['pms', 3111], ['sns', 3100], ['dms'
         await expect(panel).toHaveCount(0);
         await assertUncovered();
       }
-      await pane.getByRole('button', { name: /^CRM/ }).first().click();
-      await expect(pane.getByRole('button', { name: /^CRM/ }).first()).toHaveAttribute('aria-pressed', 'true');
+      await pane.getByRole('button', { name: /^BMS/ }).first().click();
+      await expect(pane.getByRole('button', { name: /^BMS/ }).first()).toHaveAttribute('aria-pressed', 'true');
       await assertUncovered();
-      await page.goto(origin + '/ssoo/search?q=ERP&sourceApp=crm');
+      await page.goto(origin + '/ssoo/search?q=ERP&sourceApp=bms');
       await assertUncovered();
       await expect(panel).toHaveCount(0);
       await page.reload();

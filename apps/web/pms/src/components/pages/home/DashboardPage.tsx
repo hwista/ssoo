@@ -1,6 +1,8 @@
 'use client';
+import { homeProjectEntry, type ProjectHomeTarget } from '@/lib/home-navigation';
+import { workspaceHref } from '@/lib/workspace-navigation';
 
-import { SsooErrorPanel } from '@ssoo/web-shell';
+import { SsooErrorPanel, SsooProgramLink, SsooWorkspaceSection } from '@ssoo/web-shell';
 
 import type { ElementType } from 'react';
 import {
@@ -30,17 +32,16 @@ import type {
   PmsHomeRiskReportSummary,
   PmsHomeSignal,
   PmsHomeSignalSeverity,
-  PmsHomeTargetTab,
   ProjectStageCode,
   ProjectStatusCode,
 } from '@ssoo/types/pms';
 import { useHomeSummary } from '@/hooks/queries';
-import { useTabStore } from '@/stores';
+import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatPmsAmount, formatPmsNumber, formatPmsShortDate, getPmsTime } from '@/lib/pms-format';
 import { cn } from '@/lib/utils';
 import { Button } from '@ssoo/web-ui';
-import { SSOO_CONTENT_PAGE_METRICS } from '@ssoo/web-shell';
+import { SsooWorkspacePage } from '@ssoo/web-shell';
 
 const STATUS_META: Record<ProjectStatusCode, { label: string; shortLabel: string; icon: ElementType; tone: string; dot: string }> = {
   request: {
@@ -93,13 +94,6 @@ const SEVERITY_TONE: Record<PmsHomeSignalSeverity, string> = {
   info: 'text-muted-foreground',
 };
 
-type ProjectTarget = {
-  projectId: string;
-  projectName: string;
-  primaryAction?: PmsHomeAllowedAction;
-};
-
-type ManagementTargetTab = Extract<PmsHomeTargetTab, 'members' | 'tasks' | 'milestones' | 'controls' | 'review' | 'deliverables' | 'closeConditions'>;
 type QuickRoute = {
   title: string;
   meta: string;
@@ -107,18 +101,8 @@ type QuickRoute = {
   menuCode: string;
   menuId: string;
   path: string;
-  projectTarget?: ProjectTarget;
+  projectTarget?: ProjectHomeTarget;
 };
-
-const MANAGEMENT_TARGET_TABS: ManagementTargetTab[] = [
-  'members',
-  'tasks',
-  'milestones',
-  'controls',
-  'review',
-  'deliverables',
-  'closeConditions',
-];
 
 function formatProjectCode(projectId: string): string {
   return `PRJ-${projectId.padStart(6, '0')}`;
@@ -155,10 +139,6 @@ function getPortfolioEffortWidth(rate: number): string {
   return `${Math.max(0, Math.min(rate, 140))}%`;
 }
 
-function isManagementTargetTab(value?: PmsHomeTargetTab): value is ManagementTargetTab {
-  return Boolean(value && MANAGEMENT_TARGET_TABS.includes(value as ManagementTargetTab));
-}
-
 function isActionable(action?: PmsHomeAllowedAction): boolean {
   return Boolean(action && action.kind !== 'view-project');
 }
@@ -167,20 +147,8 @@ function findReviewAction(actions: PmsHomeAllowedAction[]): PmsHomeAllowedAction
   return actions.find((action) => action.targetTab === 'review');
 }
 
-function openProjectDetail(openTab: ReturnType<typeof useTabStore.getState>['openTab'], target: ProjectTarget) {
-  const params: Record<string, string> = { id: target.projectId };
-  if (isManagementTargetTab(target.primaryAction?.targetTab)) {
-    params.managementTab = target.primaryAction.targetTab;
-  }
-
-  openTab({
-    menuCode: 'project.detail',
-    menuId: `project.detail.${target.projectId}`,
-    title: `${formatProjectCode(target.projectId)} ${target.projectName}`,
-    path: '/project/detail',
-    params,
-    replaceExisting: false,
-  });
+function openProjectDetail(openTab: ReturnType<typeof useOpenTabWithConfirm>, target: ProjectHomeTarget) {
+  void openTab(homeProjectEntry(target));
 }
 
 function StatusBadge({ status }: { status: ProjectStatusCode }) {
@@ -209,15 +177,13 @@ function RelationBadge({ relation }: { relation: PmsHomeRelation }) {
 
 function LoadingHome() {
   return (
-    <div className="h-full min-w-0 overflow-auto bg-muted p-4">
-      <div className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx }}>
+    <SsooWorkspacePage compact title="내 업무" description="확인할 업무와 프로젝트 진행 상태" scrollBody>
         <Skeleton className="h-24 w-full rounded-xl" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
           <Skeleton className="h-96 rounded-xl" />
           <Skeleton className="h-96 rounded-xl" />
         </div>
-      </div>
-    </div>
+    </SsooWorkspacePage>
   );
 }
 
@@ -284,7 +250,7 @@ function MetricStrip({ metrics }: { metrics: PmsHomeMetrics }) {
 }
 
 function PortfolioDashboardPanel({ dashboard }: { dashboard: PmsHomePortfolioDashboard }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const effortVarianceTone = dashboard.effortVarianceHours > 0 ? 'text-ssoo-danger' : 'text-ssoo-success';
   const kpis = [
     {
@@ -295,15 +261,15 @@ function PortfolioDashboardPanel({ dashboard }: { dashboard: PmsHomePortfolioDas
       tone: 'text-ssoo-primary',
     },
     {
-      label: 'CRM 스냅샷',
-      value: formatPmsAmount(dashboard.crmContractSnapshotAmount, dashboard.crmContractSnapshotCurrencyCode, '0'),
-      meta: `${dashboard.crmContractSnapshotCount}건`,
+      label: 'BMS 스냅샷',
+      value: formatPmsAmount(dashboard.bmsContractSnapshotAmount, dashboard.bmsContractSnapshotCurrencyCode, '0'),
+      meta: `${dashboard.bmsContractSnapshotCount}건`,
       icon: FileText,
       tone: 'text-ssoo-info',
     },
     {
       label: '대금 예정',
-      value: formatPmsAmount(dashboard.scheduledPaymentSnapshotAmount, dashboard.crmContractSnapshotCurrencyCode, '0'),
+      value: formatPmsAmount(dashboard.scheduledPaymentSnapshotAmount, dashboard.bmsContractSnapshotCurrencyCode, '0'),
       meta: `지연 ${dashboard.overduePaymentCount} · 임박 ${dashboard.dueSoonPaymentCount}`,
       icon: CheckCircle2,
       tone: 'text-ssoo-accent',
@@ -451,38 +417,9 @@ function PortfolioDashboardPanel({ dashboard }: { dashboard: PmsHomePortfolioDas
   );
 }
 
-function ActionPills({ actions, compact = false }: { actions: PmsHomeAllowedAction[]; compact?: boolean }) {
-  const visibleActions = actions.filter((action) => action.kind !== 'view-project').slice(0, compact ? 2 : 4);
-
-  if (visibleActions.length === 0) {
-    return (
-      <span className="inline-flex rounded-full border border-border bg-muted px-2 py-0.5 text-caption-2xs font-medium text-muted-foreground">
-        읽기 전용
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {visibleActions.map((action) => (
-        <span
-          key={`${action.kind}-${action.targetTab}`}
-          className="rounded-full border border-ssoo-primary/15 bg-ssoo-sitemap-bg px-2 py-0.5 text-caption-2xs font-semibold text-ssoo-primary"
-        >
-          {action.label}
-        </span>
-      ))}
-      {actions.filter((action) => action.kind !== 'view-project').length > visibleActions.length ? (
-        <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-caption-2xs font-medium text-muted-foreground">
-          더보기
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 function SignalQueue({ signals }: { signals: PmsHomeSignal[] }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const visibleSignals = signals.slice(0, 7);
 
   return (
@@ -535,7 +472,7 @@ function SignalQueue({ signals }: { signals: PmsHomeSignal[] }) {
 }
 
 function MyActionPanel({ signals }: { signals: PmsHomeSignal[] }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const directSignals = signals.filter((signal) => isActionable(signal.primaryAction)).slice(0, 4);
   if (directSignals.length === 0) return null;
 
@@ -576,7 +513,7 @@ function LaunchFeedbackPanel({
   feedbackSignals: PmsHomeSignal[];
   feedbackCount: number;
 }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const visibleSignals = feedbackSignals.slice(0, 5);
 
   return (
@@ -680,11 +617,11 @@ function RiskReportSummaryPanel({ summary }: { summary: PmsHomeRiskReportSummary
       ],
     },
     {
-      title: '리포트',
+      title: '보고',
       icon: FileText,
       rows: [
         { label: '계획됨', value: summary.plannedReports },
-        { label: '준비됨', value: summary.readyReports },
+        { label: '연결 조건 충족', value: summary.readyReports },
         { label: '지연됨', value: summary.overdueReports },
       ],
     },
@@ -702,7 +639,7 @@ function RiskReportSummaryPanel({ summary }: { summary: PmsHomeRiskReportSummary
   return (
     <section className="rounded-xl border bg-card p-4 shadow-sm" data-testid="pms-home-risk-report-summary">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-foreground">리스크/리포트 집계</h2>
+        <h2 className="text-sm font-semibold text-foreground">리스크·보고 집계</h2>
         <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
       </div>
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-1">
@@ -736,7 +673,7 @@ function RiskReportSummaryPanel({ summary }: { summary: PmsHomeRiskReportSummary
           <strong className="text-foreground">{summary.pendingDeliverables}</strong>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span>완료 리포트</span>
+          <span>완료 보고</span>
           <strong className="text-foreground">{summary.completedReports}</strong>
         </div>
         <div className="flex items-center justify-between gap-2">
@@ -749,7 +686,7 @@ function RiskReportSummaryPanel({ summary }: { summary: PmsHomeRiskReportSummary
 }
 
 function RecentChangeList({ recentChanges }: { recentChanges: PmsHomeRecentChange[] }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
 
   return (
     <section className="rounded-xl border bg-card shadow-sm">
@@ -790,50 +727,44 @@ function RecentChangeList({ recentChanges }: { recentChanges: PmsHomeRecentChang
 }
 
 function PermissionWorkPanel({ projects }: { projects: PmsHomeAccessProject[] }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const visibleProjects = projects.slice(0, 5);
 
   return (
-    <section className="rounded-xl border bg-card shadow-sm">
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <h2 className="text-sm font-semibold text-foreground">권한별 업무</h2>
-        <span className="text-xs text-muted-foreground">{projects.filter((project) => isActionable(project.primaryAction)).length}</span>
-      </div>
+    <SsooWorkspaceSection surface="panel" title="권한별 업무"
+      actions={<span className="text-caption text-muted-foreground">{projects.filter((project) => isActionable(project.primaryAction)).length}</span>}>
       <div className="divide-y">
         {visibleProjects.length === 0 ? (
-          <div className="p-6 text-sm text-muted-foreground">권한 기준으로 표시할 프로젝트가 없습니다.</div>
-        ) : (
-          visibleProjects.map((project) => (
-            <Button variant="plain" size="plain"
-              key={`access-${project.projectId}`}
-              type="button"
-              data-testid="pms-home-access-project-action"
-              onClick={() => openProjectDetail(openTab, project)}
-              className="flex w-full min-w-0 flex-col items-stretch gap-0 whitespace-normal break-words px-4 py-3 text-left transition hover:bg-muted"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate text-sm font-medium text-foreground">{project.projectName}</p>
-                    <RelationBadge relation={project.relation} />
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatProjectCode(project.projectId)} · {formatOwnerLabel(project.currentOwnerUserId)}</p>
-                </div>
-                <span className="shrink-0 text-xs font-semibold text-ssoo-primary">{project.primaryAction?.label ?? '상세 보기'}</span>
-              </div>
-              <div className="mt-2">
-                <ActionPills actions={project.allowedActions} compact />
-              </div>
-            </Button>
-          ))
-        )}
+          <p className="text-sm text-muted-foreground">권한 기준으로 표시할 프로젝트가 없습니다.</p>
+        ) : visibleProjects.map((project) => (
+          <article key={project.projectId} data-testid="pms-home-access-project-action"
+            aria-label={project.projectName} className="space-y-2 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 break-words text-label-strong">{project.projectName}</h3>
+              <RelationBadge relation={project.relation} />
+              <StatusBadge status={project.statusCode} />
+              <StageBadge stage={project.stageCode} />
+              <span className="text-caption text-muted-foreground">{formatOwnerLabel(project.currentOwnerUserId)}</span>
+            </div>
+            <nav aria-label={`${project.projectName} 업무`} className="flex flex-wrap gap-2">
+              {project.allowedActions.filter(action => action.kind !== 'view-project'
+                || !project.allowedActions.some(item => item.kind === 'edit-project')).map(action => {
+                const entry = homeProjectEntry({ ...project, primaryAction: action });
+                return <SsooProgramLink key={action.kind} href={workspaceHref(entry)}
+                  onNavigate={() => { void openTab(entry); }}>
+                  {entry.title} 열기
+                </SsooProgramLink>;
+              })}
+            </nav>
+          </article>
+        ))}
       </div>
-    </section>
+    </SsooWorkspaceSection>
   );
 }
 
 function QuickDrilldown({ signals, feedbackCount }: { signals: PmsHomeSignal[]; feedbackCount: number }) {
-  const openTab = useTabStore((state) => state.openTab);
+  const openTab = useOpenTabWithConfirm();
   const reviewSignal =
     signals.find((signal) => signal.kind === 'review-feedback-open' && findReviewAction(signal.allowedActions))
     ?? signals.find((signal) => findReviewAction(signal.allowedActions));
@@ -921,8 +852,23 @@ export function HomeDashboardPage() {
   if (error || !summary) return <ErrorHome onRetry={refetch} />;
 
   return (
-    <div className="h-full min-w-0 overflow-auto bg-muted p-4">
-      <div className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx }}>
+    <SsooWorkspacePage compact title="내 업무" description="확인할 업무와 프로젝트 진행 상태" scrollBody>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
+          <SignalQueue signals={summary.signals} />
+          <QuickDrilldown signals={summary.signals} feedbackCount={summary.metrics.feedback} />
+        </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
+          <div className="min-w-0 space-y-4">
+            <PermissionWorkPanel projects={summary.accessProjects} />
+            <LaunchFeedbackPanel feedbackSignals={summary.feedbackSignals} feedbackCount={summary.metrics.feedback} />
+            <MyActionPanel signals={summary.signals} />
+            <RecentChangeList recentChanges={summary.recentChanges} />
+          </div>
+          <div className="min-w-0 space-y-4">
+            <RiskReportSummaryPanel summary={summary.riskReportSummary} />
+            <StatusFlow flow={summary.flow} />
+          </div>
+        </div>
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.7fr)]">
           <BriefingPanel bullets={summary.briefing} signalCount={summary.metrics.attention} />
           <MetricStrip metrics={summary.metrics} />
@@ -930,21 +876,6 @@ export function HomeDashboardPage() {
 
         <PortfolioDashboardPanel dashboard={summary.portfolioDashboard} />
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
-          <div className="min-w-0 space-y-4">
-            <SignalQueue signals={summary.signals} />
-            <LaunchFeedbackPanel feedbackSignals={summary.feedbackSignals} feedbackCount={summary.metrics.feedback} />
-            <MyActionPanel signals={summary.signals} />
-            <RecentChangeList recentChanges={summary.recentChanges} />
-          </div>
-          <div className="min-w-0 space-y-4">
-            <PermissionWorkPanel projects={summary.accessProjects} />
-            <RiskReportSummaryPanel summary={summary.riskReportSummary} />
-            <StatusFlow flow={summary.flow} />
-            <QuickDrilldown signals={summary.signals} feedbackCount={summary.metrics.feedback} />
-          </div>
-        </div>
-      </div>
-    </div>
+    </SsooWorkspacePage>
   );
 }

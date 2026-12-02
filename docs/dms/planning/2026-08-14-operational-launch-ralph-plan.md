@@ -2,7 +2,7 @@
 
 > 기준일: 2026-08-14 KST
 > 상태: 로컬 launch acceptance 완료 / 실제 프로덕션 GO 입력 대기
-> 선행 계획: [2026-08-13 프로덕션 Go-live Ralph 계획](./2026-08-13-production-go-live-ralph-plan.md)
+> 선행 계획: [2026-08-13 프로덕션 Go-live Ralph 계획](2026-08-13-production-go-live-ralph-plan.md)
 > 범위: DMS 기능, DMS 설정·운영, Admin 공통 운영, 인증 전달, 프로덕션 환경·복구·릴리즈, 실제 브라우저 증거
 
 ## 1. 정정된 goal
@@ -66,7 +66,7 @@ MFA enrollment/reset, 외부 SSO unlink, model/persona/agent/quota/eval 편집�
 | ingest | submit, confirm, auto/manual publish, failure/retry/cancel/cleanup, metrics | queue file + Git parity + browser |
 | 템플릿 | personal/global CRUD, review confirmation, DOCX template upload | mutation/restore + reload |
 | 검색·AI fallback | keyword/search policy와 provider-unavailable 상태가 정직하게 동작 | 결과/빈 상태 + disposition |
-| CRM 연결 정책 | 결재선·계약 산출 정책 저장과 runtime 소비 | persistence + policy evidence |
+| BMS 연결 정책 | 결재선·계약 산출 정책 저장과 runtime 소비 | persistence + policy evidence |
 | 사용자 환경 | 작성자 fallback, viewer zoom, sidebar, 저장소 선호 | reload + 실제 소비 경로 |
 
 Teams/네트워크 드라이브 입력 adapter와 provider-backed AI/RAG는 외부 integration/provider가 승인되지 않은 현재 `external-input-required`입니다. 해당 채널을 지원한다고 표시하지 않으며, DMS 직접 제출/ingest API와 keyword fallback은 계속 blocking 범위입니다.
@@ -117,7 +117,7 @@ mutation은 고유한 launch prefix를 사용하고 `finally`에서 원상복구
 2. readiness 9개와 Git/path 상세를 확인합니다.
 3. Local과 활성 NAS에 대해 기본/개인/첨부 override upload를 실행하고 provider, storage URI, 파일 존재, open/download, resync DB projection을 확인합니다.
 4. ingest 정상 confirm publish와 의도된 Git failure 후 retry, cancel, retention cleanup, metrics를 확인합니다.
-5. template CRUD/review/DOCX, CRM 결재선/산출 정책을 변경·재조회·복원합니다.
+5. template CRUD/review/DOCX, BMS 결재선/산출 정책을 변경·재조회·복원합니다.
 6. 다중 사용자로 locked search, access request/approve/reject/revoke, hard refresh, comment, notification, soft lock/takeover를 확인합니다.
 7. provider-unavailable AI 상태에서는 keyword/search와 명시적 unavailable/fallback UI가 동작해야 합니다.
 

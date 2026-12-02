@@ -8,7 +8,7 @@ if [[ ! "$CI_COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-read -r -a services <<< "${CI_IMAGE_SERVICES:-server pms dms sns admin crm db-init}"
+read -r -a services <<< "${CI_IMAGE_SERVICES:-server pms dms sns admin bms db-init}"
 
 image_id() {
   docker image inspect "$1" --format '{{.Id}}'

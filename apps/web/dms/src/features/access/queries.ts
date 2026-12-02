@@ -227,7 +227,30 @@ export function useRevokeDocumentGrantMutation() {
     }) => unwrap<{ grantId: string; documentId: string }>(
       accessApi.revokeGrant(params.documentId, params.grantId),
     ),
-    onSuccess: () => {
+    onSuccess: async ({ documentId, grantId }) => {
+      // A pending list response must not restore a grant whose revocation the server confirmed.
+      await queryClient.cancelQueries({ queryKey: accessRequestKeys.managedDocuments, exact: true });
+      queryClient.setQueryData<DmsManagedDocumentSummary[]>(
+        accessRequestKeys.managedDocuments,
+        (documents) => documents?.map((document) => {
+          if (document.documentId !== documentId || !document.grants.some((grant) => grant.grantId === grantId)) {
+            return document;
+          }
+
+          const grants = document.grants.filter((grant) => grant.grantId !== grantId);
+          return {
+            ...document,
+            grants,
+            grantSummary: {
+              total: grants.length,
+              read: grants.filter((grant) => grant.role === 'read').length,
+              write: grants.filter((grant) => grant.role === 'write').length,
+              manage: grants.filter((grant) => grant.role === 'manage').length,
+              expired: grants.filter((grant) => grant.expiresAt && Date.parse(grant.expiresAt) < Date.now()).length,
+            },
+          };
+        }),
+      );
       invalidateRequestQueries(queryClient);
     },
   });

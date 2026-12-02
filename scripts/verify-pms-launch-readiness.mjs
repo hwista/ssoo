@@ -13,6 +13,13 @@ const config = {
 };
 
 async function main() {
+  if (process.argv.includes('--help')) {
+    console.log('PMS 검증: --skip-runtime (정적 검사), --runtime-readonly (조회 검사), --runtime-project-id=<검수 프로젝트 ID> (데이터 변경 포함). 변경 검증은 폐기 가능한 검수 프로젝트를 명시해야 합니다.');
+    return;
+  }
+  if (!config.skipRuntime && !config.runtimeReadonly && !config.runtimeProjectId) {
+    throw new Error('데이터 변경 검증에는 --runtime-project-id=<검수 프로젝트 ID> 또는 PMS_VERIFY_PROJECT_ID가 필요합니다. 정적 검사는 --skip-runtime, 조회 검사는 --runtime-readonly를 사용하세요.');
+  }
   await verifySourceSurface();
   if (!config.skipRuntime) {
     await verifyRuntime();
@@ -28,8 +35,13 @@ function readOption(name, envName, fallback) {
 }
 
 async function verifySourceSurface() {
+  const readSurface = async paths => (await Promise.all(paths.map(readText))).join('\n');
+  const projectTemplateDraft = await readText('apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx');
+  assertIncludesAll(projectTemplateDraft, ['useSaveDeliverableTemplateGroup', 'useSaveCloseConditionTemplateGroup', 'useProjectAccess', 'canManageDeliverables', 'canManageCloseConditions', 'selectedTemplateCode', 'returnParams'], 'template owner preserves project permissions, source items, save and return selection');
+  const workspaceDialog = await readText('packages/web-shell/src/workspace-dialog.tsx');
+  assertIncludesAll(workspaceDialog, ['max-h-[90dvh]', 'overflow-y-auto', 'w-[calc(100%-2rem)]'], 'shared workflow dialog owns responsive viewport limits');
   const dashboard = await readText('apps/web/pms/src/components/pages/home/DashboardPage.tsx');
-  const detail = await readText('apps/web/pms/src/components/pages/project/DetailPage.tsx');
+  const detail = await readSurface(["apps/web/pms/src/components/pages/project/DetailPage.tsx", "apps/web/pms/src/components/pages/project/tabs/OverviewTab.tsx"]);
   const projectDashboardPanel = await readText('apps/web/pms/src/components/pages/project/sections/ProjectControlDashboardPanel.tsx');
   const requestListPage = await readText('apps/web/pms/src/components/pages/request/ListPage.tsx');
   const requestCreatePage = await readText('apps/web/pms/src/components/pages/request/CreatePage.tsx');
@@ -37,7 +49,7 @@ async function verifySourceSurface() {
   const executionListPage = await readText('apps/web/pms/src/components/pages/execution/ListPage.tsx');
   const transitionListPage = await readText('apps/web/pms/src/components/pages/transition/ListPage.tsx');
   const workQueuePages = await readText('apps/web/pms/src/components/pages/work-queues/WorkQueuePages.tsx');
-  const basicInfoSection = await readText('apps/web/pms/src/components/pages/project/sections/BasicInfoSection.tsx');
+  const basicInfoSection = await readSurface(["apps/web/pms/src/components/pages/project/sections/BasicInfoSection.tsx", "apps/web/pms/src/components/pages/project/tabs/OverviewTab.tsx"]);
   const organizationsSection = await readText('apps/web/pms/src/components/pages/project/sections/OrganizationsSection.tsx');
   const relationsSection = await readText('apps/web/pms/src/components/pages/project/sections/RelationsSection.tsx');
   const requestDetailTab = await readText('apps/web/pms/src/components/pages/project/tabs/RequestDetailTab.tsx');
@@ -48,9 +60,10 @@ async function verifySourceSurface() {
   const stageActionBar = await readText('apps/web/pms/src/components/pages/project/sections/StageActionBar.tsx');
   const membersTab = await readText('apps/web/pms/src/components/pages/project/tabs/MembersTab.tsx');
   const handoffsTab = await readText('apps/web/pms/src/components/pages/project/tabs/HandoffsTab.tsx');
-  const reviewSummaryTab = await readText('apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx');
+  const workRecordPages = await readText('apps/web/pms/src/components/pages/project/WorkRecordPages.tsx');
+  const reviewSummaryTab = await readSurface(["apps/web/pms/src/components/pages/project/tabs/ReviewSummaryTab.tsx", "apps/web/pms/src/components/pages/project/tabs/review/FeedbackPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/review/ReportPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/review/SchedulePanel.tsx", "apps/web/pms/src/components/pages/project/tabs/review/Context.tsx", "apps/web/pms/src/components/pages/project/tabs/review/shared.tsx", "apps/web/pms/src/components/pages/project/tabs/review/RecordActions.tsx", "apps/web/pms/src/lib/project-review.ts", "apps/web/pms/src/lib/project-review-content.ts"]);
   const controlsTab = await readText('apps/web/pms/src/components/pages/project/tabs/ControlsTab.tsx');
-  const controlDomainPanels = await readText('apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx');
+  const controlDomainPanels = await readSurface(["apps/web/pms/src/components/pages/project/tabs/control/DomainPanels.tsx", "apps/web/pms/src/components/pages/project/tabs/control/IssuePanel.tsx", "apps/web/pms/src/components/pages/project/tabs/control/RequirementPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/control/RiskPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/control/ChangePanel.tsx", "apps/web/pms/src/components/pages/project/tabs/control/EventPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/control/shared.tsx"]);
   const controlModule = await readText('apps/server/src/modules/pms/control/control.module.ts');
   const controlController = await readText('apps/server/src/modules/pms/control/control.controller.ts');
   const controlService = await readText('apps/server/src/modules/pms/control/control.service.ts');
@@ -69,7 +82,7 @@ async function verifySourceSurface() {
   const deliverableModule = await readText('apps/server/src/modules/pms/deliverable/deliverable.module.ts');
   const taskController = await readText('apps/server/src/modules/pms/task/task.controller.ts');
   const taskService = await readText('apps/server/src/modules/pms/task/task.service.ts');
-  const tasksTab = await readText('apps/web/pms/src/components/pages/project/tabs/TasksTab.tsx');
+  const tasksTab = await readSurface(["apps/web/pms/src/components/pages/project/tabs/TasksTab.tsx", "apps/web/pms/src/components/pages/project/tabs/planning/TaskPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/planning/EffortPanel.tsx", "apps/web/pms/src/components/pages/project/tabs/planning/task-fields.tsx"]);
   const milestonesTab = await readText('apps/web/pms/src/components/pages/project/tabs/MilestonesTab.tsx');
   const objectivesPanel = await readText('apps/web/pms/src/components/pages/project/tabs/planning/ObjectivesPanel.tsx');
   const wbsPanel = await readText('apps/web/pms/src/components/pages/project/tabs/planning/WbsPanel.tsx');
@@ -110,15 +123,15 @@ async function verifySourceSurface() {
   const customerApi = await readText('apps/web/pms/src/lib/api/endpoints/customers.ts');
   const customerQuery = await readText('apps/web/pms/src/hooks/queries/useCustomers.ts');
   const projectApi = await readText('apps/web/pms/src/lib/api/endpoints/projects.ts');
-  const crmHandoffApi = await readText('apps/web/pms/src/lib/api/endpoints/crmHandoff.ts');
-  const crmHandoffQuery = await readText('apps/web/pms/src/hooks/queries/useCrmHandoff.ts');
+  const bmsHandoffApi = await readText('apps/web/pms/src/lib/api/endpoints/bmsHandoff.ts');
+  const bmsHandoffQuery = await readText('apps/web/pms/src/hooks/queries/useBmsHandoff.ts');
   const projectDisplay = await readText('apps/web/pms/src/lib/project-display.ts');
   const pmsFormat = await readText('apps/web/pms/src/lib/pms-format.ts');
   const projectQueries = await readText('apps/web/pms/src/hooks/queries/useProjects.ts');
   const projectService = await readText('apps/server/src/modules/pms/project/project.service.ts');
   const projectHandoffContractService = await readText('apps/server/src/modules/pms/project/project-handoff-contract.service.ts');
-  const crmContractController = await readText('apps/server/src/modules/crm/contract/contract.controller.ts');
-  const crmContractService = await readText('apps/server/src/modules/crm/contract/contract.service.ts');
+  const bmsContractController = await readText('apps/server/src/modules/bms/contract/contract.controller.ts');
+  const bmsContractService = await readText('apps/server/src/modules/bms/contract/contract.service.ts');
   const issueController = await readText('apps/server/src/modules/pms/issue/issue.controller.ts');
   const issueService = await readText('apps/server/src/modules/pms/issue/issue.service.ts');
   const issueTypes = await readText('packages/types/src/pms/issue.ts');
@@ -180,11 +193,11 @@ async function verifySourceSurface() {
   const packageJson = await readText('package.json');
 
   assertIncludes(appLayout, 'deviceType === \'mobile\'', 'PMS layout branches for mobile viewport');
-  assertIncludes(appLayout, 'sidebarMode="none"', 'PMS mobile layout removes desktop sidebar offset');
+  assertIncludes(appLayout, "sidebarMode={isMobileViewport ? 'none' : 'collapsible'}", 'PMS mobile layout removes desktop sidebar offset');
   assertIncludes(appLayout, 'mobileSidebarWidth', 'PMS mobile layout constrains overlay sidebar width');
   assertIncludes(appLayout, 'variant="mobile"', 'PMS mobile layout renders sidebar as a mobile drawer');
   assertIncludes(appLayout, 'onMobileMenuClick={toggleMobileMenu}', 'PMS mobile header can open the sidebar drawer');
-  assertIncludes(appLayout, 'contentSlot={<ContentArea />}', 'PMS mobile layout keeps the real content area mounted');
+  assertIncludes(appLayout, '<ContentArea />', 'PMS mobile layout keeps the real content area mounted');
   assertNotIncludes(appLayout, '모바일 버전 준비 중', 'PMS mobile layout must not show a launch-blocking placeholder');
   assertNotIncludes(appLayout, 'SsooContentAreaState', 'PMS mobile layout must not replace content with an empty state');
   assertIncludes(header, 'leadingAction={{', 'PMS header exposes the mobile menu trigger through shared header leading action');
@@ -198,7 +211,7 @@ async function verifySourceSurface() {
   assertIncludes(header, "[GLOBAL_SEARCH_PATH]: '통합 검색'", 'PMS header maps global search tabs to a human-readable breadcrumb section');
   assertIncludes(header, "leading={headerLeading}", 'PMS desktop and mobile headers expose the active breadcrumb through the shared header leading slot');
   assertIncludes(appLayout, 'SETTINGS_PATH', 'PMS shell can open the local settings URL as an MDI tab');
-  assertIncludes(appLayout, "menuCode: 'PMS-SETTINGS'", 'PMS shell assigns a stable tab id for the local settings screen');
+  assertIncludes(appLayout, "menuCode: 'project.settings'", 'PMS shell assigns a stable tab id for the local settings screen');
   assertIncludes(settingsRoute, '<AppLayout />', 'PMS /settings route enters the shared shell instead of rendering a bare page');
   assertIncludes(sidebar, "variant?: 'desktop' | 'mobile'", 'PMS sidebar supports explicit mobile variant');
   assertIncludes(sidebar, 'toggleLabel={toggleLabel}', 'PMS sidebar can pass a mobile close label to the shared shell');
@@ -219,7 +232,7 @@ async function verifySourceSurface() {
   assertIncludes(dashboard, 'metrics.feedback', 'dashboard exposes open review feedback count as a launch metric');
   assertIncludes(dashboard, 'RiskReportSummaryPanel', 'dashboard renders a dedicated risk/report aggregate panel');
   assertIncludes(dashboard, 'summary.riskReportSummary', 'dashboard consumes the server risk/report aggregate summary');
-  assertIncludes(dashboard, '리스크/리포트 집계', 'dashboard labels the risk/report aggregate panel clearly');
+  assertIncludes(dashboard, '리스크·보고 집계', 'dashboard labels the risk/report aggregate panel clearly');
   assertIncludes(dashboard, 'pms-home-risk-report-summary', 'dashboard exposes a stable browser-QA target for the risk/report aggregate panel');
   assertIncludes(dashboard, 'LaunchFeedbackPanel', 'dashboard renders a dedicated launch feedback queue panel');
   assertIncludes(dashboard, 'summary.feedbackSignals', 'dashboard consumes server-provided launch feedback signal rows');
@@ -238,7 +251,7 @@ async function verifySourceSurface() {
   assertIncludes(homeService, 'buildAllowedActions', 'home summary derives actions from project capabilities');
   assertIncludes(homeService, 'requiredCapability', 'home signals bind actions to required project capabilities');
   assertIncludes(homeService, "'review-feedback'", 'home summary exposes a review feedback action for issue-capable users');
-  assertIncludes(homeService, "'리뷰/피드백'", 'home summary labels the review feedback action clearly');
+  assertIncludes(homeService, "'리뷰·피드백 열기'", 'home summary labels the review feedback action clearly');
   assertIncludes(homeService, 'isReviewFeedbackIssue', 'home summary separates launch feedback issues from generic control issues');
   assertIncludes(homeService, 'review-feedback-open', 'home summary creates open launch feedback signals');
   assertIncludes(homeService, '피드백 대기', 'home summary labels pending launch feedback clearly');
@@ -316,7 +329,7 @@ async function verifySourceSurface() {
   assertIncludes(homeTypes, 'readyReports: number', 'shared PMS home risk/report summary exposes report readiness');
   assertIncludes(homeTypes, "'review'", 'shared PMS home type allows direct review tab targets');
   assertIncludes(customerTypes, 'organizationId?: string | null', 'shared PMS customer lookup type exposes common organization id metadata');
-  assertIncludes(customerTypes, 'Customer/account master editing is owned by CRM/Admin/common organization', 'shared PMS customer type documents CRM/Admin ownership boundary');
+  assertIncludes(customerTypes, 'Customer/account master editing is owned by BMS/Admin/common organization', 'shared PMS customer type documents BMS/Admin ownership boundary');
   assertIncludes(projectService, 'attachProjectCustomerOrganizationAnchors', 'PMS project API enriches project responses with customer common organization anchors');
   assertIncludes(projectService, 'customerOrganizationId: organization?.orgId ?? null', 'PMS project response exposes bridged customer common organization id');
   assertIncludes(projectController, 'search: params.search', 'PMS project list controller forwards search filter for lookup selection');
@@ -355,7 +368,7 @@ async function verifySourceSurface() {
   assertIncludes(projectApi, 'export interface ProjectFilters extends ListParams', 'PMS web project list filters inherit search for project lookup selection');
   assertIncludes(projectApi, 'customerId?: number | string', 'PMS web project filters accept lookup-selected customer ids without forcing typed numeric input');
   assertIncludes(projectApi, 'getContracts: async', 'PMS web project API exposes project contract snapshots as a read path');
-  assertIncludes(projectApi, 'applyCrmContractHandoffSnapshot: async', 'PMS web project API applies CRM handoff previews through the explicit snapshot endpoint');
+  assertIncludes(projectApi, 'applyBmsContractHandoffSnapshot: async', 'PMS web project API applies BMS handoff previews through the explicit snapshot endpoint');
   assertIncludes(projectApi, 'applyDeliverableTemplate: async', 'PMS web project API exposes deliverable template application');
   assertIncludes(projectApi, "applyMode?: 'append' | 'replace'", 'PMS web project API types expose append/replace template apply mode');
   assertIncludes(projectApi, 'deactivatedCount: number', 'PMS web project API types expose template replace deactivation count');
@@ -368,16 +381,16 @@ async function verifySourceSurface() {
   assertNotIncludes(projectApi, 'updateContract:', 'PMS web project API must not expose direct contract editing');
   assertNotIncludes(projectApi, 'createContractPayment:', 'PMS web project API must not expose direct billing/payment creation');
   assertNotIncludes(projectApi, 'updateContractPayment:', 'PMS web project API must not expose direct billing/payment editing');
-  assertIncludes(crmHandoffApi, "apiClient.get<ApiResponse<CrmContractListResponse>>('/crm/contracts'", 'PMS CRM handoff client reads CRM contract candidates');
-  assertIncludes(crmHandoffApi, '/pms-handoff-preview', 'PMS CRM handoff client reads CRM PMS handoff previews');
-  assertIncludes(crmHandoffApi, 'readyOnly', 'PMS CRM handoff client can filter ready candidates without writing CRM ledgers');
-  assertNotIncludes(crmHandoffApi, 'apiClient.post', 'PMS CRM handoff client must not create CRM contracts');
-  assertNotIncludes(crmHandoffApi, 'apiClient.put', 'PMS CRM handoff client must not edit CRM contracts or billing');
-  assertNotIncludes(crmHandoffApi, 'apiClient.delete', 'PMS CRM handoff client must not delete CRM contracts');
-  assertIncludes(crmHandoffQuery, 'useQuery', 'PMS CRM handoff hook is query-only for CRM candidates and preview');
-  assertNotIncludes(crmHandoffQuery, 'useMutation', 'PMS CRM handoff hook must not expose CRM write mutations');
-  assertIncludes(projectQueries, 'useApplyCrmContractHandoffSnapshot', 'PMS project query layer exposes only the explicit CRM preview snapshot mutation');
-  assertIncludes(projectQueries, 'projectsApi.applyCrmContractHandoffSnapshot', 'PMS project query layer routes CRM handoff acceptance through the snapshot endpoint');
+  assertIncludes(bmsHandoffApi, "apiClient.get<ApiResponse<BmsContractListResponse>>('/bms/contracts'", 'PMS BMS handoff client reads BMS contract candidates');
+  assertIncludes(bmsHandoffApi, '/pms-handoff-preview', 'PMS BMS handoff client reads BMS PMS handoff previews');
+  assertIncludes(bmsHandoffApi, 'readyOnly', 'PMS BMS handoff client can filter ready candidates without writing BMS ledgers');
+  assertNotIncludes(bmsHandoffApi, 'apiClient.post', 'PMS BMS handoff client must not create BMS contracts');
+  assertNotIncludes(bmsHandoffApi, 'apiClient.put', 'PMS BMS handoff client must not edit BMS contracts or billing');
+  assertNotIncludes(bmsHandoffApi, 'apiClient.delete', 'PMS BMS handoff client must not delete BMS contracts');
+  assertIncludes(bmsHandoffQuery, 'useQuery', 'PMS BMS handoff hook is query-only for BMS candidates and preview');
+  assertNotIncludes(bmsHandoffQuery, 'useMutation', 'PMS BMS handoff hook must not expose BMS write mutations');
+  assertIncludes(projectQueries, 'useApplyBmsContractHandoffSnapshot', 'PMS project query layer exposes only the explicit BMS preview snapshot mutation');
+  assertIncludes(projectQueries, 'projectsApi.applyBmsContractHandoffSnapshot', 'PMS project query layer routes BMS handoff acceptance through the snapshot endpoint');
   assertIncludes(projectQueries, 'useApplyDeliverableTemplate', 'PMS project query layer exposes deliverable template mutation');
   assertIncludes(projectQueries, 'projectsApi.applyDeliverableTemplate', 'PMS project query layer routes deliverable template application through the API');
   assertIncludes(projectQueries, 'useDeliverableTemplateGroups', 'PMS project query layer exposes deliverable template group lookup');
@@ -390,16 +403,16 @@ async function verifySourceSurface() {
   assertNotIncludes(projectQueries, 'projectsApi.updateContract', 'PMS query layer must not call direct PMS contract update from the web');
   assertNotIncludes(projectQueries, 'projectsApi.createContractPayment', 'PMS query layer must not call direct PMS payment create from the web');
   assertNotIncludes(projectQueries, 'projectsApi.updateContractPayment', 'PMS query layer must not call direct PMS payment update from the web');
-  assertIncludes(projectHandoffContractService, 'assertReadyCrmContractHandoffPreview', 'PMS server only accepts CRM handoff snapshots after ready-preview validation');
-  assertIncludes(projectHandoffContractService, "billingTypeCode: 'crm-billing-plan'", 'PMS server marks accepted CRM handoff contracts as billing-plan snapshots');
-  assertIncludes(projectHandoffContractService, 'createCrmContractSnapshotMemo', 'PMS server writes CRM contract boundary evidence into the snapshot memo');
-  assertIncludes(projectHandoffContractService, 'CRM 청구계획', 'PMS server converts CRM billing plan rows into explicit PMS payment snapshots');
-  assertIncludes(projectHandoffContractService, 'CRM 계약 원장은 CRM이 소유', 'PMS server preserves the CRM ownership boundary notice in snapshots');
-  assertNotIncludes(projectHandoffContractService, 'crm.crm_contract', 'PMS handoff contract service must not write CRM contract ledger tables');
-  assertNotIncludes(projectHandoffContractService, 'replaceBilling', 'PMS handoff contract service must not invoke CRM billing replacement logic');
-  assertIncludes(crmContractController, "@Get(':id/pms-handoff-preview')", 'CRM exposes a read-only PMS handoff preview endpoint');
-  assertIncludes(crmContractController, 'PMS 실행 프로젝트 생성을 수행하지 않는 읽기용 계약 스냅샷', 'CRM preview endpoint documents that it does not create PMS projects');
-  assertIncludes(crmContractService, 'PMS는 이 preview를 읽기용 실행 스냅샷으로 소비', 'CRM preview payload states PMS read-only execution snapshot consumption');
+  assertIncludes(projectHandoffContractService, 'assertReadyBmsContractHandoffPreview', 'PMS server only accepts BMS handoff snapshots after ready-preview validation');
+  assertIncludes(projectHandoffContractService, "billingTypeCode: 'bms-billing-plan'", 'PMS server marks accepted BMS handoff contracts as billing-plan snapshots');
+  assertIncludes(projectHandoffContractService, 'createBmsContractSnapshotMemo', 'PMS server writes BMS contract boundary evidence into the snapshot memo');
+  assertIncludes(projectHandoffContractService, 'BMS 청구계획', 'PMS server converts BMS billing plan rows into explicit PMS payment snapshots');
+  assertIncludes(projectHandoffContractService, 'BMS 계약 원장은 BMS이 소유', 'PMS server preserves the BMS ownership boundary notice in snapshots');
+  assertNotIncludes(projectHandoffContractService, 'bms.bms_contract', 'PMS handoff contract service must not write BMS contract ledger tables');
+  assertNotIncludes(projectHandoffContractService, 'replaceBilling', 'PMS handoff contract service must not invoke BMS billing replacement logic');
+  assertIncludes(bmsContractController, "@Get(':id/pms-handoff-preview')", 'BMS exposes a read-only PMS handoff preview endpoint');
+  assertIncludes(bmsContractController, 'PMS 실행 프로젝트 생성을 수행하지 않는 읽기용 계약 스냅샷', 'BMS preview endpoint documents that it does not create PMS projects');
+  assertIncludes(bmsContractService, 'PMS는 이 preview를 읽기용 실행 스냅샷으로 소비', 'BMS preview payload states PMS read-only execution snapshot consumption');
   assertIncludes(projectDisplay, 'formatProjectCustomerLabel', 'PMS web has a shared customer label formatter for project surfaces');
   assertIncludes(projectDisplay, 'formatProjectCustomerOrganizationLabel', 'PMS web has a shared customer organization anchor formatter');
   assertIncludes(projectDisplay, 'formatCustomerOrganizationAnchorLabel', 'PMS web has a shared customer lookup organization anchor formatter');
@@ -609,7 +622,7 @@ async function verifySourceSurface() {
     ],
     'PMS formal asset master migration covers site/catalog/instance/integration master and history tables',
   );
-  assertNotIncludes(assetMasterMigration, '"crm".', 'PMS asset master migration must not create or own CRM ledger tables');
+  assertNotIncludes(assetMasterMigration, '"bms".', 'PMS asset master migration must not create or own BMS ledger tables');
   assertIncludesAll(
     importProfileMigration,
     [
@@ -622,7 +635,7 @@ async function verifySourceSurface() {
     ],
     'PMS formal import-profile migration covers shared mapping profile storage and history',
   );
-  assertNotIncludes(importProfileMigration, '"crm".', 'PMS import-profile migration must not create or own CRM ledger tables');
+  assertNotIncludes(importProfileMigration, '"bms".', 'PMS import-profile migration must not create or own BMS ledger tables');
   assertIncludesAll(
     reconciliationFoundationMigration,
     [
@@ -669,12 +682,12 @@ async function verifySourceSurface() {
     ],
     'PMS reconciliation foundation migration covers launch core project/member/org/handoff/planning/control/report tables and history tables',
   );
-  assertNotIncludes(reconciliationFoundationMigration, '"crm".', 'PMS reconciliation foundation migration must not create or own CRM ledger tables');
+  assertNotIncludes(reconciliationFoundationMigration, '"bms".', 'PMS reconciliation foundation migration must not create or own BMS ledger tables');
   assertIncludes(permissionSeed, "permission_code = 'pms.customer.manage'", 'permission seed retires legacy PMS customer manage permission');
   assertIncludes(permissionSeed, "'pms.customer.read'", 'permission seed keeps only a PMS customer read permission');
   assertNotIncludes(permissionSeed, "('pms.customer.manage'", 'permission seed must not create active PMS customer manage permission');
-  assertIncludes(detail, 'PM 실행 closeout', 'project detail exposes closeout panel');
-  assertIncludes(detail, 'data-testid="pms-project-detail"', 'project detail exposes a stable browser-QA root');
+  assertIncludes(detail, '현재 단계 판단', 'project detail exposes closeout panel');
+  assertIncludes(detail, "'data-testid': 'pms-project-detail'", 'project detail exposes a stable browser-QA root');
   assertIncludes(detail, 'managementTab', 'project detail can open directly to a management tab from home actions');
   assertIncludes(detail, 'HandoffsTab', 'project detail exposes dedicated handoff management tab');
   assertIncludes(detail, '인수인계', 'project detail management tabs include handoff surface');
@@ -687,11 +700,11 @@ async function verifySourceSurface() {
   assertIncludes(projectDashboardPanel, 'useProjectDashboardSummary', 'project control dashboard panel consumes the server dashboard summary endpoint');
   assertIncludes(projectDashboardPanel, '프로젝트 통제 요약', 'project control dashboard panel labels the launch-facing dashboard surface');
   assertIncludes(projectDashboardPanel, 'pms-project-control-dashboard', 'project control dashboard panel exposes a stable browser-QA target');
-  assertIncludes(projectDashboardPanel, 'pms-project-dashboard-cost-snapshot', 'project dashboard shows CRM-owned contract snapshot totals without PMS ledger ownership');
+  assertIncludes(projectDashboardPanel, 'pms-project-dashboard-cost-snapshot', 'project dashboard shows BMS-owned contract snapshot totals without PMS ledger ownership');
   assertIncludes(projectDashboardPanel, 'pms-project-dashboard-schedule', 'project dashboard shows schedule status');
   assertIncludes(projectDashboardPanel, 'pms-project-dashboard-performance', 'project dashboard shows performance status');
   assertIncludes(projectDashboardPanel, 'pms-project-dashboard-controls', 'project dashboard shows control and launch feedback status');
-  assertIncludes(projectDashboardPanel, 'summary.cost.boundaryNote', 'project dashboard surfaces the CRM/PMS contract boundary note');
+  assertIncludes(projectDashboardPanel, 'summary.cost.boundaryNote', 'project dashboard surfaces the BMS/PMS contract boundary note');
   assertIncludes(projectDashboardPanel, 'pms-project-dashboard-action-review', 'project dashboard can jump to review feedback');
   assertIncludes(detail, '조치 바로가기', 'project detail closeout panel exposes direct action shortcuts');
   assertIncludes(detail, 'buildCloseoutQueue', 'project detail builds a launch closeout resolution queue from current execution data');
@@ -709,7 +722,7 @@ async function verifySourceSurface() {
   assertIncludes(detail, 'data-testid={`pms-status-tab-${st.key}`}', 'project detail status tabs expose stable browser-QA targets');
   assertIncludes(detail, 'data-testid={`pms-management-tab-${tab.key}`}', 'project detail management tabs expose stable browser-QA targets');
   assertIncludes(detail, 'flex overflow-x-auto border-b', 'project detail status tabs avoid small-screen horizontal overflow');
-  assertIncludes(detail, 'flex gap-1 overflow-x-auto', 'project detail management tabs avoid small-screen horizontal overflow');
+  assertIncludes(detail, 'aria-label="프로젝트 업무"', 'project detail exposes all work choices without mobile horizontal clipping');
   assertIncludes(detail, 'flex shrink-0 items-center gap-1.5', 'project detail management tab buttons keep stable tap targets in horizontal scroll');
   assertIncludes(membersTab, "const PROJECT_MEMBER_ROLE_GROUP = 'PROJECT_MEMBER_ROLE';", 'member tab binds role selector to canonical project-member role code group');
   assertIncludes(membersTab, 'useCodesByGroup(PROJECT_MEMBER_ROLE_GROUP)', 'member tab loads role options through PMS code API');
@@ -782,8 +795,8 @@ async function verifySourceSurface() {
   assertIncludes(reviewSummaryTab, 'ownerUserId: pmrPrrPublicationForm.ownerUserId', 'review tab stores the PMR/PRR approver on the project event owner field');
   assertIncludes(reviewSummaryTab, 'handleCreatePmrPrrPublicationWorkflow', 'review tab can create a PMR/PRR scheduled publication workflow');
   assertIncludes(reviewSummaryTab, 'handleUpdatePmrPrrWorkflowStatus', 'review tab can transition PMR/PRR approval and publication status');
-  assertIncludes(reviewSummaryTab, 'pmrPrrWorkflowEventOverrides', 'review tab immediately reflects successful PMR/PRR workflow transition responses on the active row');
-  assertIncludes(reviewSummaryTab, 'setPmrPrrWorkflowEventOverrides', 'review tab stores successful PMR/PRR workflow transition responses for browser-visible row updates');
+  assertIncludes(projectQueries, 'upsertProjectEventCache(queryClient, variables.projectId, response.data)', 'event mutations update the shared query cache for current rows');
+  assertIncludes(projectQueries, 'queryClient.invalidateQueries({ queryKey: eventKeys.all', 'event changes reconcile the shared query cache with the server');
   assertIncludes(reviewSummaryTab, '만기 예약 자동 rollover', 'review tab states that overdue PMR/PRR reservations roll over automatically');
   assertIncludes(reviewSummaryTab, 'buildPmrPrrLedgerSummary', 'review tab creates a durable PMR/PRR ledger summary from readiness data');
   assertIncludes(reviewSummaryTab, 'handleCreatePmrPrrLedgerEntry', 'review tab can persist a PMR/PRR ledger entry');
@@ -804,7 +817,8 @@ async function verifySourceSurface() {
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-ledger-action"', 'review tab exposes a stable browser-QA PMR/PRR ledger action');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-ledger"', 'review tab exposes a stable browser-QA PMR/PRR ledger panel');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-ledger-item"', 'review tab exposes stable PMR/PRR ledger entries');
-  assertIncludes(reviewSummaryTab, 'REVIEW_VISIBLE_ITEM_LIMIT', 'review tab caps visible review/PMR rows for accumulated launch data');
+  assertIncludesAll(workRecordPages, ['Math.ceil(filtered.length / 20)', 'filtered.slice((page - 1) * 20, page * 20)', 'onPageChange={state.setPage}', '전체·완료 기록'], 'review pagination preserves access beyond twenty rows and past records');
+  assertIncludes(reviewSummaryTab, 'useWorkRecordPage', 'review tab paginates accumulated review/PMR records');
   assertIncludes(reviewSummaryTab, 'visiblePmrPrrWorkflowEvents', 'review tab renders a capped PMR/PRR ledger while keeping total counts');
   assertIncludes(reviewSummaryTab, 'visibleLaunchFeedbackIssues', 'review tab renders a capped launch feedback list while keeping total counts');
   assertIncludes(reviewSummaryTab, 'visibleReviewEvents', 'review tab renders a capped review event list while keeping total counts');
@@ -815,7 +829,7 @@ async function verifySourceSurface() {
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-decision"', 'review tab exposes stable PMR/PRR draft decision text');
   assertIncludes(reviewSummaryTab, 'PMR/PRR 초안은 현재 PMS 실행 데이터 기준', 'review PMR/PRR draft keeps the report scope explicit');
   assertIncludes(reviewSummaryTab, '프로젝트 이벤트 기반 발행 원장', 'review tab states the implemented PMR/PRR ledger scope');
-  assertIncludes(reviewSummaryTab, '발행 원장, 반복 예약, 승인자 알림, 만기 예약 자동 rollover는 프로젝트 이벤트로 기록합니다.', 'review tab states the implemented PMR/PRR repeated publication, rollover, and approver notification scope');
+  assertIncludes(reviewSummaryTab, '예약 시간이 지난 발행 예정 건은 서버 백그라운드 rollover가 승인 요청으로 자동 전환합니다.', 'review tab states the implemented PMR/PRR repeated publication, rollover, and approver notification scope');
   assertIncludes(reviewSummaryTab, 'PMR/PRR 준비도', 'review tab renders PMR/PRR readiness on screen');
   assertIncludes(reviewSummaryTab, 'PMR/PRR 발행·승인 원장', 'review tab renders PMR/PRR ledger and approval workflow on screen');
   assertIncludes(reviewSummaryTab, '확인 필요 항목 존재', 'review tab renders an explicit PMR/PRR draft decision state');
@@ -826,7 +840,7 @@ async function verifySourceSurface() {
   assertIncludes(reviewSummaryTab, 'FeedbackSignalCard', 'review tab renders compact feedback queue cards for mobile feedback review');
   assertIncludes(reviewSummaryTab, 'md:hidden', 'review tab has mobile-specific review/feedback card surfaces');
   assertIncludes(reviewSummaryTab, 'hidden overflow-hidden md:block', 'review tab keeps dense tables on desktop only');
-  assertIncludes(reviewSummaryTab, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'review feedback dialogs fit small mobile viewports');
+  assertIncludes(reviewSummaryTab, 'SsooWorkspaceDialogContent', 'review feedback dialogs fit small mobile viewports');
   assertIncludes(reviewSummaryTab, 'className="w-full sm:w-auto"', 'review feedback actions and dialog buttons are full-width on mobile');
   assertIncludes(reviewSummaryTab, 'PMR/PRR은 현재 데이터 기반 준비도 화면, 초안 다운로드, 프로젝트 이벤트 기반 발행 원장, 반복 예약 생성, 만기 예약 자동 rollover, 승인자 지정과 알림까지 제공합니다.', 'review tab states PMR/PRR readiness, draft export, ledger, repeated reservation, rollover, approver, and notification scope');
   assertIncludes(controlModule, 'CommonNotificationModule', 'PMS control module imports common notifications for PMR/PRR approval notifications');
@@ -836,13 +850,13 @@ async function verifySourceSurface() {
   assertIncludes(controlController, '@CurrentUser() currentUser: TokenPayload', 'PMS event update endpoint passes the actor to the service');
   assertIncludes(controlController, "events/pmr-prr-rollover", 'PMS control API can trigger PMR/PRR rollover for operational verification');
   assertIncludes(controlService, 'PMR_PRR_WORKFLOW_MEMO', 'PMS control service recognizes PMR/PRR workflow events for notifications');
-  assertIncludes(controlService, 'PMR_PRR_WORKFLOW_ALLOWED_TRANSITIONS', 'PMS control service defines valid PMR/PRR workflow status transitions');
-  assertIncludes(controlService, 'assertPmrPrrWorkflowUpdateAllowed', 'PMS control service enforces PMR/PRR workflow transition policy');
+  assertIncludes(controlService, 'updateReportEvent', 'PMS control service owns report transitions with row locking');
+  assertIncludes(controlService, 'decideReportApproval', 'PMS control service enforces the persisted approval order');
   assertIncludes(controlService, 'runDuePmrPrrWorkflowRollover', 'PMS control service can roll over overdue PMR/PRR workflow reservations');
   assertIncludes(controlService, "statusCode: 'approval_requested'", 'PMS rollover stores overdue PMR/PRR reservations as approval requested');
   assertIncludes(controlService, '자동 승인 요청', 'PMS rollover leaves an automatic approval request marker in the event summary');
   assertIncludes(controlService, 'ForbiddenException', 'PMS control service rejects PMR/PRR approval decisions by non-approvers');
-  assertIncludes(controlService, 'PMR/PRR 승인·반려는 지정 승인자만 처리할 수 있습니다.', 'PMS control service keeps PMR/PRR approval decisions approver-gated');
+  assertIncludes(controlService, 'readReportApproval', 'PMS control service verifies stored approval decisions before publication');
   assertIncludes(controlService, 'notifyPmrPrrWorkflowOwner', 'PMS control service creates PMR/PRR workflow notifications for event owners');
   assertIncludes(controlService, 'resolvePmrPrrWorkflowRecipientUserIds', 'PMS control service expands PMR/PRR workflow recipients from the selected notification policy');
   assertIncludes(controlService, 'PMR_PRR_NOTIFY_ACTIVE_MEMBERS_LABEL', 'PMS control service recognizes the active-member PMR/PRR notification policy');
@@ -895,13 +909,13 @@ async function verifySourceSurface() {
   assertIncludes(controlDomainPanels, 'ControlMetaField', 'control tab renders mobile control metadata fields');
   assertIncludes(controlDomainPanels, 'space-y-3 md:hidden', 'control tab has mobile-specific card lists');
   assertIncludes(controlDomainPanels, 'hidden overflow-hidden rounded-md border md:block', 'control tab keeps dense tables on desktop only');
-  assertIncludes(controlDomainPanels, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'control object dialogs fit small mobile viewports');
+  assertIncludes(controlDomainPanels, 'SsooWorkspaceDialogContent', 'control object dialogs fit small mobile viewports');
   assertIncludes(controlDomainPanels, 'className="w-full sm:w-auto"', 'control tab create and dialog actions are full-width on mobile');
   assertIncludes(controlsTab, 'LegacyIssueMobileCard', 'control tab renders compact mobile cards for legacy issue compatibility rows');
   assertIncludes(controlsTab, 'LegacyIssueMetaField', 'control tab renders legacy issue mobile metadata fields');
   assertIncludes(controlsTab, 'space-y-3 md:hidden', 'legacy issue compatibility inbox has a mobile-specific card list');
   assertIncludes(controlsTab, 'hidden overflow-hidden rounded-lg border md:block', 'legacy issue compatibility inbox keeps dense tables on desktop only');
-  assertIncludes(controlsTab, '기존 Issue cleanup 인박스', 'control tab labels legacy issue rows as a cleanup inbox');
+  assertIncludes(controlsTab, '이전 이슈 전환·보존', 'control tab labels legacy issue rows as a cleanup inbox');
   assertIncludes(controlsTab, 'TERMINAL_LEGACY_ISSUE_STATUS_CODES', 'legacy issue inbox identifies terminal rows for default hiding');
   assertIncludes(controlsTab, 'pendingLegacyIssues', 'legacy issue inbox defaults to pending cleanup rows');
   assertIncludes(controlsTab, 'completedLegacyIssues', 'legacy issue inbox keeps completed rows as optional history');
@@ -913,16 +927,17 @@ async function verifySourceSurface() {
   assertIncludes(controlsTab, 'data-testid="pms-legacy-issue-archive-completed-action"', 'legacy issue inbox exposes a stable completed-row batch archive action');
   assertIncludes(controlsTab, 'useCanonicalizePendingLegacyIssues', 'legacy issue inbox exposes pending-row batch canonicalization mutation');
   assertIncludes(controlsTab, 'data-testid="pms-legacy-issue-canonicalize-pending-action"', 'legacy issue inbox exposes a stable pending-row batch canonicalization action');
-  assertIncludes(controlsTab, '완료/전환된 기존 Issue는 기본 보기에서 숨깁니다.', 'legacy issue inbox states completed rows are hidden by default');
-  assertIncludes(controlsTab, '정식 컨트롤 패널', 'control tab keeps new authoring directed to canonical control panels');
+  assertIncludes(controlsTab, 'const visibleLegacyIssues = showCompletedLegacyIssues ? issues : pendingLegacyIssues;', 'legacy issue inbox states completed rows are hidden by default');
+  assertIncludes(controlsTab, '<ControlDomainPanels', 'control tab keeps new authoring directed to canonical control panels');
   assertIncludes(controlsTab, 'CANONICAL_TARGET_BY_ISSUE_TYPE', 'legacy issue inbox maps old issue types to canonical control targets');
-  assertIncludes(controlsTab, 'useCreateProjectIssue', 'legacy issue inbox can convert old issue rows to canonical project issues');
-  assertIncludes(controlsTab, 'useCreateRisk', 'legacy issue inbox can convert old issue rows to canonical risks');
-  assertIncludes(controlsTab, 'useCreateChangeRequest', 'legacy issue inbox can convert old issue rows to canonical change requests');
+  assertIncludes(issueService, 'this.ensureCanonicalProjectIssue(tx, existing, description, memo)', 'legacy issue conversion uses server-owned project issue creation');
+  assertIncludes(issueService, 'this.ensureCanonicalRisk(tx, existing, description, memo)', 'legacy issue conversion uses server-owned risk creation');
+  assertIncludes(issueService, 'this.ensureCanonicalChangeRequest(tx, existing, description, memo)', 'legacy issue conversion uses server-owned change request creation');
   assertIncludes(controlsTab, 'data-testid="pms-legacy-issue-card"', 'legacy issue inbox exposes stable mobile card selectors for browser QA');
   assertIncludes(controlsTab, 'data-testid="pms-legacy-issue-row"', 'legacy issue inbox exposes stable desktop row selectors for browser QA');
   assertIncludes(controlsTab, 'data-testid="pms-legacy-issue-canonicalize-action"', 'legacy issue inbox exposes a stable canonical conversion action');
-  assertIncludes(controlsTab, 'statusCode: \'closed\'', 'legacy issue conversion closes the old compatibility row after canonical creation');
+  assertIncludes(controlsTab, 'canonicalizePendingIssues.mutateAsync({ projectId, issueId: String(issue.id) })', 'single legacy issue conversion delegates to the same server transaction as bulk conversion');
+  assertIncludes(issueService, 'archivedReasonCode: this.legacyIssueCanonicalizedArchiveReasonCode', 'legacy issue conversion preserves the source in its server transaction');
   assertIncludes(issueController, 'PMS_LEGACY_ISSUE_WRITE_DISABLED', 'legacy issue POST returns a stable retired-write error code');
   assertIncludes(issueController, "@Get('cleanup-summary')", 'legacy issue controller exposes cleanup summary endpoint before detail routes');
   assertIncludes(issueController, "@Post('cleanup-terminal/archive')", 'legacy issue controller exposes completed-row batch archive endpoint');
@@ -1033,7 +1048,7 @@ async function verifySourceSurface() {
   assertIncludes(deliverableService, 'normalizeDeliverableSubmissionStatusCode', 'deliverable service normalizes submission status writes');
   assertIncludes(projectService, 'completed: completedDeliverables', 'transition readiness exposes completed deliverable count');
   assertIncludes(projectService, 'approved: completedDeliverables', 'transition readiness keeps approved count backward compatible');
-  assertIncludes(projectService, '확정/승인 또는 면제 처리', 'stage completion error message matches deliverable completion vocabulary');
+  assertIncludes(projectService, '지정 승인 결과까지 확인한 뒤 완료해 주세요.', 'stage completion error message matches deliverable completion vocabulary');
   assertIncludes(closeConditionService, '확정/승인 또는 면제 처리', 'close-condition guard error message matches deliverable completion vocabulary');
   assertIncludes(closeConditionController, "@Post('template')", 'close-condition controller exposes template application endpoint');
   assertIncludes(closeConditionController, "@Get('templates')", 'close-condition controller exposes template group lookup endpoint');
@@ -1166,10 +1181,11 @@ async function verifySourceSurface() {
   assertIncludes(deliverablesTab, 'templateApplyMode', 'deliverables tab exposes append/replace template apply mode control');
   assertIncludes(deliverablesTab, '기존 산출물 교체', 'deliverables tab labels replace mode clearly');
   assertIncludes(deliverablesTab, 'useDeliverableTemplateGroups', 'deliverables tab loads selectable template groups');
-  assertIncludes(deliverablesTab, 'useSaveDeliverableTemplateGroup', 'deliverables tab can save the current list as a template group');
+  assertIncludesAll(deliverablesTab, ['handleOpenTemplateDraft', "path: '/admin/templates'", 'items: deliverables.map'], 'deliverables delegates current-list template writing to the template owner');
+  assertNotIncludes(deliverablesTab, 'useSaveDeliverableTemplateGroup', 'project deliverables do not duplicate template writes');
   assertIncludes(deliverablesTab, '산출물 템플릿을 적용했습니다.', 'deliverables tab confirms template application to users');
   assertIncludes(deliverablesTab, '템플릿 선택', 'deliverables tab exposes selectable template UX');
-  assertIncludes(deliverablesTab, '현재 목록 저장', 'deliverables tab exposes current-list template save UX');
+  assertIncludes(deliverablesTab, '현재 목록으로 템플릿 작성 열기', 'deliverables tab exposes current-list template save UX');
   assertIncludes(deliverablesTab, '기본 템플릿', 'deliverables tab labels the template action');
   assertIncludes(deliverablesTab, 'DeliverableStatusSelect', 'deliverables tab reuses submission status controls on mobile and desktop');
   assertIncludes(deliverablesTab, 'VISIBLE_SUBMISSION_STATUS_CODES', 'deliverables tab exposes only normalized launch-facing status options');
@@ -1180,19 +1196,20 @@ async function verifySourceSurface() {
   assertIncludes(deliverablesTab, 'DeliverableEventSelect', 'deliverables tab reuses event linkage controls on mobile and desktop');
   assertIncludes(deliverablesTab, 'space-y-3 md:hidden', 'deliverables tab has a mobile-specific card list');
   assertIncludes(deliverablesTab, 'hidden overflow-hidden rounded-lg border md:block', 'deliverables tab keeps dense tables on desktop only');
-  assertIncludes(deliverablesTab, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'deliverable dialogs fit small mobile viewports');
+  assertIncludes(deliverablesTab, 'SsooWorkspaceDialogContent', 'deliverable dialogs fit small mobile viewports');
   assertIncludes(deliverablesTab, 'className="w-full sm:w-auto"', 'deliverable add actions and dialog buttons are full-width on mobile');
   assertIncludes(closeConditionsTab, 'flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between', 'close-condition tab stacks header actions on mobile');
   assertIncludes(closeConditionsTab, 'useApplyCloseConditionTemplate', 'close-condition tab exposes the default template apply action');
   assertIncludes(closeConditionsTab, 'templateApplyMode', 'close-condition tab exposes append/replace template apply mode control');
   assertIncludes(closeConditionsTab, '기존 종료조건 교체', 'close-condition tab labels replace mode clearly');
   assertIncludes(closeConditionsTab, 'useCloseConditionTemplateGroups', 'close-condition tab loads selectable template groups');
-  assertIncludes(closeConditionsTab, 'useSaveCloseConditionTemplateGroup', 'close-condition tab can save the current list as a template group');
+  assertIncludesAll(closeConditionsTab, ['handleOpenTemplateDraft', "path: '/admin/templates'", 'items: conditions.map'], 'close conditions delegates current-list template writing to the template owner');
+  assertNotIncludes(closeConditionsTab, 'useSaveCloseConditionTemplateGroup', 'project conditions do not duplicate template writes');
   assertIncludes(closeConditionsTab, '종료조건 템플릿을 적용했습니다.', 'close-condition tab confirms template application to users');
   assertIncludes(closeConditionsTab, '템플릿 선택', 'close-condition tab exposes selectable template UX');
-  assertIncludes(closeConditionsTab, '현재 목록 저장', 'close-condition tab exposes current-list template save UX');
+  assertIncludes(closeConditionsTab, '현재 목록으로 템플릿 작성 열기', 'close-condition tab exposes current-list template save UX');
   assertIncludes(closeConditionsTab, '기본 템플릿', 'close-condition tab labels the template action');
-  assertIncludes(closeConditionsTab, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'close-condition dialogs fit small mobile viewports');
+  assertIncludes(closeConditionsTab, 'SsooWorkspaceDialogContent', 'close-condition dialogs fit small mobile viewports');
   assertIncludes(closeConditionsTab, 'className="w-full sm:w-auto"', 'close-condition add actions and dialog buttons are full-width on mobile');
   assertIncludes(tasksTab, 'TaskMetaField', 'tasks tab renders mobile metadata fields');
   assertIncludes(tasksTab, 'TaskWbsSelect', 'tasks tab reuses WBS linkage controls on mobile and desktop');
@@ -1261,7 +1278,7 @@ async function verifySourceSurface() {
     ],
     'PMS protected migration creates daily task effort log master/history tables',
   );
-  assertNotIncludes(taskEffortLogMigration, '"crm".', 'PMS task effort migration must not create or own CRM ledger tables');
+  assertNotIncludes(taskEffortLogMigration, '"bms".', 'PMS task effort migration must not create or own BMS ledger tables');
   assertIncludes(dbInitEntrypoint, '20260713140000_add_pms_task_effort_logs', 'db-init protected baseline applies daily task effort log migration');
   assertIncludes(triggerInstaller, '78_pr_task_effort_log_h_trigger.sql', 'PMS trigger installer applies daily task effort history trigger');
   assertIncludes(triggerScript, '78_pr_task_effort_log_h_trigger.sql', 'database trigger script applies daily task effort history trigger');
@@ -1270,26 +1287,26 @@ async function verifySourceSurface() {
   assertIncludes(projectDashboardPanel, 'summary.performance.estimatedHours', 'project dashboard performance card surfaces estimated effort');
   assertIncludes(tasksTab, 'space-y-3 md:hidden', 'tasks tab has a mobile-specific card list');
   assertIncludes(tasksTab, 'hidden overflow-hidden rounded-lg border md:block', 'tasks tab keeps dense tables on desktop only');
-  assertIncludes(tasksTab, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg', 'task dialogs fit small mobile viewports');
+  assertIncludes(tasksTab, 'SsooWorkspaceDialogContent', 'task dialogs fit small mobile viewports');
   assertIncludes(tasksTab, 'className="w-full sm:w-auto"', 'task add actions and dialog buttons are full-width on mobile');
   assertIncludes(milestonesTab, 'MilestoneMetaField', 'milestones tab renders mobile metadata fields');
   assertIncludes(milestonesTab, 'MilestoneObjectiveSelect', 'milestones tab reuses objective linkage controls on mobile and desktop');
   assertIncludes(milestonesTab, 'MilestoneStatusSelect', 'milestones tab reuses milestone status controls on mobile and desktop');
   assertIncludes(milestonesTab, 'space-y-3 md:hidden', 'milestones tab has a mobile-specific card list');
   assertIncludes(milestonesTab, 'hidden overflow-hidden rounded-lg border md:block', 'milestones tab keeps dense tables on desktop only');
-  assertIncludes(milestonesTab, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'milestone dialogs fit small mobile viewports');
+  assertIncludes(milestonesTab, 'SsooWorkspaceDialogContent', 'milestone dialogs fit small mobile viewports');
   assertIncludes(milestonesTab, 'className="w-full sm:w-auto"', 'milestone add actions and dialog buttons are full-width on mobile');
   assertIncludes(objectivesPanel, 'ObjectiveMetaField', 'objectives panel renders mobile metadata fields');
   assertIncludes(objectivesPanel, 'ObjectiveStatusSelect', 'objectives panel reuses status controls on mobile and desktop');
   assertIncludes(objectivesPanel, 'space-y-3 md:hidden', 'objectives panel has a mobile-specific card list');
   assertIncludes(objectivesPanel, 'hidden overflow-hidden rounded-md border bg-card md:block', 'objectives panel keeps dense tables on desktop only');
-  assertIncludes(objectivesPanel, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'objective dialogs fit small mobile viewports');
+  assertIncludes(objectivesPanel, 'SsooWorkspaceDialogContent', 'objective dialogs fit small mobile viewports');
   assertIncludes(objectivesPanel, 'className="w-full sm:w-auto"', 'objective add actions and dialog buttons are full-width on mobile');
   assertIncludes(wbsPanel, 'WbsMetaField', 'WBS panel renders mobile metadata fields');
   assertIncludes(wbsPanel, 'WbsStatusSelect', 'WBS panel reuses status controls on mobile and desktop');
   assertIncludes(wbsPanel, 'space-y-3 md:hidden', 'WBS panel has a mobile-specific card list');
   assertIncludes(wbsPanel, 'hidden overflow-hidden rounded-md border bg-card md:block', 'WBS panel keeps dense tables on desktop only');
-  assertIncludes(wbsPanel, 'max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl', 'WBS dialogs fit small mobile viewports');
+  assertIncludes(wbsPanel, 'SsooWorkspaceDialogContent', 'WBS dialogs fit small mobile viewports');
   assertIncludes(wbsPanel, 'className="w-full sm:w-auto"', 'WBS add actions and dialog buttons are full-width on mobile');
   assertIncludesAll(
     prismaSchema,
@@ -1305,7 +1322,7 @@ async function verifySourceSurface() {
       '@@map("pr_integration_m")',
       '@@map("pr_master_import_profile_m")',
     ],
-    'PMS schema defines execution asset master tables and import profiles without CRM ledger fields',
+    'PMS schema defines execution asset master tables and import profiles without BMS ledger fields',
   );
   assertIncludes(masterController, "@Controller('master')", 'server exposes PMS master controller');
   assertIncludes(masterController, "@Get('import-profiles')", 'server exposes PMS master import profile list endpoint');
@@ -1555,15 +1572,17 @@ async function verifySourceSurface() {
   assertIncludes(contentArea, "'/admin/master': lazy", 'PMS master admin route is mapped to a real page component');
   assertIncludes(contentArea, "'/admin/templates': lazy", 'PMS template admin route is mapped to a real page component');
   assertNotIncludes(contentArea, '페이지 준비 중', 'PMS shell fallback must not present unmapped routes as unfinished launch work');
-  assertIncludes(contentArea, '등록되지 않은 화면 경로입니다', 'PMS shell fallback reports unmapped route configuration clearly');
-  assertNotIncludes(handoffsTab, "'not-implemented': '미구현'", 'PMS CRM handoff status must not expose implementation jargon');
-  assertIncludes(handoffsTab, "'not-implemented': '인계 미구성'", 'PMS CRM handoff status uses a launch-facing handoff label');
+  assertIncludes(contentArea, '등록되지 않은 화면입니다', 'PMS shell fallback reports unmapped route configuration clearly');
+  assertNotIncludes(handoffsTab, "'not-implemented': '미구현'", 'PMS BMS handoff status must not expose implementation jargon');
+  assertIncludes(handoffsTab, "'not-implemented': '인계 미구성'", 'PMS BMS handoff status uses a launch-facing handoff label');
   assertNoNativeBrowserDialogs(codeAdminPage, 'PMS code admin');
   assertIncludes(codeAdminPage, 'useConfirmStore', 'PMS code admin uses the shared confirm dialog for destructive actions');
   assertIncludes(codeAdminPage, 'toast.error', 'PMS code admin surfaces mutation errors through the shared toast');
-  assertNoNativeBrowserDialogs(menuAdminPage, 'PMS menu admin');
-  assertIncludes(menuAdminPage, 'useConfirmStore', 'PMS menu admin uses the shared confirm dialog for destructive actions');
-  assertIncludes(menuAdminPage, 'toast.error', 'PMS menu admin surfaces mutation errors through the shared toast');
+  const commonMenuAdminPage = await readText('packages/web-auth/src/application-navigation-management.tsx');
+  assertIncludes(menuAdminPage, 'SharedApplicationNavigationManagement', 'PMS menu admin delegates to the platform component');
+  assertNoNativeBrowserDialogs(commonMenuAdminPage, 'Common menu admin');
+  assertIncludes(commonMenuAdminPage, 'useSsooWorkspaceConfirm', 'Common menu admin confirms destructive actions through the shared dialog');
+  assertIncludes(commonMenuAdminPage, 'SsooErrorNotice', 'Common menu admin preserves inline mutation errors and retry');
   assertNoNativeBrowserDialogs(masterPage, 'PMS master data admin');
   assertIncludes(masterPage, 'useConfirmStore', 'PMS master data admin uses the shared confirm dialog for destructive actions');
   assertIncludes(masterPage, 'toast.error', 'PMS master data admin surfaces mutation errors through the shared toast');
@@ -1619,12 +1638,12 @@ async function verifySourceSurface() {
     projectService,
     [
       'getDashboardSummary(projectId: bigint)',
-      'crm_contract_snapshot',
+      'bms_contract_snapshot',
       'boundaryNote',
       'openLaunchFeedbackCount',
       'checkTransitionReadiness(projectId)',
     ],
-    'PMS project service builds a launch-facing project dashboard summary without taking CRM ledger ownership',
+    'PMS project service builds a launch-facing project dashboard summary without taking BMS ledger ownership',
   );
   assertIncludesAll(
     projectApi,
@@ -1659,8 +1678,8 @@ async function verifySourceSurface() {
   assertIncludesAll(
     requestCreatePage,
     [
-      'usePlantSites',
-      'useSystemInstances',
+      'usePlantSiteOptions',
+      'useSystemInstanceOptions',
       'name="plantId"',
       'name="systemInstanceId"',
       'plantId: data.plantId || undefined',
@@ -1671,8 +1690,8 @@ async function verifySourceSurface() {
   assertIncludesAll(
     basicInfoSection,
     [
-      'usePlantSites',
-      'useSystemInstances',
+      'usePlantSiteOptions',
+      'useSystemInstanceOptions',
       '플랜트/사이트',
       '시스템 인스턴스',
       'formatProjectPlantSiteLabel',
@@ -1687,7 +1706,7 @@ async function verifySourceSurface() {
   assertIncludes(projectTypes, 'plantSiteCode?: string | null', 'shared PMS project type exposes plant/site code metadata');
   assertIncludes(projectTypes, 'systemInstanceCode?: string | null', 'shared PMS project type exposes system instance code metadata');
   assertIncludes(projectTypes, 'ProjectDashboardSummary', 'shared PMS project type defines project dashboard summary contract');
-  assertIncludes(projectTypes, "source: 'crm_contract_snapshot'", 'shared PMS project dashboard type keeps CRM contract snapshot ownership explicit');
+  assertIncludes(projectTypes, "source: 'bms_contract_snapshot'", 'shared PMS project dashboard type keeps BMS contract snapshot ownership explicit');
   assertIncludes(pmsTypeIndex, 'ProjectDashboardSummary', 'PMS type index exports project dashboard summary contract');
   assertIncludes(rootTypesIndex, 'ProjectDashboardSummary', 'root type index exports project dashboard summary contract for server imports');
   assertIncludes(projectDisplay, 'formatProjectExecutionAssetLabel', 'PMS web has a shared execution asset label formatter');
@@ -1791,9 +1810,9 @@ async function verifySourceSurface() {
   assertIncludes(verifier, '/projects/${projectId}/close-conditions', 'PMS launch verifier checks close conditions at runtime');
   assertIncludes(verifier, '/projects/${projectId}/contracts', 'PMS launch verifier checks contract snapshot at runtime');
   assertIncludes(verifier, '/projects/${projectId}/dashboard/summary', 'PMS launch verifier checks project dashboard summary at runtime');
-  assertIncludes(verifier, 'verifyCrmContractHandoffSnapshotRuntime', 'PMS launch verifier checks CRM handoff preview snapshot acceptance at runtime');
-  assertIncludes(verifier, '/crm/contracts?status=all&sort=updated-desc', 'PMS launch verifier reads CRM contract candidates at runtime');
-  assertIncludes(verifier, '/pms-handoff-preview', 'PMS launch verifier reads CRM handoff previews at runtime');
+  assertIncludes(verifier, 'verifyBmsContractHandoffSnapshotRuntime', 'PMS launch verifier checks BMS handoff preview snapshot acceptance at runtime');
+  assertIncludes(verifier, '/bms/contracts?status=all&sort=updated-desc', 'PMS launch verifier reads BMS contract candidates at runtime');
+  assertIncludes(verifier, '/pms-handoff-preview', 'PMS launch verifier reads BMS handoff previews at runtime');
   assertIncludes(verifier, 'verifyMasterImport', 'PMS launch verifier checks master import and merge at runtime');
   assertIncludes(verifier, 'verifyMasterImportProfiles', 'PMS launch verifier checks shared import mapping profiles at runtime');
   assertIncludes(verifier, 'verifyTemplateGroupAdminWorkflow', 'PMS launch verifier checks template group admin workflow at runtime');
@@ -1901,6 +1920,8 @@ async function verifyRuntime() {
 
   const accessToken = await loginForRuntimeSmoke();
   const currentUser = await getRuntimeCurrentUser(accessToken);
+  const project = await resolveRuntimeProject(accessToken);
+  const projectId = String(project.id);
   const roleCodes = await assertArrayEndpoint('/codes?codeGroup=PROJECT_MEMBER_ROLE', accessToken, 'project member role code runtime smoke');
   assertActiveCode(roleCodes, 'PROJECT_MEMBER_ROLE', 'pm', 'project member role code runtime smoke includes PM role');
   assertActiveCode(roleCodes, 'PROJECT_MEMBER_ROLE', 'developer', 'project member role code runtime smoke includes developer role');
@@ -1926,7 +1947,7 @@ async function verifyRuntime() {
   assertTruthy(anchoredCustomer.customerCode, 'PMS customer organization anchor exposes customer code');
   assertTruthy(anchoredCustomer.organizationCode, 'PMS customer organization anchor exposes organization code');
   if (!config.runtimeReadonly) {
-    await verifyProjectCustomerOrganizationAnchorLifecycle(accessToken, anchoredCustomer);
+    await verifyProjectCustomerOrganizationAnchorLifecycle(accessToken, anchoredCustomer, project.ownerOrganizationId);
   }
 
   const masterSummary = await apiJson('/master/summary', {
@@ -1949,11 +1970,9 @@ async function verifyRuntime() {
     await verifyMasterImport(accessToken);
     await verifyMasterImportProfiles(accessToken);
     await verifyMasterCrud(accessToken);
-    await verifyProjectAssetAnchorLifecycle(accessToken, masterSites, masterInstances);
+    await verifyProjectAssetAnchorLifecycle(accessToken, masterSites, masterInstances, project.ownerOrganizationId);
   }
 
-  const project = await resolveRuntimeProject(accessToken);
-  const projectId = String(project.id);
   await verifyProjectLookupSearch(project, accessToken);
   const organizationLookup = await apiJson(
     `/projects/${projectId}/organizations/lookup?search=${encodeURIComponent(anchoredCustomer.organizationCode)}&scope=external&limit=20`,
@@ -2102,12 +2121,12 @@ async function verifyRuntime() {
   assertObject(dashboardSummary.data.cost, 'project dashboard summary exposes cost snapshot');
   assertEquals(
     dashboardSummary.data.cost.source,
-    'crm_contract_snapshot',
-    'project dashboard summary keeps cost data scoped to CRM contract snapshots',
+    'bms_contract_snapshot',
+    'project dashboard summary keeps cost data scoped to BMS contract snapshots',
   );
   assertTruthy(
-    String(dashboardSummary.data.cost.boundaryNote || '').includes('CRM'),
-    'project dashboard summary exposes CRM/PMS boundary note',
+    String(dashboardSummary.data.cost.boundaryNote || '').includes('BMS'),
+    'project dashboard summary exposes BMS/PMS boundary note',
   );
   assertObject(dashboardSummary.data.schedule, 'project dashboard summary exposes schedule summary');
   assertObject(dashboardSummary.data.performance, 'project dashboard summary exposes performance summary');
@@ -2118,7 +2137,7 @@ async function verifyRuntime() {
   assertAtLeast(dashboardSummary.data.controls.openLaunchFeedbackCount, 0, 'project dashboard controls expose launch feedback count');
 
   if (!config.runtimeReadonly) {
-    await verifyCrmContractHandoffSnapshotRuntime(projectId, accessToken);
+    await verifyBmsContractHandoffSnapshotRuntime(projectId, accessToken);
     await verifyReviewFeedbackCapture(projectId, accessToken);
     await verifyPmrPrrWorkflowStatusPolicy(projectId, accessToken, {
       currentUserId: String(currentUser.userId),
@@ -3060,7 +3079,7 @@ async function verifyHomeReviewFeedbackAction(accessToken) {
   assertTruthy(matchedProject, 'PMS home summary exposes review feedback action for an accessible project');
 
   const reviewAction = matchedProject.allowedActions.find((action) => action?.kind === 'review-feedback');
-  assertEquals(reviewAction?.label, '리뷰/피드백', 'PMS home review feedback action has launch-facing label');
+  assertEquals(reviewAction?.label, '리뷰·피드백 열기', 'PMS home review feedback action has launch-facing label');
   assertEquals(reviewAction?.requiredCapability, 'canManageIssues', 'PMS home review feedback action is gated by issue capability');
 }
 
@@ -3080,102 +3099,102 @@ async function prepareContractSnapshot(projectId, accessToken) {
   });
 }
 
-async function verifyCrmContractHandoffSnapshotRuntime(projectId, accessToken) {
-  const contractsResponse = await apiJson('/crm/contracts?status=all&sort=updated-desc', {
+async function verifyBmsContractHandoffSnapshotRuntime(projectId, accessToken) {
+  const contractsResponse = await apiJson('/bms/contracts?status=all&sort=updated-desc', {
     accessToken,
-    label: 'CRM contract candidates for PMS handoff runtime smoke',
+    label: 'BMS contract candidates for PMS handoff runtime smoke',
   });
-  assertObject(contractsResponse.data, 'CRM contract candidate response');
-  assertArray(contractsResponse.data.items, 'CRM contract candidate response items');
+  assertObject(contractsResponse.data, 'BMS contract candidate response');
+  assertArray(contractsResponse.data.items, 'BMS contract candidate response items');
 
-  const readyContract = contractsResponse.data.items.find(isReadyCrmContractForPmsHandoff);
-  assertTruthy(readyContract, 'CRM runtime smoke requires at least one ready PMS handoff contract candidate');
+  const readyContract = contractsResponse.data.items.find(isReadyBmsContractForPmsHandoff);
+  assertTruthy(readyContract, 'BMS runtime smoke requires at least one ready PMS handoff contract candidate');
 
   const previewResponse = await apiJson(
-    `/crm/contracts/${encodeURIComponent(String(readyContract.id))}/pms-handoff-preview`,
+    `/bms/contracts/${encodeURIComponent(String(readyContract.id))}/pms-handoff-preview`,
     {
       accessToken,
-      label: 'CRM PMS handoff preview runtime smoke',
+      label: 'BMS PMS handoff preview runtime smoke',
     },
   );
   const preview = previewResponse.data;
-  assertObject(preview, 'CRM PMS handoff preview runtime smoke');
-  assertEquals(preview.readiness, 'ready', 'CRM PMS handoff preview is ready');
-  assertEquals(preview.confirmed, true, 'CRM PMS handoff preview is confirmed');
-  assertTruthy(preview.contractCode, 'CRM PMS handoff preview exposes contract code');
-  assertTruthy(preview.wbsCode, 'CRM PMS handoff preview exposes WBS code');
-  assertArray(preview.billingPlan, 'CRM PMS handoff preview exposes billing plan');
-  assertAtLeast(preview.billingPlan.length, 1, 'CRM PMS handoff preview has billing plan rows');
+  assertObject(preview, 'BMS PMS handoff preview runtime smoke');
+  assertEquals(preview.readiness, 'ready', 'BMS PMS handoff preview is ready');
+  assertEquals(preview.confirmed, true, 'BMS PMS handoff preview is confirmed');
+  assertTruthy(preview.contractCode, 'BMS PMS handoff preview exposes contract code');
+  assertTruthy(preview.wbsCode, 'BMS PMS handoff preview exposes WBS code');
+  assertArray(preview.billingPlan, 'BMS PMS handoff preview exposes billing plan');
+  assertAtLeast(preview.billingPlan.length, 1, 'BMS PMS handoff preview has billing plan rows');
   assertTruthy(
-    String(preview.boundaryNotice ?? '').includes('CRM'),
-    'CRM PMS handoff preview carries a CRM ownership boundary notice',
+    String(preview.boundaryNotice ?? '').includes('BMS'),
+    'BMS PMS handoff preview carries a BMS ownership boundary notice',
   );
 
-  await apiJsonExpectFailure(`/projects/${projectId}/contracts/crm-handoff-snapshot`, {
+  await apiJsonExpectFailure(`/projects/${projectId}/contracts/bms-handoff-snapshot`, {
     method: 'POST',
     accessToken,
     body: {},
     expectedStatus: 400,
     expectedCode: 'PMS_REQUIRED_FIELD_MISSING',
-    label: 'CRM handoff snapshot requires a preview runtime smoke',
+    label: 'BMS handoff snapshot requires a preview runtime smoke',
   });
 
-  const applied = await apiJson(`/projects/${projectId}/contracts/crm-handoff-snapshot`, {
+  const applied = await apiJson(`/projects/${projectId}/contracts/bms-handoff-snapshot`, {
     method: 'POST',
     accessToken,
     body: {
       preview,
-      memo: `PMS launch CRM boundary smoke ${Date.now()}`,
+      memo: `PMS launch BMS boundary smoke ${Date.now()}`,
     },
-    label: 'CRM handoff preview snapshot apply runtime smoke',
+    label: 'BMS handoff preview snapshot apply runtime smoke',
   });
-  assertObject(applied.data, 'CRM handoff preview snapshot apply response');
-  assertEquals(applied.data.sourceApp, 'crm', 'CRM handoff snapshot result identifies CRM source app');
+  assertObject(applied.data, 'BMS handoff preview snapshot apply response');
+  assertEquals(applied.data.sourceApp, 'bms', 'BMS handoff snapshot result identifies BMS source app');
   assertEquals(
-    String(applied.data.crmContractCode),
+    String(applied.data.bmsContractCode),
     String(preview.contractCode),
-    'CRM handoff snapshot result keeps CRM contract code',
+    'BMS handoff snapshot result keeps BMS contract code',
   );
   assertTruthy(
-    String(applied.data.boundaryNotice ?? '').includes('CRM 계약 원장은 CRM이 소유'),
-    'CRM handoff snapshot result preserves ownership boundary notice',
+    String(applied.data.boundaryNotice ?? '').includes('BMS 계약 원장은 BMS이 소유'),
+    'BMS handoff snapshot result preserves ownership boundary notice',
   );
-  assertObject(applied.data.contract, 'CRM handoff snapshot result includes PMS contract snapshot');
-  assertEquals(applied.data.contract.billingTypeCode, 'crm-billing-plan', 'CRM handoff contract snapshot is marked as a billing-plan snapshot');
+  assertObject(applied.data.contract, 'BMS handoff snapshot result includes PMS contract snapshot');
+  assertEquals(applied.data.contract.billingTypeCode, 'bms-billing-plan', 'BMS handoff contract snapshot is marked as a billing-plan snapshot');
   assertTruthy(
-    String(applied.data.contract.memo ?? '').includes('CRM 계약 원장은 CRM이 소유'),
-    'CRM handoff contract snapshot memo preserves the boundary notice',
+    String(applied.data.contract.memo ?? '').includes('BMS 계약 원장은 BMS이 소유'),
+    'BMS handoff contract snapshot memo preserves the boundary notice',
   );
   assertTruthy(
     String(applied.data.contract.memo ?? '').includes(String(preview.contractCode)),
-    'CRM handoff contract snapshot memo includes the CRM contract code',
+    'BMS handoff contract snapshot memo includes the BMS contract code',
   );
-  assertArray(applied.data.payments, 'CRM handoff snapshot result includes payment snapshots');
-  assertAtLeast(applied.data.payments.length, 1, 'CRM handoff snapshot creates billing-derived payment snapshots');
+  assertArray(applied.data.payments, 'BMS handoff snapshot result includes payment snapshots');
+  assertAtLeast(applied.data.payments.length, 1, 'BMS handoff snapshot creates billing-derived payment snapshots');
   const payment = applied.data.payments[0];
   assertTruthy(
-    String(payment.triggerEvent ?? '').includes('CRM 청구계획'),
-    'CRM handoff payment snapshot trigger references the CRM billing plan',
+    String(payment.triggerEvent ?? '').includes('BMS 청구계획'),
+    'BMS handoff payment snapshot trigger references the BMS billing plan',
   );
   assertTruthy(
-    String(payment.memo ?? '').includes('CRM 외부원가'),
-    'CRM handoff payment snapshot memo preserves CRM billing cost context',
+    String(payment.memo ?? '').includes('BMS 외부원가'),
+    'BMS handoff payment snapshot memo preserves BMS billing cost context',
   );
 
   const projectContracts = await assertArrayEndpoint(
     `/projects/${projectId}/contracts`,
     accessToken,
-    'project contract snapshot runtime smoke after CRM handoff apply',
+    'project contract snapshot runtime smoke after BMS handoff apply',
   );
   const matchedSnapshot = projectContracts.find((contract) =>
     String(contract?.contractCode) === String(preview.contractCode)
-      && contract?.billingTypeCode === 'crm-billing-plan'
-      && String(contract?.memo ?? '').includes('CRM 계약 원장은 CRM이 소유'),
+      && contract?.billingTypeCode === 'bms-billing-plan'
+      && String(contract?.memo ?? '').includes('BMS 계약 원장은 BMS이 소유'),
   );
-  assertTruthy(matchedSnapshot, 'project contract list includes the CRM-sourced handoff snapshot');
+  assertTruthy(matchedSnapshot, 'project contract list includes the BMS-sourced handoff snapshot');
 }
 
-function isReadyCrmContractForPmsHandoff(contract) {
+function isReadyBmsContractForPmsHandoff(contract) {
   if (!contract || typeof contract !== 'object') {
     return false;
   }
@@ -3202,6 +3221,8 @@ async function verifyReviewFeedbackCapture(projectId, accessToken) {
   const eventCode = `VERIFY-REV-${suffix}`;
   let projectIssueId = '';
   let eventId = '';
+  let reportEventId = '';
+  const beforeReports = await apiJson('/home/summary', { accessToken, label: 'report aggregate baseline before review fixture' });
 
   try {
     const createdIssue = await apiJson(`/projects/${projectId}/control/issues`, {
@@ -3238,6 +3259,20 @@ async function verifyReviewFeedbackCapture(projectId, accessToken) {
     eventId = String(createdEvent.data?.eventId ?? '');
     assertTruthy(eventId, 'project review event create returns eventId');
     assertEquals(createdEvent.data?.eventTypeCode, 'review', 'project review event stores review type');
+    const afterReview = await apiJson('/home/summary', { accessToken, label: 'review exclusion from report aggregate' });
+    assertEquals(afterReview.data.riskReportSummary.plannedReports, beforeReports.data.riskReportSummary.plannedReports, 'planned review does not inflate planned reports');
+    assertEquals(afterReview.data.riskReportSummary.readyReports, beforeReports.data.riskReportSummary.readyReports, 'ready review does not inflate ready reports');
+    const report = await apiJson(`/projects/${projectId}/control/events`, {
+      method: 'POST', accessToken,
+      body: { eventCode: `VERIFY-REPORT-${suffix}`, eventName: `Verify report ${suffix}`, eventTypeCode: 'report', statusCode: 'planned' },
+      label: 'separate planned report aggregate fixture',
+    });
+    reportEventId = String(report.data?.eventId ?? '');
+    assertTruthy(reportEventId, 'report aggregate fixture returns eventId');
+    const afterReport = await apiJson('/home/summary', { accessToken, label: 'planned report aggregate delta' });
+    assertEquals(afterReport.data.riskReportSummary.plannedReports, beforeReports.data.riskReportSummary.plannedReports + 1, 'only report fixture increments planned reports');
+    assertEquals(afterReport.data.riskReportSummary.readyReports, beforeReports.data.riskReportSummary.readyReports + 1, 'unblocked report fixture increments ready reports');
+
 
     const issues = await assertArrayEndpoint(
       `/projects/${projectId}/control/issues`,
@@ -3270,6 +3305,7 @@ async function verifyReviewFeedbackCapture(projectId, accessToken) {
     assertTruthy(matchedEvent, 'project review event list includes created review event');
     assertObject(matchedEvent.rollup, 'created review event exposes rollup');
   } finally {
+    if (reportEventId) await apiJson(`/projects/${projectId}/control/events/${reportEventId}`, { method: 'DELETE', accessToken, label: 'report aggregate fixture cleanup' });
     if (projectIssueId) {
       await tryApiJson(`/projects/${projectId}/control/issues/${projectIssueId}`, {
         method: 'DELETE',
@@ -3477,8 +3513,8 @@ async function verifyHomeReviewFeedbackVisibility(projectId, accessToken) {
   assertObject(summary.data.metrics, 'PMS home review feedback visibility metrics');
   assertAtLeast(summary.data.metrics.feedback, 1, 'PMS home summary counts open launch feedback issues');
   assertObject(summary.data.riskReportSummary, 'PMS home risk/report aggregate runtime smoke');
-  assertAtLeast(summary.data.riskReportSummary.plannedReports, 1, 'PMS home summary counts planned review/report events');
-  assertAtLeast(summary.data.riskReportSummary.readyReports, 1, 'PMS home summary counts ready review/report events');
+  assertAtLeast(summary.data.riskReportSummary.plannedReports, 1, 'PMS home summary counts planned report events');
+  assertAtLeast(summary.data.riskReportSummary.readyReports, 1, 'PMS home summary counts ready report events');
   assertAtLeast(summary.data.riskReportSummary.blockingIssues, 0, 'PMS home summary exposes blocking issue aggregate');
   assertArray(summary.data.signals, 'PMS home review feedback visibility signals');
   assertArray(summary.data.feedbackSignals, 'PMS home review feedback dedicated signals');
@@ -3903,7 +3939,8 @@ async function verifyMasterCrud(accessToken) {
   }
 }
 
-async function verifyProjectAssetAnchorLifecycle(accessToken, masterSites, masterInstances) {
+async function verifyProjectAssetAnchorLifecycle(accessToken, masterSites, masterInstances, ownerOrganizationId) {
+  assertTruthy(ownerOrganizationId, 'asset anchor fixture requires the selected project business organization');
   const instance = masterInstances.find((item) => item?.systemInstanceId && item?.siteId)
     ?? masterInstances.find((item) => item?.systemInstanceId);
   const site = instance?.siteId
@@ -3923,6 +3960,7 @@ async function verifyProjectAssetAnchorLifecycle(accessToken, masterSites, maste
       accessToken,
       body: {
         projectName: `Verify Asset Anchor Project ${suffix}`,
+        ownerOrganizationId: String(ownerOrganizationId),
         statusCode: 'request',
         stageCode: 'waiting',
         ...(customerId ? { customerId: String(customerId) } : {}),
@@ -4001,7 +4039,8 @@ async function verifyProjectAssetAnchorLifecycle(accessToken, masterSites, maste
   }
 }
 
-async function verifyProjectCustomerOrganizationAnchorLifecycle(accessToken, anchoredCustomer) {
+async function verifyProjectCustomerOrganizationAnchorLifecycle(accessToken, anchoredCustomer, ownerOrganizationId) {
+  assertTruthy(ownerOrganizationId, 'customer anchor fixture requires the selected project business organization');
   const suffix = Date.now().toString(36);
   let projectId = '';
 
@@ -4011,6 +4050,7 @@ async function verifyProjectCustomerOrganizationAnchorLifecycle(accessToken, anc
       accessToken,
       body: {
         projectName: `Verify Customer Organization Project ${suffix}`,
+        ownerOrganizationId: String(ownerOrganizationId),
         statusCode: 'request',
         stageCode: 'waiting',
         customerId: String(anchoredCustomer.id),

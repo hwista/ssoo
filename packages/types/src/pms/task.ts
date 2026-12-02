@@ -31,6 +31,8 @@ export interface Task {
 }
 
 export interface CreateTaskDto {
+  statusCode?: string;
+  progressRate?: number;
   wbsId?: string | null;
   parentTaskId?: string | null;
   taskCode: string;
@@ -97,6 +99,8 @@ export interface TaskEffortLog {
 }
 
 export interface CreateTaskEffortLogDto {
+  /** Confirm the current manual total before converting to effort records. */
+  carryForwardManualHours?: number;
   taskId: string;
   userId?: string | null;
   workDate: string;

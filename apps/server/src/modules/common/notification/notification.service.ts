@@ -76,7 +76,7 @@ export class CommonNotificationService {
   private async visibleSources(recipientUserId: bigint, requested?: CommonNotificationSourceApp): Promise<CommonNotificationSourceApp[]> {
     if ((await this.admission.state(recipientUserId)).status !== 'active') return [];
     const sources: CommonNotificationSourceApp[] = await this.admission.isPlatformAdmin(recipientUserId)
-      ? ['system', 'admin', 'crm', 'pms', 'dms', 'sns']
+      ? ['system', 'admin', 'bms', 'pms', 'dms', 'sns']
       : ['system', ...(await this.admission.grants(recipientUserId)).map((grant) => grant.serviceCode as CommonNotificationSourceApp)];
     return [...new Set(sources)].filter((source) => !requested || source === requested);
   }

@@ -1,3 +1,4 @@
+import { parseSnsId } from '../sns-id.js';
 import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { BoardService } from './board.service.js';
@@ -38,7 +39,7 @@ export class BoardController {
   @UseGuards(SnsFeatureGuard)
   @RequireSnsFeature('canReadFeed')
   async findOne(@Param('id') id: string) {
-    const board = await this.boardService.findOne(BigInt(id));
+    const board = await this.boardService.findOne(parseSnsId(id));
     return success(serializeBigInt(board));
   }
 
@@ -65,7 +66,7 @@ export class BoardController {
   @UseGuards(SnsFeatureGuard)
   @RequireSnsFeature('canManageBoards')
   async update(@Param('id') id: string, @Body() dto: UpdateBoardDto) {
-    const board = await this.boardService.update(BigInt(id), dto);
+    const board = await this.boardService.update(parseSnsId(id), dto);
     return success(serializeBigInt(board));
   }
 
@@ -79,7 +80,7 @@ export class BoardController {
   @UseGuards(SnsFeatureGuard)
   @RequireSnsFeature('canManageBoards')
   async remove(@Param('id') id: string) {
-    await this.boardService.softDelete(BigInt(id));
+    await this.boardService.softDelete(parseSnsId(id));
     return deleted(true);
   }
 }

@@ -5,7 +5,7 @@
 - 상태: 부분 구현
 - 현재 기준:
   - 프로젝트 상태/단계, 단계별 상세, 작업/마일스톤, 산출물/종료 조건, 통제 객체, 인수인계/계약 서버 기반은 일부 구현되었습니다.
-  - CRM 분리 이후 요청/제안/계약/청구/매출/원가 원장은 CRM 책임이며, PMS는 실행 프로젝트와 읽기용 인계 스냅샷을 소비합니다.
+  - BMS 분리 이후 요청/제안/계약/청구/매출/원가 원장은 BMS 책임이며, PMS는 실행 프로젝트와 읽기용 인계 스냅샷을 소비합니다.
 
 
 > 최종 업데이트: 2026-07-03
@@ -28,15 +28,15 @@ REQUEST (요청) → PROPOSAL (제안) → EXECUTION (실행)
 
 ## 1. Request/Proposal (요청/제안) 호환 단계
 
-요청/제안 단계는 PMS 내부의 실행 준비 또는 CRM 인계 확인을 위한 호환 단계다. CRM의 영업 기회, 견적, 계약 협상 원장을 PMS가 대체하지 않는다.
+요청/제안 단계는 PMS 내부의 실행 준비 또는 BMS 인계 확인을 위한 호환 단계다. BMS의 영업 기회, 견적, 계약 협상 원장을 PMS가 대체하지 않는다.
 
-1. **내부 접수 또는 CRM 인계 확인**: `request + waiting`
+1. **내부 접수 또는 BMS 인계 확인**: `request + waiting`
 2. **실행 가능성/필수 정보 검토**: `request + in_progress`
 3. **범위 확인 단계 전환**: `proposal + waiting`
-4. **CRM 확정 또는 내부 승인 확인**: `proposal + done`
+4. **BMS 확정 또는 내부 승인 확인**: `proposal + done`
 5. **실행 인계 수령 시**: `execution + waiting` 으로 전환
 
-계약/청구/매출/원가 값은 CRM 정본에서 확정되며 PMS에서는 읽기용 스냅샷으로만 확인한다.
+계약/청구/매출/원가 값은 BMS 정본에서 확정되며 PMS에서는 읽기용 스냅샷으로만 확인한다.
 
 ---
 
@@ -44,7 +44,7 @@ REQUEST (요청) → PROPOSAL (제안) → EXECUTION (실행)
 
 1. **PM**: 실행 전환 및 핸드오프 수령 → `execution + waiting`
 2. **PM**: 프로젝트 실행 → `execution + in_progress`
-3. **PM**: 실행 중 계약/청구 참고 정보가 필요하면 CRM 스냅샷을 확인
+3. **PM**: 실행 중 계약/청구 참고 정보가 필요하면 BMS 스냅샷을 확인
 4. **PM**: 프로젝트 종료 → `execution + done`
 6. **실행 종료 결과**
   - 종료: 프로젝트 종료 처리
@@ -60,8 +60,8 @@ REQUEST (요청) → PROPOSAL (제안) → EXECUTION (실행)
 
 | 타입 | 설명 |
 |------|------|
-| `PRE_TO_PM` | CRM/내부 접수 → PM (실행 인수) |
-| `PRE_TO_CONTRACT_OWNER` | CRM 계약 담당자 확인용 호환 값 |
+| `PRE_TO_PM` | BMS/내부 접수 → PM (실행 인수) |
+| `PRE_TO_CONTRACT_OWNER` | BMS 계약 담당자 확인용 호환 값 |
 | `EXEC_TO_CONTRACT_OWNER` | 실행 중 계약 스냅샷 확인용 호환 값 |
 | `EXEC_TO_SM` | 실행 → SM (운영 전환) |
 

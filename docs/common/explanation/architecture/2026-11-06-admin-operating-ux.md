@@ -61,7 +61,7 @@
 - 연결/모바일 동선: `journeys-final.txt` — 사용자 → 소속/이용권 → 고정 사용자 권한 예외 → 이력 → 진단 → 같은 계정 복구, 숨긴 열 복원, 역할 영향/안내, 모바일 기록 상세/이력, 검색 조건 요약·빈 상태 복구·배치 폼, 메일/AI 현황 우선 표시 등 6개 통과. HTTP·런타임 오류 0건.
 - 검증의 범위: 실제 로컬 조회 API와 기존 데이터를 사용했다. 저장·회수·역할 변경·메일 발송·AI 작업 실행은 이번 UI 검수에서 수행하지 않았다. 이 결과는 위 화면·동선의 완료 근거이며 모든 운영 시나리오의 성공 보장은 아니다.
 - 저장소 검사: `codex:preflight`, `codex:verify-sync`, Admin lint/타입, web-shell 빌드, UI 소비/스타일 경계, 입력 의도 40개, frame(5앱 및 Admin 17개 recipe/메뉴), 코드 패턴, 문서 계약과 변경 파일 whitespace 검사를 통과했다.
-- 플랫폼 검사: `codex:platform-guard` 통과. 서버·Admin/CRM/PMS/DMS/SNS 빌드, DMS 계약, GitLab 배포 계약 검사를 통과했다. 서버 테스트는 114 suite/872건의 기존 통과 캐시를 재사용했다. 캐시 로그에 기존 worker 종료 경고가 있으며 이번 UI 변경의 신규 실패는 아니다. 전체 로그는 `platform-guard.txt`에 보존한다.
+- 플랫폼 검사: `codex:platform-guard` 통과. 서버·Admin/BMS/PMS/DMS/SNS 빌드, DMS 계약, GitLab 배포 계약 검사를 통과했다. 서버 테스트는 114 suite/872건의 기존 통과 캐시를 재사용했다. 캐시 로그에 기존 worker 종료 경고가 있으며 이번 UI 변경의 신규 실패는 아니다. 전체 로그는 `platform-guard.txt`에 보존한다.
 - 적용/정리: 관리형 기존 Admin 컨테이너를 갱신해 `http://localhost:3000`에서 healthy와 최종 화면을 확인했다. 검증용 로그인 세션은 정상 로그아웃 후 브라우저를 닫았다. 새 앱 포트나 별도 개발 서버를 추가하지 않았다.
 - 최종 판정: 위 여섯 완료 기준의 지정 화면·동선 검증을 통과했다. 기계 판정 요약은 `verification-summary.json`, 화면 비교는 `baseline.txt`, `after-*.png`, `review-*.jpg`, 동선 증거는 `flow-*.png`, `journey-*.png`, `recovery-*.png`에 있다.
 

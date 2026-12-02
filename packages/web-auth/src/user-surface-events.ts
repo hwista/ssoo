@@ -11,6 +11,8 @@ export interface SsooUserSurfaceChangedDetail {
   userId?: string;
   actorUserId?: string;
   postId?: string;
+  /** Only set after the post deletion has succeeded. */
+  deleted?: boolean;
 }
 
 export function dispatchSsooUserSurfaceChanged(detail: SsooUserSurfaceChangedDetail): void {

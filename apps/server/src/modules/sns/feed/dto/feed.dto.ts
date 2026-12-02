@@ -1,9 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsInt, Min } from 'class-validator';
+import { IsString, IsOptional, IsInt, Min, Max, IsIn, Matches } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class FeedQueryDto {
-  @ApiPropertyOptional({ description: '커서 (마지막 게시물 ID)' })
+  @ApiPropertyOptional({ description: '이전 응답의 nextCursor (불투명 문자열, 기존 숫자 ID도 호환)' })
   @IsString()
   @IsOptional()
   cursor?: string;
@@ -12,13 +12,19 @@ export class FeedQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100)
   @IsOptional()
   limit?: number;
 
-  @ApiPropertyOptional({ description: '피드 유형 (all, following)', default: 'all' })
-  @IsString()
+  @ApiPropertyOptional({ description: '피드 유형 (all, following, board, bookmarked)', default: 'all' })
+  @IsIn(['all', 'following', 'board', 'bookmarked'])
   @IsOptional()
   feedType?: string;
+
+  @ApiPropertyOptional({ description: '게시판 ID' })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,18}$/)
+  boardId?: string;
 
   @ApiPropertyOptional({ description: '작성자 사용자 ID 필터' })
   @IsString()

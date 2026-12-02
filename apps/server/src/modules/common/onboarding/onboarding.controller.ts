@@ -24,7 +24,7 @@ export class OnboardingController {
 
   @Get('business-organizations') @ApiOperation({ summary: '업무 서비스에서 사용 가능한 승인 조직' })
   async businessOrganizations(@CurrentUser() user: TokenPayload, @Query('service') service: string) {
-    if (service !== 'pms' && service !== 'crm' && service !== 'dms' && service !== 'sns') throw new BadRequestException('서비스를 지정해 주세요.');
+    if (service !== 'pms' && service !== 'bms' && service !== 'dms' && service !== 'sns') throw new BadRequestException('서비스를 지정해 주세요.');
     const organizations = await this.admission.businessOrganizations(BigInt(user.userId), service);
     return success(organizations.map((organization) => ({ id: organization.orgId.toString(), name: organization.orgName })));
   }

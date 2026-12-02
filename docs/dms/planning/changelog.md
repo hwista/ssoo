@@ -1,5 +1,33 @@
 # DMS 변경 이력
 
+## 2026-12-02 — 검색 결과의 문서 주소 진입 복구
+
+최종 QA에서 PMS 검색의 실제 `common/build.md` 링크가 DMS의 SSR 404로 끝나는 문제를 확인했다. 유효한 문서 주소를 기존 셸에 rewrite하고, 한 번 해석한 경로와 검색 강조어를 기존 문서 탭 처리에 연결했다. 생성 예약값 네 종류와 잘못된 경로의 기존 복귀 정책, 문서 권한·초안 보호는 유지한다. 실제 소스의 경로 해석·middleware 회귀 20개를 DMS guard에 연결했다. 새5웹 후보에서 실제 PMS 링크의 PC/390 도착·reload·검색 복귀8확인, 예약/없는 문서10확인 및 정상 로그인 후 공백 문서/강조어 보존을 확인했다. 세부 범위·실패 원본·운영 미반영 경계는 [최종 통합 대장](../../common/explanation/architecture/2026-11-26-pms-bms-sns-ux-rollout.md)에서 별도로 기록한다.
+
+## 2026-11-24 — 공용 프로필 초안 보호 연결
+
+DMS의 공용 MDI 본문에도 폼별 변경 상태 등록을 연결했다. 기존 문서 편집 상태 등록과 함께 동작하며, 개인 프로필에서 기술·경력을 입력한 채 탭을 닫으면 공용 확인창으로 보호한다. DMS 문서 처리 소유는 유지한다. 격리 QA에서 프로필 기술 입력→탭 닫기→현재 화면 유지 및 초안 보존을 확인했다. [SNS 정비 검증 대장](../../sns/planning/2026-11-24-maintenance.md)에 공용 프로필의 다른 앱 영향과 배포 범위를 기록한다.
+
+## 2026-11-24 — 공통 탭 작업 도구
+
+공용 도구로 검색·정리·고정·최근 닫은 화면·키보드·새로고침을 제공한다. 실편집 검수에서 발견한 새 초안의 공통 임시 경로 잠금 충돌은 DMS에서 실제 문서 식별자가 생긴 후 협업에 연결하도록 보완했다. 문서 편집 상태와 새 문서 복원 정보는 DMS가 연결하며, 폐기한 입력을 복원하지 않는다. 설정 deep link 이동이 최근 닫은 기록을 지우던 공용 회귀도 실제 사용자 scope 정리로 분리해 보완했다. 최신 통합 실행본에서 탭 도구·한도·모바일·설정 이동/로그아웃과 새 초안/기존 문서 입력 보호를 통과했고 문서 저장 요청은 0건이다. 실제 입력 보존 및 다른 문서 보호 결과는 [공통 인수 기록](../../common/explanation/architecture/2026-11-24-shared-tab-tools.md)을 따른다.
+
+2026-11-23 공통 탭 수명주기: 한도·교체·닫기 확인을 web-shell로 통합하고 DMS 문서의 미저장 상태를 공통 확인창에 연결했다. 헤더 검색/새 문서와 사이드바 닫기도 같은 저장소 동작을 사용한다. 문서 편집 데이터와 AI 패널 전환은 DMS가 유지한다. 5앱 검증 결과는 [공통 탭 검수](../../common/explanation/architecture/2026-11-23-shared-mdi-lifecycle.md)에 기록한다.
+
+2026-11-20 Admin 통합 검색 Ralph 검수에서 문서 AI 요약 대기로 인한 시간 초과를 재현했다. 검색 결과 보강 worker 전체가 공유하는 5초 deadline과 호출 취소를 적용하고, 완료한 AI 요약 및 미완료 항목의 기존 문서 요약·snippet·권한 상태를 보존한다. 부분 완료/첫 요청 지연 회귀 테스트와 실제 화면 결과는 [Admin Ralph 검수](../../common/explanation/architecture/2026-11-20-admin-ralph-review.md)에 기록한다. DMS 웹 화면은 변경·배포하지 않는다.
+
+2026-11-18 그리드 재검수: 설정 목차 폭과 권한 요약 열 수를 본문에 맞추고, 수집 큐의 오류·만료 경고는 유지하며 정상 연결 상세와 경로 정보보다 작업 이력을 먼저 접근하도록 조정한다. 승인·재시도·취소·권한 처리 소유자는 유지한다. 최종 실제 브라우저 검수는 [공용 수정 대장](../../common/explanation/architecture/2026-11-18-platform-grid-usability-rework.md)에 기록한다.
+
+2026-11-13 직접 부여 출처와 준비도 표시 보완: DB의 `direct` 권한 출처가 공유 타입·서버 메타데이터 변환에서 누락되던 문제를 고쳐 목록·캐시·콘텐츠 정본 경로에서 보존하고 ‘직접 부여’로 표시·필터링한다. 날짜 어미가 한 글자만 줄바꿈되지 않도록 해당 셀의 단어 단위 줄바꿈을 적용한다. 정기 재동기화 중에는 직전 완료 상태와 실패 이유를 유지하며 최초 미완료·실제 실패·parity 경고는 기존대로 노출한다. 서비스 상태 전환과 기존5초 준비도 캐시는 구분하며 동기화 대기·30초 주기·인가 규칙은 변경하지 않는다. 출처8개와 준비도4개 회귀를 추가했고 최종 배포·브라우저 결과는 공용 그리드 검증 기록에 연결한다.
+
+2026-11-13 권한 회수 후 목록 반영 지연 보완: 기존 회수 API가 성공한 문서·권한 식별자에 한해 진행 중 목록 조회를 취소하고 해당 권한 행과 역할·만료 집계를 즉시 갱신한다. 다른 문서·권한·신청 집계와 기존 재조회는 유지하며 실패 응답에서는 캐시를 변경하지 않는다. 실제 QueryClient/MutationObserver로 성공 전 미변경, 대상 격리, 실패 보존, 늦은 조회의 회수 행 복원 방지 등 7개 의미 검증을 통과했다. 최종 실제 배포에서 모바일109ms·PC90ms 반영, 마지막 권한 회수 후 양 화면 재조회0건과 QA 문서 삭제·86건 복원을 확인했다.
+
+2026-11-12 공용 그리드 사용성 보완: 문서 권한과 수집 작업의 이름·결과 열에 가변 너비를 주고 상태·횟수·제어 열 폭을 정리했다. 전체 조회 배열의 텍스트·숫자·날짜·상태 필터를 연결하고 권한 표는 내용 높이, 수집 목록은 상한이 있는 내용 높이를 사용한다. 취소·게시 완료와 처리 중 행은 가능한 제어가 없음을 표시하며 기존 승인·재시도·취소 조건과 API는 유지한다. 문서 본문·표 편집·인쇄 표현은 운영 목록으로 전환하지 않는다. 실제 배포의 PC·모바일에서 상태별 필터, 정확한 대상의 권한 취소·수집 승인 확인 취소와 QA 원상 정리를 확인했다. 수집 제어 두 버튼의 PC 줄바꿈을 발견해 제어 열 최소 폭을 192px로 보완했다. 2026-11-13 최종 배포에서 PC 1440×1000·모바일 390×844 네 조합과 실제 이미지 네 장을 재검수했다. 제어 버튼 한 줄·세로 중앙 정렬, 첫 카드의 대상·상태·작업, 역할·유효기간·직접 부여 출처·수집 상태 필터 최종24개 검사와 숫자·날짜 필터 5개 검사를 확인했다. 임시 문서·권한은 정상 API로 정리했고 수집 QA 작업은 취소 이력으로 보존했다. 실제 게시·실패 작업 재시도·소유권 이전 및 전문 문서 편집·인쇄 동일성은 이번 검증에 포함하지 않았다.
+
+2026-11-10 플랫폼 공용 그리드 적용: 문서 권한 상세와 수집 작업 이력을 `SsooDataGrid`로 연결했다. 사용자별 열 보기, 안정적인 행 식별, 모바일 대상·상태·작업 요약을 적용하며 문서 소유자 권한의 회수 제한, 수집 상태별 승인·재시도·취소와 기존 갱신 동작은 담당 화면이 유지한다. 문서 본문 표와 편집기는 원본 표현을 유지한다. 적용 범위와 실제 브라우저 검증 상태는 [공용 그리드 검증](../../common/explanation/architecture/2026-11-10-platform-grid-verification.md)에 기록한다.
+
+실제 권한 행 검수에서 API가 제공한 이름·로그인 ID가 화면에 반영되지 않는 문제와 행별 만료 판단 정보 누락을 보완했다. 역할 옆에 무기한·기간 내·만료와 기한을 표시하며, 기간 상태를 실제 접근 허용 여부로 표현하지 않는다. 직접 부여 출처의 기존 서버 매핑 누락과 재동기화 중 준비도 표시 경합은 이번 앱 표시 변경과 구분해 검증 문서에 남긴다.
+
 2026-10-07 verify 용량 기준 분리: #203 verify가 8 GiB 기준을 넘긴 상태로 정리 없이 빌드하다 이미지 unpack 중 디스크 부족으로 실패했다. verify 이미지 빌드 전 기준을 `CI_VERIFY_MIN_FREE_KB`(기본 10 GiB)로 분리하고 plan·build 기준은 유지했다. 측정값을 trace에 남긴다. 상세는 [배포 가이드](../guides/deployment.md)에 기록한다.
 
 2026-10-07 GitLab `ai_review` 제거: push 이후 결과와 무관하게 성공하던 참고용 AI 리포트 job·스크립트·계약 시나리오와 CI verify 이미지의 jq를 제거했다. 배포 판단은 verify·db_check·health 검사가 맡는다. 앱 AI 기능의 `AZURE_OPENAI_*` 설정은 유지한다. 상세는 [배포 가이드](../guides/deployment.md)에 기록한다.
@@ -14,13 +42,13 @@
 
 2026-10-02 실제 조직 공개 저장 후속: 컬럼만 갱신되어 문서 동기화가 공개 범위를 되돌리던 결함을 정본 메타데이터 동시 갱신으로 수정했다. 회귀 3개와 실제 DB 반복 동기화 보존을 확인했다. 모바일 설정의 최초 로딩 뒤 너비 측정 누락도 공용 화면 틀에서 수정해 조직 선택/저장과 데스크톱 색인 복원을 검증했다.
 
-2026-10-02 검증 실패 복구: 권한 요청 상태 조회 실패 안내를 공용 `SsooErrorNotice`로 연결했다. 기존 설명·메모 보존·재시도 동작을 유지하며 raw alert 우회 검사를 해소했다. CRM 재개 과정에서 중단됐던 전체 서버 회귀는 97묶음·739테스트 재실행 통과, 전체 preflight와 공용 오류 템플릿 61검사 통과. 격리 DMS guard/production 빌드와 실제 컴포넌트 브라우저 9검사도 통과했다. 최종 결과는 [복구 검수 기록](../../crm/planning/2026-09-30-menu-functional-audit.md)을 따른다.
+2026-10-02 검증 실패 복구: 권한 요청 상태 조회 실패 안내를 공용 `SsooErrorNotice`로 연결했다. 기존 설명·메모 보존·재시도 동작을 유지하며 raw alert 우회 검사를 해소했다. BMS 재개 과정에서 중단됐던 전체 서버 회귀는 97묶음·739테스트 재실행 통과, 전체 preflight와 공용 오류 템플릿 61검사 통과. 격리 DMS guard/production 빌드와 실제 컴포넌트 브라우저 9검사도 통과했다. 최종 결과는 [복구 검수 기록](../../bms/planning/2026-09-30-menu-functional-audit.md)을 따른다.
 
 2026-10-02 복구 후 실제 격리 DB·두 계정 승인/회수·grant 만료·SSE/WebSocket·알림 원문 차단 검증을 수행했다. 검색 신청 상태가 현재 grant의 회수/만료를 반영하고, 요청 창이 최신 상태를 조회하며 공용 오류 안내와 재시도를 유지하도록 보완했다. 기존 검색 발견 정책과 이미 읽은 본문의 즉시 원격 삭제 비보장은 유지한다. [실행 결과와 한계](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md). Docker 미반영.
 
 2026-10-02 공용 알림 후속: 목록·읽음 응답·SSE 전달에서 현재 문서 ACL을 재검사한다. 권한 없는 원문 정보는 가리고 읽음 이력·승인/회수 상태와 안전한 설정 진입을 유지한다. 로컬 단위 및 모의 API 브라우저 검증과 실제 DB 검증 잔여를 [구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md)에 구분했다.
 
-2026-10-02 온보딩 공유 후속: 승인 조직 선택과 개인/조직/전체 공개 API·UI, CRM 생성 문서의 개인 소유/출처 조직 공개, WebSocket 전달 시 현재 권한 재검사를 구현했다. PostgreSQL I/O·Docker API 장애로 새 DB·브라우저 회귀는 미완료이며 Docker 미반영이다. [구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md).
+2026-10-02 온보딩 공유 후속: 승인 조직 선택과 개인/조직/전체 공개 API·UI, BMS 생성 문서의 개인 소유/출처 조직 공개, WebSocket 전달 시 현재 권한 재검사를 구현했다. PostgreSQL I/O·Docker API 장애로 새 DB·브라우저 회귀는 미완료이며 Docker 미반영이다. [구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md).
 
 2026-10-01 공용 온보딩 1차: DMS를 포함한 5앱 providers에 참여·서비스 승인 boundary를 연결하고 AI adapter가 원본 문서의 현재 ACL을 재확인하도록 추가했다. 문서 소유·개별 공유 동작은 유지하며 조직 공개 대상 누락 이전과 업무 문서 자동 조직 공개는 [공용 구현 대장](../../common/explanation/architecture/2026-10-01-onboarding-implementation.md)의 후속 단계다. 실제 DB/Docker 미반영.
 
@@ -89,9 +117,9 @@
 ### GitLab workspace 의도 보존 통합 계획
 
 - GitLab `development`의 DMS WS-021/022, command-local Git safe-directory, exact-SHA CI·rollback·디스크 복구 변경을 현재 SSOO 정본에 맞춰 수용하는 통합 결정을 확정했습니다.
-- 현재 Admin/CRM/PMS/DMS/SNS `3000/3001/3002/3003/3004`, Node 22.13+/pnpm 11.13.1, Docker secret/cache/runtime role, CRM strict demo 계약은 불변식으로 두고 원격의 오래된 포트·toolchain 값은 현행화합니다.
+- 현재 Admin/BMS/PMS/DMS/SNS `3000/3001/3002/3003/3004`, Node 22.13+/pnpm 11.13.1, Docker secret/cache/runtime role, BMS strict demo 계약은 불변식으로 두고 원격의 오래된 포트·toolchain 값은 현행화합니다.
 - 정상 빈 문서 목록은 shell/sidebar empty state로, API 실패는 동일 shell의 visible retry로 처리하며 원격의 full-page blocking recovery는 도입하지 않습니다.
-- merge commit 전 정적·서버·CI·전체 build·CRM strict gate와 desktop/mobile 실제 브라우저를 통과해야 하는 [의도 보존 통합 Ralph 계획](./2026-08-27-gitlab-workspace-integration-ralph-plan.md)을 정본으로 추가했습니다.
+- merge commit 전 정적·서버·CI·전체 build·BMS strict gate와 desktop/mobile 실제 브라우저를 통과해야 하는 [의도 보존 통합 Ralph 계획](2026-08-27-gitlab-workspace-integration-ralph-plan.md)을 정본으로 추가했습니다.
 
 ## 2026-08-20
 
@@ -103,7 +131,7 @@
 - 새 문서·통합 검색·현재 기기 책갈피 진입점을 보존하고, 기존 공용 버튼의 `whitespace-nowrap` 영향이 카드 설명을 붙이던 문제를 카드별 column/normal wrapping으로 제거했습니다.
 - 홈 처리함은 control-plane 동기화를 유발하지 않는 read-only snapshot 조회를 사용하고, 동일 제목 문서는 실제 경로를 별도 줄로 표시해 구분합니다.
 - dev Docker에서 관리자·일반 사용자·390px 모바일·부분 장애 복구를 실제 Firefox로 검증하고, `codex:preflight`, `codex:verify-sync`, `codex:dms-guard`, docs/DB/server 계약을 모두 통과했습니다.
-- 설계·테스트·Ralph 수용 기준은 [홈 워크 허브 Ralph 계획](./2026-08-20-home-work-hub-ralph-plan.md)에 기록합니다.
+- 설계·테스트·Ralph 수용 기준은 [홈 워크 허브 Ralph 계획](2026-08-20-home-work-hub-ralph-plan.md)에 기록합니다.
 
 ## 2026-08-19
 
@@ -113,7 +141,7 @@
 - Git 초기화 결과 실패·예외와 최초 document control-plane 동기화 실패를 startup-fatal로 바꿔, 내부 초기화가 깨진 서버가 healthy로 보인 뒤 파일 목록에서 HTTP 500을 내는 경로를 차단했습니다.
 - `/api/health/readiness`를 DB+DMS aggregate readiness로 승격하고 Compose healthcheck도 이 endpoint를 사용하도록 변경했습니다.
 - 프로필 오염 네 경로를 의도적으로 주입해 모두 거부하는 정적 self-test와 startup/readiness 단위 회귀를 추가했습니다.
-- 분석·수용 기준과 Ralph 증거는 [런타임 프로필 zero-recurrence Ralph 계획](./2026-08-19-runtime-profile-zero-recurrence-ralph-plan.md)에 기록합니다.
+- 분석·수용 기준과 Ralph 증거는 [런타임 프로필 zero-recurrence Ralph 계획](2026-08-19-runtime-profile-zero-recurrence-ralph-plan.md)에 기록합니다.
 
 ### 로컬 Docker 사용자 인수 테스트 인계 기준 확정
 
@@ -145,14 +173,14 @@
 - server/DMS/Admin image에 같은 release SHA를 bake하고 API health와 Next 보안 헤더에서 이를 확인할 수 있게 했습니다.
 - 공개 endpoint verifier가 TLS 1.2+, 인증서 유효기간, HSTS/보안 헤더/secure cookie, API·DMS readiness 9개와 세 artifact SHA 일치를 검증하도록 고정했습니다.
 - PostgreSQL custom dump와 Markdown Git/ingest/storage root를 mode `0600` archive로 만들고 격리 복원 후 canonical DB contract를 실행하는 backup/restore verifier와 production operations Compose service를 추가했습니다.
-- 실제 PostgreSQL 16 복구 드릴에서 launch migration 7개, application trigger 81개, schema drift 0을 확인했으며 드릴이 발견한 CRM launch migration/trigger 정합성도 보정했습니다.
+- 실제 PostgreSQL 16 복구 드릴에서 launch migration 7개, application trigger 81개, schema drift 0을 확인했으며 드릴이 발견한 BMS launch migration/trigger 정합성도 보정했습니다.
 - dirty workspace publish를 차단하고 local HEAD, GitHub `main`, GitLab `development`, last-published SHA 완전 일치를 요구하는 release-state verifier를 추가했습니다.
 - DMS readiness/ingest와 Admin AI disposition을 실제 browser에서 검사하고 console warning/error, page error, HTTP 5xx를 모두 실패 처리하는 Ralph spec을 추가했습니다.
 - 위 네 트랙을 `verify:dms-go-live`로 통합하고 AI/RAG는 `exempted_external_provider`로만 명시적 예외 처리해 다른 실패를 가리지 못하도록 했습니다.
 
 ### Go/No-Go 문서 정본
 
-- [프로덕션 Go-live Ralph 계획](./2026-08-13-production-go-live-ralph-plan.md)에 운영값 동결, 실행 순서, 네 트랙 pass/fail, 브라우저·복구 증거, rollback 기준을 고정했습니다.
+- [프로덕션 Go-live Ralph 계획](2026-08-13-production-go-live-ralph-plan.md)에 운영값 동결, 실행 순서, 네 트랙 pass/fail, 브라우저·복구 증거, rollback 기준을 고정했습니다.
 - 외부 secret·승인된 공개 HTTPS endpoint·동일 SHA 이미지가 없는 현재 상태는 실제 production `GO`가 아니라 “외부 입력 주입 즉시 최종 gate 실행 가능”으로 구분합니다.
 
 ## 2026-08-12
@@ -176,7 +204,7 @@
 - DMS 목적과 운영 모델에 맞지 않는 SharePoint 연동을 폐기하고 provider 계약을 Local/NAS로 축소했습니다.
 - 기본 저장소를 Local로 고정하고 NAS는 실제 mount/gateway 구성 전까지 비활성으로 두며, 서버 시작 시 선택된 기본 root의 생성·읽기·쓰기 가능 여부를 fail-closed로 검증합니다.
 - system config의 SharePoint storage/M365 metadata와 개인 SharePoint 선호값을 제거·정규화하는 launch migration을 추가했습니다.
-- 설정 UI, runtime path snapshot, Compose/env, 타입, CRM CI 참조 검증, API/접근 검증에서 SharePoint 지원 표면을 제거하고 폐기 provider 요청은 `400`으로 고정했습니다.
+- 설정 UI, runtime path snapshot, Compose/env, 타입, BMS CI 참조 검증, API/접근 검증에서 SharePoint 지원 표면을 제거하고 폐기 provider 요청은 `400`으로 고정했습니다.
 - 접근 검증 자산은 문서 삭제 API를 오용하지 않고 응답으로 받은 Local 상대 경로를 containment 검증한 뒤 정확한 파일만 삭제하도록 보강했습니다.
 
 ## 2026-07-16
@@ -193,11 +221,11 @@
 - 로컬 `compose.yaml + compose.local.yaml`과 공개 배포 `compose.yaml + compose.production.yaml`을 분리해, localhost용 insecure-production auth bypass가 프로덕션 기본값으로 흘러가지 않도록 정리했습니다.
 - `verify-production-compose-env.mjs`가 실제 값은 출력하지 않고 프로덕션 DB/auth 비밀값, HTTPS origin, secure cookie, 절대·서로 다른 DMS host path, `prod` Git role과 secure remote를 검증합니다.
 - 프로덕션 overlay는 PostgreSQL host port를 제거하고 API/웹 포트를 loopback에만 bind하며, root `.env`와 DMS `.env.local`을 컨테이너에 주입하지 않습니다.
-- 다섯 Next.js 이미지가 Admin/CRM/PMS/DMS/SNS 공개 URL을 모두 build/runtime 입력으로 받아 공개 환경의 교차 앱 링크가 localhost로 fallback하지 않도록 정렬했습니다.
+- 다섯 Next.js 이미지가 Admin/BMS/PMS/DMS/SNS 공개 URL을 모두 build/runtime 입력으로 받아 공개 환경의 교차 앱 링크가 localhost로 fallback하지 않도록 정렬했습니다.
 - 7개 Docker build에서 TLS 인증서 검증을 유지해 dependency/Prisma engine 다운로드가 정상 CA 검증을 통과해야만 진행되도록 했습니다.
 - 조직 TLS 프록시가 필요한 환경은 `SSOO_TLS_CA_CERT_FILE`의 승인 PEM root CA를 7개 build의 BuildKit secret으로 mount하고, runtime secret은 server/db-init에만 제공합니다. 모든 deps stage는 전체 workspace manifest를 먼저 고정한 뒤 filtered install하며 잠금형 pnpm store와 lockfile-keyed verification metadata cache를 공유합니다. 이 구조는 pnpm 11 pre-run dependency 상태와 최초 release-age·lockfile·install-script 검증을 유지하면서 검증된 동일 lockfile의 반복 registry 조회/tarball 다운로드만 줄이고, verifier는 각 build의 manifest/secret/cache 및 프로덕션 입력의 절대 경로·가독성·X.509 PEM 형식을 검사합니다.
 - 기존 DB에 암호화된 Microsoft client secret이 있으면 `AUTH_CONFIG_ENCRYPTION_KEY`를 임의 교체하지 않고, 통제된 재입력/재암호화 절차를 먼저 수행해야 합니다.
-- db-init trigger 완료 표는 `trg_*_h` 73개 부분 집합이 아니라 application schema의 non-internal trigger 전체를 표시합니다. 현재 trigger source contract 78개와 migration-managed CRM contract trigger를 합친 DB 총 79개가 모두 enabled인지 구분해 운영 총계 오해를 방지합니다.
+- db-init trigger 완료 표는 `trg_*_h` 73개 부분 집합이 아니라 application schema의 non-internal trigger 전체를 표시합니다. 현재 trigger source contract 78개와 migration-managed BMS contract trigger를 합친 DB 총 79개가 모두 enabled인지 구분해 운영 총계 오해를 방지합니다.
 
 ### DMS 브라우저 WebSocket origin 정렬
 
@@ -222,45 +250,45 @@
 - 파일 트리 오류 상태에 `문서 목록 다시 불러오기` retry control 을 추가해 기존 사이드바 force sync 경로와 같은 `refreshFileTree({ forceSync: true })` 동선을 제공합니다.
 - `check:document-hydration-contract` 검증을 추가하고 DMS guard에 연결해, 문서 목록 hydrate retry/empty 계약과 Behavior Impact Gate 문서화가 누락되면 실패하도록 했습니다.
 
-### CRM 계약 결재선 정책 설정 UI
+### BMS 계약 결재선 정책 설정 UI
 
-- DMS 설정에 `CRM 계약 결재선` management section을 추가해 `system.crmContractApprovalRoute`의 route key/name, policy version, organization scope, required roles를 편집합니다.
-- DMS CRM 계약 lifecycle 실행은 `DmsCrmContractApprovalRoutePolicy` 설정을 읽어 승인자 matrix, approval route evidence, 결재선 원장 sync evidence를 생성합니다.
-- CRM은 이 결재선 정책을 직접 편집하지 않고 DMS governance evidence만 소비합니다.
+- DMS 설정에 `BMS 계약 결재선` management section을 추가해 `system.bmsContractApprovalRoute`의 route key/name, policy version, organization scope, required roles를 편집합니다.
+- DMS BMS 계약 lifecycle 실행은 `DmsBmsContractApprovalRoutePolicy` 설정을 읽어 승인자 matrix, approval route evidence, 결재선 원장 sync evidence를 생성합니다.
+- BMS은 이 결재선 정책을 직접 편집하지 않고 DMS governance evidence만 소비합니다.
 
-### CRM 계약 산출 정책 설정 UI
+### BMS 계약 산출 정책 설정 UI
 
-- DMS 설정에 `CRM 계약 산출 정책` management section을 추가해 `system.crmContractExportPolicy`의 policy key/version, organization scope, markdown record root, storage artifact root를 편집합니다.
-- DMS CRM 계약 lifecycle 실행은 이 정책을 읽어 `export-policy.md`와 `dmsExecution.governance.exportPolicy`를 생성하고, markdown evidence와 DOCX/PDF artifact를 `root/organizationScope/contractCode` 경로 아래 산출합니다.
-- CRM은 산출 policy를 직접 편집하지 않고 DMS가 생성한 evidence path와 governance snapshot만 소비합니다.
+- DMS 설정에 `BMS 계약 산출 정책` management section을 추가해 `system.bmsContractExportPolicy`의 policy key/version, organization scope, markdown record root, storage artifact root를 편집합니다.
+- DMS BMS 계약 lifecycle 실행은 이 정책을 읽어 `export-policy.md`와 `dmsExecution.governance.exportPolicy`를 생성하고, markdown evidence와 DOCX/PDF artifact를 `root/organizationScope/contractCode` 경로 아래 산출합니다.
+- BMS은 산출 policy를 직접 편집하지 않고 DMS가 생성한 evidence path와 governance snapshot만 소비합니다.
 
-### CRM 견적 템플릿 검토 확정 UI
+### BMS 견적 템플릿 검토 확정 UI
 
 - DMS 템플릿 metadata에 `reviewConfirmation`을 추가하고, `POST /dms/templates/:id/review-confirmation`으로 검토 확정 상태/확정자/확정일/메모를 저장합니다.
-- DMS 설정의 관리자 템플릿 목록은 `crm-quote-v1` 또는 `crm-quote-document` taskKey 템플릿에 검토 확정 badge와 액션을 표시합니다.
+- DMS 설정의 관리자 템플릿 목록은 `bms-quote-v1` 또는 `bms-quote-document` taskKey 템플릿에 검토 확정 badge와 액션을 표시합니다.
 - Next proxy `/api/templates/:id/review-confirmation`과 DMS template API client를 통해 설정 화면이 서버 템플릿 metadata를 직접 갱신합니다.
 
-### CRM 견적 markdown draft handoff + lifecycle artifact 실행
+### BMS 견적 markdown draft handoff + lifecycle artifact 실행
 
-- DMS 기본 시스템 템플릿 registry에 `crm-quote-v1` 견적서 markdown 템플릿을 추가하고, CRM 견적 preview가 active template 이름/상태/source path를 evidence로 표시합니다.
-- CRM 견적 preview가 준비된 경우 `POST /crm/opportunities/:id/quote-dms-document-draft`에서 DMS 파일 서비스에 markdown 초안을 저장하고 `crm.crm_quote_dms_handoff_m` snapshot으로 saved path를 남깁니다.
-- DMS에 `POST /dms/crm-quote-lifecycle/executions` 실행 경계를 추가해 CRM 견적 handoff markdown 초안과 `crm-quote-v1` 활성 템플릿을 검증한 뒤 template-version snapshot, template-review record, DOCX, PDF artifact를 생성합니다.
-- CRM `POST /crm/opportunities/:id/quote-dms-document-lifecycle-execution`은 DMS quote lifecycle 실행 결과를 active quote handoff lifecycle에 반영하고, `POST /crm/opportunities/:id/quote-dms-document-execution-evidence`는 외부 DMS 실행 결과의 template-review, DOCX, PDF evidence path도 같은 계약으로 수신합니다.
-- 이 범위는 CRM이 DMS 문서 정본을 소유하지 않는 handoff/evidence 수신 경계이며, 견적 템플릿 검토 확정 상태는 DMS 설정의 `reviewConfirmation` metadata로 관리합니다.
+- DMS 기본 시스템 템플릿 registry에 `bms-quote-v1` 견적서 markdown 템플릿을 추가하고, BMS 견적 preview가 active template 이름/상태/source path를 evidence로 표시합니다.
+- BMS 견적 preview가 준비된 경우 `POST /bms/opportunities/:id/quote-dms-document-draft`에서 DMS 파일 서비스에 markdown 초안을 저장하고 `bms.bms_quote_dms_handoff_m` snapshot으로 saved path를 남깁니다.
+- DMS에 `POST /dms/bms-quote-lifecycle/executions` 실행 경계를 추가해 BMS 견적 handoff markdown 초안과 `bms-quote-v1` 활성 템플릿을 검증한 뒤 template-version snapshot, template-review record, DOCX, PDF artifact를 생성합니다.
+- BMS `POST /bms/opportunities/:id/quote-dms-document-lifecycle-execution`은 DMS quote lifecycle 실행 결과를 active quote handoff lifecycle에 반영하고, `POST /bms/opportunities/:id/quote-dms-document-execution-evidence`는 외부 DMS 실행 결과의 template-review, DOCX, PDF evidence path도 같은 계약으로 수신합니다.
+- 이 범위는 BMS이 DMS 문서 정본을 소유하지 않는 handoff/evidence 수신 경계이며, 견적 템플릿 검토 확정 상태는 DMS 설정의 `reviewConfirmation` metadata로 관리합니다.
 
-### CRM 계약 governance evidence 표시
+### BMS 계약 governance evidence 표시
 
-- CRM `/contracts` DMS 문서 패킷 패널이 DMS lifecycle 실행 결과의 `dmsExecution.governance`를 읽어 템플릿 버전, 템플릿 변경 원장, 첨부 확정 원장, 결재선 원장, 승인자 matrix를 표시하도록 반영했습니다.
-- 이 표시는 CRM handoff evidence 소비 범위이며, 결재선 정책과 산출 정책 편집은 DMS 설정이 소유합니다.
+- BMS `/contracts` DMS 문서 패킷 패널이 DMS lifecycle 실행 결과의 `dmsExecution.governance`를 읽어 템플릿 버전, 템플릿 변경 원장, 첨부 확정 원장, 결재선 원장, 승인자 matrix를 표시하도록 반영했습니다.
+- 이 표시는 BMS handoff evidence 소비 범위이며, 결재선 정책과 산출 정책 편집은 DMS 설정이 소유합니다.
 
 ## 2026-07-09
 
-### CRM 계약 lifecycle artifact 실행 1차
+### BMS 계약 lifecycle artifact 실행 1차
 
-- DMS에 `POST /dms/crm-contract-lifecycle/executions` 실행 경계를 추가해 CRM 계약 handoff markdown 초안과 `crm-contract-v1` 활성 템플릿을 검증한 뒤 템플릿 버전 snapshot, active 템플릿 재사용/변경 검토 기록, 템플릿 검토 기록, 첨부 확인 기록, 첨부 확정 원장, DOCX, PDF, 단일 승인 기록, 승인 route policy 기록, 결재선 원장 동기화 기록, 다자 승인 workflow record artifact를 생성합니다.
-- CRM은 생성된 artifact URI와 evidence path만 handoff snapshot에 반영하며, DMS 파일/템플릿/승인 정본을 CRM 내부 소유로 복제하지 않습니다.
+- DMS에 `POST /dms/bms-contract-lifecycle/executions` 실행 경계를 추가해 BMS 계약 handoff markdown 초안과 `bms-contract-v1` 활성 템플릿을 검증한 뒤 템플릿 버전 snapshot, active 템플릿 재사용/변경 검토 기록, 템플릿 검토 기록, 첨부 확인 기록, 첨부 확정 원장, DOCX, PDF, 단일 승인 기록, 승인 route policy 기록, 결재선 원장 동기화 기록, 다자 승인 workflow record artifact를 생성합니다.
+- BMS은 생성된 artifact URI와 evidence path만 handoff snapshot에 반영하며, DMS 파일/템플릿/승인 정본을 BMS 내부 소유로 복제하지 않습니다.
 - 템플릿 변경 요청 원장은 `template-change-request-ledger.md`와 `dmsExecution.governance.templateChangeRequestLedger`로 남기며, active 템플릿 재사용으로 변경 요청이 필요 없으면 `closed-without-change` entry로 닫습니다.
-- 첨부 확정 원장은 CRM handoff의 공급자 CI/청구계획 별첨 evidence를 `attachment-finalization-ledger.md`와 `dmsExecution.governance.attachmentFinalizationLedger`로 남기며, `attachment-confirmation` lifecycle step은 이 확정 원장을 evidence path로 수신합니다.
+- 첨부 확정 원장은 BMS handoff의 공급자 CI/청구계획 별첨 evidence를 `attachment-finalization-ledger.md`와 `dmsExecution.governance.attachmentFinalizationLedger`로 남기며, `attachment-confirmation` lifecycle step은 이 확정 원장을 evidence path로 수신합니다.
 - approval route는 공용 `cm_user_m`/`cm_user_org_r`/`cm_organization_m`을 조회해 실행 승인자의 사용자/조직 snapshot, `directorySyncStatus`, `directorySource`, `directorySyncedAt`, `resolvedActors`를 evidence로 보존합니다.
 - 결재선 원장 동기화 기록은 `approval-route-ledger.md`와 `dmsExecution.governance.approvalRouteLedger`로 남기며, 승인 route policy와 다자 승인 workflow artifact를 실행 시점의 원장 evidence로 묶습니다.
 - 이번 범위는 export policy record, active 템플릿 버전, 템플릿 변경 검토 상태, 템플릿 변경 요청 원장, 첨부 확정 원장, DMS 소유 승인 route policy, 공용 사용자/조직 directory snapshot, 결재선 원장 동기화 기록, 다자 승인 matrix evidence까지이며, 결재선 정책과 산출 정책 편집은 DMS 설정이 소유합니다.
@@ -336,8 +364,8 @@
 ### DMS AI 검색 잔여 화면 제거 / 전역 검색 전체 범위 고정
 
 - DMS `/ai/search` 내부 탭과 호환 alias는 제거하고, DMS 검색 진입점은 공용 `/ssoo/search` 전체 앱 통합 검색 하나로 고정합니다.
-- DMS에서 통합 검색을 열어도 기본 요청에는 `sourceApp`을 넣지 않으며, DMS 문서뿐 아니라 Admin/CRM/PMS/SNS provider 결과까지 함께 검색하는 전체 범위가 기본입니다.
-- CRM provider는 CRM `OpportunityService`를 재사용해 영업기회 결과를 공용 검색 registry에 등록합니다.
+- DMS에서 통합 검색을 열어도 기본 요청에는 `sourceApp`을 넣지 않으며, DMS 문서뿐 아니라 Admin/BMS/PMS/SNS provider 결과까지 함께 검색하는 전체 범위가 기본입니다.
+- BMS provider는 BMS `OpportunityService`를 재사용해 영업기회 결과를 공용 검색 registry에 등록합니다.
 - source filter chip을 선택한 경우에만 `sourceApp` query와 API 요청 filter를 적용합니다.
 - DMS 전용 `components/pages/ai/SearchPage.tsx`와 전용 query parser를 제거하고, 기존 DMS AI 검색의 sidecar, 검색 기록, 인기 검색어, 내 자주 검색, AI 첨부 동작은 공용 `SsooAiSearchPage`/`SsooGlobalSearchPage` 경로에서 유지합니다. DMS 문서 결과 표현에 필요한 `excerpt`, `summarySource`, `totalSnippetCount`, `readRequest`는 공용 `CommonSearchResult` 계약에서 보존하도록 정리했습니다.
 
@@ -353,7 +381,7 @@
 
 - DMS 로컬 `ai-search.store.ts` 검색 기록 persist 잔여물을 제거했습니다.
 - DMS/SNS 전역 검색 페이지도 `@ssoo/web-auth`의 `useCommonGlobalSearchAdapter`를 소비하도록 정렬해 앱별 API 호출/query parsing/cross-app routing 중복을 제거했습니다.
-- 서버 공용 `/api/search`는 앱별 provider registry만 조합하는 경계로 고정하고, DMS `SearchService` bridge는 DMS provider에, CRM opportunity 검색은 CRM provider에만 남겨 common service가 앱 데이터를 직접 조회하지 않도록 했습니다.
+- 서버 공용 `/api/search`는 앱별 provider registry만 조합하는 경계로 고정하고, DMS `SearchService` bridge는 DMS provider에, BMS opportunity 검색은 BMS provider에만 남겨 common service가 앱 데이터를 직접 조회하지 않도록 했습니다.
 - `verify:ssoo-frame`이 DMS 검색 store 잔여물, common search service의 도메인 직접 의존, 앱별 전역 검색 adapter 중복 재유입을 검증하도록 보강했습니다.
 
 ### 헤더 통합 검색 중앙화 / RAG readiness 분리
@@ -517,7 +545,7 @@
 
 - `@ssoo/web-shell` 의 `SsooSettings*` primitives 를 도입해 설정 페이지 내부의 세부 메뉴, 본문 surface, 상태 banner, 저장 예정 요약, structured/json/diff 보기 모드 control 을 SSOO 공통 설정 화면 양식으로 전환했습니다.
 - DMS 전용 설정 정의, JSON editor/diff, runtime path 관측, 문서 권한 관리, 관리자 템플릿 슬롯, 저장/검증 로직은 DMS 소유로 유지해 공통 visual form 과 도메인 동작 경계를 분리했습니다.
-- 이후 PMS/CRM/SNS/Admin 설정 화면은 같은 `SsooSettings*` surface 를 소비하고, 각 앱의 schema/API/access/custom slot 만 adapter 로 얹는 기준을 공통 frame 문서와 맞췄습니다.
+- 이후 PMS/BMS/SNS/Admin 설정 화면은 같은 `SsooSettings*` surface 를 소비하고, 각 앱의 schema/API/access/custom slot 만 adapter 로 얹는 기준을 공통 frame 문서와 맞췄습니다.
 - 공통 설정 양식에 맞춰 설정 화면 노출 라벨의 앱명 반복을 제거하고 `시스템 설정`, `내 설정`, `관리자 템플릿`처럼 앱 독립적인 문구로 정리했습니다.
 
 ## 2026-06-10

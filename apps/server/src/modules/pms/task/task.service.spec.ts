@@ -118,6 +118,13 @@ function createTaskServiceFixture(): TaskServiceFixture {
 }
 
 describe('TaskService AI index queue hooks', () => {
+  it('preserves the status and progress selected during task registration', async () => {
+    const fixture = createTaskServiceFixture();
+    await fixture.service.create(42n, { taskCode: 'STARTED', taskName: '이미 진행 중인 작업', statusCode: 'in_progress', progressRate: 35 }, 1n);
+    expect(fixture.calls.taskCreate[0]).toMatchObject({ data: { statusCode: 'in_progress', progressRate: 35 } });
+    await expect(fixture.service.create(42n, { taskCode: 'BAD', taskName: '범위 초과', progressRate: 101 }, 1n)).rejects.toThrow('진척률');
+    expect(fixture.calls.taskCreate).toHaveLength(1);
+  });
   it('queues PMS AI index upsert job after task create', async () => {
     const fixture = createTaskServiceFixture();
     const dto: CreateTaskDto = {

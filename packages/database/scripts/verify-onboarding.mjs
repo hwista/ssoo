@@ -54,7 +54,7 @@ try {
   const applicant = BigInt(created.id);
   assert.equal((await onboarding.snapshot(applicant)).status, 'pending');
   assert.equal(await db.client.userOrganizationRelation.count({ where: { userId: applicant } }), 0);
-  await assert.rejects(() => admission.assertService(applicant, 'crm'));
+  await assert.rejects(() => admission.assertService(applicant, 'bms'));
   await users.update(applicant, { departmentCode: 'ANOTHER-UNAPPROVED' }, adminUser.id);
   assert.equal(await db.client.userOrganizationRelation.count({ where: { userId: applicant } }), 0);
   pass('admin-created account and profile edits cannot bypass onboarding');
@@ -63,7 +63,7 @@ try {
   const orgId = organization.orgId.toString();
   const membership = await onboarding.create(applicant, { kind: 'membership', organizationId: orgId, message: '소속 신청' });
   await assert.rejects(() => onboarding.create(applicant, { kind: 'membership', organizationId: orgId, message: '중복 신청' }));
-  const service = await onboarding.create(applicant, { kind: 'service', organizationId: orgId, serviceCode: 'crm', message: 'CRM 신청' });
+  const service = await onboarding.create(applicant, { kind: 'service', organizationId: orgId, serviceCode: 'bms', message: 'BMS 신청' });
   const approve = { decision: 'approve', message: '검증 승인', roleCode: 'user' };
   await assert.rejects(() => onboarding.decide(BigInt(service.id), adminUser.id, approve));
   assert.equal(await db.client.serviceGrant.count({ where: { userId: applicant } }), 0);
@@ -73,9 +73,9 @@ try {
   assert.equal(decisions.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal(await db.client.userOrganizationRelation.count({ where: { userId: applicant, orgId: organization.orgId, isActive: true } }), 1);
   assert.equal((await onboarding.snapshot(applicant)).status, 'active');
-  await assert.rejects(() => admission.assertService(applicant, 'crm'));
+  await assert.rejects(() => admission.assertService(applicant, 'bms'));
   await onboarding.decide(BigInt(service.id), adminUser.id, approve);
-  await admission.assertService(applicant, 'crm');
+  await admission.assertService(applicant, 'bms');
   await assert.rejects(() => admission.assertService(applicant, 'dms'));
   assert.equal(await db.client.onboardingRequestHistory.count({ where: { id: BigInt(membership.id), eventType: 'U' } }), 1);
   pass('concurrent decisions commit exactly once; membership and app permissions remain separate');
@@ -97,7 +97,7 @@ try {
   await assert.rejects(() => onboarding.decide(BigInt(colleagueService.id), applicant, approve));
   pass('delegation excludes self, other organizations, higher roles, and revoked authorities');
   await db.client.userOrganizationRelation.updateMany({ where: { userId: applicant, orgId: organization.orgId }, data: { isActive: false } });
-  await assert.rejects(() => admission.assertService(applicant, 'crm'));
+  await assert.rejects(() => admission.assertService(applicant, 'bms'));
   pass('membership revocation invalidates organization-scoped app grants immediately');
   const newOrg = await onboarding.create(colleagueId, { kind: 'organization', organizationName: '신규 검증 조직', message: '조직 생성 신청' });
   assert.equal(await db.client.organization.count({ where: { orgName: '신규 검증 조직' } }), 0);
@@ -141,7 +141,7 @@ try {
   const permissions = (await foundation.resolveActionPermissionContext(readerToken)).grantedPermissionCodes;
   assert.equal(permissions.has('sns.feed.read'), true);
   assert.equal(permissions.has('sns.post.write'), false);
-  assert.equal([...permissions].some((code) => code.startsWith('crm.')), false);
+  assert.equal([...permissions].some((code) => code.startsWith('bms.')), false);
   const pmsRequest = await onboarding.create(readerId, { kind: 'service', organizationId: anotherOrganization.orgId.toString(), serviceCode: 'pms', message: 'PMS 조회' });
   await onboarding.decide(BigInt(pmsRequest.id), adminUser.id, { ...approve, roleCode: 'viewer' });
   assert.deepEqual(await foundation.getServiceRoleCodes(readerId, 'pms'), ['viewer']);
@@ -175,8 +175,8 @@ try {
   assert.equal((await projects.findAll({ page: 1, limit: 100 }, readerToken)).data.some((entry) => entry.id === inaccessibleProject.id), false);
   pass('PMS writes require an approved business organization; owner changes preserve it, roles and list/detail reads stay within the approved organization');
 
-  const { verifyCrmOrganization } = await import('./verify-crm-organization.mjs');
-  await verifyCrmOrganization({ db, admission, onboarding, foundation, readerId, readerToken, adminUser, organization, anotherOrganization, pass });
+  const { verifyBmsOrganization } = await import('./verify-bms-organization.mjs');
+  await verifyBmsOrganization({ db, admission, onboarding, foundation, readerId, readerToken, adminUser, organization, anotherOrganization, pass });
 
   const posts = [];
   for (const scope of ['public', 'organization', 'self']) posts.push(await db.client.snsPost.create({ data: {

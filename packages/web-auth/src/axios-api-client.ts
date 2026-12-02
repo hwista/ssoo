@@ -35,7 +35,7 @@ export interface CreateSharedAxiosApiClientOptions {
   sessionRestoreErrorMessage?: string;
 }
 
-function getAxiosErrorMessage(error: AxiosError, fallback: string): string {
+function getAxiosErrorMessage(error: AxiosError, fallback?: string): string {
   const errorData = error.response?.data as
     | { message?: string; error?: { message?: string } }
     | undefined;
@@ -49,7 +49,7 @@ export function createSharedAxiosApiClient({
   baseURL,
   timeout = 5000,
   headers,
-  defaultErrorMessage = '요청 처리 중 오류가 발생했습니다.',
+  defaultErrorMessage,
   expiredSessionMessage = '인증이 만료되었습니다.',
   sessionRestoreErrorMessage = '세션 복원 중 오류가 발생했습니다.',
 }: CreateSharedAxiosApiClientOptions): AxiosInstance {

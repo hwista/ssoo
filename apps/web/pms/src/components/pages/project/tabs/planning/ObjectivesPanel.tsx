@@ -1,4 +1,20 @@
 'use client';
+import { SsooField } from '@ssoo/web-shell';
+import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useRef } from 'react';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+
+import { SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
+import { WorkRecordPages, useWorkRecordPage } from '../../WorkRecordPages';
+import { useConfirmStore } from '@/stores/confirm.store';
+import { ObjectiveRecordEditor } from './RecordEditors';
+import { useProjectWorkNavigation } from '@/hooks/useProjectWorkNavigation';
+import { TargetItemNotice } from '../../TargetItemNotice';
+import { useProjectMilestones } from '@/hooks/queries/useProjects';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
+
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
 
 import { type ReactNode, useMemo, useState } from 'react';
 import { Plus, Target, Trash2 } from 'lucide-react';
@@ -7,7 +23,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -91,7 +106,7 @@ function ObjectiveStatusSelect({ objective, canManageObjectives, onChange }: Obj
       onValueChange={(value) => onChange(String(objective.id), value)}
       disabled={!canManageObjectives}
     >
-      <SelectTrigger className="h-8 w-full text-xs md:mx-auto md:h-7 md:w-24">
+      <SelectTrigger aria-label={`${objective.objectiveName} 상태`} size="gridAction" className="w-full md:mx-auto md:w-24">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -111,13 +126,21 @@ interface Props {
 }
 
 export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
-  const { data, isLoading } = useProjectObjectives(projectId);
+  const relatedQuery = useProjectMilestones(projectId);
+  const openWork = useProjectWorkNavigation();
+  const relatedLinks = (id: string) => <div className="mt-2 flex flex-wrap gap-2"><QueryReadState label="연결 업무" queries={[relatedQuery]}>{(relatedQuery.data?.data ?? []).filter(item => String(item.objectiveId) === id).map(item => <Button key={String(item.id)} variant="outline" size="sm" onClick={() => openWork('milestones', 'milestones', String(item.id))}>{item.milestoneName} · 일정 열기</Button>)}</QueryReadState></div>;
+  const projectObjectivesQuery = useProjectObjectives(projectId);
+  const { data, isLoading } = projectObjectivesQuery;
   const objectiveData = data?.data;
   const objectives = objectiveData ?? [];
+const target = useCurrentTab()?.params?.targetItemCode;
+const focusRef = useProjectItemFocus(target, data);
 
   const createObjective = useCreateObjective();
   const updateObjective = useUpdateObjective();
   const deleteObjective = useDeleteObjective();
+  const confirm = useConfirmStore(state => state.confirm);
+  const records = useWorkRecordPage('objectives', objectives, item => !['achieved', 'cancelled'].includes(item.statusCode), (a, b) => a.depth - b.depth || a.sortOrder - b.sortOrder || a.objectiveCode.localeCompare(b.objectiveCode), item => [String(item.id), item.objectiveCode]);
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [formData, setFormData] = useState<ObjectiveFormState>(INITIAL_FORM);
@@ -127,17 +150,28 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
     [objectiveData],
   );
 
+  const creating = useRef(false);
+  const createDirty = showCreateDialog && JSON.stringify(formData) !== JSON.stringify(INITIAL_FORM);
+  useSsooUnsavedChanges(createDirty, createObjective.isPending);
+  const createExit = useSsooEditorExit({ scopeKey: showCreateDialog ? `createObjective:${projectId}` : null, dirty: createDirty, busy: createObjective.isPending });
+  const closeCreate = () => { void createExit.requestExit(() => setShowCreateDialog(false)); };
+
   const handleOpenDialog = () => {
+    createObjective.reset();
     setFormData(INITIAL_FORM);
     setShowCreateDialog(true);
   };
 
   const handleCreate = async () => {
+    if (creating.current || createObjective.isPending || !canManageObjectives) return;
+    if (!canManageObjectives || createObjective.isPending) return;
+    creating.current = true;
+    try {
     if (!formData.objectiveCode.trim() || !formData.objectiveName.trim()) {
       return;
     }
 
-    await createObjective.mutateAsync({
+    const response = await createObjective.mutateAsync({
       projectId,
       data: {
         objectiveCode: formData.objectiveCode,
@@ -153,6 +187,8 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
 
     setShowCreateDialog(false);
     setFormData(INITIAL_FORM);
+    if (response.data) records.reveal(String(response.data.id));
+    } catch { /* Retain input and show the mutation error below. */ } finally { creating.current = false; }
   };
 
   const handleStatusChange = (objectiveId: string, statusCode: string) => {
@@ -163,12 +199,16 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
     });
   };
 
-  const handleDelete = (objectiveId: string) => {
+  const handleDelete = async (objectiveId: string) => {
+    const item = objectives.find(row => String(row.id) === objectiveId);
+    if (!canManageObjectives || deleteObjective.isPending || !item) return;
+    if (!await confirm({ title: '목표 삭제', description: `“${item.objectiveName}”을 삭제하면 하위 목표·WBS·마일스톤의 목표 연결이 해제됩니다.`, confirmText: '삭제', cancelText: '취소' })) return;
     deleteObjective.mutate({ projectId, objectiveId });
   };
 
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
+    <QueryReadState layout="workspace" contentRef={focusRef} queries={[projectObjectivesQuery]}><><TargetItemNotice keys={objectives.flatMap(item => [String(item.id), item.objectiveCode])} />
+    <SsooWorkspaceSection layout="workspace">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h4 className="flex items-center gap-2 text-sm font-semibold">
           <Target className="h-4 w-4" />
@@ -182,33 +222,36 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
         )}
       </div>
 
-      {isLoading ? (
+      <WorkRecordPages label="목표" state={records} />
+      {updateObjective.isError && <SsooErrorNotice error={updateObjective.error} />}
+      {deleteObjective.isError && <SsooErrorNotice error={deleteObjective.error} />}
+      <SsooWorkspaceSection layout="scroll">{isLoading ? (
         <div className="text-sm text-muted-foreground">목표를 불러오는 중...</div>
       ) : objectives.length === 0 ? (
         <div className="text-sm text-muted-foreground">아직 등록된 목표가 없습니다.</div>
       ) : (
         <>
         <div className="space-y-3 md:hidden">
-          {objectives.map((objective) => {
+          {records.items.map((objective) => {
             const parentObjective = objective.parentObjectiveId
               ? objectiveMap.get(String(objective.parentObjectiveId))
               : null;
 
             return (
-              <div key={String(objective.id)} className="rounded-lg border bg-card p-3 shadow-sm">
+              <div key={String(objective.id)} data-pms-item={objective.objectiveCode} data-pms-item-id={String(objective.id)} tabIndex={-1} className="rounded-lg border bg-card p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="font-mono text-xs text-muted-foreground">{objective.objectiveCode}</div>
-                    <div className="break-words text-sm font-semibold">{objective.objectiveName}</div>
+                    <div className="break-words text-sm font-semibold">{objective.objectiveName}</div>{canManageObjectives && <ObjectiveRecordEditor projectId={projectId} item={objective} items={objectives} />}{relatedLinks(String(objective.id))}
                   </div>
                   {canManageObjectives && (
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                      size="gridAction"
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => handleDelete(String(objective.id))}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" /> 삭제
                     </Button>
                   )}
                 </div>
@@ -236,51 +279,51 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
         </div>
 
         <div className="hidden overflow-hidden rounded-md border bg-card md:block">
-          <Table className="w-full text-sm">
+          <Table density="comfortable">
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="p-3 text-left font-medium">코드</TableHead>
-                <TableHead className="p-3 text-left font-medium">목표명</TableHead>
-                <TableHead className="p-3 text-left font-medium">상위목표</TableHead>
-                <TableHead className="p-3 text-center font-medium">상태</TableHead>
-                <TableHead className="p-3 text-left font-medium">기한</TableHead>
-                <TableHead className="w-10 p-3"></TableHead>
+                <TableHead className="text-left font-medium">코드</TableHead>
+                <TableHead className="text-left font-medium">목표명</TableHead>
+                <TableHead className="text-left font-medium">상위목표</TableHead>
+                <TableHead className="text-center font-medium">상태</TableHead>
+                <TableHead className="text-left font-medium">기한</TableHead>
+                <TableHead className="min-w-28">작업</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y">
-              {objectives.map((objective) => {
+              {records.items.map((objective) => {
                 const parentObjective = objective.parentObjectiveId
                   ? objectiveMap.get(String(objective.parentObjectiveId))
                   : null;
 
                 return (
-                  <TableRow key={String(objective.id)} className="group hover:bg-muted/20">
-                    <TableCell className="p-3 font-mono text-xs" style={{ paddingLeft: `${(objective.depth * 16) + 12}px` }}>
+                  <TableRow key={String(objective.id)} data-pms-item={objective.objectiveCode} data-pms-item-id={String(objective.id)} tabIndex={-1} className="group hover:bg-muted/20">
+                    <TableCell className="font-mono text-xs" style={{ paddingLeft: `${(objective.depth * 16) + 12}px` }}>
                       {objective.objectiveCode}
                     </TableCell>
-                    <TableCell className="p-3">{objective.objectiveName}</TableCell>
-                    <TableCell className="p-3 text-muted-foreground">
+                    <TableCell>{objective.objectiveName}{canManageObjectives && <ObjectiveRecordEditor projectId={projectId} item={objective} items={objectives} />}{relatedLinks(String(objective.id))}</TableCell>
+                    <TableCell className="text-muted-foreground">
                       {parentObjective ? `${parentObjective.objectiveCode} · ${parentObjective.objectiveName}` : '-'}
                     </TableCell>
-                    <TableCell className="p-3 text-center">
+                    <TableCell layout="control" className="text-center">
                       <ObjectiveStatusSelect
                         objective={objective}
                         canManageObjectives={canManageObjectives}
                         onChange={handleStatusChange}
                       />
                     </TableCell>
-                    <TableCell className="p-3 text-muted-foreground">
+                    <TableCell className="text-muted-foreground">
                       {formatObjectiveDate(objective.dueAt)}
                     </TableCell>
-                    <TableCell className="p-3 text-center">
+                    <TableCell>
                       {canManageObjectives && (
                         <Button
                           variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"
+                          size="gridAction"
+                          className="text-muted-foreground hover:text-destructive"
                           onClick={() => handleDelete(String(objective.id))}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" /> 삭제
                         </Button>
                       )}
                     </TableCell>
@@ -291,43 +334,35 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
           </Table>
         </div>
         </>
-      )}
+      )}</SsooWorkspaceSection>
 
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-xl">
+      <Dialog open={showCreateDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>목표 추가</DialogTitle>
             <DialogDescription>마일스톤과 WBS를 연결할 planning 목표를 등록합니다.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <fieldset disabled={createObjective.isPending} className="space-y-4 py-2">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">코드 *</label>
-                <Input
+              <SsooField label="코드" required><Input
                   placeholder="예: OBJ-001"
                   value={formData.objectiveCode}
                   onChange={(event) => setFormData({ ...formData, objectiveCode: event.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">목표명 *</label>
-                <Input
+                /></SsooField>
+              <SsooField label="목표명" required><Input
                   placeholder="목표명 입력"
                   value={formData.objectiveName}
                   onChange={(event) => setFormData({ ...formData, objectiveName: event.target.value })}
-                />
-              </div>
+                /></SsooField>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">상위목표</label>
-                <Select
+              <SsooField label="상위목표" group>{controlProps => (<Select
                   value={formData.parentObjectiveId}
                   onValueChange={(value) => setFormData({ ...formData, parentObjectiveId: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger {...controlProps} aria-label="상위 목표">
                     <SelectValue placeholder="없음" />
                   </SelectTrigger>
                   <SelectContent>
@@ -338,15 +373,12 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">상태</label>
-                <Select
+                </Select>)}</SsooField>
+              <SsooField label="상태" group>{controlProps => (<Select
                   value={formData.statusCode}
                   onValueChange={(value) => setFormData({ ...formData, statusCode: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger {...controlProps} aria-label="상태">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -356,31 +388,25 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">기한</label>
-                <Input
-                  type="date"
+                </Select>)}</SsooField>
+              <SsooField label="기한"><Input
+                  aria-label="기한" type="date"
                   value={formData.dueAt}
                   onChange={(event) => setFormData({ ...formData, dueAt: event.target.value })}
-                />
-              </div>
+                /></SsooField>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">설명</label>
-              <Textarea
+            <SsooField label="설명"><Textarea
                 rows={3}
                 placeholder="목표 설명 (선택)"
                 value={formData.description}
                 onChange={(event) => setFormData({ ...formData, description: event.target.value })}
-              />
-            </div>
-          </div>
+              /></SsooField>
+          </fieldset>
 
+          {createObjective.isError && <SsooErrorNotice error={createObjective.error} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)} className="w-full sm:w-auto">
+            <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">
               취소
             </Button>
             <Button
@@ -396,8 +422,10 @@ export function ObjectivesPanel({ projectId, canManageObjectives }: Props) {
               {createObjective.isPending ? '저장 중...' : '저장'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
-    </div>
+      {createExit.dialog}
+    </SsooWorkspaceSection>
+    </></QueryReadState>
   );
 }

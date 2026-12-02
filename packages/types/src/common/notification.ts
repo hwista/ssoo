@@ -4,7 +4,7 @@ export type CommonNotificationSourceApp =
   | 'sns'
   | 'pms'
   | 'admin'
-  | 'crm';
+  | 'bms';
 
 export type CommonNotificationSeverity =
   | 'info'
@@ -21,7 +21,7 @@ export type CommonNotificationActionType =
   | 'open-dms-settings-section'
   | 'open-sns-reference'
   | 'open-pms-reference'
-  | 'open-crm-reference'
+  | 'open-bms-reference'
   | 'open-admin-reference';
 
 export type CommonNotificationJsonValue =

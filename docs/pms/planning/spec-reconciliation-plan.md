@@ -538,7 +538,7 @@
 - `customerId` 는 당분간 **domain breadth anchor 이면서 `ProjectOrg(customer)` 의 compatibility source** 를 겸하되, PMS에서는 읽기 조회만 사용합니다.
 - `plantId` / `systemInstanceId` 는 1차 `Plant/Site` / `System Instance` master 와 연결되는 direct project anchor 로 유지합니다.
 - 따라서 `plant/system` 은 아직 `ProjectOrg` / `ProjectRelation` / generic breadth relation 으로 승격하지 않습니다.
-- future cutover 가 필요해도 Plant/System/Integration 의 first owner 는 PMS domain master 이고, 고객사 원장 편집은 CRM/Admin/공용 조직 책임으로 둡니다. `ProjectOrg` 는 actor lane 에만 머물도록 합니다.
+- future cutover 가 필요해도 Plant/System/Integration 의 first owner 는 PMS domain master 이고, 고객사 원장 편집은 BMS/Admin/공용 조직 책임으로 둡니다. `ProjectOrg` 는 actor lane 에만 머물도록 합니다.
 
 ### 장기 백로그 반영 (ProjectOrg / external breadth slice)
 

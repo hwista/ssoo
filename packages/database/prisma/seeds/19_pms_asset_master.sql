@@ -3,7 +3,7 @@
 -- PMS execution asset master: Plant/Site, System Catalog,
 -- System Instance, Integration
 --
--- CRM owns opportunity/quote/contract/billing/revenue/cost ledgers.
+-- BMS owns opportunity/quote/contract/billing/revenue/cost ledgers.
 -- This seed only creates PMS execution anchors and links demo projects.
 -- =========================================================
 
@@ -53,7 +53,7 @@ values
   (3004, null, 'SYS-MOBILE-ORDER', '모바일 오더', 'customer_channel', null, '모바일 주문과 승인 흐름을 처리하는 채널 시스템', true, now(), now(), 'SEED', 'pms_asset_master'),
   (3005, null, 'SYS-DATA-LAKE', '데이터 레이크', 'data_platform', null, '운영 데이터 수집·정제·분석 기반', true, now(), now(), 'SEED', 'pms_asset_master'),
   (3006, null, 'SYS-FACILITY-MON', '설비 모니터링', 'operations', null, '현장 설비 상태와 알람을 관제하는 시스템', true, now(), now(), 'SEED', 'pms_asset_master'),
-  (3007, null, 'SYS-LEGACY-CRM', '레거시 고객관리', 'migration_source', null, '고객 데이터 전환 대상 레거시 시스템', true, now(), now(), 'SEED', 'pms_asset_master')
+  (3007, null, 'SYS-LEGACY-BMS', '레거시 고객관리', 'migration_source', null, '고객 데이터 전환 대상 레거시 시스템', true, now(), now(), 'SEED', 'pms_asset_master')
 on conflict (system_catalog_id) do update
 set
   parent_system_catalog_id = excluded.parent_system_catalog_id,
@@ -86,7 +86,7 @@ values
   (4008, 1003, 2003, 3001, 'INST-CJ-ERP-PRD', 'CJ ERP 운영', 'prod', 'customer', 'CJ 디지털서비스팀', 'active', true, now(), now(), 'SEED', 'pms_asset_master'),
   (4005, 1004, 2004, 3005, 'INST-POSCO-DATALAKE', '포스코ICT 데이터 레이크', 'prod', 'partner', '포스코ICT 플랫폼팀', 'active', true, now(), now(), 'SEED', 'pms_asset_master'),
   (4006, 1005, 2005, 3006, 'INST-MECAPION-MON', 'LS메카피온 설비 모니터링', 'prod', 'customer', 'LS메카피온 설비운영팀', 'active', true, now(), now(), 'SEED', 'pms_asset_master'),
-  (4007, 1006, 2006, 3007, 'INST-LGU-LEGACY-CRM', 'LG유플러스 레거시 고객관리', 'prod', 'customer', 'LGU+ IT전환팀', 'active', true, now(), now(), 'SEED', 'pms_asset_master')
+  (4007, 1006, 2006, 3007, 'INST-LGU-LEGACY-BMS', 'LG유플러스 레거시 고객관리', 'prod', 'customer', 'LGU+ IT전환팀', 'active', true, now(), now(), 'SEED', 'pms_asset_master')
 on conflict (system_instance_id) do update
 set
   customer_id = excluded.customer_id,

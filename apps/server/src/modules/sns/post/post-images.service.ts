@@ -71,6 +71,7 @@ export class PostImagesService implements OnModuleInit, OnModuleDestroy {
     const visibility = await this.access.resolvePostVisibility(user, dto.visibilityScopeCode, dto.targetOrgId);
     const key = `${BigInt(user.userId)}/${dto.submissionId.toLowerCase()}`;
     const hash = createHash('sha256').update(JSON.stringify([dto.content, dto.visibilityScopeCode ?? 'public', dto.targetOrgId ?? null]));
+    if (dto.boardId) hash.update(JSON.stringify({ boardId: dto.boardId }));
     for (const file of files) hash.update(JSON.stringify([file.originalname, file.mimetype, file.buffer.length])).update(file.buffer);
     const digest = hash.digest('hex');
     const payloadDirectory = `${key}/${digest}`;
@@ -89,7 +90,7 @@ export class PostImagesService implements OnModuleInit, OnModuleDestroy {
       await rm(path.join(this.root, key), { recursive: true, force: true });
       try {
         await mkdir(path.join(this.root, directory), { recursive: true, mode: 0o700 });
-        const post = await this.posts.createInTransaction(tx, { content: dto.content }, BigInt(user.userId), visibility);
+        const post = await this.posts.createInTransaction(tx, { content: dto.content, boardId: dto.boardId }, BigInt(user.userId), visibility);
         if (!post) throw new Error('Post creation failed');
         for (const [index, file] of files.entries()) {
           const filePath = `${directory}/${index}.${file.mimetype.split('/')[1]}`;

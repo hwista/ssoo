@@ -1,6 +1,6 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -151,7 +151,11 @@ export interface FormFieldProps {
   /** 도움말 */
   hint?: string;
   /** 폼 컨트롤 */
-  children: React.ReactNode;
+  children: React.ComponentProps<typeof SsooField>['children'];
+  /** 복합 조회와 여러 컨트롤은 그룹으로 연결 */
+  group?: boolean;
+  /** 명시적으로 연결할 실제 컨트롤 ID */
+  htmlFor?: string;
   /** 추가 className */
   className?: string;
 }
@@ -161,25 +165,9 @@ export interface FormFieldProps {
  * 
  * 라벨, 에러, 힌트를 포함한 폼 필드 래퍼입니다.
  */
-export function FormField({
-  label,
-  required,
-  error,
-  hint,
-  children,
-  className,
-}: FormFieldProps) {
-  return (
-    <div className={cn('space-y-2', className)}>
-      <label className="body-text font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </label>
-      {children}
-      {error && <SsooErrorNotice as="p" compact error={error} />}
-      {!error && hint && (
-        <p className="body-text-muted">{hint}</p>
-      )}
-    </div>
-  );
+export function FormField({ label, required, error, hint, children, className, group, htmlFor }: FormFieldProps) {
+  const field = <SsooField label={label} required={required} error={error} hint={hint} group={group} htmlFor={htmlFor}>
+    {children}
+  </SsooField>;
+  return className ? <div className={className}>{field}</div> : field;
 }

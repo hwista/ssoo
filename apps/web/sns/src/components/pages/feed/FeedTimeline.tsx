@@ -28,7 +28,7 @@ export function FeedTimeline() {
     <div className="min-w-0 space-y-4">
       <ComposeBox />
       {isError && feedItems.length > 0 ? <SsooErrorNotice error={error}
-        actions={[{ label: '다시 불러오기', onClick: () => refetch() }]} /> : null}
+        actions={[{ label: '목록 새로고침', onClick: () => refetch() }]} /> : null}
 
       {isLoading ? (
         <div className="space-y-4">

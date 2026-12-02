@@ -38,12 +38,12 @@ SSOO 백엔드 서버의 REST API 사용 가이드입니다.
 | **[OpenAPI Spec (JSON)](../../dms/reference/api/openapi.json)** | DMS API OpenAPI 3.0 스펙 |
 | **[API 문서 (Redoc)](../../dms/reference/api/index.html)** | DMS API 인터랙티브 문서 |
 
-### CRM API
+### BMS API
 
 | 문서 | 설명 |
 |------|------|
-| **[OpenAPI Spec (JSON)](../../crm/reference/api/openapi.json)** | CRM API OpenAPI 3.0 스펙 |
-| **[API 문서 (Redoc)](../../crm/reference/api/index.html)** | CRM API 인터랙티브 문서 |
+| **[OpenAPI Spec (JSON)](../../bms/reference/api/openapi.json)** | BMS API OpenAPI 3.0 스펙 |
+| **[API 문서 (Redoc)](../../bms/reference/api/index.html)** | BMS API 인터랙티브 문서 |
 
 ---
 
@@ -56,7 +56,7 @@ SSOO 백엔드 서버의 REST API 사용 가이드입니다.
 | 인증 방식 | JWT Bearer Token |
 | 런타임 OpenAPI | `/api/openapi.json` |
 
-정적 OpenAPI는 Common → PMS → SNS → DMS → CRM 순서로 각 operation의 canonical domain owner를 정합니다. 다섯 정적 spec의 operation 합집합은 런타임 OpenAPI와 정확히 일치해야 하며, 공통 access-ops처럼 여러 모듈에서 import되는 route는 Common spec에만 기록합니다.
+정적 OpenAPI는 Common → PMS → SNS → DMS → BMS 순서로 각 operation의 canonical domain owner를 정합니다. 다섯 정적 spec의 operation 합집합은 런타임 OpenAPI와 정확히 일치해야 하며, 공통 access-ops처럼 여러 모듈에서 import되는 route는 Common spec에만 기록합니다.
 
 ```bash
 # 정적 JSON + Redoc 재생성
@@ -172,7 +172,7 @@ Authorization: Bearer <access_token>
 4. 원래 요청 재시도
 ```
 
-브라우저 앱은 refresh token을 JSON body나 localStorage에 보관하지 않습니다. 서버 직접 `POST /auth/refresh` 엔드포인트는 제거되었고, Admin/CRM/PMS/DMS/SNS app-local auth proxy는 `login/session/logout/me` 및 password reset proxy만 노출합니다. Access token 재발급은 HttpOnly shared session cookie 기반 `POST /auth/session`으로만 수행합니다.
+브라우저 앱은 refresh token을 JSON body나 localStorage에 보관하지 않습니다. 서버 직접 `POST /auth/refresh` 엔드포인트는 제거되었고, Admin/BMS/PMS/DMS/SNS app-local auth proxy는 `login/session/logout/me` 및 password reset proxy만 노출합니다. Access token 재발급은 HttpOnly shared session cookie 기반 `POST /auth/session`으로만 수행합니다.
 
 ### 토큰 유효기간
 
@@ -202,7 +202,7 @@ Authorization: Bearer <access_token>
 관련 문서:
 
 - [인증 시스템 아키텍처](../explanation/architecture/auth-system.md)
-- [Access Verification Runbook](./access-verification-runbook.md)
+- [Access Verification Runbook](access-verification-runbook.md)
 - [Access Cutover Cleanup Plan](../explanation/architecture/access-cutover-cleanup-plan.md)
 
 ---
@@ -210,7 +210,7 @@ Authorization: Bearer <access_token>
 ## 관련 문서
 
 - [인증 시스템 아키텍처](../explanation/architecture/auth-system.md) - 인증 흐름 (공용)
-- [Access Verification Runbook](./access-verification-runbook.md)
+- [Access Verification Runbook](access-verification-runbook.md)
 - [Access Cutover Cleanup Plan](../explanation/architecture/access-cutover-cleanup-plan.md)
 - [보안 표준](../explanation/architecture/security-standards.md)
 

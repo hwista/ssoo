@@ -23,7 +23,7 @@ values
   (900003, '모바일 오더 시스템', 'request', 'waiting', 1003, '요청: 모바일 주문 프로세스 개선', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
   (900004, '데이터 레이크 구축', 'request', 'done', 1004, '요청: 데이터 수집/정제 파이프라인 구축', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
   (900005, '현장 설비 모니터링', 'request', 'in_progress', 1005, '요청: 실시간 알람 및 대시보드 개선', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
-  (900006, 'CRM 마이그레이션', 'request', 'waiting', 1006, '요청: 데이터 이관 및 이력 정합성 확보', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample')
+  (900006, 'BMS 마이그레이션', 'request', 'waiting', 1006, '요청: 데이터 이관 및 이력 정합성 확보', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample')
 on conflict (project_id) do nothing;
 
 insert into pms.pr_project_request_d (
@@ -46,7 +46,7 @@ values
   (900003, 'RFP', 'phone', '모바일 주문 프로세스 개선', '2026-02-04', 'normal', null, '요청 상세: 주문 단계 단축 및 승인 UX 개선', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
   (900004, 'RFP', 'email', '데이터 레이크 PoC 요청', '2026-02-05', 'low', null, '요청 상세: ETL 프로토타입 검증', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
   (900005, 'RFI', 'meeting', '설비 모니터링 개선 범위', '2026-02-06', 'high', null, '요청 상세: 알람 임계값 정책 재정의', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample'),
-  (900006, 'RFP', 'email', 'CRM 데이터 이전 계획', '2026-02-07', 'normal', null, '요청 상세: 이관 대상 필드/마이그레이션 일정 확정', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample')
+  (900006, 'RFP', 'email', 'BMS 데이터 이전 계획', '2026-02-07', 'normal', null, '요청 상세: 이관 대상 필드/마이그레이션 일정 확정', null, CURRENT_TIMESTAMP, 'SEED', 'project_request_sample')
 on conflict (project_id) do nothing;
 
 select setval(

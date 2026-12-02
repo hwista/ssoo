@@ -1,17 +1,17 @@
 -- ============================================
--- History Trigger: pms.cm_menu_m -> pms.cm_menu_h
--- Schema: pms
+-- History Trigger: common.cm_menu_m -> common.cm_menu_h
+-- Schema: common
 -- ============================================
 
 -- 시퀀스 (history_seq 생성용)
-CREATE SEQUENCE IF NOT EXISTS pms.cm_menu_h_seq;
+CREATE SEQUENCE IF NOT EXISTS common.cm_menu_h_seq;
 
 -- 트리거 함수
 CREATE OR REPLACE FUNCTION fn_cm_menu_m_history()
 RETURNS TRIGGER AS $$
 DECLARE
     v_event_type CHAR(1);
-    v_record pms.cm_menu_m%ROWTYPE;
+    v_record common.cm_menu_m%ROWTYPE;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         v_event_type := 'C';
@@ -24,8 +24,9 @@ BEGIN
         v_record := OLD;
     END IF;
 
-    INSERT INTO pms.cm_menu_h (
+    INSERT INTO common.cm_menu_h (
         menu_id, history_seq, event_type, event_at,
+        application_code, default_access_type, required_permission_code, search_keywords,
         menu_code, menu_name, menu_name_en, menu_type,
         parent_menu_id, menu_path, icon, sort_order, menu_level,
         is_visible, is_enabled, is_admin_menu, open_type, description,
@@ -33,9 +34,10 @@ BEGIN
         last_source, last_activity, transaction_id
     ) VALUES (
         v_record.menu_id,
-        nextval('pms.cm_menu_h_seq'),
+        nextval('common.cm_menu_h_seq'),
         v_event_type,
         NOW(),
+        v_record.application_code, v_record.default_access_type, v_record.required_permission_code, v_record.search_keywords,
         v_record.menu_code,
         v_record.menu_name,
         v_record.menu_name_en,
@@ -70,7 +72,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- 트리거 생성
-DROP TRIGGER IF EXISTS tr_cm_menu_m_history ON pms.cm_menu_m;
+DROP TRIGGER IF EXISTS tr_cm_menu_m_history ON common.cm_menu_m;
 CREATE TRIGGER tr_cm_menu_m_history
-    AFTER INSERT OR UPDATE OR DELETE ON pms.cm_menu_m
+    AFTER INSERT OR UPDATE OR DELETE ON common.cm_menu_m
     FOR EACH ROW EXECUTE FUNCTION fn_cm_menu_m_history();

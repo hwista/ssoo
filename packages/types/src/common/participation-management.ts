@@ -28,6 +28,8 @@ export interface ManagedMembership {
   effectiveTo: string | null;
   isActive: boolean;
   effective: boolean;
+  /** Server-evaluated reason; absent on older API responses. */
+  inactiveReason?: string | null;
   reason: string | null;
   updatedAt: string;
 }
@@ -77,7 +79,7 @@ export interface PlatformAccessDiagnosis {
   isPlatformAdmin: boolean;
   effectiveMembershipCount: number;
   services: Array<{
-    serviceCode: 'admin' | 'crm' | 'pms' | 'dms' | 'sns';
+    serviceCode: 'admin' | 'bms' | 'pms' | 'dms' | 'sns';
     allowed: boolean;
     reason: string;
     roleCodes: string[];

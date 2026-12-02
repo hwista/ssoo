@@ -29,17 +29,17 @@ seed_files=(
   14_pms_project_policy_foundation.sql
   15_dms_access_policy_foundation.sql
   16_sns_access_policy_foundation.sql
-  18_crm_access_policy_foundation.sql
+  18_bms_access_policy_foundation.sql
   20_dms_config_foundation.sql
   50_sns_boards.sql
   51_sns_skills.sql
-  52_crm_opportunities.sql
-  55_crm_customer_activity.sql
-  53_crm_quote_seller_profile.sql
-  54_crm_business_plan.sql
-  56_crm_source_contracts.sql
-  57_crm_launch_operations.sql
-  58_crm_source_uiux_reference.sql
+  52_bms_opportunities.sql
+  55_bms_customer_activity.sql
+  53_bms_quote_seller_profile.sql
+  54_bms_business_plan.sql
+  56_bms_source_contracts.sql
+  57_bms_launch_operations.sql
+  58_bms_source_uiux_reference.sql
   17_demo_project_access_context.sql
   21_demo_project_statuses.sql
   12_demo_project_members.sql

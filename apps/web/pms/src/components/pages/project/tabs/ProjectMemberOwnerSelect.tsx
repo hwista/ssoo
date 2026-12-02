@@ -1,6 +1,6 @@
 'use client';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, type SsooFieldControlProps } from '@ssoo/web-shell';
 import { useMemo } from 'react';
 import { useProjectMembers } from '@/hooks/queries';
 import type { ProjectMember } from '@/lib/api/endpoints/projects';
@@ -16,6 +16,9 @@ import {
 const EMPTY_OWNER_VALUE = '__none';
 
 interface ProjectMemberOwnerSelectProps {
+  id?: string;
+  controlProps?: SsooFieldControlProps;
+  ariaLabel?: string;
   projectId: number;
   value?: number | string | null;
   onChange: (userId: string | undefined) => void;
@@ -30,6 +33,9 @@ interface ProjectMemberOwnerOption {
 }
 
 export function ProjectMemberOwnerSelect({
+  id,
+  controlProps,
+  ariaLabel = '담당자',
   projectId,
   value,
   onChange,
@@ -51,7 +57,7 @@ export function ProjectMemberOwnerSelect({
         }
         disabled={disabled || isLoading}
       >
-        <SelectTrigger>
+        <SelectTrigger id={id} aria-label={ariaLabel} {...controlProps}>
           <SelectValue placeholder={isLoading ? '조회 중...' : '담당자 선택'} />
         </SelectTrigger>
         <SelectContent>

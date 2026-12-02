@@ -106,4 +106,72 @@ describe('ControlPlaneSyncService safety guard', () => {
       deactivated: 0,
     });
   });
+
+  it('keeps first bootstrap unready until synchronization succeeds', async () => {
+    const { service } = createService([]);
+    let finish: () => void = () => undefined;
+    jest.spyOn(service, 'ensureGitContentPlaneReady').mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finish = resolve; }),
+    );
+
+    const sync = service.ensureRepoControlPlaneSynced(true);
+    expect(service.getStatus()).toMatchObject({ state: 'not-run' });
+    expect(service.getStatus().lastSuccessAt).toBeUndefined();
+    finish();
+    await sync;
+    expect(service.getStatus()).toMatchObject({ state: 'ready' });
+  });
+
+  it('preserves completed readiness during revalidation but reports a new failure', async () => {
+    const { service } = createService([]);
+    service.markSynced();
+    const lastSuccessAt = service.getStatus().lastSuccessAt;
+    let fail: (error: Error) => void = () => undefined;
+    jest.spyOn(service, 'ensureGitContentPlaneReady').mockImplementationOnce(
+      () => new Promise<void>((_resolve, reject) => { fail = reject; }),
+    );
+
+    const sync = service.ensureRepoControlPlaneSynced(true);
+    expect(service.getStatus()).toMatchObject({ state: 'ready', lastSuccessAt });
+    const rejected = expect(sync).rejects.toThrow('repository unavailable');
+    fail(new Error('repository unavailable'));
+    await rejected;
+    expect(service.getStatus()).toMatchObject({ state: 'failed', reason: 'repository unavailable', lastSuccessAt });
+  });
+
+  it('retains a previous failure and its recovery reason until a retry succeeds', async () => {
+    const { service } = createService([]);
+    const prepare = jest.spyOn(service, 'ensureGitContentPlaneReady');
+    prepare.mockRejectedValueOnce(new Error('repository unavailable'));
+    await expect(service.ensureRepoControlPlaneSynced(true)).rejects.toThrow('repository unavailable');
+    let finish: () => void = () => undefined;
+    prepare.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+
+    const sync = service.ensureRepoControlPlaneSynced(true);
+    expect(service.getStatus()).toMatchObject({ state: 'failed', reason: 'repository unavailable' });
+    finish();
+    await sync;
+    expect(service.getStatus().state).toBe('ready');
+    expect(service.getStatus().reason).toBeUndefined();
+  });
+
+  it('does not hide an unresolved parity warning while revalidating', async () => {
+    const { service } = createService([]);
+    jest.spyOn(gitService, 'inspectRemoteParity').mockResolvedValueOnce({
+      success: true,
+      data: { remote: 'origin', verified: false, canTreatLocalAsCanonical: false, reason: 'remote parity unknown' },
+    });
+    await service.ensureRepoControlPlaneSynced(true);
+    let finish: () => void = () => undefined;
+    jest.spyOn(service, 'ensureGitContentPlaneReady').mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finish = resolve; }),
+    );
+
+    const sync = service.ensureRepoControlPlaneSynced(true);
+    expect(service.getStatus()).toMatchObject({ state: 'degraded', reason: 'remote parity unknown' });
+    finish();
+    await sync;
+    expect(service.getStatus().state).toBe('ready');
+    expect(service.getStatus().reason).toBeUndefined();
+  });
 });

@@ -1,9 +1,12 @@
 import { PmsWorkNotificationService } from '../settings/work-notification.service.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type { Prisma } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
 import { CommonNotificationService } from '../../common/notification/notification.service.js';
 import { isDeliverableSubmissionCompleted } from '../deliverable/deliverable.constants.js';
+import { buildReportApproval, decideReportApproval, readReportApproval, reportApprovalPolicy } from './report-approval.js';
+import type { ReportApprovalPolicy } from '@ssoo/types';
 import type {
   CreateProjectIssueDto,
   UpdateProjectIssueDto,
@@ -33,16 +36,6 @@ const PMR_PRR_WORKFLOW_STATUS_LABELS: Record<string, string> = {
   rejected: '반려',
   completed: '발행 완료',
 };
-
-const PMR_PRR_WORKFLOW_ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  planned: ['approval_requested'],
-  rejected: ['approval_requested'],
-  approval_requested: ['approved', 'rejected'],
-  approved: ['completed'],
-  completed: [],
-};
-
-const PMR_PRR_APPROVER_DECISION_STATUS_CODES = new Set(['approved', 'rejected']);
 
 const PMR_PRR_NOTIFY_PROJECT_OWNER_LABEL = '승인자와 프로젝트 담당자 알림';
 const PMR_PRR_NOTIFY_ACTIVE_MEMBERS_LABEL = '결재선과 활성 멤버 알림';
@@ -161,6 +154,7 @@ export class ControlService {
         ? await this.workNotifications.create(tx, {
             projectId, actorUserId, recipients: [issue.ownerUserId, issue.reportedByUserId],
             kind: 'issue-update', referenceId: issue.projectIssueId, title: issue.issueTitle,
+            feedback: issue.memo === 'review-feedback',
           }) : [];
       return { issue, notifications };
     });
@@ -475,9 +469,19 @@ export class ControlService {
     });
   }
 
-  async createEvent(projectId: bigint, dto: CreateProjectEventDto) {
-    const event = await this.db.client.projectEvent.create({
-      data: {
+  private async prepareEventData(projectId: bigint, dto: CreateProjectEventDto) {
+    const isWorkflow = dto.memo === PMR_PRR_WORKFLOW_MEMO;
+    if (isWorkflow && (dto.eventTypeCode !== 'report' || typeof dto.ownerUserId !== 'string' || !/^[1-9]\d*$/.test(dto.ownerUserId))) {
+      throw new BadRequestException('보고 예약의 지정 승인자와 보고 유형을 확인해 주세요.');
+    }
+    if (isWorkflow && dto.statusCode && dto.statusCode !== 'planned') {
+      throw new BadRequestException('정기 보고는 발행 예정으로 등록한 뒤 결재선 순서대로 처리해야 합니다.');
+    }
+    const workflow = isWorkflow
+      ? await this.buildReportWorkflow(projectId, dto.ownerUserId ? BigInt(dto.ownerUserId) : null, reportApprovalPolicy(dto.approvalPolicy, dto.summary))
+      : null;
+    const requestFingerprint = workflow ? createHash('sha256').update(JSON.stringify({ eventCode: dto.eventCode, eventName: dto.eventName, scheduledAt: dto.scheduledAt, ownerUserId: dto.ownerUserId, summary: dto.summary, description: dto.description, policy: workflow.policy })).digest('hex') : undefined;
+    return {
         projectId,
         eventCode: dto.eventCode,
         eventName: dto.eventName,
@@ -490,11 +494,41 @@ export class ControlService {
         ownerUserId: dto.ownerUserId ? BigInt(dto.ownerUserId) : null,
         sortOrder: dto.sortOrder ?? 0,
         memo: dto.memo,
-      },
-    });
+        ...(workflow && { approvalWorkflow: { ...workflow, requestFingerprint: requestFingerprint!, steps: workflow.steps.map(step => ({ ...step })) } }),
+    };
+  }
+
+  async createEvent(projectId: bigint, dto: CreateProjectEventDto) {
+    const event = await this.db.client.projectEvent.create({ data: await this.prepareEventData(projectId, dto) });
 
     await this.notifyPmrPrrWorkflowOwner(event, 'created');
     return event;
+  }
+
+  async createReportReservations(projectId: bigint, events: CreateProjectEventDto[]) {
+    if (!Array.isArray(events) || events.length < 1 || events.length > 12 || events.some(event => !event || event.memo !== PMR_PRR_WORKFLOW_MEMO || typeof event.eventCode !== 'string' || !event.eventCode.trim() || typeof event.eventName !== 'string' || !event.eventName.trim() || typeof event.scheduledAt !== 'string' || !Number.isFinite(new Date(event.scheduledAt).getTime()))) {
+      throw new BadRequestException('보고 예약은 유효한 발행일과 코드가 있는 1~12차수여야 합니다.');
+    }
+    const codes = events.map(event => event.eventCode);
+    if (new Set(codes).size !== codes.length) throw new BadRequestException('예약 차수 코드가 중복되었습니다.');
+    const data = await Promise.all(events.map(event => this.prepareEventData(projectId, event)));
+    const result = await this.db.client.$transaction(async tx => {
+      const key = `pms.report.reservation.${projectId}`;
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${key}))`;
+      const existing = await tx.projectEvent.findMany({ where: { projectId, eventCode: { in: codes } } });
+      if (existing.length) {
+        const byCode = new Map(existing.map(event => [event.eventCode, event]));
+        if (existing.length !== data.length || data.some(item => !byCode.get(item.eventCode)?.isActive || readReportApproval(byCode.get(item.eventCode)?.approvalWorkflow)?.requestFingerprint !== item.approvalWorkflow?.requestFingerprint)) {
+          throw new ConflictException('같은 예약 코드의 내용 또는 처리 상태가 변경되었습니다. 발행 원장에서 기존 예약을 확인해 주세요.');
+        }
+        return { events: codes.map(code => byCode.get(code)!), created: false };
+      }
+      const created = [];
+      for (const item of data) created.push(await tx.projectEvent.create({ data: item }));
+      return { events: created, created: true };
+    });
+    if (result.created) for (const event of result.events) await this.notifyPmrPrrWorkflowOwner(event, 'created');
+    return result.events;
   }
 
   async updateEvent(
@@ -504,7 +538,8 @@ export class ControlService {
     actorUserId?: bigint,
   ) {
     const previous = await this.findEvent(projectId, eventId);
-    this.assertPmrPrrWorkflowUpdateAllowed(previous, dto, actorUserId);
+    if (previous.memo === PMR_PRR_WORKFLOW_MEMO) return this.updateReportEvent(projectId, eventId, dto, actorUserId);
+    if (dto.memo === PMR_PRR_WORKFLOW_MEMO) throw new BadRequestException('일반 이벤트를 보고 승인으로 바꿀 수 없습니다. 보고 발행에서 예약해 주세요.');
     const event = await this.db.client.projectEvent.update({
       where: { eventId },
       data: {
@@ -523,6 +558,61 @@ export class ControlService {
     });
 
     await this.notifyPmrPrrWorkflowOwner(event, previous.statusCode === event.statusCode ? 'updated' : 'status');
+    return event;
+  }
+
+  private async buildReportWorkflow(projectId: bigint, approverId: bigint | null, policy: ReportApprovalPolicy) {
+    // Participation endpoints store calendar dates, so eligibility includes the release date.
+    const today = new Date(new Date().toISOString().slice(0, 10));
+    const members = await this.db.client.projectMember.findMany({
+      where: { projectId, isActive: true, assignedAt: { lte: today }, OR: [{ releasedAt: null }, { releasedAt: { gte: today } }], accessLevel: { in: ['owner', 'participant'] } },
+      select: { userId: true, accessLevel: true, isPhaseOwner: true, user: { select: { userName: true, displayName: true } } },
+    });
+    return buildReportApproval(policy, approverId, members);
+  }
+
+  private async updateReportEvent(projectId: bigint, eventId: bigint, dto: UpdateProjectEventDto, actorUserId?: bigint) {
+    if (!actorUserId) throw new ForbiddenException('보고 처리 사용자를 확인할 수 없습니다.');
+    const event = await this.db.client.$transaction(async tx => {
+      await tx.$queryRaw`SELECT event_id FROM pms.pr_event_m WHERE event_id = ${eventId} AND project_id = ${projectId} FOR UPDATE`;
+      const current = await tx.projectEvent.findFirst({ where: { eventId, projectId, isActive: true } });
+      if (!current) throw new NotFoundException('보고 기록이 삭제되었거나 없습니다.');
+      if ((dto.memo !== undefined && dto.memo !== current.memo) || (dto.eventTypeCode !== undefined && dto.eventTypeCode !== current.eventTypeCode) || (dto.ownerUserId !== undefined && dto.ownerUserId !== current.ownerUserId?.toString())) {
+        throw new BadRequestException('보고의 결재 대상과 지정 승인자는 일반 이벤트 편집으로 변경할 수 없습니다.');
+      }
+      let workflow = readReportApproval(current.approvalWorkflow);
+      const requested = dto.statusCode;
+      let status = current.statusCode;
+      let summary = current.summary;
+      if (requested === 'approval_requested' && (['planned', 'rejected'].includes(status) || (!workflow && ['approved', 'approval_requested'].includes(status)))) {
+        const fingerprint = workflow?.requestFingerprint;
+        workflow = await this.buildReportWorkflow(projectId, current.ownerUserId, workflow?.policy ?? reportApprovalPolicy(undefined, current.summary));
+        if (fingerprint) workflow.requestFingerprint = fingerprint;
+        status = 'approval_requested';
+      } else if (requested === 'approved' || requested === 'rejected') {
+        if (status !== 'approval_requested') throw new BadRequestException('승인 요청 상태의 보고만 승인·반려할 수 있습니다.');
+        if (!workflow) throw new BadRequestException('기존 보고의 결재선을 다시 확인한 뒤 승인 요청해 주세요.');
+        // Recheck current membership before acting on a request-time snapshot.
+        await this.buildReportWorkflow(projectId, actorUserId, 'single_approver');
+        workflow = decideReportApproval(workflow, actorUserId, requested, dto.approvalReason);
+        status = requested === 'rejected' ? 'rejected' : workflow.steps.every(step => step.status === 'approved') ? 'approved' : 'approval_requested';
+      } else if (requested === 'completed') {
+        if (status !== 'approved' || !workflow || workflow.steps.some(step => step.status !== 'approved')) throw new BadRequestException('모든 결재 단계가 승인된 뒤 발행할 수 있습니다. 기존 보고는 결재선을 다시 확인해 주세요.');
+        status = 'completed';
+      } else if (requested && requested !== status) {
+        throw new BadRequestException('지원하지 않는 보고 상태 전환입니다.');
+      }
+      if (requested && (status !== current.statusCode || requested === 'approved')) {
+        const label = requested === 'approved' && status === 'approval_requested' ? '승인 단계 확인' : PMR_PRR_WORKFLOW_STATUS_LABELS[status] ?? status;
+        summary = `${current.summary ?? ''} · ${label}: ${new Date().toISOString()}`;
+      }
+      return tx.projectEvent.update({ where: { eventId }, data: {
+        statusCode: status, summary,
+        ...(workflow && { approvalWorkflow: { ...workflow, steps: workflow.steps.map(step => ({ ...step })) } }),
+        ...(status === 'completed' && current.statusCode !== 'completed' ? { occurredAt: new Date() } : {}),
+      } });
+    });
+    await this.notifyPmrPrrWorkflowOwner(event, 'status');
     return event;
   }
 
@@ -567,7 +657,6 @@ export class ControlService {
         },
         data: {
           statusCode: 'approval_requested',
-          occurredAt: now,
           summary,
         },
       });
@@ -707,49 +796,6 @@ export class ControlService {
     return trimmedSummary ? `${trimmedSummary} · ${rolloverMarker}` : rolloverMarker;
   }
 
-  private assertPmrPrrWorkflowUpdateAllowed(
-    event: {
-      statusCode: string;
-      ownerUserId: bigint | null;
-      memo: string | null;
-    },
-    dto: UpdateProjectEventDto,
-    actorUserId?: bigint,
-  ): void {
-    if (event.memo !== PMR_PRR_WORKFLOW_MEMO) {
-      return;
-    }
-
-    if (dto.ownerUserId === null && event.statusCode !== 'completed') {
-      throw new BadRequestException('PMR/PRR 워크플로우에는 승인자가 필요합니다.');
-    }
-
-    if (dto.statusCode === undefined || dto.statusCode === event.statusCode) {
-      return;
-    }
-
-    const nextStatusCode = dto.statusCode;
-    const allowedNextStatusCodes = PMR_PRR_WORKFLOW_ALLOWED_TRANSITIONS[event.statusCode];
-    if (!allowedNextStatusCodes || !allowedNextStatusCodes.includes(nextStatusCode)) {
-      const fromLabel = PMR_PRR_WORKFLOW_STATUS_LABELS[event.statusCode] ?? event.statusCode;
-      const toLabel = PMR_PRR_WORKFLOW_STATUS_LABELS[nextStatusCode] ?? nextStatusCode;
-      throw new BadRequestException(
-        `PMR/PRR 워크플로우는 ${fromLabel}에서 ${toLabel} 상태로 전환할 수 없습니다.`,
-      );
-    }
-
-    if (nextStatusCode === 'approval_requested' && !event.ownerUserId && !dto.ownerUserId) {
-      throw new BadRequestException('PMR/PRR 승인 요청에는 승인자가 필요합니다.');
-    }
-
-    if (
-      PMR_PRR_APPROVER_DECISION_STATUS_CODES.has(nextStatusCode)
-      && (!event.ownerUserId || event.ownerUserId !== actorUserId)
-    ) {
-      throw new ForbiddenException('PMR/PRR 승인·반려는 지정 승인자만 처리할 수 있습니다.');
-    }
-  }
-
   private async notifyPmrPrrWorkflowOwner(
     event: {
       eventId: bigint;
@@ -759,6 +805,7 @@ export class ControlService {
       summary: string | null;
       ownerUserId: bigint | null;
       memo: string | null;
+      approvalWorkflow?: unknown;
     },
     reason: 'created' | 'updated' | 'status',
   ): Promise<void> {
@@ -788,18 +835,18 @@ export class ControlService {
           reference: {
             type: 'pms.project-event',
             id: event.eventId.toString(),
-            path: `/?projectId=${event.projectId.toString()}&tab=review`,
+            path: `/work?program=reports&projectId=${event.projectId}&work=review&section=reports&itemId=${event.eventId}`,
           },
           action: {
             type: 'open-pms-reference',
-            label: '리뷰 탭 열기',
+            label: '보고 발행·승인 열기',
             payload: {
-              path: `/?projectId=${event.projectId.toString()}&tab=review`,
+              path: `/work?program=reports&projectId=${event.projectId}&work=review&section=reports&itemId=${event.eventId}`,
               projectId: event.projectId.toString(),
               eventId: event.eventId.toString(),
             },
           },
-          dedupeKey: `pms:pmr-prr-workflow:${event.eventId.toString()}:${event.statusCode}`,
+          dedupeKey: `pms:pmr-prr-workflow:${event.eventId.toString()}:${event.statusCode}:${createHash('sha256').update(JSON.stringify({ summary: event.summary, workflow: event.approvalWorkflow })).digest('hex').slice(0, 24)}`,
         })),
       );
     } catch (error) {
@@ -813,11 +860,14 @@ export class ControlService {
     projectId: bigint;
     summary: string | null;
     ownerUserId: bigint | null;
+    approvalWorkflow?: unknown;
   }): Promise<bigint[]> {
     const recipientIds = new Set<string>();
     if (event.ownerUserId) {
       recipientIds.add(event.ownerUserId.toString());
     }
+    const nextApprover = readReportApproval(event.approvalWorkflow)?.steps.find(step => step.status === 'pending');
+    if (nextApprover) recipientIds.add(nextApprover.userId);
 
     const summary = event.summary ?? '';
     const shouldNotifyProjectOwner = summary.includes(PMR_PRR_NOTIFY_PROJECT_OWNER_LABEL);

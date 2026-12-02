@@ -139,6 +139,7 @@
 
 \echo 'Installing: cm_role_permission_h trigger...'
 \i 30_cm_role_permission_h_trigger.sql
+\i 90_cm_access_role_assignment_h_function.sql
 
 \echo 'Installing: cm_org_permission_h trigger...'
 \i 31_cm_org_permission_h_trigger.sql
@@ -233,33 +234,33 @@
 \i 56_dm_template_h_trigger.sql
 
 \echo ''
-\echo '-- CRM --'
+\echo '-- BMS --'
 \echo ''
 
-\echo 'Installing: crm_opportunity_h trigger...'
-\i 66_crm_opportunity_h_trigger.sql
+\echo 'Installing: bms_opportunity_h trigger...'
+\i 66_bms_opportunity_h_trigger.sql
 
-\echo 'Installing: crm_opportunity_line_h trigger...'
-\i 67_crm_opportunity_line_h_trigger.sql
+\echo 'Installing: bms_opportunity_line_h trigger...'
+\i 67_bms_opportunity_line_h_trigger.sql
 
-\echo 'Installing: crm_customer_h trigger...'
-\i 75_crm_customer_h_trigger.sql
+\echo 'Installing: bms_customer_h trigger...'
+\i 75_bms_customer_h_trigger.sql
 
-\echo 'Installing: crm_customer_activity_h trigger...'
-\i 76_crm_customer_activity_h_trigger.sql
+\echo 'Installing: bms_customer_activity_h trigger...'
+\i 76_bms_customer_activity_h_trigger.sql
 
-\echo 'Installing: crm_quote_seller_profile_h trigger...'
-\i 73_crm_quote_seller_profile_h_trigger.sql
+\echo 'Installing: bms_quote_seller_profile_h trigger...'
+\i 73_bms_quote_seller_profile_h_trigger.sql
 
-\echo 'Installing: crm_business_plan_h trigger...'
-\i 74_crm_business_plan_h_trigger.sql
+\echo 'Installing: bms_business_plan_h trigger...'
+\i 74_bms_business_plan_h_trigger.sql
 
-\echo 'Installing: crm_config_h trigger...'
-\i 79_crm_config_h_trigger.sql
+\echo 'Installing: bms_config_h trigger...'
+\i 79_bms_config_h_trigger.sql
 
-\echo 'Installing: crm_operation_attempt_h trigger...'
-\i 80_crm_operation_attempt_h_trigger.sql
-\i 82_crm_contract_approval_h_trigger.sql
+\echo 'Installing: bms_operation_attempt_h trigger...'
+\i 80_bms_operation_attempt_h_trigger.sql
+\i 82_bms_contract_approval_h_trigger.sql
 \i 83_pr_user_settings_h_trigger.sql
 
 \echo ''
@@ -289,7 +290,7 @@
 \echo '=========================================='
 
 -- 애플리케이션 스키마의 non-internal 트리거 전체 확인.
--- trg_*_h 외에도 CRM migration-managed *_h_record와 PMS legacy-compatible
+-- trg_*_h 외에도 BMS migration-managed *_h_record와 PMS legacy-compatible
 -- tr_*_history 이름을 포함해야 실제 설치 상태와 총계가 일치합니다.
 SELECT
     n.nspname AS schema_name,
@@ -304,7 +305,7 @@ FROM pg_trigger t
 JOIN pg_class c ON t.tgrelid = c.oid
 JOIN pg_namespace n ON c.relnamespace = n.oid
 WHERE NOT t.tgisinternal
-  AND n.nspname IN ('common', 'pms', 'dms', 'crm', 'sns')
+  AND n.nspname IN ('common', 'pms', 'dms', 'bms', 'sns')
 ORDER BY n.nspname, relname, tgname;
 
 
@@ -316,4 +317,4 @@ FROM pg_trigger t
 JOIN pg_class c ON t.tgrelid = c.oid
 JOIN pg_namespace n ON c.relnamespace = n.oid
 WHERE NOT t.tgisinternal
-  AND n.nspname IN ('common', 'pms', 'dms', 'crm', 'sns');
+  AND n.nspname IN ('common', 'pms', 'dms', 'bms', 'sns');

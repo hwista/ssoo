@@ -1,19 +1,23 @@
 'use client';
-import { ACCOUNT_STATUS_LABELS } from '../access/operating-labels';
+import { SsooWorkspaceResults } from '@ssoo/web-shell';
+import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+import { ACCOUNT_STATUS_LABELS, SESSION_REVOKE_REASON_LABELS } from '../access/operating-labels';
 import { getAdminTabOptions } from '@/components/layout/navigation';
 import { ProgramContext } from '../access/ProgramContext';
 import { programPath } from '../access/program-context';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
 
-import { SsooErrorNotice, showSsooErrorAlert } from '@ssoo/web-shell';
+import { SsooDataWorkspaceToolbar, SsooField, SsooProgramLink, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooGridText, SsooGridActions, SsooErrorNotice, showSsooErrorAlert } from '@ssoo/web-shell';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { KeyRound, LockOpen, LogOut, Plus } from 'lucide-react';
 import { UserParticipationDialog } from '@/components/pages/access/UserParticipationDialog';
 import { OperationHistoryButton } from '@/components/pages/access/OperationHistoryButton';
 import {
-  SsooDataWorkspacePage,
+  SsooDataGrid, SsooDataWorkspacePage,
   SsooWorkspacePage,
   SsooSearchInput,
   type SsooDataGridColumnDef,
@@ -21,10 +25,9 @@ import {
 } from '@ssoo/web-shell';
 import { useTabStore } from '@/stores/tab.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { NativeSelect } from '@ssoo/web-ui';
+import { Badge, NativeSelect } from '@ssoo/web-ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Select,
   SelectContent,
@@ -34,7 +37,6 @@ import {
 } from '@/components/ui/select';
 import {
   Dialog,
-  DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -156,6 +158,9 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
   const [form, setForm] = useState<UserFormData>(INITIAL_FORM);
+  const [formBaseline, setFormBaseline] = useState(INITIAL_FORM);
+  const formDirty = dialogOpen && JSON.stringify(form) !== JSON.stringify(formBaseline);
+  const { confirm: confirmDiscard, dialog: discardDialog } = useSsooWorkspaceConfirm();
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [operationsUser, setOperationsUser] = useState<UserItem | null>(null);
@@ -185,6 +190,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
   const mutationBusy = isSaving || deactivateMutation.isPending || reactivateMutation.isPending || passwordResetMutation.isPending;
   const blocked = isFetching || Boolean(listError) || mutationBusy;
   const operationsBusy = revokeSessionsMutation.isPending || unlockMutation.isPending || passwordResetMutation.isPending;
+  useSsooUnsavedChanges(formDirty, mutationBusy || operationsBusy);
   const pathSearch = pathParams.get('search')?.trim() ?? '';
   const accountUserId = pathParams.get('userId') ?? '';
   const isActivePage = path ? activeTabPath === path : pathname === '/users';
@@ -229,6 +235,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
     setSubmitError(null);
     setEditingUser(null);
     setForm(INITIAL_FORM);
+    setFormBaseline(INITIAL_FORM);
     setFormErrors({});
     setDialogOpen(true);
   }, [blocked]);
@@ -264,7 +271,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
     if (blocked) return;
     setSubmitError(null);
     setEditingUser(user);
-    setForm({
+    const draft: UserFormData = {
       loginId: user.loginId,
       password: '',
       userName: user.userName,
@@ -278,10 +285,18 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
       companyName: user.companyName ?? '',
       customerId: user.customerId ?? '',
       primaryAffiliationType: user.primaryAffiliationType ?? 'internal',
-    });
+    };
+    setForm(draft);
+    setFormBaseline(draft);
     setFormErrors({});
     setDialogOpen(true);
   }, [blocked]);
+
+  const closeEditor = async () => {
+    if (isSaving) return;
+    if (formDirty && !await confirmDiscard({ title: '사용자 편집 취소', description: '저장하지 않은 사용자 정보를 버릴까요?', confirmLabel: '변경 버리기', cancelLabel: '계속 편집', destructive: true })) return;
+    setDialogOpen(false);
+  };
 
   const validateForm = useCallback((): boolean => {
     const errors: Record<string, string> = {};
@@ -362,25 +377,25 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
   const handleDeactivate = useCallback(
     async (user: UserItem) => {
       if (blocked) return;
-      if (!window.confirm(`'${user.userName}' 사용자를 비활성화하시겠습니까?`)) return;
+      if (!await confirmDiscard({ title: '사용자 비활성화', description: `${user.userName} 사용자를 비활성화합니다.`, confirmLabel: '사용자 비활성화', destructive: true })) return;
       try {
         await deactivateMutation.mutateAsync(user.id);
       } catch (error) {
         showSsooErrorAlert(error instanceof Error ? error.message : '사용자 비활성화에 실패했습니다.');
       }
     },
-    [blocked, deactivateMutation],
+    [blocked, deactivateMutation, confirmDiscard],
   );
 
   const handleReactivate = useCallback(async (user: UserItem) => {
     if (blocked) return;
-    if (!window.confirm(`'${user.userName}' 사용자를 재활성화하시겠습니까? 기존 세션은 모두 회수됩니다.`)) return;
+    if (!await confirmDiscard({ title: '사용자 재활성화', description: `${user.userName} 사용자를 재활성화합니다. 기존 세션은 모두 회수됩니다.`, confirmLabel: '사용자 재활성화' })) return;
     try {
       await reactivateMutation.mutateAsync(user.id);
     } catch (error) {
       showSsooErrorAlert(error instanceof Error ? error.message : '사용자 재활성화에 실패했습니다.');
     }
-  }, [blocked, reactivateMutation]);
+  }, [blocked, reactivateMutation, confirmDiscard]);
 
   const openAccountOperations = useCallback((user: UserItem) => {
     setOperationsUser(user);
@@ -390,31 +405,28 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
 
   const columns = useMemo<SsooDataGridColumnDef<UserItem>[]>(() => [
     {
-      accessorKey: 'userName', header: '사용자', size: 200,
-      cell: ({ row }) => <div className="space-y-1"><span className="font-medium">{row.original.userName}</span><p className="break-all text-xs text-muted-foreground">{row.original.loginId}</p></div>,
+      accessorKey: 'userName', header: '사용자', size: 200, minSize: 170, flex: 1, dataType: 'text',
+      cell: ({ row }) => <SsooGridText primary={row.original.userName} secondary={row.original.loginId} />,
     },
     {
       accessorKey: 'email',
       header: '이메일',
       size: 180,
-      cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.email}</span>,
+      minSize: 150,
+      flex: 1,
+      cell: ({ row }) => <span className="text-muted-foreground">{row.original.email}</span>,
     },
     {
-      accessorKey: 'roleCode',
+      id: 'roleCode', accessorFn: user => ROLE_LABEL[user.roleCode] ?? user.roleCode, dataType: 'text',
       header: '역할',
-      size: 90,
+      size: 120,
+      minSize: 110,
       cell: ({ row }) => {
         const roleCode = row.original.roleCode;
         return (
-          <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-              roleCode === 'admin'
-                ? 'bg-ssoo-danger-bg text-ssoo-danger'
-                : 'bg-ssoo-info-bg text-ssoo-info'
-            }`}
-          >
+          <Badge variant={roleCode === 'admin' ? 'danger' : 'info'}>
             {ROLE_LABEL[roleCode] ?? roleCode}
-          </span>
+          </Badge>
         );
       },
     },
@@ -422,47 +434,42 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
       accessorKey: 'departmentCode',
       header: '인사 부서 코드',
       size: 110,
-      cell: ({ row }) => <span className="text-sm">{row.original.departmentCode ?? '-'}</span>,
+      cell: ({ row }) => row.original.departmentCode ?? '-',
     },
     {
-      accessorKey: 'isActive',
+      id: 'isActive', accessorFn: user => user.isActive ? '계정 활성' : '계정 비활성', dataType: 'text',
       header: '계정 / 참여 상태',
       size: 220,
+      minSize: 180,
+      flex: 1,
       cell: ({ row }) => (
-        <div className="space-y-1"><span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-            row.original.isActive
-              ? 'bg-ssoo-success-bg text-ssoo-success'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
+        <div className="space-y-1"><Badge variant={row.original.isActive ? 'success' : 'muted'}>
           {row.original.isActive ? '계정 활성' : '계정 비활성'}
-        </span><UserParticipation user={row.original} /></div>
+        </Badge><UserParticipation user={row.original} /></div>
       ),
     },
     {
-      accessorKey: 'lastLoginAt',
+      id: 'lastLoginAt', accessorFn: user => user.lastLoginAt ?? null, dataType: 'dateString',
       header: '최종로그인',
       size: 150,
-      cell: ({ row }) => <span className="text-sm text-muted-foreground">{formatDateTime(row.original.lastLoginAt)}</span>,
+      minSize: 130,
+      flex: 1,
+      cell: ({ row }) => <span className="text-muted-foreground">{formatDateTime(row.original.lastLoginAt)}</span>,
     },
     {
-      id: 'actions',
+      id: 'actions', actions: 'group',
       header: '작업',
-      size: mode === 'accounts' ? 280 : 350,
       cell: ({ row: { original: user } }) => (
-        <div className="flex flex-wrap gap-1">
+        <SsooGridActions primary={mode === 'users' ? <Button size="gridAction" disabled={blocked} onClick={() => openEditDialog(user)}>정보 수정</Button> : user.isSystemUser ? <Button size="gridAction" onClick={() => openAccountOperations(user)}>계정 상태·복구</Button> : undefined}>
           {mode === 'users' ? <>
-            <Button size="sm" disabled={blocked} onClick={() => openEditDialog(user)}>정보 수정</Button>
-            <Button variant="outline" size="sm" onClick={() => openTab(getAdminTabOptions(programPath('/memberships', { userId: user.id })))}>소속 관리 ↗</Button>
-            <Button variant="outline" size="sm" onClick={() => setParticipationUser(user)}>사용자 상세</Button>
-            {user.isSystemUser && <Button variant="link" size="sm" onClick={() => openTab(getAdminTabOptions(programPath('/accounts', { userId: user.id, search: user.loginId })))}>계정 복구 ↗</Button>}
+            <SsooProgramLink size="gridLink" href={programPath('/memberships', { userId: user.id })} onNavigate={() => openTab(getAdminTabOptions(programPath('/memberships', { userId: user.id })))}>소속 관리</SsooProgramLink>
+            <Button variant="link" size="gridLink" onClick={() => setParticipationUser(user)}>사용자 상세</Button>
+            {user.isSystemUser && <SsooProgramLink size="gridLink" href={programPath('/accounts', { userId: user.id, search: user.loginId })} onNavigate={() => openTab(getAdminTabOptions(programPath('/accounts', { userId: user.id, search: user.loginId })))}>계정 복구</SsooProgramLink>}
           </> : <>
-            {user.isSystemUser && <Button size="sm" onClick={() => openAccountOperations(user)}>계정 상태·복구</Button>}
-            <Button variant="outline" size="sm" disabled={blocked || user.id === currentUserId} onClick={() => void (user.isActive ? handleDeactivate(user) : handleReactivate(user))}>{user.isActive ? '계정 중지' : '계정 재활성화'}</Button>
-            <Button variant="link" size="sm" onClick={() => openTab(getAdminTabOptions(programPath('/users', { userId: user.id, search: user.loginId })))}>기본정보 ↗</Button>
+            <Button variant="outline" size="gridAction" disabled={blocked || user.id === currentUserId} onClick={() => void (user.isActive ? handleDeactivate(user) : handleReactivate(user))}>{user.isActive ? '계정 중지' : '계정 재활성화'}</Button>
+            <SsooProgramLink size="gridLink" href={programPath('/users', { userId: user.id, search: user.loginId })} onNavigate={() => openTab(getAdminTabOptions(programPath('/users', { userId: user.id, search: user.loginId })))}>사용자 기본정보</SsooProgramLink>
           </>}
-        </div>
+        </SsooGridActions>
       ),
     },
   ], [blocked, handleDeactivate, handleReactivate, openAccountOperations, openEditDialog, mode, openTab, currentUserId]);
@@ -479,30 +486,13 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
   return (
     <>
       {sourceCompatible ? (
-        <SsooWorkspacePage compact title="계정 관리" description="시스템 사용자 계정을 조회하고 관리합니다. 계정 등록 후 관리자가 소속을 배치하거나 직원이 소속을 신청할 수 있습니다. 부서 코드 입력만으로 소속이나 서비스 이용 권한이 생기지 않습니다."
-          breadcrumbItems={getAdminBreadcrumb('/users')} scrollBody
+        <SsooWorkspacePage compact scrollBody title="사용자 관리" description={`관리자 전용 계정 관리입니다. 전체 ${users.length}개 · 활성 ${activeUserCount}개 · 비활성 ${inactiveUserCount}개 · 관리자 ${adminUserCount}개. 활성 계정에도 별도의 로그인 제한이 있을 수 있습니다. 부서 코드는 소속·서비스 권한을 부여하지 않습니다.`}
+          breadcrumbItems={getAdminBreadcrumb('/users')}
           contentDataAttributes={{ 'data-testid': 'admin-user-management-source', 'data-source-surface': 'users' }}
-          headerActions={{ extraActions: [{ label: '+ 신규 계정 등록', onClick: openCreateDialog, disabled: blocked }] }}>
-          <p className="rounded-lg border border-ssoo-warning-border bg-ssoo-warning-bg px-4 py-3 text-sm text-ssoo-warning">
-            ☆ &nbsp;관리자 전용 페이지입니다.
-          </p>
-
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { label: '전체 계정', value: users.length, note: '등록된 계정', tone: 'text-foreground' },
-              { label: '활성 계정', value: activeUserCount, note: '로그인 가능', tone: 'text-ssoo-success' },
-              { label: '비활성 계정', value: inactiveUserCount, note: '로그인 불가', tone: 'text-muted-foreground' },
-              { label: '관리자 계정', value: adminUserCount, note: '시스템 관리자', tone: 'text-ssoo-info' },
-            ].map((metric) => (
-              <article key={metric.label} className="rounded-lg border bg-background p-4">
-                <label className="text-sm text-muted-foreground">{metric.label}</label>
-                <p className={`mt-1 text-2xl font-semibold ${metric.tone}`}>{metric.value}개</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{metric.note}</p>
-              </article>
-            ))}
-          </section>
-
-          <section className="grid gap-3 sm:grid-cols-[minmax(260px,1fr)_180px_180px]">
+          headerActions={{ extraActions: [{ label: '사용자 추가', variant: 'default', onClick: openCreateDialog, disabled: blocked }] }}>
+          <SsooDataWorkspaceToolbar filterSummary={`${sourceUsers.length}명 · ${statusFilter === 'active' ? '활성 계정' : statusFilter === 'inactive' ? '비활성 계정' : '전체 상태'}${search ? ` · ${search}` : ''}${departmentFilter ? ` · ${departmentFilter}` : ''}`} collapseOnMobile filterSlot={
+          <SsooWorkspaceFilters>
+            <SsooWorkspaceFilterField label="사용자 검색" size="wide">
             <SsooSearchInput
               id="admin-search"
               name="admin-user-directory-search-query"
@@ -511,70 +501,37 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
               placeholder="아이디, 이름, 부서 검색"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-            />
-            <NativeSelect
+            /></SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="부서"><NativeSelect
               id="admin-filter-dept"
-              className="h-10 rounded-md border bg-background px-3 text-sm"
               value={departmentFilter}
               onChange={(event) => setDepartmentFilter(event.target.value)}
             >
               <option value="">전체 부서</option>
               {departments.map((department) => <option key={department} value={department}>{department}</option>)}
-            </NativeSelect>
-            <NativeSelect
+            </NativeSelect></SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="계정 상태"><NativeSelect
               id="admin-filter-status"
-              className="h-10 rounded-md border bg-background px-3 text-sm"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
             >
-              <option value="all">전체 상태</option>
-              <option value="active">활성</option>
-              <option value="inactive">비활성</option>
-            </NativeSelect>
-          </section>
+              <option value="all">전체 계정 ({users.length})</option>
+              <option value="active">활성 ({activeUserCount})</option>
+              <option value="inactive">비활성 ({inactiveUserCount})</option>
+            </NativeSelect></SsooWorkspaceFilterField>
+          </SsooWorkspaceFilters>
+          } />
 
-          <section className="overflow-hidden rounded-lg border bg-background">
-            <div className="overflow-x-auto">
-              <Table className="min-w-[1120px] text-sm">
-                <TableHeader className="bg-muted/60 text-xs text-muted-foreground">
-                  <TableRow>
-                    <TableHead>아이디</TableHead><TableHead>이름</TableHead><TableHead>인사 부서 코드</TableHead>
-                    <TableHead>역할</TableHead><TableHead>상태</TableHead><TableHead>최근 로그인</TableHead>
-                    <TableHead>연락처</TableHead><TableHead>이메일</TableHead><TableHead>계정 유형</TableHead><TableHead>작업</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow><TableCell colSpan={10} className="py-10 text-center text-muted-foreground">계정을 불러오는 중입니다.</TableCell></TableRow>
-                  ) : listError ? (
-                    <TableRow><TableCell colSpan={10}><SsooErrorNotice message="계정 조회에 실패했습니다." actions={[{ label: '다시 시도', onClick: () => refetch() }]} /></TableCell></TableRow>
-                  ) : sourceUsers.length === 0 ? (
-                    <TableRow><TableCell colSpan={10} className="py-10 text-center text-muted-foreground">조건에 맞는 계정이 없습니다.</TableCell></TableRow>
-                  ) : sourceUsers.map((user) => (
-                    <TableRow key={user.id} data-testid={`source-user-row-${user.loginId}`}>
-                      <TableCell className="font-mono">{user.loginId}</TableCell>
-                      <TableCell className="font-medium">{user.userName}</TableCell>
-                      <TableCell>{user.departmentCode ?? '-'}</TableCell>
-                      <TableCell>{ROLE_LABEL[user.roleCode] ?? user.roleCode}</TableCell>
-                      <TableCell><span className={user.isActive ? 'text-ssoo-success' : 'text-muted-foreground'}>{user.isActive ? '계정 활성' : '계정 비활성'}</span><UserParticipation user={user} /></TableCell>
-                      <TableCell>{formatDateTime(user.lastLoginAt)}</TableCell>
-                      <TableCell>{user.phone ?? '-'}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>{user.roleCode === 'admin' ? '관리자' : '일반'}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          <Button size="sm" onClick={() => openEditDialog(user)} disabled={blocked}>정보 수정</Button>
-                          <Button size="sm" variant="outline" onClick={() => setParticipationUser(user)}>사용자 상세</Button>
-                          <Button size="sm" variant="outline" onClick={() => openTab(getAdminTabOptions(programPath('/accounts', { userId: user.id, search: user.loginId })))}>계정 복구 ↗</Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </section>
-          <footer className="text-xs text-muted-foreground">{sourceUsers.length}개 표시 중 (전체 {users.length}개)</footer>
+          <SsooWorkspaceResults>
+              <SsooDataGrid<UserItem, unknown> heightMode="fill" density="comfortable" gridId="admin.users.source-compatible" preferenceScope={currentUserId} selectionScopeKey={`${search}:${departmentFilter}:${statusFilter}`} getRowId={(row) => row.id}
+                data={sourceUsers} columns={[{ id: 'loginId', accessorFn: (user) => user.loginId, header: '아이디', size: 170, cell: ({ row: { original: user } }) => <>{user.loginId}</> },{ id: 'userName', accessorFn: (user) => user.userName, dataType: 'text', header: '이름', size: 170, minSize: 140, flex: 1, cell: ({ row: { original: user } }) => <>{user.userName}</> },{ id: 'state', accessorFn: user => user.isActive ? '계정 활성' : '계정 비활성', dataType: 'text', filterValues: [{ label: '계정 활성', value: '계정 활성' }, { label: '계정 비활성', value: '계정 비활성' }], header: '계정 상태', size: 170, cell: ({ row: { original: user } }) => <><Badge variant={user.isActive ? 'success' : 'muted'}>{user.isActive ? '계정 활성' : '계정 비활성'}</Badge><UserParticipation user={user} /></> },{ id: 'departmentCode', accessorFn: (user) => user.departmentCode, header: '인사 부서 코드', size: 150, cell: ({ row: { original: user } }) => <>{user.departmentCode ?? '-'}</> },{ id: 'roleCode', accessorFn: user => ROLE_LABEL[user.roleCode] ?? user.roleCode, dataType: 'text', filterValues: Object.values(ROLE_LABEL).map(label => ({ label, value: label })), header: '역할', size: 100, cell: ({ row: { original: user } }) => <>{ROLE_LABEL[user.roleCode] ?? user.roleCode}</> },{ id: 'lastLoginAt', accessorFn: user => user.lastLoginAt ?? null, dataType: 'dateString', header: '최근 로그인', size: 170, cell: ({ row: { original: user } }) => <>{formatDateTime(user.lastLoginAt)}</> },{ id: 'phone', accessorFn: (user) => user.phone, header: '연락처', size: 140, cell: ({ row: { original: user } }) => <>{user.phone ?? '-'}</> },{ id: 'email', accessorFn: (user) => user.email, header: '이메일', size: 210, cell: ({ row: { original: user } }) => <>{user.email}</> },{ id: 'accountType', accessorFn: user => user.roleCode === 'admin' ? '관리자' : '일반', dataType: 'text', filterValues: [{ label: '관리자', value: '관리자' }, { label: '일반', value: '일반' }], header: '계정 유형', size: 110, cell: ({ row: { original: user } }) => <>{user.roleCode === 'admin' ? '관리자' : '일반'}</> },{ id: 'actions', actions: 'group', header: '작업', enableHiding: false, cell: ({ row: { original: user } }) => <>
+                        <SsooGridActions primary={<Button size="gridAction" onClick={() => openEditDialog(user)} disabled={blocked}>정보 수정</Button>}>
+                          <Button size="gridLink" variant="link" onClick={() => setParticipationUser(user)}>사용자 상세</Button>
+                          <SsooProgramLink size="gridLink" href={programPath('/accounts', { userId: user.id, search: user.loginId })} onNavigate={() => openTab(getAdminTabOptions(programPath('/accounts', { userId: user.id, search: user.loginId })))}>계정 복구</SsooProgramLink>
+                        </SsooGridActions>
+                      </> }]} loading={isLoading} error={listError} onRetry={() => refetch()} enableClientPagination enableColumnFilters
+                mobileSummaryColumns={['loginId', 'userName', 'state', 'actions']} emptyState="조건에 맞는 계정이 없습니다." />
+          </SsooWorkspaceResults>
         </SsooWorkspacePage>
       ) : (
         <SsooDataWorkspacePage compact
@@ -586,8 +543,9 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
             filterSummary: [search ? `검색: ${search}` : '전체 사용자', roleFilter ? `역할: ${ROLE_LABEL[roleFilter] ?? roleFilter}` : '', statusFilter === 'active' ? '활성 계정' : statusFilter === 'inactive' ? '중지 계정' : '전체 상태'].filter(Boolean).join(' · '),
             actions: [
               {
-                label: mode === 'accounts' ? '사용자 관리 ↗' : '사용자 추가',
-                variant: mode === 'accounts' ? 'outline' : 'default',
+                label: mode === 'accounts' ? '사용자 관리 열기' : '사용자 추가',
+                href: mode === 'accounts' ? '/users' : undefined,
+                variant: mode === 'accounts' ? 'link' : 'default',
                 icon: mode === 'accounts' ? undefined : <Plus className="h-4 w-4" />,
                 onClick: mode === 'accounts' ? () => openTab(getAdminTabOptions('/users')) : openCreateDialog,
                 disabled: blocked,
@@ -601,10 +559,9 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                 name: mode === 'accounts' ? 'admin-account-filter-search-query' : 'admin-user-filter-search-query',
                 ariaLabel: '이름, 로그인ID, 이메일 검색',
                 placeholder: '이름, 로그인ID, 이메일 검색',
-                width: '280px',
               },
-              { key: 'roleCode', type: 'select', placeholder: '역할 전체', options: ROLE_OPTIONS, width: '160px' },
-              { key: 'status', type: 'select', placeholder: '전체 상태', options: [{ label: '전체 상태', value: 'all' }, { label: '활성 계정', value: 'active' }, { label: '중지 계정', value: 'inactive' }], width: '150px' },
+              { key: 'roleCode', type: 'select', placeholder: '역할 전체', options: ROLE_OPTIONS, },
+              { key: 'status', type: 'select', placeholder: '전체 상태', options: [{ label: '전체 상태', value: 'all' }, { label: '활성 계정', value: 'active' }, { label: '중지 계정', value: 'inactive' }], },
             ],
             filterValues: { ...filterValues, status: filterValues.status ?? statusFilter },
             onFilterValuesChange: setFilterValues,
@@ -612,7 +569,8 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
             onReset: handleReset,
           }}
           table={{
-            fitViewport: true, mobileSummaryColumns: mode === 'accounts' ? ['userName', 'isActive', 'lastLoginAt', 'actions'] : ['userName', 'roleCode', 'isActive', 'actions'],
+             gridId: `admin.${mode}`, preferenceScope: currentUserId, selectionScopeKey: `${mode}:${accountUserId}:${search}:${roleFilter}:${statusFilter}:${page}`, getRowId: (row) => row.id, enableColumnFilters: false, enableSorting: false,
+            fitViewport: true, heightMode: 'fill' as const, density: 'comfortable' as const, mobileSummaryColumns: mode === 'accounts' ? ['userName', 'isActive', 'lastLoginAt', 'actions'] : ['userName', 'roleCode', 'isActive', 'actions'],
             enableColumnVisibility: true,
             defaultColumnVisibility: mode === 'accounts' ? { roleCode: false, departmentCode: false } : { email: false, departmentCode: false, lastLoginAt: false },
             columns,
@@ -630,8 +588,8 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
         />
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!isSaving) setDialogOpen(open); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) void closeEditor(); }}>
+        <SsooWorkspaceDialogContent>
           <DialogHeader>
             <DialogTitle>{editingUser ? '사용자 수정' : '사용자 추가'}</DialogTitle>
             <DialogDescription>
@@ -641,8 +599,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
 
           <fieldset disabled={isSaving} className="grid gap-4 py-2" data-ssoo-credential-region="managed-user">
             {/* Login ID */}
-            <div className="grid gap-1.5">
-              <label className="text-sm font-medium" htmlFor="managed-user-login-id">로그인 ID *</label>
+            <SsooField label="로그인 ID" required htmlFor="managed-user-login-id" error={formErrors.loginId}>
               <Input
                 id="managed-user-login-id"
                 name="managed-user-login-id"
@@ -657,16 +614,11 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                 disabled={!!editingUser}
                 placeholder="로그인 ID"
               />
-              {formErrors.loginId && (
-                <SsooErrorNotice as="p" compact error={formErrors.loginId} />
-              )}
-            </div>
+
+            </SsooField>
 
             {/* Password */}
-            <div className="grid gap-1.5">
-              <label className="text-sm font-medium" htmlFor="managed-user-new-password">
-                비밀번호 {editingUser ? '(변경 시에만 입력)' : '*'}
-              </label>
+            <SsooField label="비밀번호" required={!editingUser} htmlFor="managed-user-new-password" error={formErrors.password} hint={editingUser ? "변경할 때만 입력" : "8~100자, 영문·숫자·특수문자 포함"}>
               <Input
                 id="managed-user-new-password"
                 name="managed-user-new-password"
@@ -677,38 +629,31 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                 onChange={(e) => updateField('password', e.target.value)}
                 placeholder={editingUser ? '변경하지 않으려면 비워두세요' : '비밀번호 (8자 이상)'}
               />
-              {formErrors.password && (
-                <SsooErrorNotice as="p" compact error={formErrors.password} />
-              )}
-            </div>
+
+            </SsooField>
 
             {/* Name row */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-userName">이름 *</label>
+              <SsooField label="이름" required htmlFor="admin-user-userName" error={formErrors.userName}>
                 <Input id="admin-user-userName"
                   value={form.userName}
                   onChange={(e) => updateField('userName', e.target.value)}
                   placeholder="이름"
                 />
-                {formErrors.userName && (
-                  <SsooErrorNotice as="p" compact error={formErrors.userName} />
-                )}
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-displayName">표시명</label>
+
+              </SsooField>
+              <SsooField label="표시명" htmlFor="admin-user-displayName">
                 <Input id="admin-user-displayName"
                   value={form.displayName}
                   onChange={(e) => updateField('displayName', e.target.value)}
                   placeholder="표시명"
                 />
-              </div>
+              </SsooField>
             </div>
 
             {/* Email + Phone */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="managed-user-email">이메일 *</label>
+              <SsooField label="이메일" required htmlFor="managed-user-email" error={formErrors.email}>
                 <Input
                   id="managed-user-email"
                   name="managed-user-email"
@@ -723,26 +668,22 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                   onChange={(e) => updateField('email', e.target.value)}
                   placeholder="이메일"
                 />
-                {formErrors.email && (
-                  <SsooErrorNotice as="p" compact error={formErrors.email} />
-                )}
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-phone">전화번호</label>
+
+              </SsooField>
+              <SsooField label="전화번호" htmlFor="admin-user-phone">
                 <Input id="admin-user-phone"
                   value={form.phone}
                   onChange={(e) => updateField('phone', e.target.value)}
                   placeholder="010-1234-5678"
                 />
-              </div>
+              </SsooField>
             </div>
 
             {/* Role + Department + Position */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">역할</label>
+              <SsooField label="역할">
                 <Select value={form.roleCode} onValueChange={(v) => updateField('roleCode', v)}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="역할">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -753,37 +694,34 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-departmentCode">인사 부서 코드 (선택)</label>
+              </SsooField>
+              <SsooField label="인사 부서 코드 (선택)" htmlFor="admin-user-departmentCode">
                 <Input id="admin-user-departmentCode"
                   value={form.departmentCode}
                   onChange={(e) => updateField('departmentCode', e.target.value)}
                   placeholder="부서 코드"
                 /><p className="text-xs text-muted-foreground">인사 참고 정보입니다. 실제 소속은 본인 신청과 관리자 승인으로 정해집니다.</p>
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-positionCode">직급</label>
+              </SsooField>
+              <SsooField label="직급" htmlFor="admin-user-positionCode">
                 <Input id="admin-user-positionCode"
                   value={form.positionCode}
                   onChange={(e) => updateField('positionCode', e.target.value)}
                   placeholder="직급 코드"
                 />
-              </div>
+              </SsooField>
             </div>
 
             {/* Primary Affiliation + Employee Number */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">인사 소속 구분</label>
+              <SsooField label="인사 소속 구분">
                 <Select
                   value={form.primaryAffiliationType || EMPTY_SELECT_VALUE}
                   onValueChange={(v) =>
                     updateField('primaryAffiliationType', v === EMPTY_SELECT_VALUE ? '' : v)
                   }
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="primary 소속을 선택하세요" />
+                  <SelectTrigger aria-label="인사 소속 구분">
+                    <SelectValue placeholder="인사 소속 구분 선택" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
@@ -794,35 +732,32 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-employeeNumber">사번</label>
+              </SsooField>
+              <SsooField label="사번" htmlFor="admin-user-employeeNumber">
                 <Input id="admin-user-employeeNumber"
                   value={form.employeeNumber}
                   onChange={(e) => updateField('employeeNumber', e.target.value)}
                   placeholder="사번"
                 />
-              </div>
+              </SsooField>
             </div>
 
             {/* Company + Customer ID */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-companyName">외부 회사명</label>
+              <SsooField label="외부 회사명" htmlFor="admin-user-companyName">
                 <Input id="admin-user-companyName"
                   value={form.companyName}
                   onChange={(e) => updateField('companyName', e.target.value)}
                   placeholder="외부 회사명"
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="admin-user-customerId">고객사 ID</label>
+              </SsooField>
+              <SsooField label="고객사 ID" htmlFor="admin-user-customerId">
                 <Input id="admin-user-customerId"
                   value={form.customerId}
                   onChange={(e) => updateField('customerId', e.target.value)}
                   placeholder="고객사 ID"
                 />
-              </div>
+              </SsooField>
             </div>
           </fieldset>
 
@@ -831,21 +766,22 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
           )}
 
           <DialogFooter>
-            <Button variant="outline" disabled={isSaving} onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" disabled={isSaving} onClick={() => { void closeEditor(); }}>
               취소
             </Button>
             <Button onClick={handleSubmit} disabled={blocked}>
               {isSaving ? '저장 중...' : editingUser ? '수정' : '등록'}
             </Button>
           </DialogFooter>
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
 
+      {discardDialog}
       {participationUser ? <UserParticipationDialog user={participationUser} onClose={() => setParticipationUser(null)} /> : null}
       <Dialog open={Boolean(operationsUser)} onOpenChange={(open) => {
         if (!open && !operationsBusy) setOperationsUser(null);
       }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>계정·세션 운영</DialogTitle>
             <DialogDescription>
@@ -864,27 +800,27 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
             return (
               <div className="space-y-4 py-2">
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border p-3">
+                  <SsooWorkspaceSection as="div" surface="panel">
                     <p className="text-xs text-muted-foreground">계정 상태</p>
                     <p className="mt-1 text-sm font-medium">{ACCOUNT_STATUS_LABELS[account.authAccount?.accountStatusCode ?? 'missing'] ?? account.authAccount?.accountStatusCode}</p>
-                  </div>
-                  <div className="rounded-lg border p-3">
+                  </SsooWorkspaceSection>
+                  <SsooWorkspaceSection as="div" surface="panel">
                     <p className="text-xs text-muted-foreground">로그인 잠금</p>
                     <p className="mt-1 text-sm font-medium">
                       {account.authAccount?.lockedUntil ? `~ ${formatDateTime(account.authAccount.lockedUntil)}` : '잠금 없음'}
                     </p>
-                  </div>
-                  <div className="rounded-lg border p-3">
+                  </SsooWorkspaceSection>
+                  <SsooWorkspaceSection as="div" surface="panel">
                     <p className="text-xs text-muted-foreground">활성 세션</p>
                     <p className="mt-1 text-sm font-medium">{account.sessionSummary.active}개</p>
-                  </div>
+                  </SsooWorkspaceSection>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     onClick={async () => {
-                      if (!operationsUser || !window.confirm('이 사용자의 모든 활성 세션을 회수하시겠습니까?')) return;
+                      if (!operationsUser || !await confirmDiscard({ title: '전체 강제 로그아웃', description: '이 사용자의 모든 활성 세션을 회수합니다.', confirmLabel: '세션 회수', destructive: true })) return;
                       setOperationsError(null);
                       setOperationsMessage(null);
                       try {
@@ -920,7 +856,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                   <Button
                     variant="outline"
                     onClick={async () => {
-                      if (!operationsUser || !window.confirm(`${account.email}로 비밀번호 재설정 절차를 시작하시겠습니까?`)) return;
+                      if (!operationsUser || !await confirmDiscard({ title: '비밀번호 재설정 요청', description: `${account.email}로 비밀번호 재설정 절차를 시작합니다.`, confirmLabel: '재설정 요청' })) return;
                       setOperationsError(null);
                       setOperationsMessage(null);
                       try {
@@ -947,8 +883,8 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                   <SsooErrorNotice as="p" compact className="p-3" error={operationsError} />
                 )}
 
-                <section className="rounded-lg border">
-                  <div className="border-b px-4 py-3">
+                <SsooWorkspaceSection surface="panel">
+                  <div>
                     <h3 className="text-sm font-semibold">최근 세션</h3>
                     <p className="mt-1 text-xs text-muted-foreground">최근 최대 50건 · 활성 세션 수는 전체 기준이며 토큰 원문은 노출하지 않습니다.</p>
                   </div>
@@ -962,16 +898,16 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
                           {session.userAgent ?? 'user-agent 없음'}
                         </span>
                         <span className={session.active ? 'text-ssoo-success' : 'text-muted-foreground'}>
-                          {session.active ? '활성' : session.revokedAt ? `회수 · ${session.revokeReason ?? '-'}` : '만료'}
+                          {session.active ? '활성' : session.revokedAt ? `회수 · ${SESSION_REVOKE_REASON_LABELS[session.revokeReason ?? ''] ?? session.revokeReason ?? '-'}` : '만료'}
                         </span>
                       </div>
                     ))}
                   </div>
-                </section>
+                </SsooWorkspaceSection>
               </div>
             );
           })()}
-        </DialogContent>
+        </SsooWorkspaceDialogContent>
       </Dialog>
     </>
   );

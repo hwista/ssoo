@@ -211,7 +211,7 @@ function isNotificationStreamEvent(value: unknown): value is CommonNotificationS
       || value.sourceApp === 'sns'
       || value.sourceApp === 'pms'
       || value.sourceApp === 'admin'
-      || value.sourceApp === 'crm'
+      || value.sourceApp === 'bms'
     )
   );
 }

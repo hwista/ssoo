@@ -2,25 +2,25 @@
 
 > 최종 업데이트: 2026-07-07
 
-## 2026-07-07 CRM quote/contract protected baseline coverage
+## 2026-07-07 BMS quote/contract protected baseline coverage
 
-CRM 견적/계약 1차 확장 후 full compose 재빌드에서 legacy AI/RAG local volume이 감지되면 `DB_INIT_PRISMA_PUSH_MODE=auto`가 `prisma db push`를 건너뛴다. 이때 CRM seed는 견적 상태 컬럼과 견적 공급자 정보 테이블을 사용하므로, Prisma push 없이도 seed 전에 CRM 확장 migration이 적용되어야 한다.
+BMS 견적/계약 1차 확장 후 full compose 재빌드에서 legacy AI/RAG local volume이 감지되면 `DB_INIT_PRISMA_PUSH_MODE=auto`가 `prisma db push`를 건너뛴다. 이때 BMS seed는 견적 상태 컬럼과 견적 공급자 정보 테이블을 사용하므로, Prisma push 없이도 seed 전에 BMS 확장 migration이 적용되어야 한다.
 
 현재 기준:
 
-- `db-init` protected baseline은 CRM opportunity 원장, CRM 계약 원장, CRM 견적 workflow, CRM 견적 공급자 표시 정보 migration을 seed 전에 적용한다.
-- 이 보강은 CRM 영업/계약/재무 원장 재현성 보강이며, PMS가 계약/청구/매출/원가 원장을 소유한다는 의미가 아니다.
+- `db-init` protected baseline은 BMS opportunity 원장, BMS 계약 원장, BMS 견적 workflow, BMS 견적 공급자 표시 정보 migration을 seed 전에 적용한다.
+- 이 보강은 BMS 영업/계약/재무 원장 재현성 보강이며, PMS가 계약/청구/매출/원가 원장을 소유한다는 의미가 아니다.
 - PMS는 계속 실행 프로젝트와 읽기용 계약/인계 스냅샷만 소비한다.
 - `DB_INIT_PRISMA_PUSH_MODE=auto`의 destructive `db push` 회피 기준과 `--accept-data-loss` 금지 기준은 그대로 유지한다.
 
-## 2026-07-03 CRM ledger protected baseline migration
+## 2026-07-03 BMS ledger protected baseline migration
 
-PMS/CRM boundary 정렬 후 full compose 재빌드에서 legacy AI/RAG local volume이 감지되어 `DB_INIT_PRISMA_PUSH_MODE=auto`가 `prisma db push`를 건너뛰었다. 이 경로에서 CRM seed가 `crm.crm_opportunity_m`을 요구했지만, CRM opportunity ledger migration이 아직 적용되지 않은 volume에서는 `db-init`이 실패했다.
+PMS/BMS boundary 정렬 후 full compose 재빌드에서 legacy AI/RAG local volume이 감지되어 `DB_INIT_PRISMA_PUSH_MODE=auto`가 `prisma db push`를 건너뛰었다. 이 경로에서 BMS seed가 `bms.bms_opportunity_m`을 요구했지만, BMS opportunity ledger migration이 아직 적용되지 않은 volume에서는 `db-init`이 실패했다.
 
 현재 기준:
 
 - `db-init`은 compat SQL 적용 후 seed 전에 protected baseline migration을 적용한다.
-- 2026-07-03 기준 protected baseline 대상은 `20260702090000_add_crm_opportunity_ledger/migration.sql`였고, 2026-07-07 기준 CRM 계약/견적 확장 migration까지 같은 경로에 포함한다.
+- 2026-07-03 기준 protected baseline 대상은 `20260702090000_add_crm_opportunity_ledger/migration.sql`였고, 2026-07-07 기준 BMS 계약/견적 확장 migration까지 같은 경로에 포함한다.
 - 이 migration은 `CREATE ... IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` 중심으로 구성되어 legacy 보호 모드에서 반복 적용 가능하다.
 - `DB_INIT_PRISMA_PUSH_MODE=auto`의 destructive `db push` 회피 기준과 `--accept-data-loss` 금지 기준은 그대로 유지한다.
 
@@ -42,7 +42,7 @@ AI/RAG platform commonization slice 이후 full compose image rebuild를 완료�
 관찰:
 - 기본 `pnpm docker:build`는 Docker Desktop credential helper(`credsStore: desktop.exe`)가 WSL vsock 오류(`UtilAcceptVsock: accept4 failed 110`)로 실패할 수 있다.
 - 이번 rebuild는 credential helper를 우회하기 위해 임시 Docker config를 명시했다.
-- `env DOCKER_CONFIG=/tmp/ssoo-docker-no-creds docker compose build`로 `ssoo-server`, `ssoo-dms`, `ssoo-pms`, `ssoo-crm`, `ssoo-sns`, `ssoo-admin`, `ssoo-db-init` 이미지가 모두 `Built` 상태로 완료됐다.
+- `env DOCKER_CONFIG=/tmp/ssoo-docker-no-creds docker compose build`로 `ssoo-server`, `ssoo-dms`, `ssoo-pms`, `ssoo-bms`, `ssoo-sns`, `ssoo-admin`, `ssoo-db-init` 이미지가 모두 `Built` 상태로 완료됐다.
 - 기존 로컬 DB volume에 pre-roadmap `common.cm_ai_*` WIP row/schema가 남아 있으면 `prisma db push`가 required column 추가나 destructive column drop 후보로 실패할 수 있다. 2026-07-02 기준 `db-init`은 compat SQL을 먼저 적용하고, legacy AI/RAG extra column이 감지되면 기본 auto mode에서 `db push`를 건너뛴다.
 - Next.js web app build 중 stale Browserslist data warning은 계속 출력되지만 functional blocker는 아니다.
 

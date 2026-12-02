@@ -1,4 +1,16 @@
 'use client';
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
+
+import { SsooErrorNotice } from '@ssoo/web-shell';
+import { useLegacyIssueArchive, useRestoreLegacyIssueArchive } from '@/hooks/queries/useProjects';
+import { useCurrentTab } from '@/hooks/useCurrentTab';
+import { useTabStore } from '@/stores';
+import { WorkSectionTabs } from '@/components/pages/project/WorkSectionTabs';
+import { useTabValue } from '@/hooks/useTabValue';
+
+import { QueryReadState } from '@/components/pages/project/QueryReadState';
+
+import { Badge, type BadgeProps } from '@ssoo/web-ui';
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, Archive, GitCompareArrows } from 'lucide-react';
@@ -8,9 +20,6 @@ import {
   useProjectLegacyIssueCleanupSummary,
   useArchiveTerminalLegacyIssues,
   useCanonicalizePendingLegacyIssues,
-  useCreateChangeRequest,
-  useCreateProjectIssue,
-  useCreateRisk,
   useUpdateIssue,
   useDeleteIssue,
 } from '@/hooks/queries/useProjects';
@@ -27,12 +36,12 @@ import {
 import { ControlDomainPanels } from './control/DomainPanels';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
-const STATUS_COLORS: Record<string, string> = {
-  open: 'bg-ssoo-danger-bg text-ssoo-danger',
-  in_progress: 'bg-ssoo-info-bg text-ssoo-info',
-  resolved: 'bg-ssoo-success-bg text-ssoo-success',
-  closed: 'bg-muted text-muted-foreground',
-  deferred: 'bg-ssoo-warning-bg text-ssoo-warning',
+const STATUS_COLORS: Record<string, BadgeProps['variant']> = {
+  open: 'danger',
+  in_progress: 'info',
+  resolved: 'success',
+  closed: 'muted',
+  deferred: 'warning',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -141,19 +150,19 @@ function LegacyIssueMobileCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-caption-2xs text-muted-foreground">{issue.issueCode}</p>
-          <p className="mt-1 truncate text-sm font-semibold text-foreground">{issue.issueTitle}</p>
+          <p className="mt-1 break-words text-sm font-semibold text-foreground">{issue.issueTitle}</p>
         </div>
         {canManageIssues ? (
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+            size="gridAction"
+            className="shrink-0 text-muted-foreground hover:text-destructive"
             disabled={isDeleting}
             onClick={() => onDelete(String(issue.id))}
             aria-label="기존 Issue 숨기기"
             title="기존 Issue 숨기기"
           >
-            <Archive className="h-4 w-4" />
+            <Archive className="h-4 w-4" /> 숨기기
           </Button>
         ) : null}
       </div>
@@ -163,9 +172,9 @@ function LegacyIssueMobileCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <span>{TYPE_LABELS[issue.issueTypeCode] || issue.issueTypeCode}</span>
             {canonicalHint ? (
-              <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-caption-xs font-medium text-muted-foreground">
+              <Badge variant="muted">
                 {canonicalHint}
-              </span>
+              </Badge>
             ) : null}
           </div>
         </LegacyIssueMetaField>
@@ -180,17 +189,15 @@ function LegacyIssueMobileCard({
             onValueChange={(value) => onStatusChange(issue, value)}
             disabled={!canManageIssues}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger size="gridAction" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(STATUS_LABELS).map(([code, label]) => (
                 <SelectItem key={code} value={code}>
-                  <span
-                    className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[code] || ''}`}
-                  >
+                  <Badge variant={STATUS_COLORS[code] ?? 'muted'}>
                     {label}
-                  </span>
+                  </Badge>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -220,28 +227,23 @@ function getCanonicalTarget(issueTypeCode: string): CanonicalControlTarget {
   return CANONICAL_TARGET_BY_ISSUE_TYPE[issueTypeCode] ?? 'issue';
 }
 
-function getCanonicalCode(prefix: string, issue: IssueItem) {
-  return `${prefix}-LEG-${String(issue.id)}`;
-}
-
-function buildLegacyDescription(issue: IssueItem) {
-  const lines = [
-    issue.description,
-    '',
-    `전환 원본: 기존 Issue ${issue.issueCode}`,
-  ].filter(Boolean);
-
-  return lines.join('\n');
-}
-
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
 export function ControlsTab({ projectId }: Props) {
-  const { data: accessResponse } = useProjectAccess(projectId);
-  const { data, isLoading } = useProjectIssues(projectId);
-  const { data: cleanupSummaryResponse } = useProjectLegacyIssueCleanupSummary(projectId);
+  const tab = useCurrentTab();
+  const archiveQuery = useLegacyIssueArchive(projectId);
+  const restoreArchive = useRestoreLegacyIssueArchive();
+  const [archivePage, setArchivePage] = useState(1);
+  const archives = archiveQuery.data?.data ?? [];
+  const [section, setSection] = useTabValue<'current' | 'legacy'>('controlRecords', 'current');
+  const projectAccessQuery = useProjectAccess(projectId);
+  const { data: accessResponse } = projectAccessQuery;
+  const projectIssuesQuery = useProjectIssues(projectId);
+  const { data, isLoading } = projectIssuesQuery;
+  const projectLegacyIssueCleanupSummaryQuery = useProjectLegacyIssueCleanupSummary(projectId);
+  const { data: cleanupSummaryResponse } = projectLegacyIssueCleanupSummaryQuery;
   const [showCompletedLegacyIssues, setShowCompletedLegacyIssues] = useState(false);
   const issues = useMemo(() => data?.data ?? [], [data?.data]);
   const pendingLegacyIssues = useMemo(
@@ -259,19 +261,13 @@ export function ControlsTab({ projectId }: Props) {
   const terminalCleanupCount = cleanupSummary?.terminalCleanupCount ?? completedLegacyIssues.length;
   const archivedCleanupCount = cleanupSummary?.archivedCleanupCount ?? 0;
   const readyForPhysicalRemoval = cleanupSummary?.readyForPhysicalRemoval ?? false;
-  const canManageIssues = accessResponse?.data?.features.canManageIssues ?? false;
+  const canManageIssues = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageIssues ?? false);
 
-  const createProjectIssue = useCreateProjectIssue();
-  const createRisk = useCreateRisk();
-  const createChangeRequest = useCreateChangeRequest();
   const updateIssue = useUpdateIssue();
   const deleteIssue = useDeleteIssue();
   const archiveTerminalIssues = useArchiveTerminalLegacyIssues();
   const canonicalizePendingIssues = useCanonicalizePendingLegacyIssues();
   const isConvertingLegacyIssue =
-    createProjectIssue.isPending ||
-    createRisk.isPending ||
-    createChangeRequest.isPending ||
     updateIssue.isPending ||
     canonicalizePendingIssues.isPending;
 
@@ -315,109 +311,60 @@ export function ControlsTab({ projectId }: Props) {
   };
 
   const handleConvertLegacyIssue = async (issue: IssueItem) => {
-    const target = getCanonicalTarget(issue.issueTypeCode);
-    const targetLabel = CANONICAL_TARGET_LABELS[target];
-    const ownerUserId = issue.assigneeUserId ? String(issue.assigneeUserId) : undefined;
-    const description = buildLegacyDescription(issue);
-    const memo = `기존 Issue ${issue.issueCode}에서 전환`;
-
     try {
-      if (target === 'risk') {
-        await createRisk.mutateAsync({
-          projectId,
-          data: {
-            riskCode: getCanonicalCode('RK', issue),
-            riskTitle: issue.issueTitle,
-            description,
-            statusCode: issue.statusCode === 'in_progress' ? 'monitoring' : 'identified',
-            impactCode: issue.priorityCode === 'critical' || issue.priorityCode === 'high' ? 'high' : 'medium',
-            likelihoodCode: 'medium',
-            responsePlan: issue.resolution ?? undefined,
-            ownerUserId,
-            dueAt: issue.dueAt ?? undefined,
-            memo,
-          },
-        });
-      } else if (target === 'change') {
-        await createChangeRequest.mutateAsync({
-          projectId,
-          data: {
-            changeCode: getCanonicalCode('CHG', issue),
-            changeTitle: issue.issueTitle,
-            description,
-            statusCode: issue.statusCode === 'in_progress' ? 'reviewing' : 'requested',
-            priorityCode: issue.priorityCode,
-            ownerUserId,
-            requestedAt: issue.reportedAt,
-            memo,
-          },
-        });
-      } else {
-        const canonicalIssueType = ['bug', 'impediment', 'inquiry', 'improvement'].includes(issue.issueTypeCode)
-          ? issue.issueTypeCode
-          : 'inquiry';
-        await createProjectIssue.mutateAsync({
-          projectId,
-          data: {
-            issueCode: getCanonicalCode('PI', issue),
-            issueTitle: issue.issueTitle,
-            description,
-            issueTypeCode: canonicalIssueType,
-            statusCode: issue.statusCode,
-            priorityCode: issue.priorityCode,
-            reportedByUserId: issue.reportedByUserId ? String(issue.reportedByUserId) : undefined,
-            ownerUserId,
-            assigneeUserId: ownerUserId,
-            reportedAt: issue.reportedAt,
-            dueAt: issue.dueAt ?? undefined,
-            resolution: issue.resolution ?? undefined,
-            memo,
-          },
-        });
-      }
-
-      await updateIssue.mutateAsync({
-        projectId,
-        issueId: String(issue.id),
-        data: {
-          statusCode: 'closed',
-          resolvedAt: new Date().toISOString(),
-          resolution: `${targetLabel}으로 전환됨`,
-          memo,
-        },
-      });
-
-      toast.success(`${targetLabel}으로 전환했습니다.`);
+      await canonicalizePendingIssues.mutateAsync({ projectId, issueId: String(issue.id) });
+      toast.success(`${CANONICAL_TARGET_LABELS[getCanonicalTarget(issue.issueTypeCode)]}으로 전환했습니다.`);
     } catch (error) {
-      toast.error('정식 통제 항목으로 전환하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
+      toast.error('정식 통제 항목으로 전환하지 못했습니다.', { description: getErrorMessage(error, '다시 조회해 주세요.') });
     }
   };
 
-  if (isLoading) {
+  if (isLoading && section === 'legacy') {
     return <div className="p-4 text-muted-foreground">로딩 중...</div>;
   }
 
   return (
-    <div className="space-y-4">
-      <ControlDomainPanels projectId={projectId} canManage={canManageIssues} />
+    <QueryReadState layout="workspace" queries={[projectAccessQuery]}>
+    <SsooWorkspaceSection layout="workspace">
+      <WorkSectionTabs label="통제 기록 선택" value={section} onChange={setSection} options={[
+        { value: 'current', label: '현재 통제 업무' }, { value: 'legacy', label: `이전 이슈 전환·보존 (${activeCleanupCount + archivedCleanupCount})` },
+      ]} />
+      <SsooWorkspaceSection layout="workspace" hidden={section !== 'current'}><ControlDomainPanels projectId={projectId} canManage={canManageIssues} /></SsooWorkspaceSection>
+      <div hidden={section !== 'legacy'} className="space-y-4"><QueryReadState layout="workspace" queries={[projectIssuesQuery, projectLegacyIssueCleanupSummaryQuery, archiveQuery]}>
 
-      <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs leading-5 text-muted-foreground">
-        새 항목은 상단 <span className="font-medium text-foreground">정식 컨트롤 패널</span>
-        에서 등록합니다. <span className="font-medium text-foreground">버그 / 장애 / 문의 / 개선</span>
-        은 이슈, <span className="font-medium text-foreground">리스크</span> 는 리스크,{' '}
-        <span className="font-medium text-foreground">요구변경</span> 은 변경요청 패널이 기본
-        경로입니다. 아래 <code>Issue</code> 목록은 열린 cleanup 대상만 기본 표시하며,
-        완료/전환된 기존 Issue는 기본 보기에서 숨깁니다.
-      </div>
+      <section className="rounded-lg border bg-card p-3 space-y-3" aria-label="이전 이슈 보존 기록">
+        <h3 className="font-semibold text-sm">보존 기록 ({archives.length})</h3>
+        {archives.slice((archivePage - 1) * 20, archivePage * 20).map(item => <article key={item.archiveId} className="rounded border p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong>{item.issueTitle}</strong>
+            {item.archivedReasonCode === 'canonicalized_cleanup' ? <Button size="sm" variant="outline" onClick={() => {
+              const target = item.issueTypeCode === 'risk' ? 'risk' : item.issueTypeCode === 'requirement_change' ? 'change' : 'issue';
+              if (tab) useTabStore.getState().updateTabParams(tab.id, { controlSection: JSON.stringify(target), controlScope: JSON.stringify('all'), targetItemCode: `${target === 'risk' ? 'RK' : target === 'change' ? 'CHG' : 'PI'}-LEG-${item.sourceIssueId}` });
+              setSection('current');
+            }}>전환된 {item.issueTypeCode === 'risk' ? '리스크' : item.issueTypeCode === 'requirement_change' ? '변경요청' : '이슈'} 열기</Button>
+              : canManageIssues && <Button size="sm" variant="outline" disabled={restoreArchive.isPending} onClick={() => {
+                restoreArchive.mutate({ projectId, archiveId: item.archiveId }, { onSuccess: () => setShowCompletedLegacyIssues(true) });
+              }}>정리 대상으로 복구</Button>}
+          </div>
+          <details className="mt-2"><summary className="cursor-pointer">보존한 원문과 처리 결과</summary>
+            <p className="mt-2 whitespace-pre-wrap">{item.description || '본문 없음'}</p>
+            <p className="mt-2 whitespace-pre-wrap">{item.resolution || '처리 결과 없음'}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{item.issueCode} · {item.statusCode} · {item.archivedAt.slice(0, 10)}</p>
+          </details>
+        </article>)}
+        {restoreArchive.isError && <SsooErrorNotice error={restoreArchive.error} />}
+        {archives.length > 20 && <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" disabled={archivePage <= 1} onClick={() => setArchivePage(value => value - 1)}>이전 보존 기록</Button>
+          <span>{archivePage}페이지</span><Button size="sm" variant="outline" disabled={archivePage * 20 >= archives.length} onClick={() => setArchivePage(value => value + 1)}>다음 보존 기록</Button>
+        </div>}
+      </section>
+      <p className="text-sm text-muted-foreground">이전 이슈를 현재 이슈·리스크·변경요청으로 전환하거나 보존 기록을 확인합니다.</p>
 
       <div
         data-testid="pms-legacy-issue-cleanup-summary"
         className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4"
       >
         <div className="rounded-md border bg-background px-3 py-2">
-          <p className="text-muted-foreground">활성 cleanup</p>
+          <p className="text-muted-foreground">전환 대상</p>
           <p className="mt-1 text-lg font-semibold text-foreground">{activeCleanupCount}</p>
         </div>
         <div className="rounded-md border bg-background px-3 py-2">
@@ -434,9 +381,9 @@ export function ControlsTab({ projectId }: Props) {
             readyForPhysicalRemoval ? 'bg-ssoo-success-bg text-ssoo-success' : 'bg-ssoo-warning-bg text-ssoo-warning'
           }`}
         >
-          <p className="text-current/80">물리 제거 조건</p>
+          <p className="text-current/80">기존 자료 정리 상태</p>
           <p className="mt-1 text-lg font-semibold">{readyForPhysicalRemoval ? '충족' : '대기'}</p>
-          <p className="mt-1 text-caption-xs text-current/80">활성 cleanup 0건 기준</p>
+          <p className="mt-1 text-caption-xs text-current/80">전환 대상 0건 기준</p>
         </div>
       </div>
 
@@ -444,10 +391,10 @@ export function ControlsTab({ projectId }: Props) {
         <div>
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <AlertCircle className="h-4 w-4" />
-            기존 Issue cleanup 인박스 ({pendingCleanupCount})
+            이전 이슈 ({pendingCleanupCount})
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            신규 작성 경로가 아니라 기존 <code>Issue</code> 행의 정식 전환과 숨김 처리를 위한 축소 인박스입니다.
+            이전 기록의 처리 결과를 보존하고 현재 담당 업무로 전환합니다.
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -494,7 +441,7 @@ export function ControlsTab({ projectId }: Props) {
       {visibleLegacyIssues.length === 0 ? (
         <div className="py-8 text-center text-sm text-muted-foreground">
           {completedLegacyIssues.length > 0
-            ? '열린 cleanup 대상은 없습니다. 필요하면 완료 항목을 펼쳐 이력을 확인하세요.'
+            ? '열린 이전 이슈가 없습니다. 완료 항목과 보존 기록에서 과거 이력을 확인할 수 있습니다.'
             : (
                 <>
                   정리할 기존 <code>Issue</code> 행이 없습니다.
@@ -518,67 +465,65 @@ export function ControlsTab({ projectId }: Props) {
             ))}
           </div>
           <div className="hidden overflow-hidden rounded-lg border md:block">
-            <Table className="w-full text-sm">
+            <Table density="comfortable">
               <TableHeader className="bg-muted/50">
                 <TableRow>
-                  <TableHead className="p-3 text-left font-medium">코드</TableHead>
-                  <TableHead className="p-3 text-left font-medium">제목</TableHead>
-                  <TableHead className="p-3 text-center font-medium">유형</TableHead>
-                  <TableHead className="p-3 text-center font-medium">상태</TableHead>
-                  <TableHead className="p-3 text-center font-medium">우선순위</TableHead>
-                  <TableHead className="p-3 text-left font-medium">기존 담당자</TableHead>
-                  <TableHead className="w-32 p-3 text-center font-medium">정식 전환</TableHead>
-                  <TableHead className="w-16 p-3 text-center font-medium">숨김</TableHead>
+                  <TableHead className="text-left font-medium">코드</TableHead>
+                  <TableHead className="text-left font-medium">제목</TableHead>
+                  <TableHead className="text-center font-medium">유형</TableHead>
+                  <TableHead className="text-center font-medium">상태</TableHead>
+                  <TableHead className="text-center font-medium">우선순위</TableHead>
+                  <TableHead className="text-left font-medium">기존 담당자</TableHead>
+                  <TableHead className="w-32 text-left font-medium">정식 전환</TableHead>
+                  <TableHead className="min-w-28 text-left font-medium">숨김</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y">
                 {visibleLegacyIssues.map((issue) => (
                   <TableRow key={String(issue.id)} data-testid="pms-legacy-issue-row" className="hover:bg-muted/30">
-                    <TableCell className="p-3 font-mono text-xs">{issue.issueCode}</TableCell>
-                    <TableCell className="p-3">{issue.issueTitle}</TableCell>
-                    <TableCell className="p-3 text-center text-xs">
+                    <TableCell className="font-mono text-xs">{issue.issueCode}</TableCell>
+                    <TableCell>{issue.issueTitle}</TableCell>
+                    <TableCell className="text-center text-xs">
                       <div className="flex flex-col items-center gap-1">
                         <span>{TYPE_LABELS[issue.issueTypeCode] || issue.issueTypeCode}</span>
                         {CANONICAL_SURFACE_HINTS[issue.issueTypeCode] ? (
-                          <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-caption-xs font-medium text-muted-foreground">
+                          <Badge variant="muted">
                             {CANONICAL_SURFACE_HINTS[issue.issueTypeCode]}
-                          </span>
+                          </Badge>
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="p-3 text-center">
+                    <TableCell layout="control" className="text-center">
                       <Select
                         value={issue.statusCode}
                         onValueChange={(value) => handleStatusChange(issue, value)}
                         disabled={!canManageIssues}
                       >
-                        <SelectTrigger className="mx-auto h-7 w-24 text-xs">
+                        <SelectTrigger size="gridAction" className="mx-auto w-24">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {Object.entries(STATUS_LABELS).map(([code, label]) => (
                             <SelectItem key={code} value={code}>
-                              <span
-                                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium ${STATUS_COLORS[code] || ''}`}
-                              >
+                              <Badge variant={STATUS_COLORS[code] ?? 'muted'}>
                                 {label}
-                              </span>
+                              </Badge>
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </TableCell>
-                    <TableCell className={`p-3 text-center text-xs ${PRIORITY_COLORS[issue.priorityCode] || ''}`}>
+                    <TableCell className={`text-center text-xs ${PRIORITY_COLORS[issue.priorityCode] || ''}`}>
                       {PRIORITY_LABELS[issue.priorityCode] || issue.priorityCode}
                     </TableCell>
-                    <TableCell className="p-3 text-muted-foreground">
+                    <TableCell className="text-muted-foreground">
                       {issue.assignee?.displayName || issue.assignee?.userName || '-'}
                     </TableCell>
-                    <TableCell className="p-3 text-center">
+                    <TableCell>
                       {canManageIssues ? (
                         <Button
                           variant="outline"
-                          size="xs"
+                          size="gridAction"
                           data-testid="pms-legacy-issue-canonicalize-action"
                           disabled={
                             isConvertingLegacyIssue || TERMINAL_LEGACY_ISSUE_STATUS_CODES.has(issue.statusCode)
@@ -592,18 +537,18 @@ export function ControlsTab({ projectId }: Props) {
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </TableCell>
-                    <TableCell className="p-3 text-center">
+                    <TableCell>
                       {canManageIssues ? (
                         <Button
                           variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          size="gridAction"
+                          className="text-muted-foreground hover:text-destructive"
                           disabled={deleteIssue.isPending || archiveTerminalIssues.isPending || canonicalizePendingIssues.isPending}
                           onClick={() => handleDelete(String(issue.id))}
                           aria-label="기존 Issue 숨기기"
                           title="기존 Issue 숨기기"
                         >
-                          <Archive className="h-4 w-4" />
+                          <Archive className="h-4 w-4" /> 숨기기
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
@@ -616,6 +561,9 @@ export function ControlsTab({ projectId }: Props) {
           </div>
         </>
       )}
-    </div>
+      </QueryReadState>
+      </div>
+    </SsooWorkspaceSection>
+    </QueryReadState>
   );
 }

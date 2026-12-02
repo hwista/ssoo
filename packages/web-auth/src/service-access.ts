@@ -1,4 +1,4 @@
-import type { CrmOpportunityGlobalAccessSnapshot } from '@ssoo/types/crm';
+import type { BmsOpportunityGlobalAccessSnapshot } from '@ssoo/types/bms';
 import type { DmsAccessSnapshot } from '@ssoo/types/dms';
 import type { PmsAccessMenuItem, PmsAccessSnapshot } from '@ssoo/types/pms';
 import type { SnsAccessSnapshot } from '@ssoo/types/sns';
@@ -6,7 +6,7 @@ import { isSafeSsooRecoveryHref } from '@ssoo/web-shell';
 import { createSharedAxiosApiClient, SharedApiError } from './axios-api-client';
 import { getCommonSearchApiBaseUrl, resolveCommonSearchResultHref } from './search-routing';
 
-export type SsooRecoveryApp = 'admin' | 'crm' | 'pms' | 'dms' | 'sns';
+export type SsooRecoveryApp = 'admin' | 'bms' | 'pms' | 'dms' | 'sns';
 export interface AccessibleSsooService { code: SsooRecoveryApp; label: string; href: string }
 export interface SsooServiceAccessResult { services: AccessibleSsooService[]; hasUnverifiedServices: boolean }
 
@@ -29,7 +29,7 @@ export async function loadAccessibleSsooServices(excludeApp?: SsooRecoveryApp): 
   }
   const checks: { code: SsooRecoveryApp; label: string; check: () => Promise<boolean> }[] = [
     { code: 'admin', label: '시스템 관리', check: () => canEnter<unknown>('/access/ops/catalog', () => true) },
-    { code: 'crm', label: '영업관리', check: () => canEnter<CrmOpportunityGlobalAccessSnapshot>('/crm/opportunities/access/me', value => value.features.canViewOpportunity) },
+    { code: 'bms', label: '사업관리', check: () => canEnter<BmsOpportunityGlobalAccessSnapshot>('/bms/opportunities/access/me', value => value.features.canViewOpportunity) },
     { code: 'pms', label: '프로젝트관리', check: () => canEnter<PmsAccessSnapshot>('/menus/my', value => hasAccessibleMenu(value.generalMenus)) },
     { code: 'dms', label: '문서관리', check: () => canEnter<DmsAccessSnapshot>('/dms/access/me', value => value.isAuthenticated && value.features.canReadDocuments) },
     { code: 'sns', label: '협업 서비스', check: () => canEnter<SnsAccessSnapshot>('/sns/access/me', value => value.features.canReadFeed) },

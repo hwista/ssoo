@@ -8,6 +8,7 @@ export type CommonSearchEntityType =
   | 'post'
   | 'project'
   | 'task'
+  | 'projectIssue'
   | 'projectMember'
   | 'projectStatus'
   | 'customer'

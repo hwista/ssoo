@@ -41,9 +41,10 @@ export const postsApi = {
   image: (postId: string, imageId: string, signal?: AbortSignal) =>
     apiClient.get<Blob>(`/sns/posts/${encodeURIComponent(postId)}/images/${encodeURIComponent(imageId)}`, { responseType: 'blob', signal }),
 
-  createWithImages: (data: { content: string; visibilityScopeCode?: SnsVisibilityScopeCode; targetOrgId?: string; submissionId: string; images: File[] }) => {
+  createWithImages: (data: { boardId?: string; content: string; visibilityScopeCode?: SnsVisibilityScopeCode; targetOrgId?: string; submissionId: string; images: File[] }) => {
     const form = new FormData();
     form.append('content', data.content);
+    if (data.boardId) form.append('boardId', data.boardId);
     form.append('visibilityScopeCode', data.visibilityScopeCode ?? 'public');
     form.append('submissionId', data.submissionId);
     if (data.targetOrgId) form.append('targetOrgId', data.targetOrgId);
@@ -54,6 +55,7 @@ export const postsApi = {
     cursor?: string;
     limit?: number;
     feedType?: string;
+    boardId?: string;
     authorUserId?: string;
   }) =>
     apiClient.get<

@@ -81,11 +81,10 @@ export class ControlPlaneSyncService {
     }
 
     this.controlPlaneSyncPromise = (async () => {
+      // Readiness reflects the last completed attempt until this revalidation finishes.
       this.syncStatus = {
         ...this.syncStatus,
-        state: 'not-run',
         lastAttemptAt: new Date().toISOString(),
-        reason: undefined,
       };
       try {
         await this.ensureGitContentPlaneReady();

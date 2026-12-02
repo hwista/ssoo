@@ -1,5 +1,7 @@
 'use client';
+import { SsooField } from '@ssoo/web-shell';
 
+import { SsooWorkspaceSection } from '@ssoo/web-shell';
 import Link from 'next/link';
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -57,23 +59,23 @@ export default function InitialSetupPage() {
         <h1 className="text-2xl font-semibold">최초 관리자 설정</h1>
         <p className="text-sm text-muted-foreground">플랫폼을 처음 준비하는 단계입니다. 관리자 계정을 만든 뒤 회사와 팀, 승인 담당자를 설정합니다.</p></header>
       {error ? <SsooErrorNotice error={error} actions={[{ label: '설정 상태 다시 확인', onClick: load, disabled: busy }]} /> : null}
-      {created ? <section className="space-y-4 rounded-lg border p-6" aria-label="최초 설정 완료">
+      {created ? <SsooWorkspaceSection surface="panel" aria-label="최초 설정 완료">
         <h2 className="text-lg font-semibold">관리자 계정이 준비되었습니다</h2><p><strong>{created}</strong> 계정으로 로그인할 수 있습니다.</p>
         <Button asChild><Link href="/login?returnTo=%2F%3Fonboarding%3D1">로그인하기</Link></Button>
-      </section> : status && !status.required ? <section className="space-y-4 rounded-lg border p-6">
+      </SsooWorkspaceSection> : status && !status.required ? <SsooWorkspaceSection surface="panel">
         <h2 className="text-lg font-semibold">이미 계정이 있는 플랫폼입니다</h2><p className="text-sm text-muted-foreground">최초 설정은 한 번만 사용할 수 있습니다. 기존 관리자로 로그인하거나 관리자에게 계정 발급을 요청해 주세요.</p>
         <Button asChild><Link href="/login">로그인으로 이동</Link></Button>
-      </section> : status && !status.enabled ? <section className="space-y-4 rounded-lg border p-6">
+      </SsooWorkspaceSection> : status && !status.enabled ? <SsooWorkspaceSection surface="panel">
         <h2 className="text-lg font-semibold">설치 담당자의 준비가 필요합니다</h2>
         <p className="text-sm">설치 담당자에게 ‘최초 관리자 설정 코드 준비’를 요청해 주세요. 준비된 코드를 전달받은 뒤 아래에서 다시 확인할 수 있습니다.</p>
         <Button onClick={() => void load()} disabled={busy}>설정 준비 다시 확인</Button>
-      </section> : status ? <form name="ssoo-initial-setup" data-ssoo-credential-region="initial-setup" className="space-y-5 rounded-lg border bg-card p-6" onSubmit={submit}>
-        <label className="block space-y-1 text-sm"><span>설치 확인 코드</span><Input id="ssoo-setup-code" name="ssoo-installation-code" data-ssoo-input-intent="noncredential-secret" type="password" autoComplete="off" required minLength={32} maxLength={256} value={form.setupCode} onChange={(e) => setForm({ ...form, setupCode: e.target.value })} /><span className="block text-muted-foreground">설치 담당자에게 받은 코드를 입력하세요.</span></label>
-        <label className="block space-y-1 text-sm"><span>관리자 이름</span><Input required maxLength={100} name="ssoo-setup-name" autoComplete="name" value={form.userName} onChange={(e) => setForm({ ...form, userName: e.target.value })} /></label>
-        <label className="block space-y-1 text-sm"><span>이메일</span><Input required type="email" name="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label className="block space-y-1 text-sm"><span>로그인 ID</span><Input required maxLength={50} id="ssoo-setup-login" name="username" autoComplete="username" data-ssoo-input-intent="credential" value={form.loginId} onChange={(e) => setForm({ ...form, loginId: e.target.value })} /></label>
-        <label className="block space-y-1 text-sm"><span>비밀번호</span><Input required type="password" id="ssoo-setup-password" name="new-password" autoComplete="new-password" data-ssoo-input-intent="credential" minLength={8} maxLength={100} pattern="(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*]).+" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /><span className="block text-muted-foreground">8자 이상, 영문·숫자·특수문자(!@#$%^&amp;*)를 포함해 주세요.</span></label>
-        <label className="block space-y-1 text-sm"><span>비밀번호 확인</span><Input required type="password" id="ssoo-setup-confirmation" name="confirm-password" autoComplete="new-password" data-ssoo-input-intent="credential" value={form.confirmation} onChange={(e) => setForm({ ...form, confirmation: e.target.value })} /></label>
+      </SsooWorkspaceSection> : status ? <form name="ssoo-initial-setup" data-ssoo-credential-region="initial-setup" className="space-y-5 rounded-lg border bg-card p-6" onSubmit={submit}>
+        <SsooField label="설치 확인 코드"><Input id="ssoo-setup-code" name="ssoo-installation-code" data-ssoo-input-intent="noncredential-secret" type="password" autoComplete="off" required minLength={32} maxLength={256} value={form.setupCode} onChange={(e) => setForm({ ...form, setupCode: e.target.value })} /><span className="block text-muted-foreground">설치 담당자에게 받은 코드를 입력하세요.</span></SsooField>
+        <SsooField label="관리자 이름"><Input required maxLength={100} name="ssoo-setup-name" autoComplete="name" value={form.userName} onChange={(e) => setForm({ ...form, userName: e.target.value })} /></SsooField>
+        <SsooField label="이메일"><Input required type="email" name="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></SsooField>
+        <SsooField label="로그인 ID"><Input required maxLength={50} id="ssoo-setup-login" name="username" autoComplete="username" data-ssoo-input-intent="credential" value={form.loginId} onChange={(e) => setForm({ ...form, loginId: e.target.value })} /></SsooField>
+        <SsooField label="비밀번호"><Input required type="password" id="ssoo-setup-password" name="new-password" autoComplete="new-password" data-ssoo-input-intent="credential" minLength={8} maxLength={100} pattern="(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*]).+" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /><span className="block text-muted-foreground">8자 이상, 영문·숫자·특수문자(!@#$%^&amp;*)를 포함해 주세요.</span></SsooField>
+        <SsooField label="비밀번호 확인"><Input required type="password" id="ssoo-setup-confirmation" name="confirm-password" autoComplete="new-password" data-ssoo-input-intent="credential" value={form.confirmation} onChange={(e) => setForm({ ...form, confirmation: e.target.value })} /></SsooField>
         <Button type="submit" disabled={busy}>{busy ? '관리자 계정 준비 중…' : '관리자 계정 만들기'}</Button>
       </form> : !error ? <p role="status">최초 설정 상태를 확인하고 있습니다…</p> : null}
     </div>

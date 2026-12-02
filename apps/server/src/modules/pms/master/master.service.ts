@@ -32,6 +32,7 @@ type MasterImportMode = 'preview' | 'apply';
 type MasterImportEntityType = 'site' | 'systemCatalog' | 'systemInstance' | 'integration';
 type MasterImportRowStatus = 'create' | 'update' | 'skip' | 'error';
 type MasterImportProfileEntityType = PmsMasterImportProfileEntityType;
+type MasterProfileTransaction = Parameters<Parameters<ExtendedPrismaClient['$transaction']>[0]>[0];
 type MasterEntityClient = Pick<
   ExtendedPrismaClient,
   'plantSite' | 'systemCatalog' | 'systemInstance' | 'systemIntegration'
@@ -149,49 +150,41 @@ export class MasterService {
     const entityType = this.requiredImportProfileEntity(dto.entityType);
     const profileName = this.requiredString(dto.profileName, 'profileName');
     const columnMapping = this.normalizeImportProfileMapping(dto.columnMapping);
-    const existing = await this.db.client.pmsMasterImportProfile.findFirst({
-      where: { entityType, profileName },
-    });
-
-    if (existing?.isActive) {
-      throw new ConflictException(`Import profile '${profileName}' already exists for ${entityType}`);
-    }
-
-    if (dto.isDefault === true) {
-      await this.clearDefaultImportProfiles(entityType);
-    }
-
-    const result = existing
-      ? await this.db.client.pmsMasterImportProfile.update({
-          where: { profileId: existing.profileId },
-          data: {
-            columnMapping,
-            isDefault: dto.isDefault === true,
-            isActive: true,
-            memo: this.optionalString(dto.memo),
-            lastSource: 'PMS',
-            lastActivity: 'master_import_profile_reactivate',
-          },
-        })
-      : await this.db.client.pmsMasterImportProfile.create({
-          data: {
-            entityType,
-            profileName,
-            columnMapping,
-            isDefault: dto.isDefault === true,
-            memo: this.optionalString(dto.memo),
-            lastSource: 'PMS',
-            lastActivity: 'master_import_profile_create',
-          },
+    return this.db.client.$transaction(async (tx) => {
+      await this.lockImportProfileEntity(tx, entityType);
+      const existing = await tx.pmsMasterImportProfile.findFirst({ where: { entityType, profileName } });
+      if (existing?.isActive) {
+        throw new ConflictException(`'${profileName}' 이름의 공유 매핑이 이미 있습니다. 다른 이름을 입력해 주세요.`);
+      }
+      if (dto.isDefault === true) await this.clearDefaultImportProfiles(tx, entityType);
+      const data = {
+        columnMapping,
+        isDefault: dto.isDefault === true,
+        memo: this.optionalString(dto.memo),
+        lastSource: 'PMS',
+      };
+      if (existing) {
+        const changed = await tx.pmsMasterImportProfile.updateMany({
+          where: { profileId: existing.profileId, entityType, profileName, isActive: false },
+          data: { ...data, isActive: true, lastActivity: 'master_import_profile_reactivate' },
         });
-
-    return this.serializeImportProfile(result);
+        if (changed.count !== 1) {
+          throw new ConflictException('공유 매핑 상태가 변경되었습니다. 목록을 다시 확인해 주세요.');
+        }
+        return this.serializeImportProfile(await tx.pmsMasterImportProfile.findUniqueOrThrow({
+          where: { profileId: existing.profileId },
+        }));
+      }
+      return this.serializeImportProfile(await tx.pmsMasterImportProfile.create({
+        data: { ...data, entityType, profileName, lastActivity: 'master_import_profile_create' },
+      }));
+    });
   }
 
   async findImportProfileHistory(profileId: bigint) {
     const existing = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
     if (!existing || !existing.isActive) {
-      throw new NotFoundException(`Import profile ${profileId} not found`);
+      throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
     }
 
     const rows = await this.db.client.pmsMasterImportProfileHistory.findMany({
@@ -204,112 +197,125 @@ export class MasterService {
   }
 
   async updateImportProfile(profileId: bigint, dto: UpdatePmsMasterImportProfileDto) {
-    const existing = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
-    if (!existing || !existing.isActive) {
-      throw new NotFoundException(`Import profile ${profileId} not found`);
-    }
+    const target = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
+    if (!target?.isActive) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+    const entityType = this.requiredImportProfileEntity(target.entityType);
+    return this.db.client.$transaction(async (tx) => {
+      await this.lockImportProfileEntity(tx, entityType);
+      const existing = await tx.pmsMasterImportProfile.findFirst({ where: { profileId, entityType, isActive: true } });
+      if (!existing) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
 
-    const profileName = dto.profileName !== undefined
-      ? this.requiredString(dto.profileName, 'profileName')
-      : undefined;
-    if (profileName && profileName !== existing.profileName) {
-      const duplicate = await this.db.client.pmsMasterImportProfile.findFirst({
+      const profileName = dto.profileName !== undefined
+        ? this.requiredString(dto.profileName, 'profileName')
+        : undefined;
+      if (profileName && profileName !== existing.profileName) {
+        const duplicate = await tx.pmsMasterImportProfile.findFirst({
+          where: {
+            entityType: existing.entityType,
+            profileName,
+            isActive: true,
+            NOT: { profileId },
+          },
+          select: { profileId: true },
+        });
+        if (duplicate) {
+          throw new ConflictException(`'${profileName}' 이름의 공유 매핑이 이미 있습니다. 다른 이름을 입력해 주세요.`);
+        }
+      }
+
+      if (dto.isDefault === true) {
+        await this.clearDefaultImportProfiles(tx, existing.entityType as MasterImportProfileEntityType, profileId);
+      }
+
+      const changed = await tx.pmsMasterImportProfile.updateMany({
+        where: { profileId, entityType, isActive: true },
+        data: {
+          ...(profileName !== undefined && { profileName }),
+          ...(dto.columnMapping !== undefined && {
+            columnMapping: this.normalizeImportProfileMapping(dto.columnMapping),
+          }),
+          ...(dto.isDefault !== undefined && { isDefault: dto.isDefault }),
+          ...(dto.memo !== undefined && { memo: this.optionalString(dto.memo) }),
+          lastSource: 'PMS',
+          lastActivity: 'master_import_profile_update',
+        },
+      });
+
+      if (changed.count !== 1) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+      return this.serializeImportProfile(await tx.pmsMasterImportProfile.findUniqueOrThrow({ where: { profileId } }));
+    });
+  }
+
+  async restoreImportProfileHistory(profileId: bigint, historySeq: bigint) {
+    const target = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
+    if (!target?.isActive) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+    const entityType = this.requiredImportProfileEntity(target.entityType);
+    return this.db.client.$transaction(async (tx) => {
+      await this.lockImportProfileEntity(tx, entityType);
+      const existing = await tx.pmsMasterImportProfile.findFirst({ where: { profileId, entityType, isActive: true } });
+      if (!existing) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+
+      const history = await tx.pmsMasterImportProfileHistory.findFirst({
+        where: { profileId, historySeq },
+      });
+      if (!history || history.entityType !== entityType) {
+        throw new NotFoundException('선택한 공유 매핑 이력을 찾을 수 없습니다. 이력을 다시 확인해 주세요.');
+      }
+
+      const duplicate = await tx.pmsMasterImportProfile.findFirst({
         where: {
-          entityType: existing.entityType,
-          profileName,
-          isActive: true,
+          entityType,
+          profileName: history.profileName,
           NOT: { profileId },
         },
         select: { profileId: true },
       });
       if (duplicate) {
-        throw new ConflictException(`Import profile '${profileName}' already exists for ${existing.entityType}`);
+        throw new ConflictException(`'${history.profileName}' 이름의 공유 매핑이 이미 있습니다. 목록을 다시 확인해 주세요.`);
       }
-    }
 
-    if (dto.isDefault === true) {
-      await this.clearDefaultImportProfiles(existing.entityType as MasterImportProfileEntityType, profileId);
-    }
+      if (history.isDefault) {
+        await this.clearDefaultImportProfiles(tx, entityType, profileId);
+      }
 
-    const result = await this.db.client.pmsMasterImportProfile.update({
-      where: { profileId },
-      data: {
-        ...(profileName !== undefined && { profileName }),
-        ...(dto.columnMapping !== undefined && {
-          columnMapping: this.normalizeImportProfileMapping(dto.columnMapping),
-        }),
-        ...(dto.isDefault !== undefined && { isDefault: dto.isDefault }),
-        ...(dto.memo !== undefined && { memo: this.optionalString(dto.memo) }),
-        lastSource: 'PMS',
-        lastActivity: 'master_import_profile_update',
-      },
+      const changed = await tx.pmsMasterImportProfile.updateMany({
+        where: { profileId, entityType, isActive: true },
+        data: {
+          profileName: history.profileName,
+          columnMapping: this.normalizeImportProfileMapping(history.columnMapping),
+          isDefault: history.isDefault,
+          memo: history.memo,
+          lastSource: 'PMS',
+          lastActivity: 'master_import_profile_restore',
+        },
+      });
+
+      if (changed.count !== 1) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+      return this.serializeImportProfile(await tx.pmsMasterImportProfile.findUniqueOrThrow({ where: { profileId } }));
     });
-
-    return this.serializeImportProfile(result);
-  }
-
-  async restoreImportProfileHistory(profileId: bigint, historySeq: bigint) {
-    const existing = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
-    if (!existing || !existing.isActive) {
-      throw new NotFoundException(`Import profile ${profileId} not found`);
-    }
-
-    const history = await this.db.client.pmsMasterImportProfileHistory.findFirst({
-      where: { profileId, historySeq },
-    });
-    if (!history) {
-      throw new NotFoundException(`Import profile history ${profileId}/${historySeq} not found`);
-    }
-
-    const entityType = this.requiredImportProfileEntity(history.entityType);
-    const duplicate = await this.db.client.pmsMasterImportProfile.findFirst({
-      where: {
-        entityType,
-        profileName: history.profileName,
-        NOT: { profileId },
-      },
-      select: { profileId: true },
-    });
-    if (duplicate) {
-      throw new ConflictException(`Import profile '${history.profileName}' already exists for ${entityType}`);
-    }
-
-    if (history.isDefault) {
-      await this.clearDefaultImportProfiles(entityType, profileId);
-    }
-
-    const result = await this.db.client.pmsMasterImportProfile.update({
-      where: { profileId },
-      data: {
-        profileName: history.profileName,
-        columnMapping: this.normalizeImportProfileMapping(history.columnMapping),
-        isDefault: history.isDefault,
-        isActive: true,
-        memo: history.memo,
-        lastSource: 'PMS',
-        lastActivity: 'master_import_profile_restore',
-      },
-    });
-
-    return this.serializeImportProfile(result);
   }
 
   async deactivateImportProfile(profileId: bigint) {
-    const existing = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
-    if (!existing || !existing.isActive) {
-      throw new NotFoundException(`Import profile ${profileId} not found`);
-    }
+    const target = await this.db.client.pmsMasterImportProfile.findUnique({ where: { profileId } });
+    if (!target?.isActive) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+    const entityType = this.requiredImportProfileEntity(target.entityType);
+    return this.db.client.$transaction(async (tx) => {
+      await this.lockImportProfileEntity(tx, entityType);
+      const existing = await tx.pmsMasterImportProfile.findFirst({ where: { profileId, entityType, isActive: true } });
+      if (!existing) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
 
-    const result = await this.db.client.pmsMasterImportProfile.update({
-      where: { profileId },
-      data: {
-        isActive: false,
-        isDefault: false,
-        lastSource: 'PMS',
-        lastActivity: 'master_import_profile_deactivate',
-      },
+      const changed = await tx.pmsMasterImportProfile.updateMany({
+        where: { profileId, entityType, isActive: true },
+        data: {
+          isActive: false,
+          isDefault: false,
+          lastSource: 'PMS',
+          lastActivity: 'master_import_profile_deactivate',
+        },
+      });
+      if (changed.count !== 1) throw new NotFoundException('공유 매핑을 찾을 수 없습니다. 목록을 다시 확인해 주세요.');
+      return this.serializeImportProfile(await tx.pmsMasterImportProfile.findUniqueOrThrow({ where: { profileId } }));
     });
-    return this.serializeImportProfile(result);
   }
 
   async importMaster(dto: PmsMasterImportDto) {
@@ -1911,8 +1917,14 @@ export class MasterService {
     };
   }
 
-  private async clearDefaultImportProfiles(entityType: MasterImportProfileEntityType, exceptProfileId?: bigint) {
-    await this.db.client.pmsMasterImportProfile.updateMany({
+  // Every profile writer takes the entity lock before any profile row write.
+  private async lockImportProfileEntity(tx: MasterProfileTransaction, entityType: MasterImportProfileEntityType) {
+    const key = `pms:master-import-profile:${entityType}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+
+  private async clearDefaultImportProfiles(tx: MasterProfileTransaction, entityType: MasterImportProfileEntityType, exceptProfileId?: bigint) {
+    await tx.pmsMasterImportProfile.updateMany({
       where: {
         entityType,
         isActive: true,
@@ -1935,7 +1947,7 @@ export class MasterService {
   }
 
   private activeWhere(params: FindMasterItemsDto) {
-    return this.toBoolean(params.includeInactive) ? {} : { isActive: true };
+    return this.toBoolean(params.includeInactive) ? { isActive: {} } : { isActive: true };
   }
 
   private toBoolean(value: boolean | string | undefined): boolean {

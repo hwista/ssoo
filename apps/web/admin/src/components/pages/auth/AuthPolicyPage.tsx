@@ -1,4 +1,6 @@
 'use client';
+import { SsooProgramLink } from '@ssoo/web-shell';
+import { useSsooWorkspaceConfirm, SsooSettingsFields, SsooField, SsooToggleField, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
 import { useTabStore } from '@/stores/tab.store';
@@ -7,7 +9,7 @@ import { OperationHistoryButton } from '../access/OperationHistoryButton';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Save, ShieldCheck } from 'lucide-react';
-import { SsooSettingsPage, type SsooPageHeaderAction } from '@ssoo/web-shell';
+import { SsooSettingsPage, SsooWorkspaceSection, type SsooPageHeaderAction } from '@ssoo/web-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -137,31 +139,6 @@ function toRequest(form: SettingsForm): UpdateAuthProviderSettingsRequest {
   return request;
 }
 
-function ToggleField({
-  label,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={`flex h-11 items-center gap-2 rounded-md border border-input px-3 text-sm ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}>
-      <Input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        disabled={disabled}
-        className="h-4 w-4 rounded border-border"
-      />
-      {label}
-    </label>
-  );
-}
-
 export function AuthPolicyPage() {
   const openTab = useTabStore(state => state.openTab);
   const [form, setForm] = useState<SettingsForm>(INITIAL_FORM);
@@ -204,6 +181,8 @@ export function AuthPolicyPage() {
   }, [form, updateSettingsMutation]);
 
   const changedFields = settings ? (Object.keys(form) as (keyof SettingsForm)[]).filter(key => form[key] !== toForm(settings)[key]) : [];
+  useSsooUnsavedChanges(hasEdits && changedFields.length > 0, updateSettingsMutation.isPending);
+  const { confirm, dialog } = useSsooWorkspaceConfirm();
   const fieldLabels: Record<keyof SettingsForm, string> = { passwordLoginEnabled: '비밀번호 로그인', passwordResetEnabled: '비밀번호 재설정', passwordChangeEnabled: '비밀번호 변경', resetCodeTtlMinutes: '재설정 코드 유효 시간', resetCodeLength: '재설정 코드 길이', internalSsoEnabled: '내부 SSO', internalSsoLoginUrl: '내부 SSO 주소', microsoftLoginEnabled: 'Microsoft 로그인', microsoftSignupRequestEnabled: 'Microsoft 가입 신청', microsoftTenantId: 'Microsoft 테넌트', microsoftClientId: 'Microsoft 클라이언트', microsoftClientSecret: 'Microsoft 비밀값', microsoftRedirectUri: 'Microsoft 콜백 주소', microsoftScopes: 'Microsoft 범위', allowedTenantIds: '허용 테넌트', allowedEmailDomains: '허용 이메일 도메인', selfSignupEnabled: '자체 가입', emailDeliveryMode: '메일 전달 방식', emailFromAddress: '발신 주소' };
 
   const headerActions: SsooPageHeaderAction[] = [
@@ -211,10 +190,10 @@ export function AuthPolicyPage() {
       label: settingsQuery.isFetching ? '갱신 중...' : '새로고침',
       icon: <RefreshCw className="h-4 w-4" />,
       variant: 'outline',
-      onClick: () => {
-        if (!hasEdits || window.confirm('저장하지 않은 정책 변경을 버리고 적용된 값을 다시 조회할까요?')) { setHasEdits(false); void settingsQuery.refetch(); }
+      onClick: async () => {
+        if (!hasEdits || await confirm({ title: '인증 정책 다시 조회', description: '저장하지 않은 정책 변경을 버리고 적용된 값을 다시 조회할까요?', confirmLabel: '변경 버리고 조회', cancelLabel: '계속 편집', destructive: true })) { setHasEdits(false); void settingsQuery.refetch(); }
       },
-      disabled: settingsQuery.isFetching,
+      disabled: settingsQuery.isFetching || updateSettingsMutation.isPending,
     },
     {
       label: updateSettingsMutation.isPending ? '저장 중...' : '저장',
@@ -238,15 +217,10 @@ export function AuthPolicyPage() {
       }}
 
     >
-      <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => openTab(getAdminTabOptions('/email-operations'))}>인증 메일 운영 열기</Button><Button variant="outline" onClick={() => openTab(getAdminTabOptions('/approvals?view=registration'))}>계정 가입 신청 처리</Button></div>
-      {hasEdits && <div role="status" className="rounded-md border p-3 text-sm"><p>미저장 변경 {changedFields.length}개: {changedFields.map(key => fieldLabels[key]).join(", ") || "적용값과 동일"}</p><Button variant="outline" disabled={updateSettingsMutation.isPending} onClick={() => { if (window.confirm("입력한 변경을 버리고 현재 적용값으로 되돌릴까요?")) { setHasEdits(false); setSaveError(null); } }}>적용값으로 되돌리기</Button></div>}
+      {dialog}
+      {hasEdits && <SsooWorkspaceSection as="div" surface="panel" role="status"><p>미저장 변경 {changedFields.length}개: {changedFields.map(key => fieldLabels[key]).join(", ") || "적용값과 동일"}</p><Button variant="outline" disabled={updateSettingsMutation.isPending} onClick={async () => { if (await confirm({ title: '정책 변경 취소', description: '입력한 변경을 버리고 현재 적용값으로 되돌릴까요?', confirmLabel: '변경 버리기', cancelLabel: '계속 편집', destructive: true })) { setHasEdits(false); setSaveError(null); } }}>적용값으로 되돌리기</Button></SsooWorkspaceSection>}
       {settingsQuery.isError ? <SsooErrorNotice error={settingsQuery.error} actions={[{label:'인증 정책 다시 조회',onClick:() => settingsQuery.refetch()}]} /> : null}
-      <div id="admin-auth-login-settings" className="scroll-mt-4 rounded-lg border bg-card p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">로그인 설정</h2>
-
-          </div>
+      <SsooWorkspaceSection id="admin-auth-login-settings" layout="scroll" title="로그인 설정" footer={<OperationHistoryButton filter={{ category: 'auth-policy' }} label="인증 정책 변경 이력" />} actions={
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
               runtimeReady ? 'bg-ssoo-success-bg text-ssoo-success' : 'bg-muted text-muted-foreground'
@@ -254,105 +228,97 @@ export function AuthPolicyPage() {
           >
             <ShieldCheck className="mr-1 h-3.5 w-3.5" />
             {runtimeReady ? 'Microsoft 연결 준비됨' : 'Microsoft 설정 필요'}
-          </span>
-        </div>
-
+          </span>      }>
         {settingsQuery.isLoading ? (
           <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">로딩 중...</div>
         ) : (
           <fieldset disabled={updateSettingsMutation.isPending} className="min-w-0 space-y-5">
-            <div className="grid gap-3 md:grid-cols-3">
-              <ToggleField
+            <SsooSettingsFields size="standard">
+              <SsooToggleField
                 label="비밀번호 로그인"
                 checked={form.passwordLoginEnabled}
                 onChange={(value) => updateField('passwordLoginEnabled', value)}
               />
-              <ToggleField
+              <SsooToggleField
                 label="비밀번호 찾기"
                 checked={form.passwordResetEnabled}
                 onChange={(value) => updateField('passwordResetEnabled', value)}
               />
-              <ToggleField
+              <SsooToggleField
                 label="비밀번호 변경"
                 checked={form.passwordChangeEnabled}
                 onChange={(value) => updateField('passwordChangeEnabled', value)}
               />
-            </div>
+            </SsooSettingsFields>
 
             <h3 className="text-sm font-semibold">비밀번호 복구</h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-resetCodeTtlMinutes">복구 코드 유효 시간(분)</label>
+            <SsooSettingsFields size="short">
+              <SsooField label="복구 코드 유효 시간(분)" htmlFor="auth-policy-resetCodeTtlMinutes">
                 <Input id="auth-policy-resetCodeTtlMinutes"
                   type="number"
                   value={form.resetCodeTtlMinutes}
                   onChange={(event) => updateField('resetCodeTtlMinutes', event.target.value)}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-resetCodeLength">재설정 코드 길이</label>
+              </SsooField>
+              <SsooField label="재설정 코드 길이" htmlFor="auth-policy-resetCodeLength">
                 <Input id="auth-policy-resetCodeLength"
                   type="number"
                   value={form.resetCodeLength}
                   onChange={(event) => updateField('resetCodeLength', event.target.value)}
                 />
-              </div>
-            </div>
+              </SsooField>
+            </SsooSettingsFields>
 
             <h3 className="text-sm font-semibold">사내 로그인</h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <ToggleField
+            <SsooSettingsFields size="standard">
+              <SsooToggleField
                 label="사내 SSO"
                 checked={form.internalSsoEnabled}
                 onChange={(value) => updateField('internalSsoEnabled', value)}
               />
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-internalSsoLoginUrl">사내 SSO URL</label>
+              <SsooField label="사내 SSO URL" htmlFor="auth-policy-internalSsoLoginUrl">
                 <Input id="auth-policy-internalSsoLoginUrl"
                   value={form.internalSsoLoginUrl}
                   onChange={(event) => updateField('internalSsoLoginUrl', event.target.value)}
                   placeholder="https://sso.example.com/login"
                 />
-              </div>
-            </div>
+              </SsooField>
+            </SsooSettingsFields>
 
-            <h3 className="text-sm font-semibold">Microsoft 로그인·가입</h3>
-            <div className="grid gap-3 md:grid-cols-3">
-              <ToggleField
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Microsoft 로그인·가입</h3><SsooProgramLink href="/approvals?view=registration" onNavigate={() => openTab(getAdminTabOptions('/approvals?view=registration'))}>계정 가입 신청 처리</SsooProgramLink></div>
+            <SsooSettingsFields size="standard">
+              <SsooToggleField
                 label="Microsoft 로그인"
                 checked={form.microsoftLoginEnabled}
                 onChange={(value) => updateField('microsoftLoginEnabled', value)}
               />
-              <ToggleField
+              <SsooToggleField
                 label="MS 가입 신청"
                 checked={form.microsoftSignupRequestEnabled}
                 onChange={(value) => updateField('microsoftSignupRequestEnabled', value)}
               />
-              <ToggleField
+              <SsooToggleField
                 label="셀프 회원가입 (미지원)"
                 checked={false}
                 onChange={() => undefined}
                 disabled
               />
-            </div>
+            </SsooSettingsFields>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-microsoftTenantId">테넌트 ID</label>
+            <SsooSettingsFields size="wide">
+              <SsooField label="테넌트 ID" htmlFor="auth-policy-microsoftTenantId">
                 <Input id="auth-policy-microsoftTenantId"
                   value={form.microsoftTenantId}
                   onChange={(event) => updateField('microsoftTenantId', event.target.value)}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-microsoftClientId">애플리케이션 ID</label>
+              </SsooField>
+              <SsooField label="애플리케이션 ID" htmlFor="auth-policy-microsoftClientId">
                 <Input id="auth-policy-microsoftClientId"
                   value={form.microsoftClientId}
                   onChange={(event) => updateField('microsoftClientId', event.target.value)}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="microsoft-client-secret">클라이언트 비밀값</label>
+              </SsooField>
+              <SsooField label="클라이언트 비밀값" htmlFor="microsoft-client-secret">
                 <Input
                   id="microsoft-client-secret"
                   name="microsoft-client-secret"
@@ -367,48 +333,43 @@ export function AuthPolicyPage() {
                   onChange={(event) => updateField('microsoftClientSecret', event.target.value)}
                   placeholder={settings?.microsoftClientSecretConfigured ? '저장됨' : '미설정'}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-microsoftRedirectUri">로그인 콜백 주소</label>
+              </SsooField>
+              <SsooField label="로그인 콜백 주소" htmlFor="auth-policy-microsoftRedirectUri">
                 <Input id="auth-policy-microsoftRedirectUri"
                   value={form.microsoftRedirectUri}
                   onChange={(event) => updateField('microsoftRedirectUri', event.target.value)}
                   placeholder="http://localhost:4000/api/auth/microsoft/callback"
                 />
-              </div>
-            </div>
+              </SsooField>
+            </SsooSettingsFields>
 
             <p className="text-xs text-muted-foreground">필수 연결값을 저장하면 Microsoft 로그인 버튼에 반영됩니다. 비밀값은 암호화해 보관하며 빈 입력은 기존 값을 유지합니다.</p>
 
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-microsoftScopes">요청 권한 범위</label>
+            <SsooSettingsFields size="standard">
+              <SsooField label="요청 권한 범위" htmlFor="auth-policy-microsoftScopes">
                 <Input id="auth-policy-microsoftScopes"
                   value={form.microsoftScopes}
                   onChange={(event) => updateField('microsoftScopes', event.target.value)}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-allowedTenantIds">허용 테넌트</label>
+              </SsooField>
+              <SsooField label="허용 테넌트" htmlFor="auth-policy-allowedTenantIds">
                 <Input id="auth-policy-allowedTenantIds"
                   value={form.allowedTenantIds}
                   onChange={(event) => updateField('allowedTenantIds', event.target.value)}
                 />
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-allowedEmailDomains">허용 도메인</label>
+              </SsooField>
+              <SsooField label="허용 도메인" htmlFor="auth-policy-allowedEmailDomains">
                 <Input id="auth-policy-allowedEmailDomains"
                   value={form.allowedEmailDomains}
                   onChange={(event) => updateField('allowedEmailDomains', event.target.value)}
                   placeholder="example.com"
                 />
-              </div>
-            </div>
+              </SsooField>
+            </SsooSettingsFields>
 
-            <h3 className="text-sm font-semibold">인증 메일 정책</h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">메일 전달 모드</label>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">인증 메일 정책</h3><SsooProgramLink href="/email-operations" onNavigate={() => openTab(getAdminTabOptions('/email-operations'))}>인증 메일 운영 열기</SsooProgramLink></div>
+            <SsooSettingsFields size="standard">
+              <SsooField label="메일 전달 모드">
                 <Select
                   value={form.emailDeliveryMode}
                   onValueChange={(value) => updateField('emailDeliveryMode', value as 'outbox' | 'disabled')}
@@ -421,25 +382,22 @@ export function AuthPolicyPage() {
                     <SelectItem value="disabled">전달 중지</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor="auth-policy-emailFromAddress">발신 주소</label>
+              </SsooField>
+              <SsooField label="발신 주소" htmlFor="auth-policy-emailFromAddress">
                 <Input id="auth-policy-emailFromAddress"
                   value={form.emailFromAddress}
                   onChange={(event) => updateField('emailFromAddress', event.target.value)}
                   placeholder="no-reply@example.com"
                 />
-              </div>
-            </div>
+              </SsooField>
+            </SsooSettingsFields>
 
             {saveError ? <SsooErrorNotice as="p" compact error={saveError} /> : null}
 
           </fieldset>
         )}
-      </div>
+      </SsooWorkspaceSection>
 
-
-      <OperationHistoryButton filter={{ category: 'auth-policy' }} label="인증 정책 변경 이력" />
 
     </SsooSettingsPage>
   );

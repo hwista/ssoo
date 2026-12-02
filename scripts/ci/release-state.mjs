@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { policy, releaseRetention } from '../storage/retention.mjs';
 
-export const SERVICES = ['server', 'db-init', 'admin', 'crm', 'pms', 'dms', 'sns'];
+export const SERVICES = ['server', 'db-init', 'admin', 'bms', 'pms', 'dms', 'sns'];
 export const APPS = SERVICES.slice(2);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 export function stable(value) {
@@ -16,7 +16,7 @@ export function stable(value) {
 export function affected(file) {
   if (file.endsWith('/package.json') || ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'turbo.json', 'tsconfig.base.json', '.dockerignore'].includes(file)) return SERVICES;
   if (/^apps\/server\//u.test(file)) return ['server'];
-  const web = /^apps\/web\/(admin|crm|pms|dms|sns)\//u.exec(file);
+  const web = /^apps\/web\/(admin|bms|pms|dms|sns)\//u.exec(file);
   if (web) return [web[1]];
   if (file.startsWith('packages/types/')) return SERVICES;
   if (file.startsWith('packages/database/') || file === 'scripts/db-init-entrypoint.sh') return ['server', 'db-init'];

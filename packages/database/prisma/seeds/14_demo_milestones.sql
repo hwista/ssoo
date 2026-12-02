@@ -60,11 +60,11 @@ values
 on conflict (milestone_id) do nothing;
 
 -- ─────────────────────────────────────────────────────────
--- 900006: CRM 마이그레이션
+-- 900006: BMS 마이그레이션
 -- ─────────────────────────────────────────────────────────
 insert into pms.pr_milestone_m (milestone_id, project_id, milestone_code, milestone_name, description, status_code, due_at, achieved_at, sort_order, is_active, created_at, updated_at, last_source)
 values
-  (601, 900006, 'M6-001', '데이터 분석 완료',   '현행 CRM 데이터 구조 및 품질 분석 완료', 'achieved',    '2026-02-28', '2026-02-28', 1, true, now(), now(), 'SEED'),
+  (601, 900006, 'M6-001', '데이터 분석 완료',   '현행 BMS 데이터 구조 및 품질 분석 완료', 'achieved',    '2026-02-28', '2026-02-28', 1, true, now(), now(), 'SEED'),
   (602, 900006, 'M6-002', '매핑 설계 완료',     '소스→타겟 데이터 매핑 설계서 승인',       'in_progress', '2026-03-20', null,          2, true, now(), now(), 'SEED'),
   (603, 900006, 'M6-003', '이관 완료',          '전체 데이터 이관 및 1차 검증',            'not_started', '2026-04-15', null,          3, true, now(), now(), 'SEED'),
   (604, 900006, 'M6-004', '정합성 검증 통과',   '마이그레이션 정합성 최종 승인',            'not_started', '2026-05-10', null,          4, true, now(), now(), 'SEED')

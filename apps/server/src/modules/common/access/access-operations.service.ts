@@ -22,6 +22,8 @@ import { DatabaseService } from '../../../database/database.service.js';
 import { PlatformAdmissionService, type OnboardingTransaction } from '../onboarding/platform-admission.service.js';
 import { assertParticipationReason } from '../onboarding/participation-write.service.js';
 import type { TokenPayload } from '../auth/interfaces/auth.interface.js';
+import { AccessObjectRegistry } from './access-object-registry.js';
+import type { SsooAppKey } from '@ssoo/types/common';
 import { AccessFoundationService } from './access-foundation.service.js';
 import type { InspectAccessQueryDto } from './dto/inspect-access.query.dto.js';
 import type { ListPermissionExceptionsQueryDto } from './dto/list-permission-exceptions.query.dto.js';
@@ -29,34 +31,34 @@ import type { UpdateRolePermissionsDto } from './dto/update-role-permissions.dto
 
 type AccessSubjectRow = Awaited<ReturnType<AccessOperationsService['findSubjectOrThrow']>>;
 
-const CRM_LAUNCH_ACTIVE_PERMISSION_CODES = new Set([
-  'crm.business-year.read',
-  'crm.business-year.manage',
-  'crm.opportunity.read',
-  'crm.opportunity.write',
-  'crm.opportunity.confirm',
-  'crm.opportunity.version.manage',
-  'crm.customer.read',
-  'crm.customer.write',
-  'crm.customer.activity.read',
-  'crm.customer.activity.write',
-  'crm.contract.read',
-  'crm.contract.write',
-  'crm.contract.confirm',
-  'crm.business-plan.read',
-  'crm.business-plan.write',
-  'crm.business-plan.confirm',
-  'crm.business-plan.delete',
-  'crm.cost-plan.read',
-  'crm.cost-plan.write',
-  'crm.cost-plan.confirm',
-  'crm.report.read',
-  'crm.report.confirm',
-  'crm.quote-settings.read',
-  'crm.quote-settings.manage',
-  'crm.operations.read',
-  'crm.operations.execute',
-  'crm.settings.manage',
+const BMS_LAUNCH_ACTIVE_PERMISSION_CODES = new Set([
+  'bms.business-year.read',
+  'bms.business-year.manage',
+  'bms.opportunity.read',
+  'bms.opportunity.write',
+  'bms.opportunity.confirm',
+  'bms.opportunity.version.manage',
+  'bms.customer.read',
+  'bms.customer.write',
+  'bms.customer.activity.read',
+  'bms.customer.activity.write',
+  'bms.contract.read',
+  'bms.contract.write',
+  'bms.contract.confirm',
+  'bms.business-plan.read',
+  'bms.business-plan.write',
+  'bms.business-plan.confirm',
+  'bms.business-plan.delete',
+  'bms.cost-plan.read',
+  'bms.cost-plan.write',
+  'bms.cost-plan.confirm',
+  'bms.report.read',
+  'bms.report.confirm',
+  'bms.quote-settings.read',
+  'bms.quote-settings.manage',
+  'bms.operations.read',
+  'bms.operations.execute',
+  'bms.settings.manage',
 ]);
 
 @Injectable()
@@ -65,23 +67,32 @@ export class AccessOperationsService {
     private readonly db: DatabaseService,
     private readonly accessFoundationService: AccessFoundationService,
     private readonly admission: PlatformAdmissionService,
+    private readonly accessObjects: AccessObjectRegistry,
   ) {}
 
   async inspectAccess(query: InspectAccessQueryDto): Promise<AccessInspectionResult> {
     this.assertSubjectSelector(query.userId, query.loginId);
     this.assertObjectSelector(query.targetObjectType, query.targetObjectId);
 
+    if (query.objectIdKind && (!query.targetObjectType || !query.targetObjectId)) {
+      throw new BadRequestException('이름으로 찾은 자료 유형과 ID를 함께 전달해 주세요.');
+    }
+    const registeredObject = query.objectIdKind === 'registry'
+      ? await this.accessObjects.resolve(query.targetObjectType!.split('.')[0] as SsooAppKey, query.targetObjectType!, query.targetObjectId!)
+      : null;
+    const targetObjectId = registeredObject?.inspectionObjectId ?? query.targetObjectId;
     const subject = await this.findSubjectOrThrow(query.userId, query.loginId);
     const tokenPayload = this.toTokenPayload(subject, query.loginId);
     const organizationIds = await this.accessFoundationService.getUserOrganizationIds(subject.id);
     const actionContext =
       await this.accessFoundationService.resolveActionPermissionContext(tokenPayload);
     const domainPermissionCodes = this.parseDomainPermissionCodes(query.domainPermissionCodes);
-    const objectContext = query.targetObjectType && query.targetObjectId
+    const objectContext = query.targetObjectType && targetObjectId
       ? await this.accessFoundationService.resolveObjectPermissionContext({
           user: tokenPayload,
           targetObjectType: query.targetObjectType,
-          targetObjectId: query.targetObjectId,
+          targetObjectId,
+          ...(registeredObject ? { scopedObjectId: registeredObject.id, targetOrganizationId: registeredObject.organizationId ? BigInt(registeredObject.organizationId) : null } : {}),
           actionContext,
           domainGrantedPermissionCodes: domainPermissionCodes,
         })
@@ -97,7 +108,7 @@ export class AccessOperationsService {
       userId: subject.id,
       exceptionAxis: 'object',
       targetObjectType: query.targetObjectType,
-      targetObjectId: query.targetObjectId,
+      targetObjectId,
       includeInactive,
       limit: 500,
     });
@@ -116,7 +127,7 @@ export class AccessOperationsService {
         .sort((left, right) => left.localeCompare(right)),
       input: {
         targetObjectType: query.targetObjectType ?? null,
-        targetObjectId: query.targetObjectId ?? null,
+        targetObjectId: targetObjectId ?? null,
         domainPermissionCodes,
         includeInactive,
       },
@@ -129,7 +140,7 @@ export class AccessOperationsService {
       object: objectContext
         ? {
             targetObjectType: query.targetObjectType!,
-            targetObjectId: query.targetObjectId!,
+            targetObjectId: targetObjectId!,
             domainPermissionCodes,
             grantedPermissionCodes: Array.from(objectContext.grantedPermissionCodes).sort(
               (left, right) => left.localeCompare(right),
@@ -238,6 +249,7 @@ export class AccessOperationsService {
 
   async listRolesWithPermissions() {
     const roles = await this.db.client.role.findMany({
+      where: { applicationCode: null },
       orderBy: [{ sortOrder: 'asc' }, { roleCode: 'asc' }],
       include: { rolePermissions: {
         where: { isActive: true, permission: { isActive: true } },
@@ -288,6 +300,7 @@ export class AccessOperationsService {
       select: { permission: { select: { permissionCode: true } } },
     } } });
     if (!role?.isActive) throw new NotFoundException('활성 역할을 찾을 수 없습니다.');
+    if (role.applicationCode != null) throw new BadRequestException('앱 역할은 앱 메뉴·역할 관리에서 변경해 주세요.');
     if (this.roleRevision(role) !== dto.expectedRevision) throw new ConflictException('조회 후 역할 권한이 변경됐습니다. 새로고침 후 변경 내용을 확인해 주세요.');
     const permissions = await tx.permission.findMany({
       where: { permissionCode: { in: permissionCodes }, isActive: true },
@@ -411,7 +424,7 @@ export class AccessOperationsService {
         eventType: item.eventType,
         eventAt: item.eventAt,
         subjectId: item.userId.toString(),
-        summary: `${item.userName} · role ${item.roleCode} · ${item.isActive ? 'active' : 'inactive'}`,
+        summary: `${item.userName} · 역할 ${item.roleCode} · ${item.isActive ? '계정 활성' : '계정 중지'}`,
         operatorUserId: item.updatedBy?.toString() ?? null,
         source: item.lastSource,
         activity: item.lastActivity,
@@ -423,7 +436,7 @@ export class AccessOperationsService {
         eventType: item.eventType,
         eventAt: item.eventAt,
         subjectId: item.userId.toString(),
-        summary: `${item.loginId} · ${item.accountStatusCode} · failures ${item.loginFailCount}${item.lockedUntil ? ' · locked' : ''}`,
+        summary: `${item.loginId} · ${({ active: '활성', suspended: '정지', locked: '잠김', disabled: '사용 중지' } as Record<string, string>)[item.accountStatusCode] ?? item.accountStatusCode} · 로그인 실패 ${item.loginFailCount}회${item.lockedUntil ? ' · 잠금 설정됨' : ''}`,
         operatorUserId: item.updatedBy?.toString() ?? null,
         source: item.lastSource,
         activity: item.lastActivity,
@@ -435,7 +448,7 @@ export class AccessOperationsService {
         eventType: item.eventType,
         eventAt: item.eventAt,
         subjectId: item.userId.toString(),
-        summary: `${item.issuedApp} · ${item.revokedAt ? `revoked (${item.revokeReason ?? '-'})` : 'active'}`,
+        summary: `${item.issuedApp.toUpperCase()} · ${item.revokedAt ? `세션 회수 (${item.revokeReason ?? '사유 없음'})` : '미회수 세션'}`,
         operatorUserId: item.updatedBy?.toString() ?? null,
         source: item.lastSource,
         activity: item.lastActivity,
@@ -447,7 +460,7 @@ export class AccessOperationsService {
         eventType: item.eventType,
         eventAt: item.eventAt,
         subjectId: item.orgId.toString(),
-        summary: `${item.orgName} (${item.orgCode}) · ${item.isActive ? 'active' : 'inactive'}`,
+        summary: `${item.orgName} (${item.orgCode}) · ${item.isActive ? '조직 활성' : '조직 비활성'}`,
         operatorUserId: item.updatedBy?.toString() ?? null,
         source: item.lastSource,
         activity: item.lastActivity,
@@ -459,7 +472,7 @@ export class AccessOperationsService {
         eventType: item.eventType,
         eventAt: item.eventAt,
         subjectId: item.rolePermissionId.toString(),
-        summary: `role ${item.roleId} · permission ${item.permissionId} · ${item.isActive ? 'granted' : 'revoked'}`,
+        summary: `역할 #${item.roleId} · 기능 #${item.permissionId} · ${item.isActive ? '허용' : '회수'}`,
         operatorUserId: item.updatedBy?.toString() ?? null,
         source: item.lastSource,
         activity: item.lastActivity,
@@ -482,8 +495,8 @@ export class AccessOperationsService {
         return 'dms';
       case 'pms':
         return 'pms';
-      case 'crm':
-        return 'crm';
+      case 'bms':
+        return 'bms';
       case 'sns':
         return 'sns';
       case 'cms':
@@ -501,7 +514,7 @@ export class AccessOperationsService {
     if (
       owner === 'admin-platform'
       || owner === 'dms'
-      || (owner === 'crm' && CRM_LAUNCH_ACTIVE_PERMISSION_CODES.has(permissionCode))
+      || (owner === 'bms' && BMS_LAUNCH_ACTIVE_PERMISSION_CODES.has(permissionCode))
     ) {
       return 'launch-active';
     }
@@ -518,8 +531,8 @@ export class AccessOperationsService {
 
   private resolveMenuSurface(owner: PermissionCatalogOwner, permissionCode: string): string {
     if (owner === 'admin-platform') {
-      if (permissionCode === 'common.user.manage') return '역할 & 권한 > 해석 확인 (사용자 관리 API 집행 미연결)';
-      if (permissionCode === 'system.override') return 'Admin > 역할 & 권한 > 권한 해석';
+      if (permissionCode === 'common.user.manage') return 'Admin > 이용·권한 > 유효 권한 진단 (사용자 관리 API 집행 미연결)';
+      if (permissionCode === 'system.override') return 'Admin > 이용·권한 > 유효 권한 진단';
       return 'Admin > 플랫폼 관리';
     }
     if (owner === 'dms') {
@@ -532,15 +545,15 @@ export class AccessOperationsService {
     if (owner === 'pms') return 'PMS > 프로젝트/코드/멤버 관리 (개발 진행 중)';
     if (owner === 'sns') return 'SNS > 피드/프로필/소셜 (개발 진행 중)';
     if (owner === 'cms') return 'CMS/SNS legacy 권한 vocabulary (정리 예정)';
-    if (owner === 'crm') {
-      if (permissionCode.includes('quote-settings') || permissionCode.includes('settings')) return 'CRM > 환경설정 / Admin > 역할 & 권한';
-      if (permissionCode.includes('operations')) return 'CRM > 운영센터 / Admin > 역할 & 권한';
-      if (permissionCode.includes('contract')) return 'CRM > 계약 / 계약대비실적';
-      if (permissionCode.includes('business-plan')) return 'CRM > 사업계획 / 사업계획대비실적';
-      if (permissionCode.includes('cost-plan')) return 'CRM > 내부원가 / AMS';
-      if (permissionCode.includes('report')) return 'CRM > 영업보고';
-      if (permissionCode.includes('customer')) return 'CRM > 고객 / 고객활동';
-      return 'CRM > 영업기회 / 대시보드';
+    if (owner === 'bms') {
+      if (permissionCode.includes('quote-settings') || permissionCode.includes('settings')) return 'BMS > 환경설정 / Admin > 이용·권한 > 앱 메뉴·역할 관리';
+      if (permissionCode.includes('operations')) return 'BMS > 운영센터 / Admin > 이용·권한 > 앱 메뉴·역할 관리';
+      if (permissionCode.includes('contract')) return 'BMS > 계약 / 계약대비실적';
+      if (permissionCode.includes('business-plan')) return 'BMS > 사업계획 / 사업계획대비실적';
+      if (permissionCode.includes('cost-plan')) return 'BMS > 내부원가 / AMS';
+      if (permissionCode.includes('report')) return 'BMS > 영업보고';
+      if (permissionCode.includes('customer')) return 'BMS > 고객 / 고객활동';
+      return 'BMS > 영업기회 / 대시보드';
     }
     return '미분류';
   }
@@ -552,8 +565,8 @@ export class AccessOperationsService {
     if (owner === 'dms') {
       return 'DMS 문서 도메인 내부의 설정·제어·운영. Admin은 read-only 관측/링크만 제공.';
     }
-    if (owner === 'crm') {
-      return 'CRM 영업·계약·계획·원가·보고 도메인 action을 CRM API guard와 UI access snapshot으로 집행. Admin은 부여·감사 surface를 소유.';
+    if (owner === 'bms') {
+      return 'BMS 영업·계약·계획·원가·보고 도메인 action을 BMS API guard와 UI access snapshot으로 집행. Admin은 부여·감사 surface를 소유.';
     }
     return '앱별 도메인 운영 surface에서 구현/노출해야 하는 foundation permission.';
   }
@@ -566,8 +579,8 @@ export class AccessOperationsService {
     if (owner === 'dms') {
       return 'DMS 런칭 대상. 문서 ACL, 요청/승인, 저장소/Git/검색/템플릿 기능으로 실제 동작 검증 대상이다.';
     }
-    if (owner === 'crm' && CRM_LAUNCH_ACTIVE_PERMISSION_CODES.has(permissionCode)) {
-      return 'CRM 런칭 active permission. roleCode 표시는 보존하지만 판정은 공용 permission resolution 결과를 사용한다.';
+    if (owner === 'bms' && BMS_LAUNCH_ACTIVE_PERMISSION_CODES.has(permissionCode)) {
+      return 'BMS 런칭 active permission. roleCode 표시는 보존하지만 판정은 공용 permission resolution 결과를 사용한다.';
     }
     return `${permissionCode.split('.')[0].toUpperCase()} 앱 개발 진행에 맞춰 메뉴/기능 검증을 이어갈 항목이다.`;
   }
@@ -593,9 +606,9 @@ export class AccessOperationsService {
         launchFocus: false,
       },
       {
-        owner: 'crm',
-        title: 'CRM / Customer-sales domain',
-        responsibility: '영업/계약/청구/계획/원가/보고와 CRM 설정·운영 action. CRM API guard와 access snapshot으로 집행',
+        owner: 'bms',
+        title: 'BMS / Business domain',
+        responsibility: '영업/계약/청구/계획/원가/보고와 BMS 설정·운영 action. BMS API guard와 access snapshot으로 집행',
         launchFocus: true,
       },
       {

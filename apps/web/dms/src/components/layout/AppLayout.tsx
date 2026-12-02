@@ -18,6 +18,8 @@ import {
   getSettingsTabOptions,
   parseSettingsTabPath,
 } from '@/components/pages/settings/_utils/settingsNavigation';
+import { parseDmsDocumentEntryPath } from '@/lib/utils/documentEntry';
+import { useOpenDocumentTab } from '@/hooks/useOpenDocumentTab';
 import { Sidebar } from './sidebar';
 import { Header } from './Header';
 import { TabBar } from './TabBar';
@@ -30,7 +32,7 @@ import { ContentArea } from './ContentArea';
  * - Sidebar: 공통 toggle + collapsed hover expand
  *
  * Note: 일반 브라우저 진입점은 `/`를 사용하고,
- * Admin launch-readiness의 공식 운영 설정 deep link만 해당 설정 탭으로 handoff한다.
+ * 공식 운영 설정과 외부 문서 deep link는 기존 설정/문서 탭으로 handoff한다.
  * 내부 탭 기반 화면 전환은 ContentArea가 담당한다.
  */
 export function AppLayout() {
@@ -50,6 +52,7 @@ export function AppLayout() {
     const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
     return activeTab?.path ?? null;
   });
+  const openDocumentTab = useOpenDocumentTab();
   const openTab = useTabStore((state) => state.openTab);
   const activateTab = useTabStore((state) => state.activateTab);
   const updateTab = useTabStore((state) => state.updateTab);
@@ -68,7 +71,22 @@ export function AppLayout() {
     void loadSettings();
   }, [currentUserId, isSettingsLoaded, loadSettings]);
 
+  const documentEntryPath = React.useMemo(() => parseDmsDocumentEntryPath(pathname), [pathname]);
+  const documentEntryAttempt = React.useRef<string | null>(null);
+  const documentHighlight = searchParams.get('highlight')?.trim() || undefined;
   React.useEffect(() => {
+    if (!currentUserId || !documentEntryPath) {
+      documentEntryAttempt.current = null;
+      return;
+    }
+    const entry = JSON.stringify([currentUserId, documentEntryPath, documentHighlight]);
+    if (documentEntryAttempt.current === entry) return;
+    documentEntryAttempt.current = entry;
+    void openDocumentTab({ path: documentEntryPath, highlightQuery: documentHighlight });
+  }, [currentUserId, documentEntryPath, documentHighlight, openDocumentTab]);
+
+  React.useEffect(() => {
+    if (documentEntryPath) return;
     if (pathname === '/') {
       exitSettings();
       activateTab(HOME_TAB.id);
@@ -115,7 +133,7 @@ export function AppLayout() {
         icon: 'Search',
       });
     }
-  }, [activateTab, currentRoutePath, exitSettings, openSettingsSection, openTab, pathname, updateTab]);
+  }, [activateTab, currentRoutePath, documentEntryPath, exitSettings, openSettingsSection, openTab, pathname, updateTab]);
 
   React.useEffect(() => {
     const workspace = settingsConfig?.personal.workspace;

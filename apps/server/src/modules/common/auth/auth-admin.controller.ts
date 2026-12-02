@@ -148,7 +148,7 @@ export class AuthAdminController {
   @ApiQuery({ name: 'statusCode', required: false, enum: ['pending', 'approved', 'rejected', 'expired'] })
   @ApiOkResponse({ type: ApiSuccess })
   async listRegistrationRequests(@Query() query: ListRegistrationRequestsQueryDto) {
-    const result = await this.authRegistrationService.listRequests({ page: query.page ?? 1, limit: query.limit ?? 20, statusCode: query.statusCode });
+    const result = await this.authRegistrationService.listRequests({ page: query.page ?? 1, limit: query.limit ?? 20, statusCode: query.statusCode, requestId: query.requestId });
     return success(result, '가입 신청 목록 조회 성공');
   }
 

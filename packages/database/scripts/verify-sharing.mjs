@@ -42,7 +42,7 @@ export async function verifySharing({ db, admission, onboarding, foundation, use
   await access.assertReadablePost(outsider, publicPost.id);
   const privatePost = await posts.create({ content: '비공개 원문', visibilityScopeCode: 'self' }, owner);
   const state = await sharing.state(privatePost.id, outsider);
-  assert.deepEqual(Object.keys(state).sort(), ['canManage', 'canRead', 'postId', 'requests']);
+  assert.deepEqual(Object.keys(state).sort(), ['canEdit', 'canManage', 'canRead', 'postId', 'requests']);
   assert.equal(state.canRead, false);
   assert.equal(state.requests.length, 0);
   const request = await sharing.request(privatePost.id, outsider, { role: 'read', message: '검토 요청' });

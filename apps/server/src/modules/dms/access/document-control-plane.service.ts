@@ -281,7 +281,7 @@ function normalizeMetadataGrants(value: unknown): DocumentPermissionGrant[] {
       expiresAt: pickString(entry['expiresAt']),
       grantedAt: pickString(entry['grantedAt']),
       grantedBy: pickString(entry['grantedBy']),
-      source: source === 'request' || source === 'share' || source === 'migration' || source === 'owner-default'
+      source: source === 'request' || source === 'direct' || source === 'share' || source === 'migration' || source === 'owner-default'
         ? source
         : undefined,
     }];
@@ -306,7 +306,7 @@ function mapGrantRows(grants: ControlPlaneDocument['grants']): DocumentPermissio
       role,
       expiresAt: grant.expiresAt?.toISOString(),
       grantedAt: grant.grantedAt.toISOString(),
-      source: source === 'request' || source === 'share' || source === 'migration' || source === 'owner-default'
+      source: source === 'request' || source === 'direct' || source === 'share' || source === 'migration' || source === 'owner-default'
         ? source
         : undefined,
     }];

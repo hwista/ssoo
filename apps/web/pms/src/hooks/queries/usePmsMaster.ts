@@ -1,3 +1,4 @@
+import { readAllPages } from '@/lib/api/read-all-pages';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pmsMasterApi } from '@/lib/api/endpoints/master';
 import type {
@@ -264,8 +265,9 @@ export function useUpdatePmsMasterImportProfile() {
   return useMutation({
     mutationFn: ({ profileId, data }: { profileId: string; data: UpdatePmsMasterImportProfileRequest }) =>
       pmsMasterApi.updateImportProfile(profileId, data),
-    onSuccess: () => {
+    onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: [...pmsMasterKeys.all, 'import-profiles'] });
+      queryClient.invalidateQueries({ queryKey: pmsMasterKeys.importProfileHistory(variables.profileId) });
     },
   });
 }
@@ -292,4 +294,19 @@ export function useDeactivatePmsMasterImportProfile() {
       queryClient.invalidateQueries({ queryKey: [...pmsMasterKeys.all, 'import-profiles'] });
     },
   });
+}
+
+export function usePlantSiteOptions(filters?: MasterFilters) {
+  return useQuery({ queryKey: [...pmsMasterKeys.all, 'sites', 'options', filters],
+    queryFn: () => readAllPages(page => pmsMasterApi.sites({ ...filters, page, pageSize: 100 })), staleTime: 5 * 60 * 1000 });
+}
+
+export function useSystemCatalogOptions(filters?: MasterFilters) {
+  return useQuery({ queryKey: [...pmsMasterKeys.all, 'system-catalogs', 'options', filters],
+    queryFn: () => readAllPages(page => pmsMasterApi.systemCatalogs({ ...filters, page, pageSize: 100 })), staleTime: 5 * 60 * 1000 });
+}
+
+export function useSystemInstanceOptions(filters?: MasterFilters) {
+  return useQuery({ queryKey: [...pmsMasterKeys.all, 'system-instances', 'options', filters],
+    queryFn: () => readAllPages(page => pmsMasterApi.systemInstances({ ...filters, page, pageSize: 100 })), staleTime: 5 * 60 * 1000 });
 }

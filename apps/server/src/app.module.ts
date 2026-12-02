@@ -7,7 +7,7 @@ import { CommonModule } from './modules/common/common.module.js';
 import { PmsModule } from './modules/pms/pms.module.js';
 import { SnsModule } from './modules/sns/sns.module.js';
 import { DmsModule } from './modules/dms/dms.module.js';
-import { CrmModule } from './modules/crm/crm.module.js';
+import { BmsModule } from './modules/bms/bms.module.js';
 import { RequestContextInterceptor } from './common/interceptors/request-context.interceptor.js';
 import { configValidationSchema } from './config/config.validation.js';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter.js';
@@ -41,7 +41,7 @@ const SERVER_ENV_FILE_PATHS = [
     PmsModule,
     SnsModule,
     DmsModule,
-    CrmModule,
+    BmsModule,
   ],
   controllers: [HealthController],
   providers: [

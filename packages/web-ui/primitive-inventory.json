@@ -73,14 +73,14 @@
       "status": "platform",
       "source": "packages/web-ui/src/input.tsx",
       "exports": ["Input"],
-      "parameters": ["type", "className", "disabled", "placeholder", "value", "onChange"],
+      "parameters": ["type", "className", "disabled", "placeholder", "value", "onChange", "variant"],
       "classNamePolicy": "layout-only overrides allowed at call sites; recipe classes must stay in @ssoo/web-ui"
     },
     "native-select": {
       "status": "platform",
       "source": "packages/web-ui/src/native-select.tsx",
       "exports": ["NativeSelect"],
-      "parameters": ["name", "value", "defaultValue", "onChange", "disabled", "className"]
+      "parameters": ["name", "value", "defaultValue", "onChange", "disabled", "className", "variant"]
     },
     "popup-backdrop": {
       "status": "platform",
@@ -105,7 +105,7 @@
       "status": "platform",
       "source": "packages/web-ui/src/select.tsx",
       "exports": ["Select", "SelectGroup", "SelectValue", "SelectTrigger", "SelectContent", "SelectLabel", "SelectItem", "SelectSeparator", "SelectScrollUpButton", "SelectScrollDownButton"],
-      "parameters": ["value", "defaultValue", "onValueChange", "disabled", "className"]
+      "parameters": ["value", "defaultValue", "onValueChange", "disabled", "className", "size"]
     },
     "separator": {
       "status": "platform",
@@ -123,7 +123,7 @@
       "status": "platform",
       "source": "packages/web-ui/src/table.tsx",
       "exports": ["Table", "TableHeader", "TableBody", "TableFooter", "TableHead", "TableRow", "TableCell", "TableCaption"],
-      "parameters": ["className"],
+      "parameters": ["className", "density", "layout"],
       "classNamePolicy": "layout-only overrides allowed at call sites; recipe classes must stay in @ssoo/web-ui"
     },
     "textarea": {

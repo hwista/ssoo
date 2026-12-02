@@ -6,7 +6,7 @@
 > 기준 HEAD: `208acbe27d4509c4a41eeb6cb68073a4edbd378c`
 > 상태: 안전 중단, goal 미완료, commit/push/deploy 미실행, dependency install 미실행
 
-> 2026-08-14 후속 정본: 이 문서는 2026-08-13 당시의 중단 상태를 보존합니다. 현행 goal·다섯 트랙·완료 조건은 [DMS·Admin 운영 완결성 Launch Ralph 계획](./2026-08-14-operational-launch-ralph-plan.md)을 우선 적용합니다.
+> 2026-08-14 후속 정본: 이 문서는 2026-08-13 당시의 중단 상태를 보존합니다. 현행 goal·다섯 트랙·완료 조건은 [DMS·Admin 운영 완결성 Launch Ralph 계획](2026-08-14-operational-launch-ralph-plan.md)을 우선 적용합니다.
 
 ## 1. 재개할 goal
 
@@ -19,7 +19,7 @@ AI/RAG 예외는 `DMS_AI_RAG_LAUNCH_MODE=exempted_external_provider`로만 명�
 - 자동화 구현과 실제 격리 복구 드릴은 상당 부분 완료됐다.
 - 아직 최종 `GO`는 아니다.
 - 남은 핵심은 문서 정본 동기화, 전체 모노레포 게이트, 실제 브라우저 Ralph 실행, clean commit 및 양 원격 SHA 일치, 운영 비밀값·공개 HTTPS 엔드포인트를 사용한 최종 증거 생성이다.
-- 현재 작업트리는 다른 DMS/CRM 작업을 포함해 매우 dirty 상태다. 이 작업에서 임의로 전체 commit 또는 push하지 않는다.
+- 현재 작업트리는 다른 DMS/BMS 작업을 포함해 매우 dirty 상태다. 이 작업에서 임의로 전체 commit 또는 push하지 않는다.
 
 ## 3. 완료된 구현
 
@@ -56,7 +56,7 @@ AI/RAG 예외는 `DMS_AI_RAG_LAUNCH_MODE=exempted_external_provider`로만 명�
   - schema drift 0
   - runtime roots 32 files / 22 directories / 27,605 bytes
   - 성공 증거: `/tmp/ssoo-dms-restore-real.tXnjNW/backup/dms-launch-real-proof-v3.evidence.json`
-- 이 드릴에서 발견한 CRM launch migration/trigger 불일치를 수정했다.
+- 이 드릴에서 발견한 BMS launch migration/trigger 불일치를 수정했다.
   - launch migration `20260813100000`, `20260813110000`, `20260813120000` 추가
   - trigger apply 목록에 `79`, `80` 추가
   - Prisma 관계/FK/constraint/timestamp 정합성 보정
@@ -146,7 +146,7 @@ pnpm run codex:dms-guard
 pnpm run codex:push-guard
 ```
 
-CRM 동시 변경 때문에 실패하면 DMS 게이트를 우회하지 말고 원인을 분리해 고친 후 전체를 재실행한다.
+BMS 동시 변경 때문에 실패하면 DMS 게이트를 우회하지 말고 원인을 분리해 고친 후 전체를 재실행한다.
 
 ### 5.5 브라우저 Ralph
 
@@ -235,7 +235,7 @@ OpenAPI HTML 생성 과정의 third-party Redoc/styled-components가 `depth`/`ht
 - `pnpm-workspace.yaml`
 - `apps/server/package.json`
 - `apps/web/admin/package.json`
-- `apps/web/crm/package.json`
+- `apps/web/bms/package.json`
 - `apps/web/pms/package.json`
 - `apps/web/dms/package.json`
 - `apps/web/sns/package.json`
