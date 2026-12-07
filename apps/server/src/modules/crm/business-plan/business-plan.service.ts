@@ -93,6 +93,7 @@ interface NormalizedBusinessPlanRowInput extends CrmBusinessPlanRowUpsertRequest
   ownerName: string;
   region: Exclude<CrmBusinessPlanPreviewRegion, 'all'>;
   businessName: string;
+  customerName: string;
   wbsCode: string;
   monthlyRevenueAmounts: number[];
   monthlyExternalCostAmounts: number[];
@@ -188,6 +189,7 @@ interface CrmBusinessPlanLineLedgerRow {
   ownerName: string;
   regionCode: string;
   businessName?: string;
+  customerName?: string;
   wbsCode?: string;
   pipelineAmount: bigint;
   contractPlanAmount: bigint;
@@ -301,6 +303,7 @@ export class BusinessPlanService {
                owner_name as "ownerName",
                region_code as "regionCode",
                business_name as "businessName",
+               customer_name as "customerName",
                wbs_code as "wbsCode",
                pipeline_amount as "pipelineAmount",
                contract_plan_amount as "contractPlanAmount",
@@ -413,7 +416,7 @@ export class BusinessPlanService {
         contractId: contract.id, startDate: contract.contractStartDate, endDate: contract.contractEndDate,
         row: {
           businessType: contract.businessType, industryLine: contract.industryLine, ownerName: contract.ownerName,
-          region: contract.region, businessName: contract.contractName, wbsCode: contract.wbsCode,
+          region: contract.region, businessName: contract.contractName, customerName: contract.customerName, wbsCode: contract.wbsCode,
           monthlyRevenueAmounts: monthly.map((month) => month.revenue), monthlyExternalCostAmounts: monthly.map((month) => month.cost),
           nextYearRevenueAmount: 0, nextYearExternalCostAmount: 0, followingYearRevenueAmount: 0, followingYearExternalCostAmount: 0,
         } satisfies CrmBusinessPlanRowUpsertRequest,
@@ -472,7 +475,7 @@ export class BusinessPlanService {
         await writer.$executeRaw`
           insert into crm.crm_business_plan_line_d (
             business_plan_id, line_code, row_code, target_year,
-            business_type, industry_line, owner_name, region_code, business_name, wbs_code,
+            business_type, industry_line, owner_name, region_code, business_name, customer_name, wbs_code,
             pipeline_amount, contract_plan_amount, contract_actual_amount,
             plan_candidate_amount, plan_external_cost_amount,
             plan_monthly_revenue_amounts, plan_monthly_external_cost_amounts,
@@ -481,7 +484,7 @@ export class BusinessPlanService {
           )
           values (
             ${created.id}, ${lineCode}, ${line.rowCode}, ${line.targetYear},
-            ${line.businessType}, ${line.industryLine}, ${line.ownerName}, ${line.region}, ${line.businessName}, ${line.wbsCode ?? ''},
+            ${line.businessType}, ${line.industryLine}, ${line.ownerName}, ${line.region}, ${line.businessName}, ${line.customerName}, ${line.wbsCode ?? ''},
             ${BigInt(line.pipelineAmount)}, ${BigInt(line.contractPlanAmount)}, ${BigInt(line.contractActualAmount)},
             ${BigInt(line.planCandidateAmount)}, ${BigInt(line.planExternalCostAmount)},
             ${monthlyRevenueJson}::jsonb, ${monthlyExternalCostJson}::jsonb,
@@ -778,6 +781,7 @@ export class BusinessPlanService {
                owner_name = ${input.ownerName},
                region_code = ${input.region},
                business_name = ${input.businessName},
+               customer_name = ${input.customerName},
                wbs_code = ${input.wbsCode},
                plan_candidate_amount = ${BigInt(yearInput.revenueAmount)},
                plan_external_cost_amount = ${BigInt(yearInput.externalCostAmount)},
@@ -800,7 +804,7 @@ export class BusinessPlanService {
         await writer.$executeRaw`
           insert into crm.crm_business_plan_line_d (
             business_plan_id, line_code, row_code, target_year,
-            business_type, industry_line, owner_name, region_code, business_name, wbs_code,
+            business_type, industry_line, owner_name, region_code, business_name, customer_name, wbs_code,
             pipeline_amount, contract_plan_amount, contract_actual_amount,
             plan_candidate_amount, plan_external_cost_amount,
             plan_monthly_revenue_amounts, plan_monthly_external_cost_amounts,
@@ -809,7 +813,7 @@ export class BusinessPlanService {
           )
           values (
             ${existing.id}, ${lineCode}, ${rowCode}, ${yearInput.targetYear},
-            ${input.businessType}, ${input.industryLine}, ${input.ownerName}, ${input.region}, ${input.businessName}, ${input.wbsCode},
+            ${input.businessType}, ${input.industryLine}, ${input.ownerName}, ${input.region}, ${input.businessName}, ${input.customerName}, ${input.wbsCode},
             0, 0, 0,
             ${BigInt(yearInput.revenueAmount)}, ${BigInt(yearInput.externalCostAmount)},
             ${monthlyRevenueJson}::jsonb, ${monthlyExternalCostJson}::jsonb,
@@ -1684,6 +1688,7 @@ export class BusinessPlanService {
       ownerName: row.ownerName,
       region: this.toLineRegion(row.regionCode),
       businessName: row.businessName?.trim() || row.industryLine,
+      customerName: row.customerName?.trim() ?? '',
       ...(row.wbsCode?.trim() ? { wbsCode: row.wbsCode.trim() } : {}),
       pipelineAmount: this.toNumber(row.pipelineAmount),
       contractPlanAmount: this.toNumber(row.contractPlanAmount),
@@ -1715,6 +1720,7 @@ export class BusinessPlanService {
         ownerName: first.ownerName,
         region: first.region,
         businessName: first.businessName,
+        customerName: first.customerName,
         ...(first.wbsCode ? { wbsCode: first.wbsCode } : {}),
         years: [...rowLines]
           .sort((left, right) => left.targetYear - right.targetYear)
@@ -1995,6 +2001,7 @@ export class BusinessPlanService {
              owner_name as "ownerName",
              region_code as "regionCode",
              business_name as "businessName",
+             customer_name as "customerName",
              wbs_code as "wbsCode",
              pipeline_amount as "pipelineAmount",
              contract_plan_amount as "contractPlanAmount",
@@ -2244,6 +2251,7 @@ export class BusinessPlanService {
       ownerName: line.ownerName.trim() || '담당 미지정',
       region: line.region,
       businessName: line.businessName,
+      customerName: line.customerName,
       ...(line.wbsCode ? { wbsCode: line.wbsCode } : {}),
       pipelineAmount: 0,
       contractPlanAmount: 0,
@@ -2307,7 +2315,7 @@ export class BusinessPlanService {
         await writer.$executeRaw`
           insert into crm.crm_business_plan_line_d (
             business_plan_id, line_code, row_code, target_year,
-            business_type, industry_line, owner_name, region_code, business_name, wbs_code,
+            business_type, industry_line, owner_name, region_code, business_name, customer_name, wbs_code,
             pipeline_amount, contract_plan_amount, contract_actual_amount,
             plan_candidate_amount, plan_external_cost_amount,
             plan_monthly_revenue_amounts, plan_monthly_external_cost_amounts, actual_gap_amount,
@@ -2316,7 +2324,7 @@ export class BusinessPlanService {
           values (
             ${planId}, ${lineCode}, ${rowCode}, ${year.year},
             ${row.businessType}, ${row.industryLine}, ${row.ownerName}, ${row.region},
-            ${row.businessName?.trim() || row.industryLine}, ${row.wbsCode?.trim() || ''},
+            ${row.businessName?.trim() || row.industryLine}, ${row.customerName?.trim() || ''}, ${row.wbsCode?.trim() || ''},
             ${BigInt(Math.round(year.pipelineAmount))},
             ${BigInt(Math.round(year.contractPlanAmount))},
             ${BigInt(Math.round(year.contractActualAmount))},
@@ -2531,6 +2539,7 @@ export class BusinessPlanService {
       ownerName: this.normalizeRequiredText(dto.ownerName, '담당자', 100),
       region: dto.region === 'unspecified' ? 'unspecified' : dto.region === 'overseas' ? 'overseas' : 'domestic',
       businessName: this.normalizeRequiredText(dto.businessName, '사업명', 200),
+      customerName: this.trimOptional(dto.customerName, 200) ?? '',
       wbsCode: this.trimOptional(dto.wbsCode, 120) ?? '',
       monthlyRevenueAmounts: this.normalizeSignedMonthlyPlanAmounts(dto.monthlyRevenueAmounts, '월별 계획 매출'),
       monthlyExternalCostAmounts: this.normalizeSignedMonthlyPlanAmounts(dto.monthlyExternalCostAmounts, '월별 계획 외부원가'),

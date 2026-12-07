@@ -359,6 +359,7 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-12-04: `20261204090000_crm_business_plan_customer_name`로 `crm.crm_business_plan_line_d.customer_name`(VARCHAR(200), NOT NULL DEFAULT '') 추가. 사업계획 행의 선택 입력 '고객사'. 라인 이력 테이블은 없어 트리거 변경 없음.
 - 2026-12-01: `20261201090000_crm_contract_dates`로 `crm.crm_opportunity_m/_h.expected_contract_date`, `crm.crm_contract_m/_h.contract_date`(DATE, nullable) 추가. 영업기회·계약 이력 트리거 함수에 새 컬럼 반영(`66_crm_opportunity_h_trigger.sql` 동기화).
 - 2026-11-30: `20261130090000_crm_labor_unit_prices`로 CRM 내부인력 단가 `crm.crm_labor_unit_price_m`/`crm_labor_unit_price_h`, 이력 트리거(`90_crm_labor_unit_price_h_trigger.sql`), `crm.labor-unit-price.read/manage` 권한을 추가. 사업연도·인력등급 유일 인덱스. [기능 계약](../../docs/crm/reference/labor-unit-price.md).
 - 2026-09-30: `20260930100000_move_common_codes`로 공통코드 마스터/이력을 `common`으로 이전하고 `/api/codes` 모듈을 CommonModule로 이관. 도메인 의미·특화 화면은 각 서비스 소유로 유지. [소유권 계약](../../docs/common/explanation/architecture/common-code-ownership.md).

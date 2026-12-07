@@ -6054,6 +6054,7 @@ model CrmBusinessPlanLine {
   ownerName                      String @map("owner_name") @db.VarChar(100)
   regionCode                     String @default("domestic") @map("region_code") @db.VarChar(30)
   businessName                   String @default("") @map("business_name") @db.VarChar(200)
+  customerName                   String @default("") @map("customer_name") @db.VarChar(200)
   wbsCode                        String @default("") @map("wbs_code") @db.VarChar(120)
   pipelineAmount                 BigInt @default(0) @map("pipeline_amount")
   contractPlanAmount             BigInt @default(0) @map("contract_plan_amount")

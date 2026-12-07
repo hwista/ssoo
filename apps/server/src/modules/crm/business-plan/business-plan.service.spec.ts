@@ -1053,6 +1053,7 @@ describe('BusinessPlanService', () => {
           industryLine: '전력/제조',
           ownerName: '김민준',
           regionCode: 'domestic',
+          customerName: ' 한국전력 ',
           pipelineAmount: 700000000n,
           contractPlanAmount: 200000000n,
           contractActualAmount: 180000000n,
@@ -1079,6 +1080,7 @@ describe('BusinessPlanService', () => {
     expect(result.items[0]?.lines[0]).toMatchObject({
       id: '21',
       targetYear: 2026,
+      customerName: '한국전력',
       actualGapAmount: -720000000,
     });
   });

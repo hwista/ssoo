@@ -940,15 +940,16 @@ function BusinessPlanSourceGrid({
         ) : null}
         <p className="border-b px-4 py-2 text-xs text-muted-foreground">단위: 억원 · 월별 매출·외부원가와 이후 2개년 연간 금액을 입력합니다.</p>
         <div className="overflow-x-auto">
-          <Table className="min-w-[4700px] table-fixed text-xs">
+          <Table className="min-w-[4840px] table-fixed text-xs">
             <TableHeader className="bg-muted/60 text-muted-foreground">
               <TableRow>
                 <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 44, left: 0 }}>작업</TableHead>
                 <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 110, left: 44 }}>사업구분</TableHead>
                 <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 110, left: 154 }}>계열구분</TableHead>
-                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 84, left: 264 }}>국내/해외</TableHead>
-                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 180, left: 348 }}>사업명</TableHead>
-                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 130, left: 528 }}>WBS코드</TableHead>
+                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 140, left: 264 }}>고객사</TableHead>
+                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 84, left: 404 }}>국내/해외</TableHead>
+                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 180, left: 488 }}>사업명</TableHead>
+                <TableHead rowSpan={3} className="px-2 lg:sticky lg:z-20 bg-muted" style={{ width: 130, left: 668 }}>WBS코드</TableHead>
                 <TableHead colSpan={36} className="text-center">{plan.baseYear}년 (월별)</TableHead>
                 <TableHead colSpan={3} className="text-center">{plan.baseYear}년 합계</TableHead>
                 <TableHead colSpan={3} className="text-center">{plan.baseYear + 1}년 (연간)</TableHead>
@@ -965,7 +966,7 @@ function BusinessPlanSourceGrid({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {drafts.length === 0 ? <TableRow><TableCell colSpan={51} className="px-3 py-8 text-left text-muted-foreground">등록된 사업계획 행이 없습니다.</TableCell></TableRow> : drafts.map((draft, rowIndex) => {
+              {drafts.length === 0 ? <TableRow><TableCell colSpan={52} className="px-3 py-8 text-left text-muted-foreground">등록된 사업계획 행이 없습니다.</TableCell></TableRow> : drafts.map((draft, rowIndex) => {
                 const monthPairs = Array.from({ length: 12 }, (_, index) => [draft.amounts[index * 2] ?? '', draft.amounts[index * 2 + 1] ?? ''] as const);
                 const totalRevenue = monthPairs.reduce((sum, pair) => sum + amount(pair[0]), 0);
                 const totalCost = monthPairs.reduce((sum, pair) => sum + amount(pair[1]), 0);
@@ -979,9 +980,10 @@ function BusinessPlanSourceGrid({
                     <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 0 }}><Button type="button" variant="ghost" size="sm" disabled={inputLocked} onClick={() => void deleteRow(rowIndex)} aria-label={`${rowIndex + 1}행 삭제`}><Trash2 className="h-4 w-4" /></Button></TableCell>
                     <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 44 }}><NativeSelect aria-label={`${rowIndex + 1}행 사업구분`} disabled={inputLocked} value={draft.businessType} onChange={(event) => updateDraft(rowIndex, 'businessType', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
                     <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 154 }}><NativeSelect aria-label={`${rowIndex + 1}행 계열구분`} disabled={inputLocked} value={draft.industryLine} onChange={(event) => updateDraft(rowIndex, 'industryLine', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
-                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 264 }}><NativeSelect disabled={inputLocked} value={draft.region} onChange={(event) => updateDraft(rowIndex, 'region', event.target.value as 'domestic' | 'overseas' | 'unspecified')}><option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option></NativeSelect></TableCell>
-                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 348 }}><Input aria-label={`${rowIndex + 1}행 사업명`} disabled={inputLocked} value={draft.businessName} onChange={(event) => updateDraft(rowIndex, 'businessName', event.target.value)} /></TableCell>
-                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 528 }}><Input disabled={busy || locked || !canWriteWbs || (!editable && !draft.rowCode)} value={draft.wbsCode} placeholder="WBS코드" onChange={(event) => updateDraft(rowIndex, 'wbsCode', event.target.value)} onBlur={() => void saveConfirmedWbs(rowIndex)} /></TableCell>
+                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 264 }}><Input aria-label={`${rowIndex + 1}행 고객사`} disabled={inputLocked} value={draft.customerName} placeholder="고객사" onChange={(event) => updateDraft(rowIndex, 'customerName', event.target.value)} /></TableCell>
+                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 404 }}><NativeSelect disabled={inputLocked} value={draft.region} onChange={(event) => updateDraft(rowIndex, 'region', event.target.value as 'domestic' | 'overseas' | 'unspecified')}><option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option></NativeSelect></TableCell>
+                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 488 }}><Input aria-label={`${rowIndex + 1}행 사업명`} disabled={inputLocked} value={draft.businessName} onChange={(event) => updateDraft(rowIndex, 'businessName', event.target.value)} /></TableCell>
+                    <TableCell className="px-1 lg:sticky lg:z-10 bg-card" style={{ left: 668 }}><Input disabled={busy || locked || !canWriteWbs || (!editable && !draft.rowCode)} value={draft.wbsCode} placeholder="WBS코드" onChange={(event) => updateDraft(rowIndex, 'wbsCode', event.target.value)} onBlur={() => void saveConfirmedWbs(rowIndex)} /></TableCell>
                     {monthPairs.map((pair, periodIndex) => <SourceBusinessPlanAmountCells key={periodIndex} pair={pair} editable={!inputLocked} onChange={(offset, value) => { const amounts = [...draft.amounts]; amounts[periodIndex * 2 + offset] = value; updateDraft(rowIndex, 'amounts', amounts); }} onPaste={(offset, pasted) => {
                       const result = applyBusinessPlanGridPaste(drafts, rowIndex, (periodIndex * 2) + offset, pasted, unit);
                       setDrafts(result.drafts);

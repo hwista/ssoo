@@ -38,6 +38,7 @@ export interface CrmBusinessPlanPreviewRow {
   planCandidateAmount: number;
   actualGapAmount: number;
   businessName?: string;
+  customerName?: string;
   wbsCode?: string;
   years: CrmBusinessPlanPreviewYear[];
 }
@@ -75,6 +76,7 @@ export interface CrmBusinessPlanLine {
   ownerName: string;
   region: Exclude<CrmBusinessPlanPreviewRegion, 'all'>;
   businessName: string;
+  customerName: string;
   wbsCode?: string;
   pipelineAmount: number;
   contractPlanAmount: number;
@@ -108,6 +110,7 @@ export interface CrmBusinessPlanRow {
   ownerName: string;
   region: Exclude<CrmBusinessPlanPreviewRegion, 'all'>;
   businessName: string;
+  customerName: string;
   wbsCode?: string;
   years: CrmBusinessPlanRowYear[];
 }
@@ -189,6 +192,8 @@ export interface CrmBusinessPlanRowUpsertRequest {
   ownerName: string;
   region: Exclude<CrmBusinessPlanPreviewRegion, 'all'>;
   businessName: string;
+  /** 선택 입력. 비우면 빈 값으로 저장한다. */
+  customerName?: string;
   wbsCode?: string;
   monthlyRevenueAmounts: number[];
   monthlyExternalCostAmounts: number[];
