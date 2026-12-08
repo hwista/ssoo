@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { CrmLaborUnitPrice } from '@ssoo/types/crm';
-import { SsooErrorNotice, SsooErrorPanel } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooErrorPanel, SsooWorkspacePage } from '@ssoo/web-shell';
 import {
   Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, NativeSelect,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea,
@@ -10,6 +10,7 @@ import {
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { type CrmCommonCodeOption, useCrmCommonCodeOptions } from '@/lib/crmCommonCodeOptions';
 import { laborUnitPricesApi } from '@/lib/laborUnitPrices';
+import { getCrmBreadcrumb } from '@/lib/crmNavigation';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 import { useAuthStore } from '@/stores/auth.store';
@@ -107,26 +108,34 @@ export function LaborUnitPriceManagementPage() {
   const addDisabled = !canManage || busy || loading || Boolean(loadError) || availableGrades.length === 0;
 
   return (
-    <main className="flex min-h-full flex-col gap-5 bg-muted/20 p-4 sm:p-6" data-testid="labor-unit-price-management">
+    // 영업기회 현황과 같은 공용 화면 틀. 단가 추가는 타이틀 줄 오른쪽, 사업연도는 조회 카드에 둔다.
+    <SsooWorkspacePage
+      compact
+      scrollBody
+      title="내부인력 단가"
+      description="사업연도별로 인력등급의 표준원가와 SI판가를 관리합니다. 금액 단위는 원/M·M(월 단가)입니다."
+      breadcrumbItems={getCrmBreadcrumb('내부인력 단가')}
+      contentDataAttributes={{ 'data-testid': 'labor-unit-price-management' }}
+      headerActions={{
+        extraActions: [{
+          label: '단가 추가',
+          icon: <Plus className="h-4 w-4" />,
+          variant: 'default',
+          disabled: addDisabled,
+          onClick: () => { setNotice(null); setError(null); setEditor({}); },
+        }],
+      }}
+    >
       {accessError ? <SsooErrorPanel error={accessError} onRetry={retryAccess} /> : null}
       {access && !canManage ? <p className="text-sm text-muted-foreground">조회 전용입니다. 내부인력 단가를 관리하려면 권한이 필요합니다.</p> : null}
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">내부인력 단가</h1>
-          <p className="mt-1 text-sm text-muted-foreground">사업연도별로 인력등급의 표준원가와 SI판가를 관리합니다. 금액 단위는 원/M·M(월 단가)입니다.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            사업연도
-            <NativeSelect aria-label="사업연도" value={String(year)} disabled={busy} onChange={(event) => changeYear(Number(event.target.value))}>
-              {businessYears.years.map((option) => <option key={option} value={option}>{option}년</option>)}
-            </NativeSelect>
-          </label>
-          <Button onClick={() => { setNotice(null); setError(null); setEditor({}); }} disabled={addDisabled} data-testid="labor-unit-price-add">
-            <Plus className="mr-1 h-4 w-4" />단가 추가
-          </Button>
-        </div>
-      </header>
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-3">
+        <label className="grid w-[160px] gap-1 text-sm text-muted-foreground">
+          사업연도
+          <NativeSelect aria-label="사업연도" value={String(year)} disabled={busy} onChange={(event) => changeYear(Number(event.target.value))}>
+            {businessYears.years.map((option) => <option key={option} value={option}>{option}년</option>)}
+          </NativeSelect>
+        </label>
+      </div>
 
       {gradeCodes.error ? <SsooErrorNotice as="p" compact className="p-3" error={gradeCodes.error} actions={[{ label: '인력등급 다시 조회', onClick: () => void gradeCodes.reload() }]} /> : null}
       {gradesLoaded && (activeGrades ?? []).length === 0 ? (
@@ -139,7 +148,7 @@ export function LaborUnitPriceManagementPage() {
       {error ? <SsooErrorNotice as="p" compact className="p-3" error={error} /> : null}
       {loadError ? <SsooErrorPanel error={loadError} onRetry={() => void load()} /> : null}
 
-      <section className="overflow-hidden rounded-lg border bg-background">
+      <section className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="overflow-x-auto">
           <Table className="min-w-[760px] text-sm">
             <TableHeader className="bg-muted/60 text-left text-xs text-muted-foreground">
@@ -187,7 +196,7 @@ export function LaborUnitPriceManagementPage() {
           onSaved={async (message) => { setEditor(null); setNotice(message); await load(); }}
         />
       ) : null}
-    </main>
+    </SsooWorkspacePage>
   );
 }
 

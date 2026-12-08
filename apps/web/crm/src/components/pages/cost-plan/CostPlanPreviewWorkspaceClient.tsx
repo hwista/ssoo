@@ -1,7 +1,7 @@
 'use client';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspacePage } from '@ssoo/web-shell';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileCheck2, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
 import type {
@@ -28,6 +28,7 @@ import { BusinessOrganizationFilter, BusinessOrganizationField } from '@/compone
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
 import { useCrmCodeLabel, type CrmCodeLabel } from '@/lib/crmCommonCodeOptions';
+import { getCrmBreadcrumb } from '@/lib/crmNavigation';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 import {
   applyInternalCostSourceGridPaste,
@@ -939,95 +940,123 @@ export function CostPlanPreviewWorkspaceClient({
   }, [loadAccountingPaymentPreview]);
 
   if (query.sourceSurface === 'internal-cost') {
+    // 영업기회 현황과 같은 공용 화면 틀. 저장 버튼은 타이틀 줄 오른쪽에 둔다(활성 조건은 그대로).
     return (
-      <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="internal-cost">
-        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
-          <h1 className="text-xl font-semibold text-foreground">내부원가 등록</h1>
-          <p className="mt-1 text-sm text-muted-foreground">년도별 월간 내부원가를 입력합니다.</p>
-          <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="ic-year" label="년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="internal-cost" />
-          {isReloading ? <p className="mt-3 text-sm text-muted-foreground" role="status">내부원가를 불러오는 중입니다.</p> : null}
-          {loadError ? <SsooErrorNotice className="mt-3" error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
-          {domainAccessError ? <SsooErrorNotice className="mt-3" error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
-          {domainAccess && !canWriteCostPlan ? <p className="mt-3 text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
-          <section className="mt-5 overflow-hidden rounded-xl border bg-card">
-            <InternalCostSourceGridPanel
-              canWrite={canEditSourceWorkspace}
-              targetYear={currentData.summary.year}
-              boundaryNotice={currentData.internalCostSourceGrid.boundaryNotice}
-              drafts={internalSourceDrafts}
-              isSaving={isSavingInternalSource}
-              notice={internalSourceNotice}
-              error={internalSourceError}
-              onChange={updateInternalSourceAmount}
-              onPaste={pasteInternalSourceAmounts}
-              onSave={() => void saveInternalSourceGrid()}
-              sourceCompatible
-            />
-          </section>
-        </div>
-      </main>
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title="내부원가 등록"
+        description="년도별 월간 내부원가를 입력합니다."
+        breadcrumbItems={getCrmBreadcrumb('내부원가 등록')}
+        contentDataAttributes={{ 'data-source-surface': 'internal-cost' }}
+        headerActions={{
+          extraActions: [{
+            label: isSavingInternalSource ? '저장 중' : '저장',
+            variant: 'default',
+            disabled: !canEditSourceWorkspace || isSavingInternalSource,
+            onClick: () => void saveInternalSourceGrid(),
+          }],
+        }}
+      >
+        <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="ic-year" label="년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="internal-cost" />
+        {isReloading ? <p className="text-sm text-muted-foreground" role="status">내부원가를 불러오는 중입니다.</p> : null}
+        {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
+        {domainAccessError ? <SsooErrorNotice error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
+        {domainAccess && !canWriteCostPlan ? <p className="text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
+          <InternalCostSourceGridPanel
+            canWrite={canEditSourceWorkspace}
+            targetYear={currentData.summary.year}
+            boundaryNotice={currentData.internalCostSourceGrid.boundaryNotice}
+            drafts={internalSourceDrafts}
+            isSaving={isSavingInternalSource}
+            notice={internalSourceNotice}
+            error={internalSourceError}
+            onChange={updateInternalSourceAmount}
+            onPaste={pasteInternalSourceAmounts}
+            onSave={() => void saveInternalSourceGrid()}
+            sourceCompatible
+          />
+        </section>
+      </SsooWorkspacePage>
     );
   }
 
   if (query.sourceSurface === 'ams-vendor') {
+    // 영업기회 현황과 같은 공용 화면 틀.
     return (
-      <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="ams-vendor">
-        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.mainContentWidthPx }}>
-          <h1 className="text-xl font-semibold text-foreground">공급업체 관리</h1>
-          <p className="mt-1 text-sm text-muted-foreground">사업년도별 AMS 공급업체와 WBS를 관리합니다.</p>
-          <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="av-year" label="사업년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="ams-vendor" />
-          {isReloading ? <p className="mt-3 text-sm text-muted-foreground" role="status">AMS 공급업체를 불러오는 중입니다.</p> : null}
-          {loadError ? <SsooErrorNotice className="mt-3" error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
-          {domainAccessError ? <SsooErrorNotice className="mt-3" error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
-          {domainAccess && !canWriteCostPlan ? <p className="mt-3 text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
-          <section className="mt-5 overflow-hidden rounded-xl border bg-card">
-            <AmsSourceVendorPanel
-              canWrite={canEditSourceWorkspace}
-              workspace={currentData.amsSourceWorkspace}
-              vendorName={amsSourceVendorName}
-              isSaving={isSavingAmsSource}
-              notice={amsSourceNotice}
-              error={amsSourceError}
-              onChangeVendorName={setAmsSourceVendorName}
-              onCreate={() => void createAmsSourceVendor()}
-              onDelete={(vendorId, vendorName) => void deleteAmsSourceVendor(vendorId, vendorName)}
-              onToggleWbs={(vendorId, wbsCode, checked) => void toggleAmsSourceVendorWbs(vendorId, wbsCode, checked)}
-              sourceCompatible
-            />
-          </section>
-        </div>
-      </main>
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title="공급업체 관리"
+        description="사업년도별 AMS 공급업체와 WBS를 관리합니다."
+        breadcrumbItems={getCrmBreadcrumb('공급업체 관리')}
+        contentDataAttributes={{ 'data-source-surface': 'ams-vendor' }}
+      >
+        <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="av-year" label="사업년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="ams-vendor" />
+        {isReloading ? <p className="text-sm text-muted-foreground" role="status">AMS 공급업체를 불러오는 중입니다.</p> : null}
+        {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
+        {domainAccessError ? <SsooErrorNotice error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
+        {domainAccess && !canWriteCostPlan ? <p className="text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
+          <AmsSourceVendorPanel
+            canWrite={canEditSourceWorkspace}
+            workspace={currentData.amsSourceWorkspace}
+            vendorName={amsSourceVendorName}
+            isSaving={isSavingAmsSource}
+            notice={amsSourceNotice}
+            error={amsSourceError}
+            onChangeVendorName={setAmsSourceVendorName}
+            onCreate={() => void createAmsSourceVendor()}
+            onDelete={(vendorId, vendorName) => void deleteAmsSourceVendor(vendorId, vendorName)}
+            onToggleWbs={(vendorId, wbsCode, checked) => void toggleAmsSourceVendorWbs(vendorId, wbsCode, checked)}
+            sourceCompatible
+          />
+        </section>
+      </SsooWorkspacePage>
     );
   }
 
   if (query.sourceSurface === 'ams-cost') {
+    // 영업기회 현황과 같은 공용 화면 틀.
     return (
-      <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="ams-cost">
-        <div className="mx-auto w-full min-w-0" style={{ maxWidth: SSOO_CONTENT_PAGE_METRICS.landscapeContentWidthPx }}>
-          <h1 className="text-xl font-semibold text-foreground">연간 외부원가</h1>
-          <p className="mt-1 text-sm text-muted-foreground">공급업체·WBS별 월간 계획과 실적을 입력합니다.</p>
-          <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="ac-year" label="사업년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="ams-cost" />
-          {isReloading ? <p className="mt-3 text-sm text-muted-foreground" role="status">AMS 외부원가를 불러오는 중입니다.</p> : null}
-          {loadError ? <SsooErrorNotice className="mt-3" error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
-          {domainAccessError ? <SsooErrorNotice className="mt-3" error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
-          {domainAccess && !canWriteCostPlan ? <p className="mt-3 text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
-          <section className="mt-5 overflow-hidden rounded-xl border bg-card">
-            <AmsSourceExternalCostPanel
-              canWrite={canEditSourceWorkspace}
-              vendorCount={currentData.amsSourceWorkspace.vendors.length}
-              targetYear={currentData.summary.year}
-              drafts={amsSourceDrafts}
-              isSaving={isSavingAmsSource}
-              notice={amsSourceNotice}
-              error={amsSourceError}
-              onChange={updateAmsSourceAmount}
-              onPaste={pasteAmsSourceAmounts}
-              onSave={() => void saveAmsSourceExternalCost()}
-              sourceCompatible
-            />
-          </section>
-        </div>
-      </main>
+      <SsooWorkspacePage
+        compact
+        scrollBody
+        title="연간 외부원가"
+        description="공급업체·WBS별 월간 계획과 실적을 입력합니다."
+        breadcrumbItems={getCrmBreadcrumb('연간 외부원가')}
+        contentDataAttributes={{ 'data-source-surface': 'ams-cost' }}
+        headerActions={{
+          extraActions: [{
+            label: isSavingAmsSource ? '저장 중' : '저장',
+            variant: 'default',
+            disabled: !canEditSourceWorkspace || isSavingAmsSource || amsSourceDrafts.length === 0,
+            onClick: () => void saveAmsSourceExternalCost(),
+          }],
+        }}
+      >
+        <SourceCostYearForm ownerOrganizationId={query.ownerOrganizationId} id="ac-year" label="사업년도 *" year={query.year} yearOptions={yearOptions} sourceSurface="ams-cost" />
+        {isReloading ? <p className="text-sm text-muted-foreground" role="status">AMS 외부원가를 불러오는 중입니다.</p> : null}
+        {loadError ? <SsooErrorNotice error={loadError} actions={[{ label: '다시 조회', onClick: () => void loadPreview() }]} /> : null}
+        {domainAccessError ? <SsooErrorNotice error={domainAccessError} actions={[{ label: '접근 권한 다시 확인', onClick: retryDomainAccess }]} /> : null}
+        {domainAccess && !canWriteCostPlan ? <p className="text-sm text-muted-foreground">원가 변경 권한이 없어 조회 전용으로 표시합니다.</p> : null}
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
+          <AmsSourceExternalCostPanel
+            canWrite={canEditSourceWorkspace}
+            vendorCount={currentData.amsSourceWorkspace.vendors.length}
+            targetYear={currentData.summary.year}
+            drafts={amsSourceDrafts}
+            isSaving={isSavingAmsSource}
+            notice={amsSourceNotice}
+            error={amsSourceError}
+            onChange={updateAmsSourceAmount}
+            onPaste={pasteAmsSourceAmounts}
+            onSave={() => void saveAmsSourceExternalCost()}
+            sourceCompatible
+          />
+        </section>
+      </SsooWorkspacePage>
     );
   }
 
@@ -1255,7 +1284,7 @@ function SourceCostYearForm({
   sourceSurface: 'internal-cost' | 'ams-vendor' | 'ams-cost';
 }) {
   return (
-    <form action="/cost-plan" className="mt-6 flex flex-wrap items-end gap-3">
+    <form action="/cost-plan" className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-3">
       <BusinessOrganizationFilter value={ownerOrganizationId} />
       <Input type="hidden" name="sourceSurface" value={sourceSurface} />
       <div className="w-[160px]">
@@ -1305,14 +1334,16 @@ function InternalCostSourceGridPanel({
     <div className="border-b p-4" data-testid="internal-cost-source-grid">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">{sourceCompatible ? '내부원가 등록' : `${targetYear}년 내부원가 등록 · 원본 5개 항목`}</h2>
+          {!sourceCompatible ? <h2 className="text-sm font-semibold text-foreground">{`${targetYear}년 내부원가 등록 · 원본 5개 항목`}</h2> : null}
           {!sourceCompatible ? <p className="mt-1 text-xs text-muted-foreground">{boundaryNotice}</p> : null}
           <p className="mt-1 text-xs text-muted-foreground">엑셀의 탭/줄바꿈 셀을 선택한 월부터 붙여넣을 수 있습니다. 행 순서는 각 항목의 계획, 실적입니다.</p>
         </div>
-        <Button type="button" onClick={onSave} disabled={!canWrite || isSaving}>
-          <Save className="mr-2 h-4 w-4" />
-          {isSaving ? '저장 중' : sourceCompatible ? '저장' : '원본 5개 항목 저장'}
-        </Button>
+        {!sourceCompatible ? (
+          <Button type="button" onClick={onSave} disabled={!canWrite || isSaving}>
+            <Save className="mr-2 h-4 w-4" />
+            {isSaving ? '저장 중' : '원본 5개 항목 저장'}
+          </Button>
+        ) : null}
       </div>
 
       {notice ? <div className="mt-3 text-sm text-ssoo-info">{notice}</div> : null}
@@ -1613,7 +1644,7 @@ function AmsSourceVendorPanel({
     <div className="border-b p-4" data-testid="ams-source-vendor-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">{sourceCompatible ? '공급업체 관리' : `${workspace.targetYear}년 AMS 공급업체 관리 · 원본 다중 WBS`}</h2>
+          {!sourceCompatible ? <h2 className="text-sm font-semibold text-foreground">{`${workspace.targetYear}년 AMS 공급업체 관리 · 원본 다중 WBS`}</h2> : null}
           {!sourceCompatible ? <p className="mt-1 text-xs text-muted-foreground">{workspace.boundaryNotice}</p> : null}
         </div>
         <div className="flex w-full min-w-0 flex-wrap gap-2 sm:max-w-[420px]">
@@ -1711,12 +1742,14 @@ function AmsSourceExternalCostPanel({
     <div className="border-b p-4" data-testid="ams-source-external-grid">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">{sourceCompatible ? '연간 외부원가' : `${targetYear}년 AMS 연간 외부원가 · 업체×WBS`}</h2>
+          {!sourceCompatible ? <h2 className="text-sm font-semibold text-foreground">{`${targetYear}년 AMS 연간 외부원가 · 업체×WBS`}</h2> : null}
           <p className="mt-1 text-xs text-muted-foreground">월별 계획·실적을 입력하면 차이(실적-계획)가 자동 계산됩니다. 붙여넣기는 선택한 계획/실적 유형을 유지해 다음 업체-WBS 행으로 이어집니다.</p>
         </div>
-        <Button type="button" disabled={!canWrite || isSaving || drafts.length === 0} onClick={onSave}>
-          <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : sourceCompatible ? '저장' : 'AMS 연간 외부원가 저장'}
-        </Button>
+        {!sourceCompatible ? (
+          <Button type="button" disabled={!canWrite || isSaving || drafts.length === 0} onClick={onSave}>
+            <Save className="mr-2 h-4 w-4" />{isSaving ? '저장 중' : 'AMS 연간 외부원가 저장'}
+          </Button>
+        ) : null}
       </div>
       {notice ? <div className="mt-3 text-sm text-ssoo-info">{notice}</div> : null}
       {error ? <SsooErrorNotice className="mt-3 gap-2"><AlertCircle className="h-4 w-4" />{error}</SsooErrorNotice> : null}
