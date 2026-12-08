@@ -143,6 +143,10 @@
 \echo 'Applying 58_crm_source_uiux_reference.sql...'
 \i 58_crm_source_uiux_reference.sql
 
+-- 59: CRM 데모 거래 데이터의 이전 업무 값을 확정 업무 코드로 변환
+\echo 'Applying 59_crm_demo_code_values.sql...'
+\i 59_crm_demo_code_values.sql
+
 -- 17: PMS demo project access context (owner/org baseline)
 \echo 'Applying 17_demo_project_access_context.sql...'
 \i 17_demo_project_access_context.sql

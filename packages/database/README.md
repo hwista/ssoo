@@ -373,6 +373,7 @@ CRM_TRANSACTION_RESET_CONFIRM=<host:port/db> pnpm db:crm-transaction-reset -- --
 
 ## Changelog
 
+- 2026-12-08: `59_crm_demo_code_values.sql`(apply_all_seeds 전용) 추가. 데모 거래 데이터의 이전 사업구분·계열·수금조건 값(예: 내부SI→SI, 삼성→Z, monthly→L)을 확정 업무 코드값으로 바꾼다. crm 스키마의 이력(_h)이 아닌 모든 테이블의 business_type·industry_line·payment_term_code 열이 대상.
 - 2026-12-07: `20261207090000_crm_business_codes`로 CRM 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 목록 밖 코드는 삭제(cm_code_h 이력 남음). `57_crm_launch_operations.sql`은 원장 값에서 코드를 모으던 방식 대신 같은 목록을 넣고, `58_crm_source_uiux_reference.sql`은 코드를 따로 등록하지 않아 새 환경(db:setup, bootstrap, demo)도 이 목록만 갖는다. 두 목록이 같은지 `db:contract:test`(TC-DB-10)가 확인.
 - 2026-12-07: CRM 거래 데이터 초기화 스크립트 `scripts/crm-transaction-reset.mjs`(`pnpm db:crm-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.
 - 2026-12-04: `20261204090000_crm_business_plan_customer_name`로 `crm.crm_business_plan_line_d.customer_name`(VARCHAR(200), NOT NULL DEFAULT '') 추가. 사업계획 행의 선택 입력 '고객사'. 라인 이력 테이블은 없어 트리거 변경 없음.

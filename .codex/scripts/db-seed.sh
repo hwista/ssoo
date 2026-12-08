@@ -40,6 +40,7 @@ seed_files=(
   56_crm_source_contracts.sql
   57_crm_launch_operations.sql
   58_crm_source_uiux_reference.sql
+  59_crm_demo_code_values.sql
   17_demo_project_access_context.sql
   21_demo_project_statuses.sql
   12_demo_project_members.sql
