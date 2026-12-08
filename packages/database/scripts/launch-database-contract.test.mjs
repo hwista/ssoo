@@ -134,6 +134,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261130090000_crm_labor_unit_prices',
       '20261201090000_crm_contract_dates',
       '20261204090000_crm_business_plan_customer_name',
+      '20261207090000_crm_business_codes',
     ],
   );
   assert.equal(triggers.length, 92);
@@ -202,4 +203,14 @@ test('TC-DB-09: db push rejects production modes and non-disposable targets with
       (error) => error instanceof Error && !error.message.includes(secret),
     );
   }
+});
+
+test('TC-DB-10: CRM business code list is identical in the launch migration and the reference seed', () => {
+  const codePattern = /\('(payment_term|biz_type|group_type|labor_grade)', '([^']*)', '([^']*)', (\d+)\)/gu;
+  const readCodes = (relativePath) => [...fs.readFileSync(path.join(packageRoot, relativePath), 'utf8').matchAll(codePattern)]
+    .map(([, group, value, name, sort]) => `${group}|${value}|${name}|${sort}`);
+  const migrationCodes = readCodes('prisma/launch-migrations/20261207090000_crm_business_codes/migration.sql');
+  const seedCodes = readCodes('prisma/seeds/57_crm_launch_operations.sql');
+  assert.equal(migrationCodes.length, 34);
+  assert.deepEqual(seedCodes, migrationCodes);
 });

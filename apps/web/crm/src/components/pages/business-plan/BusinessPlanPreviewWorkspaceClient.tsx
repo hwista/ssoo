@@ -15,7 +15,7 @@ import type {
 import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } from '@ssoo/web-shell';
 import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
-import { useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { useCrmCodeLabel, useCrmCommonCodeOptions, withCurrentCodeOption, type CrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 import { BusinessOrganizationFilter } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
@@ -119,6 +119,7 @@ export function BusinessPlanPreviewWorkspaceClient({
   const canDeleteBusinessPlan = domainAccess?.features.canDeleteBusinessPlan === true;
   const [currentData, setCurrentData] = useState(data);
   const [planData, setPlanData] = useState<CrmBusinessPlanListResponse | null>(null);
+  const codeLabel = useCrmCodeLabel();
   const [isReloading, setIsReloading] = useState(data.rows.length === 0);
   const [isPlanLoading, setIsPlanLoading] = useState(false);
   const [isSnapshotSaving, setIsSnapshotSaving] = useState(false);
@@ -410,14 +411,14 @@ export function BusinessPlanPreviewWorkspaceClient({
               사업구분
               <NativeSelect name="businessType" defaultValue={query.businessType} className="mt-1">
                 <option value="">전체</option>
-                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[172px] text-sm font-medium text-muted-foreground">
               계열/산업
               <NativeSelect name="industryLine" defaultValue={query.industryLine} className="mt-1">
                 <option value="">전체</option>
-                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[132px] text-sm font-medium text-muted-foreground">
@@ -1206,6 +1207,7 @@ function BusinessPlanTable({
   isLoading: boolean;
 }) {
   const columnCount = 4 + (years.length * 4) + 4;
+  const codeLabel = useCrmCodeLabel();
   return (
     <div className="overflow-auto">
       <Table className="w-full min-w-[1840px] text-xs">
@@ -1237,7 +1239,7 @@ function BusinessPlanTable({
               <TableCell className="px-3 py-5 text-left text-muted-foreground" colSpan={columnCount}>조회된 사업계획 후보가 없습니다.</TableCell>
             </TableRow>
           ) : null}
-          {!isLoading ? rows.map((row) => <BusinessPlanRow key={row.key} row={row} years={years} />) : null}
+          {!isLoading ? rows.map((row) => <BusinessPlanRow key={row.key} row={row} years={years} codeLabel={codeLabel} />) : null}
         </TableBody>
       </Table>
     </div>
@@ -1258,14 +1260,16 @@ function AmountHeads() {
 function BusinessPlanRow({
   row,
   years,
+  codeLabel,
 }: {
   row: CrmBusinessPlanPreviewRow;
   years: CrmBusinessPlanPreviewYear[];
+  codeLabel: CrmCodeLabel;
 }) {
   return (
     <TableRow>
-      <TableCell className="px-2 py-2 font-medium text-foreground">{row.businessType}</TableCell>
-      <TableCell className="px-2 py-2 text-muted-foreground">{row.industryLine}</TableCell>
+      <TableCell className="px-2 py-2 font-medium text-foreground">{codeLabel('biz_type', row.businessType)}</TableCell>
+      <TableCell className="px-2 py-2 text-muted-foreground">{codeLabel('group_type', row.industryLine)}</TableCell>
       <TableCell className="px-2 py-2 text-muted-foreground">{row.ownerName}</TableCell>
       <TableCell className="px-2 py-2 text-muted-foreground">{regionLabels[row.region]}</TableCell>
       {years.map((year) => {

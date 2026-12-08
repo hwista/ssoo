@@ -19,6 +19,7 @@ import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } 
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
+import { useCrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 import { toRequiredReportsPreviewQuery, type ReportsPreviewWorkspaceQuery } from './reportsPreviewQuery';
 
@@ -126,6 +127,7 @@ export function ReportsPreviewWorkspaceClient({
   const businessYears = useCrmBusinessYearOptions(query.year, getYearOptions(query.year));
   const yearOptions = businessYears.years;
   const latestConfirmation = currentData.summary.latestConfirmation;
+  const codeLabel = useCrmCodeLabel();
   const businessTypeOptions = [...new Set([...currentData.summary.businessTypeOptions, filters.businessType].filter(Boolean))];
   const industryLineOptions = [...new Set([...currentData.summary.industryLineOptions, filters.industryLine].filter(Boolean))];
 
@@ -304,14 +306,14 @@ export function ReportsPreviewWorkspaceClient({
               사업구분
               <NativeSelect name="businessType" value={filters.businessType} onChange={(event) => setFilters((current) => ({ ...current, businessType: event.target.value }))} className="mt-1">
                 <option value="">전체</option>
-                {businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[172px] text-sm font-medium text-muted-foreground">
               계열/산업
               <NativeSelect name="industryLine" value={filters.industryLine} onChange={(event) => setFilters((current) => ({ ...current, industryLine: event.target.value }))} className="mt-1">
                 <option value="">전체</option>
-                {industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[132px] text-sm font-medium text-muted-foreground">
@@ -396,6 +398,7 @@ function MonthlyTrend({ months }: { months: CrmReportsMonthlyTrend[] }) {
 }
 
 function BreakdownTable({ rows, isLoading }: { rows: CrmReportsBreakdown[]; isLoading: boolean }) {
+  const codeLabel = useCrmCodeLabel(['biz_type']);
   if (isLoading && rows.length === 0) {
     return <div className="px-4 py-10 text-center text-sm text-muted-foreground">보고 지표를 조회하는 중입니다.</div>;
   }
@@ -425,7 +428,7 @@ function BreakdownTable({ rows, isLoading }: { rows: CrmReportsBreakdown[]; isLo
             <TableRow key={row.id}>
               <TableCell className="px-2 py-2 text-muted-foreground">{breakdownKindLabels[row.kind]}</TableCell>
               <TableCell className="px-2 py-2 font-medium text-foreground">
-                <Link className="text-ssoo-primary hover:underline" href={row.href}>{row.label}</Link>
+                <Link className="text-ssoo-primary hover:underline" href={row.href}>{row.kind === 'business-type' ? codeLabel('biz_type', row.label) : row.label}</Link>
               </TableCell>
               <TableCell className="px-2 py-2 text-right">{row.opportunityCount}</TableCell>
               <TableCell className="px-2 py-2 text-right">{row.contractCount}</TableCell>

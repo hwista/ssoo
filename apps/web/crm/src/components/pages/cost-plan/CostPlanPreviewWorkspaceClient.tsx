@@ -27,6 +27,7 @@ import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } 
 import { BusinessOrganizationFilter, BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
+import { useCrmCodeLabel, type CrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 import {
   applyInternalCostSourceGridPaste,
@@ -272,6 +273,7 @@ export function CostPlanPreviewWorkspaceClient({
   const accountingPaymentApiHref = useMemo(() => buildAccountingPaymentApiHref(query), [query]);
   const businessYears = useCrmBusinessYearOptions(query.year, getYearOptions(query.year));
   const yearOptions = businessYears.years;
+  const codeLabel = useCrmCodeLabel();
   const businessTypeOptions = [...new Set([...currentData.summary.businessTypeOptions, filters.businessType].filter(Boolean))];
   const industryLineOptions = [...new Set([...currentData.summary.industryLineOptions, filters.industryLine].filter(Boolean))];
 
@@ -1080,14 +1082,14 @@ export function CostPlanPreviewWorkspaceClient({
               사업구분
               <NativeSelect name="businessType" value={filters.businessType} onChange={(event) => setFilters((current) => ({ ...current, businessType: event.target.value }))} className="mt-1">
                 <option value="">전체</option>
-                {businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[172px] text-sm font-medium text-muted-foreground">
               계열/산업
               <NativeSelect name="industryLine" value={filters.industryLine} onChange={(event) => setFilters((current) => ({ ...current, industryLine: event.target.value }))} className="mt-1">
                 <option value="">전체</option>
-                {industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
               </NativeSelect>
             </label>
             <label className="w-[132px] text-sm font-medium text-muted-foreground">
@@ -2065,6 +2067,7 @@ function AccountingPaymentHandoffPanel({
   onSave: () => void;
   onExecute: () => void;
 }) {
+  const codeLabel = useCrmCodeLabel();
   const visibleLines = preview?.lines.slice(0, 6) ?? [];
   const canSave = Boolean(canConfirm && preview && preview.readiness === 'ready' && !isSaving && !isLoading);
   const latestEvidence = preview?.latestHandoff?.executionEvidence ?? [];
@@ -2159,12 +2162,12 @@ function AccountingPaymentHandoffPanel({
           <div key={line.key} className="rounded-md border bg-ssoo-content-bg px-3 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm font-semibold text-foreground">
-                {accountingPaymentSourceLabels[line.source]} · {line.businessType}
+                {accountingPaymentSourceLabels[line.source]} · {codeLabel('biz_type', line.businessType)}
               </div>
               <div className="text-sm font-semibold text-ssoo-info">{formatEok(line.settlementAmount)}</div>
             </div>
             <div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-              <span>{line.industryLine} / {line.ownerName}</span>
+              <span>{codeLabel('group_type', line.industryLine)} / {line.ownerName}</span>
               <span className="sm:text-right">{line.wbsCode ?? 'WBS 미지정'}</span>
               <span>{line.vendorName ?? '내부 원가'}</span>
               <span className="sm:text-right">{line.confirmedAt ? new Date(line.confirmedAt).toLocaleString('ko-KR') : '확정 시각 없음'}</span>
@@ -2187,6 +2190,7 @@ function InputMetric({ label, value, tone }: { label: string; value: string; ton
 }
 
 function CostPlanTable({ rows, isLoading }: { rows: CrmCostPlanPreviewRow[]; isLoading: boolean }) {
+  const codeLabel = useCrmCodeLabel();
   return (
     <div className="overflow-auto">
       <Table className="w-full min-w-[2360px] text-xs">
@@ -2226,21 +2230,21 @@ function CostPlanTable({ rows, isLoading }: { rows: CrmCostPlanPreviewRow[]; isL
               <TableCell className="px-3 py-5 text-left text-muted-foreground" colSpan={21}>조회된 원가/AMS 후보가 없습니다.</TableCell>
             </TableRow>
           ) : null}
-          {!isLoading ? rows.map((row) => <CostPlanRow key={row.key} row={row} />) : null}
+          {!isLoading ? rows.map((row) => <CostPlanRow key={row.key} row={row} codeLabel={codeLabel} />) : null}
         </TableBody>
       </Table>
     </div>
   );
 }
 
-function CostPlanRow({ row }: { row: CrmCostPlanPreviewRow }) {
+function CostPlanRow({ row, codeLabel }: { row: CrmCostPlanPreviewRow; codeLabel: CrmCodeLabel }) {
   const gapTone = row.externalCostGapAmount < 0 ? 'text-ssoo-danger' : row.externalCostGapAmount > 0 ? 'text-ssoo-info' : 'text-muted-foreground';
   const internalGapTone = row.internalCostGapAmount < 0 ? 'text-ssoo-danger' : row.internalCostGapAmount > 0 ? 'text-ssoo-info' : 'text-muted-foreground';
   const amsExternalGapTone = row.amsExternalCostGapAmount < 0 ? 'text-ssoo-danger' : row.amsExternalCostGapAmount > 0 ? 'text-ssoo-info' : 'text-muted-foreground';
   return (
     <TableRow>
-      <TableCell className="px-2 py-2 font-medium text-foreground">{row.businessType}</TableCell>
-      <TableCell className="px-2 py-2 text-muted-foreground">{row.industryLine}</TableCell>
+      <TableCell className="px-2 py-2 font-medium text-foreground">{codeLabel('biz_type', row.businessType)}</TableCell>
+      <TableCell className="px-2 py-2 text-muted-foreground">{codeLabel('group_type', row.industryLine)}</TableCell>
       <TableCell className="px-2 py-2 text-muted-foreground">{row.ownerName}</TableCell>
       <TableCell className="px-2 py-2 text-muted-foreground">{row.wbsCode ?? '-'}</TableCell>
       <TableCell className="px-2 py-2">

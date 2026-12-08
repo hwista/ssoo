@@ -36,6 +36,7 @@
     "db:baseline:resolve": "COREPACK_HOME=${COREPACK_HOME:-/tmp/corepack} corepack pnpm --filter @ssoo/database db:baseline:resolve",
     "db:runtime:verify": "DATABASE_URL=${DATABASE_URL:-postgresql://ssoo:ssoo_dev_pw@localhost:5432/ssoo_dev?schema=public} COREPACK_HOME=${COREPACK_HOME:-/tmp/corepack} corepack pnpm --filter @ssoo/database db:runtime:verify",
     "db:contract:test": "COREPACK_HOME=${COREPACK_HOME:-/tmp/corepack} corepack pnpm --filter @ssoo/database db:contract:test",
+    "db:crm-transaction-reset": "DATABASE_URL=${DATABASE_URL:-postgresql://ssoo:ssoo_dev_pw@localhost:5432/ssoo_dev?schema=public} COREPACK_HOME=${COREPACK_HOME:-/tmp/corepack} corepack pnpm --filter @ssoo/database db:crm-transaction-reset",
     "db:seed": "bash .codex/scripts/db-seed.sh",
     "db:triggers": "DATABASE_URL=${DATABASE_URL:-postgresql://ssoo:ssoo_dev_pw@localhost:5432/ssoo_dev?schema=public} COREPACK_HOME=${COREPACK_HOME:-/tmp/corepack} corepack pnpm --filter @ssoo/database exec ts-node --project tsconfig.json scripts/apply-triggers.ts",
     "db:setup": "bash .codex/scripts/db-setup.sh",

@@ -34,68 +34,58 @@ values (
 )
 on conflict (config_code) do nothing;
 
-with source_codes(code_group, code_value) as (
-  select 'biz_type', business_type
-    from crm.crm_opportunity_m
-   where is_active = true and nullif(trim(business_type), '') is not null
-  union
-  select 'biz_type', business_type
-    from crm.crm_contract_m
-   where is_active = true and nullif(trim(business_type), '') is not null
-  union
-  select 'group_type', industry_line
-    from crm.crm_opportunity_m
-   where is_active = true and nullif(trim(industry_line), '') is not null
-  union
-  select 'group_type', industry_line
-    from crm.crm_contract_m
-   where is_active = true and nullif(trim(industry_line), '') is not null
-  union
-  select 'payment_term', payment_term_code
-    from crm.crm_opportunity_m
-   where is_active = true and nullif(trim(payment_term_code), '') is not null
-  union
-  select 'payment_term', payment_term_code
-    from crm.crm_contract_m
-   where is_active = true and nullif(trim(payment_term_code), '') is not null
-), ranked as (
-  select code_group, trim(code_value) as code_value,
-         row_number() over (partition by code_group order by trim(code_value)) * 10 as sort_order
-    from source_codes
+-- CRM 업무 코드 확정 목록. launch migration 20261207090000_crm_business_codes 와 같아야 한다(db:contract:test 가 확인).
+with final_codes(code_group, code_value, display_name_ko, sort_order) as (
+  values
+  ('payment_term', 'A', '즉시 현금', 1),
+  ('payment_term', 'B', '현금 - 당월말', 2),
+  ('payment_term', 'C', '현금 - 익월말', 3),
+  ('payment_term', 'D', '현금 - 10일 이내', 4),
+  ('payment_term', 'E', '현금 - 15일 이내', 5),
+  ('payment_term', 'F', '현금 - 20일 이내', 6),
+  ('payment_term', 'G', '현금 - 30일 이내', 7),
+  ('payment_term', 'H', '현금 - 45일 이내', 8),
+  ('payment_term', 'I', '현금 - 60일 이내', 9),
+  ('payment_term', 'J', '현금 - 90일 이내', 10),
+  ('payment_term', 'K', '현금 - 120일 이내', 11),
+  ('payment_term', 'L', '고객기준', 12),
+  ('payment_term', 'M', '현금 - 익월 10일', 13),
+  ('payment_term', 'N', '현금 - 익월 15일', 14),
+  ('payment_term', 'O', '현금 - 익월 25일', 15),
+  ('payment_term', 'P', '어음 - 30일', 16),
+  ('payment_term', 'Q', '어음 - 50일', 17),
+  ('payment_term', 'R', '어음 - 60일', 18),
+  ('payment_term', 'S', '어음 - 90일', 19),
+  ('payment_term', 'T', '어음 - 120일', 20),
+  ('payment_term', 'U', '어음 - 150일', 21),
+  ('biz_type', 'A', 'AMS', 1),
+  ('biz_type', 'SI', 'SI/대내', 2),
+  ('biz_type', 'SO', 'SI/대외', 3),
+  ('biz_type', 'M', '유지보수', 4),
+  ('biz_type', 'G', '상품', 5),
+  ('group_type', 'A', '전선계열', 1),
+  ('group_type', 'B', '엠트론계열', 2),
+  ('group_type', 'Z', '기타계열', 3),
+  ('labor_grade', '초급', '초급', 10),
+  ('labor_grade', '중급', '중급', 20),
+  ('labor_grade', '고급', '고급', 30),
+  ('labor_grade', '특2급', '특2급', 40),
+  ('labor_grade', '특1급', '특1급', 50)
 )
 insert into common.cm_code_m (
   code_group, code_value, display_name_ko, description, sort_order,
   is_active, memo, last_source, last_activity, updated_at
 )
-select
-  code_group,
-  code_value,
-  code_value,
-  'CRM 원천 실행 코드와 현재 원장에서 수집한 운영 코드',
-  sort_order,
-  true,
-  'CRM launch operations required code',
-  'crm-launch-operations-seed',
-  'seed.crm-launch-operations',
-  current_timestamp
-from ranked
+select code_group, code_value, display_name_ko, 'CRM 업무 코드', sort_order,
+       true, 'CRM 업무 코드 확정 목록', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp
+  from final_codes
 on conflict (code_group, code_value) do update
-set is_active = true,
+set display_name_ko = excluded.display_name_ko,
+    sort_order = excluded.sort_order,
+    is_active = true,
     last_source = excluded.last_source,
     last_activity = excluded.last_activity,
     updated_at = current_timestamp;
-
-insert into common.cm_code_m (
-  code_group, code_value, display_name_ko, description, sort_order,
-  is_active, memo, last_source, last_activity, updated_at
-)
-values
-  ('labor_grade', '초급', '초급', 'CRM 영업기회·계약 용역 라인 인력등급', 10, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
-  ('labor_grade', '중급', '중급', 'CRM 영업기회·계약 용역 라인 인력등급', 20, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
-  ('labor_grade', '고급', '고급', 'CRM 영업기회·계약 용역 라인 인력등급', 30, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
-  ('labor_grade', '특2급', '특2급', 'CRM 영업기회·계약 용역 라인 인력등급', 40, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp),
-  ('labor_grade', '특1급', '특1급', 'CRM 영업기회·계약 용역 라인 인력등급', 50, true, 'CRM 인력등급 초기값', 'crm-launch-operations-seed', 'seed.crm-launch-operations', current_timestamp)
-on conflict (code_group, code_value) do nothing;
 
 with years(value) as (
   select extract(year from expected_start_date)::integer

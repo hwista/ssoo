@@ -333,6 +333,20 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ---
 
+## 🧹 CRM 거래 데이터 초기화
+
+개발·운영 DB의 CRM 거래 데이터(영업기회, 계약, 사업계획, 원가계획 입력, 고객활동, 보고 확정, 작업 이력, DMS handoff 기록과 그 이력)를 지운다. 기준정보(사업연도, 내부인력 단가, CRM 설정, 견적 판매자, 고객, AMS 업체·업체-WBS 매핑)는 남긴다. 고객의 원천 영업기회와 업체-WBS 매핑의 계약 참조는 FK(SET NULL)로 끊긴다.
+
+```bash
+pnpm db:crm-transaction-reset                       # dry-run: 대상·건수만 출력
+pg_dump ... > backup.sql                            # 실제 삭제 전 백업 필수
+CRM_TRANSACTION_RESET_CONFIRM=<host:port/db> pnpm db:crm-transaction-reset -- --apply
+```
+
+- 확인값은 dry-run이 출력하는 대상(`host:port/db`)과 정확히 같아야 한다. 하나의 트랜잭션으로 지우고 남은 행이 있으면 롤백한다.
+- 분류되지 않은 `crm` 테이블이 있으면 실행을 거부한다. 새 CRM 테이블을 추가하면 `scripts/crm-transaction-reset.mjs` 목록에 먼저 분류한다.
+- 운영은 개발 → 운영 백업 복원본 리허설 → 운영 순서로 진행한다. DMS 저장소로 넘긴 계약·견적 문서는 DB와 별개라 따로 정리한다.
+
 ## 🔗 의존성
 
 | 패키지 | 버전 | 용도 |
@@ -359,6 +373,8 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-12-07: `20261207090000_crm_business_codes`로 CRM 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 목록 밖 코드는 삭제(cm_code_h 이력 남음). `57_crm_launch_operations.sql`은 원장 값에서 코드를 모으던 방식 대신 같은 목록을 넣고, `58_crm_source_uiux_reference.sql`은 코드를 따로 등록하지 않아 새 환경(db:setup, bootstrap, demo)도 이 목록만 갖는다. 두 목록이 같은지 `db:contract:test`(TC-DB-10)가 확인.
+- 2026-12-07: CRM 거래 데이터 초기화 스크립트 `scripts/crm-transaction-reset.mjs`(`pnpm db:crm-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.
 - 2026-12-04: `20261204090000_crm_business_plan_customer_name`로 `crm.crm_business_plan_line_d.customer_name`(VARCHAR(200), NOT NULL DEFAULT '') 추가. 사업계획 행의 선택 입력 '고객사'. 라인 이력 테이블은 없어 트리거 변경 없음.
 - 2026-12-01: `20261201090000_crm_contract_dates`로 `crm.crm_opportunity_m/_h.expected_contract_date`, `crm.crm_contract_m/_h.contract_date`(DATE, nullable) 추가. 영업기회·계약 이력 트리거 함수에 새 컬럼 반영(`66_crm_opportunity_h_trigger.sql` 동기화).
 - 2026-11-30: `20261130090000_crm_labor_unit_prices`로 CRM 내부인력 단가 `crm.crm_labor_unit_price_m`/`crm_labor_unit_price_h`, 이력 트리거(`90_crm_labor_unit_price_h_trigger.sql`), `crm.labor-unit-price.read/manage` 권한을 추가. 사업연도·인력등급 유일 인덱스. [기능 계약](../../docs/crm/reference/labor-unit-price.md).

@@ -47,6 +47,7 @@ import {
 } from '@ssoo/web-ui';
 import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
+import { useCrmCodeLabel, type CrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 
 export interface CustomerWorkspaceQuery {
   search: string;
@@ -668,6 +669,7 @@ function CustomerTable({
   selectedId: string;
   isLoading: boolean;
 }) {
+  const codeLabel = useCrmCodeLabel(['group_type']);
   return (
     <Table className="w-full min-w-[1060px] text-sm">
       <TableHeader className="sticky top-0 z-10 bg-ssoo-content-bg text-left text-sm font-medium text-muted-foreground shadow-sm [&_tr]:border-b">
@@ -694,14 +696,14 @@ function CustomerTable({
           </TableRow>
         ) : null}
         {items.map((item) => (
-          <CustomerTableRow key={item.id} item={item} query={query} selected={item.id === selectedId} />
+          <CustomerTableRow key={item.id} item={item} query={query} selected={item.id === selectedId} codeLabel={codeLabel} />
         ))}
       </TableBody>
     </Table>
   );
 }
 
-function CustomerTableRow({ item, query, selected }: { item: CrmCustomer; query: CustomerWorkspaceQuery; selected: boolean }) {
+function CustomerTableRow({ item, query, selected, codeLabel }: { item: CrmCustomer; query: CustomerWorkspaceQuery; selected: boolean; codeLabel: CrmCodeLabel }) {
   const href = buildHref(query, { selected: item.id });
   const linkClass = `block h-9 px-2 py-2 ${selected ? 'bg-ssoo-info-bg' : 'hover:bg-muted'}`;
   return (
@@ -710,7 +712,7 @@ function CustomerTableRow({ item, query, selected }: { item: CrmCustomer; query:
       <TableCell className="whitespace-nowrap p-0 text-foreground"><Link className={linkClass} href={href}>{item.customerName}</Link></TableCell>
       <TableCell className="whitespace-nowrap p-0"><Link className={linkClass} href={href}><span className={`rounded px-2 py-1 text-xs font-medium ${customerTypeTone[item.type]}`}>{customerTypeLabels[item.type]}</span></Link></TableCell>
       <TableCell className="whitespace-nowrap p-0 text-muted-foreground"><Link className={linkClass} href={href}>{item.ownerName}</Link></TableCell>
-      <TableCell className="whitespace-nowrap p-0 text-muted-foreground"><Link className={linkClass} href={href}>{item.industryLine}</Link></TableCell>
+      <TableCell className="whitespace-nowrap p-0 text-muted-foreground"><Link className={linkClass} href={href}>{codeLabel('group_type', item.industryLine)}</Link></TableCell>
       <TableCell className="whitespace-nowrap p-0 text-muted-foreground"><Link className={linkClass} href={href}>{formatDate(item.latestActivityAt)}</Link></TableCell>
       <TableCell className="min-w-[260px] p-0 text-muted-foreground"><Link className={`${linkClass} truncate`} href={href}>{item.nextAction || '-'}</Link></TableCell>
       <TableCell className="whitespace-nowrap p-0">
@@ -723,6 +725,7 @@ function CustomerTableRow({ item, query, selected }: { item: CrmCustomer; query:
 }
 
 function CustomerDetail({ customer }: { customer: CrmCustomer | null }) {
+  const codeLabel = useCrmCodeLabel(['group_type']);
   if (!customer) {
     return <div className="min-w-0 rounded-md border bg-card p-6 text-sm text-muted-foreground">선택된 고객이 없습니다.</div>;
   }
@@ -737,7 +740,7 @@ function CustomerDetail({ customer }: { customer: CrmCustomer | null }) {
             <span className="rounded bg-ssoo-content-bg px-2 py-1 text-xs font-medium text-muted-foreground">{customer.adminBoundary === 'shared-admin' ? '공용 Admin 경계' : customer.adminBoundary}</span>
           </div>
           <h2 className="mt-2 break-words text-lg font-semibold text-foreground">{customer.customerName}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{customer.code} · {customer.ownerName} · {customer.industryLine}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{customer.code} · {customer.ownerName} · {codeLabel('group_type', customer.industryLine)}</p>
         </div>
         <div className="text-right text-sm">
           <div className="font-semibold text-foreground">{customer.activityCount.toLocaleString('ko-KR')}건</div>

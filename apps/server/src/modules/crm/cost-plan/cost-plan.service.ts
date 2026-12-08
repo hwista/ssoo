@@ -56,6 +56,8 @@ import { OpportunityService } from '../opportunity/opportunity.service.js';
 import { CrmOperationAttemptService, type CrmOperationRunContext } from '../operations/operation-attempt.service.js';
 import { AccountingPaymentExternalExecutorService } from './accounting-payment-external-executor.service.js';
 
+/** 사업구분 공통코드(biz_type)에서 AMS를 뜻하는 코드값. */
+const AMS_BUSINESS_TYPE_CODE = 'A';
 const CRM_COST_PLAN_PREVIEW_BOUNDARY_NOTICE = 'CRM 원가/AMS preview는 영업기회/계약 원가 라인, 확정 계약 외부원가 계획/실적, 내부원가 월별 입력/확정 원장, AMS 업체-WBS 매핑 원장, AMS 외부원가 월별 입력/정산 확정 원장을 조합합니다.';
 const CRM_COST_PLAN_INTERNAL_INPUT_BOUNDARY_NOTICE = 'CRM 내부원가 월별 입력은 사업년도/사업구분/계열/담당자/WBS 기준의 계획·실적 금액을 저장하고 확정 상태를 관리합니다. 확정된 입력은 확정 해제 전 직접 수정할 수 없습니다.';
 const CRM_COST_PLAN_INTERNAL_CONFIRM_BOUNDARY_NOTICE = 'CRM 내부원가 확정은 저장된 월별 계획·실적 입력을 잠그는 원장 상태입니다. 확정 row는 회계·지급 handoff snapshot 후보가 되지만 회계 전표 발행은 외부 회계 시스템의 후속 경계입니다.';
@@ -2463,7 +2465,7 @@ export class CostPlanService {
   private getEligibleAmsSourceWbs(contracts: CrmContract[]) {
     const unique = new Map<string, CrmContract>();
     contracts.forEach((contract) => {
-      if (contract.confirmed && contract.businessType === 'AMS' && contract.wbsCode && !unique.has(contract.wbsCode)) {
+      if (contract.confirmed && contract.businessType === AMS_BUSINESS_TYPE_CODE && contract.wbsCode && !unique.has(contract.wbsCode)) {
         unique.set(contract.wbsCode, contract);
       }
     });

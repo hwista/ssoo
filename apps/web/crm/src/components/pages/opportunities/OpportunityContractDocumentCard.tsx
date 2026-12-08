@@ -12,6 +12,7 @@ import type {
 import { Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
+import { useCrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 
 interface SuccessResponse<T> {
   success: true;
@@ -80,6 +81,7 @@ export function OpportunityContractDocumentCard({
   opportunities?: CrmOpportunity[];
   onOpportunitySelect?: (opportunityId: string) => void;
 }) {
+  const codeLabel = useCrmCodeLabel(['biz_type']);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [preview, setPreview] = useState<CrmOpportunityContractDocumentPreview | null>(null);
   const [selectedTemplateKey, setSelectedTemplateKey] = useState('');
@@ -381,7 +383,7 @@ export function OpportunityContractDocumentCard({
                     </TableCell>
                     <TableCell className="font-medium">{item.customerName}</TableCell>
                     <TableCell>{item.opportunityName}</TableCell>
-                    <TableCell className="text-muted-foreground">{item.businessType}</TableCell>
+                    <TableCell className="text-muted-foreground">{codeLabel('biz_type', item.businessType)}</TableCell>
                     <TableCell className="text-right">{Math.round(item.revenueLines.reduce((sum, line) => sum + line.amount, 0)).toLocaleString('ko-KR')}원</TableCell>
                     <TableCell className="text-center text-muted-foreground">{item.expectedStartDate && item.expectedEndDate ? `${item.expectedStartDate.replace(/-/g, '.')} ~ ${item.expectedEndDate.replace(/-/g, '.')}` : ''}</TableCell>
                     <TableCell className="text-center">{item.ownerName}</TableCell>

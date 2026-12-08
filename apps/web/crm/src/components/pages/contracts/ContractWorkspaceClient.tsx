@@ -40,6 +40,7 @@ import { SSOO_CONTENT_PAGE_METRICS, SSOO_PAGE_CHROME_METRICS, SsooSearchInput } 
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
 import { getCrmBreadcrumb } from '@/lib/crmNavigation';
+import { useCrmCodeLabel } from '@/lib/crmCommonCodeOptions';
 import { ContractApprovalInbox, ContractApprovalPanel } from './ContractApprovalPanel';
 import { ContractUpsertPanel } from './ContractUpsertPanel';
 
@@ -1050,6 +1051,7 @@ function SourceBillingActualSurface({
   canWrite: boolean;
   onSaved: (data: CrmContractBillingActualResponse) => Promise<void>;
 }) {
+  const codeLabel = useCrmCodeLabel(['biz_type']);
   return (
     <main className="h-full min-h-0 min-w-0 overflow-auto bg-ssoo-content-bg p-4" data-source-surface="billing-actual">
 
@@ -1059,7 +1061,7 @@ function SourceBillingActualSurface({
         </Link>
         <h1 className="mt-6 text-xl font-semibold text-foreground">계약청구실적 입력</h1>
         {item ? (
-          <p className="mt-1 text-sm text-muted-foreground">[{item.customerName}] {item.contractName} · 사업구분: {item.businessType} · 담당: {item.ownerName} · WBS: {item.wbsCode ?? '-'} · {formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">[{item.customerName}] {item.contractName} · 사업구분: {codeLabel('biz_type', item.businessType)} · 담당: {item.ownerName} · WBS: {item.wbsCode ?? '-'} · {formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</p>
         ) : null}
         <div className="mt-6">
           {!item ? (error ? <SsooErrorNotice error={error} actions={[{ label: '계약 다시 조회', onClick: onRetry }]} /> : <p>{isLoading ? '계약을 불러오는 중입니다.' : '선택한 계약을 찾을 수 없습니다.'}</p>) : <BillingActualPanel
@@ -1138,6 +1140,7 @@ function SourceBillingActualListSurface({
   isLoading: boolean;
   loadError: string | null;
 }) {
+  const codeLabel = useCrmCodeLabel(['biz_type']);
   const router = useRouter();
   const confirmedItems = items.filter((item) => item.confirmed);
 
@@ -1187,14 +1190,14 @@ function SourceBillingActualListSurface({
                 const revenueTotal = item.revenueLines.reduce((sum, line) => sum + (line.quantity ?? 0) * (line.unitPrice ?? 0), 0);
                 const amount = (value: number) => Math.abs(value) >= 100000000 ? `${(value / 100000000).toFixed(1)}억` : `${(value / 10000).toLocaleString('ko-KR')}만`;
                 const detailHref = buildHref(query, { billingView: 'detail', selected: item.id });
-                const rowText = `${item.customerName} ${item.contractName} ${item.businessType} ${ownerInitial} ${item.ownerName} ${amount(revenueTotal)} ${formatSourceDate(item.contractStartDate)}~${formatSourceDate(item.contractEndDate)} ${item.wbsCode ?? '-'} ${item.billingPlan.length}건`;
+                const rowText = `${item.customerName} ${item.contractName} ${codeLabel('biz_type', item.businessType)} ${ownerInitial} ${item.ownerName} ${amount(revenueTotal)} ${formatSourceDate(item.contractStartDate)}~${formatSourceDate(item.contractEndDate)} ${item.wbsCode ?? '-'} ${item.billingPlan.length}건`;
                 return (
                   <TableRow key={item.id} tabIndex={0} className="cursor-pointer hover:bg-muted/50"
                     onClick={(event) => { if (!(event.target as HTMLElement).closest('a,button')) router.push(detailHref); }}
                     onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); router.push(detailHref); } }}>
                     <TableCell className="px-3 py-3 font-medium text-foreground">{item.customerName}</TableCell>
                     <TableCell className="px-3 py-3 text-foreground">{item.contractName}</TableCell>
-                    <TableCell className="px-3 py-3 text-muted-foreground">{item.businessType}</TableCell>
+                    <TableCell className="px-3 py-3 text-muted-foreground">{codeLabel('biz_type', item.businessType)}</TableCell>
                     <TableCell className="px-3 py-3 text-muted-foreground"><span className="mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ssoo-success-bg text-xs text-ssoo-success">{ownerInitial}</span>{item.ownerName}</TableCell>
                     <TableCell className="px-3 py-3 text-right font-medium">{amount(revenueTotal)}</TableCell>
                     <TableCell className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</TableCell>
