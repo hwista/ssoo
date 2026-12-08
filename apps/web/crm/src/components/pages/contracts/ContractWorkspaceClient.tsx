@@ -1312,6 +1312,7 @@ function ContractDetail({
   pendingWorkflow: 'confirm' | 'reopen' | null;
   onWorkflow: (action: 'confirm' | 'reopen') => void;
 }) {
+  const codeLabel = useCrmCodeLabel(['biz_type', 'group_type', 'payment_term']);
   if (!item) {
     return <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">선택된 계약이 없습니다.</div>;
   }
@@ -1365,10 +1366,10 @@ function ContractDetail({
             ['원천 영업기회', item.sourceOpportunityCode ?? '-'],
             ['고객사 담당자', item.clientContactName ?? '-'],
             ['담당 사용자 ID', item.ownerUserId ?? '-'],
-            ['사업구분', item.businessType],
-            ['계열/산업', item.industryLine],
+            ['사업구분', codeLabel('biz_type', item.businessType)],
+            ['계열/산업', codeLabel('group_type', item.industryLine)],
             ['WBS', item.wbsCode ?? '-'],
-            ['수금조건', item.paymentTermCode ?? '-'],
+            ['수금조건', item.paymentTermCode ? codeLabel('payment_term', item.paymentTermCode) : '-'],
           ]}
         />
         <InfoList

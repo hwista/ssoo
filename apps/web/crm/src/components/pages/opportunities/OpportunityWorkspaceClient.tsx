@@ -66,7 +66,7 @@ import type {
   CrmOpportunityVersionSummary,
 } from '@ssoo/types/crm';
 import { useAuthStore } from '@/stores/auth.store';
-import { type CrmCommonCodeOption, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
+import { type CrmCommonCodeOption, useCrmCodeLabel, useCrmCommonCodeOptions, withCurrentCodeOption } from '@/lib/crmCommonCodeOptions';
 import { useLaborUnitPriceLookup } from '@/lib/useLaborUnitPriceLookup';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 import {
@@ -2781,6 +2781,7 @@ function OpportunityDetail({
   onCreateQuoteDmsDraft: (item: CrmOpportunity, templateKey: string) => void;
   onExecuteQuoteDmsLifecycle: (item: CrmOpportunity) => void;
 }) {
+  const codeLabel = useCrmCodeLabel(['payment_term']);
   const accessFeatures = item && opportunityAccess?.opportunityId === item.id ? opportunityAccess.features : null;
   const canConfirm = item ? Boolean(accessFeatures?.canConfirmOpportunity) && item.isLatest && !item.confirmed && item.status !== 'lost' && item.status !== 'hold' && item.revenueTotal > 0 : false;
   const canReopen = item ? Boolean(accessFeatures?.canConfirmOpportunity) && item.isLatest && item.confirmed : false;
@@ -2905,7 +2906,7 @@ function OpportunityDetail({
             <Field label="지역" value={regionLabels[item.region]} />
             <Field label="차수/확정" value={`${item.version}차/${item.versionCount} · ${item.confirmed ? '확정' : '미확정'}`} />
             <Field label="계약 전환" value={item.contractCreated ? item.contractCode ?? '전환 완료' : '미전환'} />
-            <Field label="수금조건" value={formatPaymentTerm(item.paymentTermCode)} />
+            <Field label="수금조건" value={item.paymentTermCode && codeLabel('payment_term', item.paymentTermCode) !== item.paymentTermCode ? codeLabel('payment_term', item.paymentTermCode) : formatPaymentTerm(item.paymentTermCode)} />
             <Field label="예상 시작" value={formatDate(item.expectedStartDate)} />
             <Field label="예상 종료" value={formatDate(item.expectedEndDate)} />
             <Field label="매출 원금" value={formatCurrency(item.revenueSubtotal)} />
@@ -3522,7 +3523,7 @@ function OpportunityEditor({
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine);
   const paymentOptions = withCurrentCodeOption(
-    commonCodes.options.payment_term ?? Object.entries(paymentTermLabels).map(([value, label]) => ({ value, label })),
+    commonCodes.options.payment_term ?? (commonCodes.error ? Object.entries(paymentTermLabels).map(([value, label]) => ({ value, label })) : []),
     draft.paymentTermCode,
     commonCodes.allOptions.payment_term?.find((option) => option.value === draft.paymentTermCode)?.label ?? formatPaymentTerm(draft.paymentTermCode),
   );
