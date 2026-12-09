@@ -1,4 +1,17 @@
+## 재개 진행 — 2026-12-09 16:00 KST
+
+- 누적 코드 보존: `d033f9dfdc719cbc17816d07d9796126f85e12cc` (lint/preflight 통과, push 없음). 주간 사용률 마지막 확인92%.
+- **현재 실행본 기준은 `output/checkpoints/ui-layer-bms-empty-scroll-20261209/runtime-admission.json`** (SHA `f2710bbaf08d8566ab97f20a134f0e36a5b6254a95dccd7632083a76dc1c0db8`). BMS만 교체했고 다른4웹·서버는 이전 ID/이미지·시작시각을 유지한다. 서버+5웹 health200. DB 변경 없음.
+- BMS 이미지 `sha256:98d09a9413cf11ee948f1d32644f194813b0bde1bce6a2766b6d45fe2274c999`, 컨테이너 `0d1f4b7e4fa6fa71385b62d9f3f5cbf121b3b41ed4c6badfe5d4cb32d6522bfb`. `activation/result.json` complete/passed/retentionPassed=true, 이전BMS rollback 보존. 플랫폼 guard 재실행 exit0 통과; 첫 supervisor 종료결과누락은 `platform-guard-r1-supervisor-interrupted/`에 보존.
+- BMS 새 실행본의 실제 빈 계약/청구 목록, 하단요약, 필터·고객대상·메뉴·운영 긴카드 검수는 담당세션에서 진행 중이다. `regression-plan.json`, `bms/`를 확인한다.
+- PMS 자식 WBS/목표2문맥 보강 포함80문맥(79표시자료/1실제BMS빈조회), 7521높이표본 불일치0. 실제업무저장 검증은 아님. `pms/reboot-r2/current-coverage.json`, `pms/reboot-root-native-r2/supplementary-review.json`.
+- PMS `reboot-root-native-r4`는 수행/제안참조/전환 세 목록에서 native휠→올바른projectId/프로젝트이름→이름있는목록복귀 성공. raw complete=false는 ID가active본문에있다는 잘못된검수assertion 때문이며 원본은수정하지않는다. **수행 상세/복귀 캡처2장에 ResizeObserver loop 오류toast가 헤더를가림**: 기능동선과사용성판정을분리하고, 생산 SsooToaster 경로 확인. 발생observer·기존vs새회귀는미확정이라원인진단중. 오류숨김은하지않음.
+- root r4는 audit/probe-cleanup/logout/cleanup/close 모두exit0. 새진단/PMS·BMS세션의정리여부는각최신기록확인. 95%도달시새단계·실행본교체금지, 진행중검증기다리지않고기록, 브라우저정상로그아웃·종료후Claude인계.
+- 다음순서: BMS후속결과확인 및 PMS ResizeObserver발생원인진단 → 필요한최소수정·검증 → 문서/검수한계동기화·로컬커밋. 현재 전체작업완료아님.
+
 ## 작업 checkpoint — 2026-12-09 15:49 KST
+
+코드 보존 커밋: `d033f9dfdc719cbc17816d07d9796126f85e12cc` (344파일, lint/preflight 통과, push 없음). 이후 실행본 교체·검수 결과는 아래 최신 기록을 확인한다.
 
 - 사용자 요청: WSL 정책 예외 재부팅 후 중단된 공통 폼·목록·팝업 후속 검수를 이어서 완료. 주간 사용률 95% 이상이면 새 단계/실행본 교체를 중단하고 Claude 인계. 현재 마지막 확인 91%. 먼저 누적 변경을 로컬 checkpoint로 보존하며 push하지 않는다.
 - 현재 실행본: `output/checkpoints/ui-layer-rounding-scroll-20261209/runtime-admission.json`의 서버+5웹. 재부팅 후 동일 컨테이너/이미지·건강 상태를 확인했다. 새 BMS 후보는 아직 교체하지 않았다. DB 변경/마이그레이션 실행 없음.
