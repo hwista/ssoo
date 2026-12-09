@@ -1,3 +1,59 @@
+## Claude 인계 — 2026-12-09 16:14 KST
+
+### 목표·사용자 확정
+
+WSL 회사 정책 예외 재부팅 후 중단된 5앱 공통 폼·목록·팝업 후속 구현/검수를 마무리한다. 프로그램별 변경 책임, 핵심 작업 노출, 판단 정보·이동 문맥·실패 복구를 보존한다. 표시용 fixture와 실제 데이터, 기능 성공과 사용성 성공을 구분하고 일부 화면 결과를 전수 통과로 확대하지 않는다. 주간 사용률95% 이상에서는 새 단계/실행본 교체를 하지 않는다. 로컬 커밋만 남기며 push하지 않는다.
+
+### 보존 커밋·현재 실행본
+
+- 코드 checkpoint: `d033f9dfdc719cbc17816d07d9796126f85e12cc` (누적344파일, lint/preflight 통과). 진행 기록 checkpoint: `5b5f1d6b24490798a6f10e0279947abbdbc782b0` (lint/preflight/docs/sync 통과). 이후 인계 기록은 이 섹션을 추가하는 커밋에 보존한다.
+- 최신 기준: `output/checkpoints/ui-layer-bms-empty-scroll-20261209/runtime-admission.json`, SHA `f2710bbaf08d8566ab97f20a134f0e36a5b6254a95dccd7632083a76dc1c0db8`. BMS만 교체 완료, 다른4웹·서버는 기존ID/이미지/시작시각 유지. 서버+5웹 health200. 이전 `ui-layer-rounding-scroll-20261209/runtime-admission.json`은 교체 전 기준이다.
+- BMS 이미지 `sha256:98d09a9413cf11ee948f1d32644f194813b0bde1bce6a2766b6d45fe2274c999`; 컨테이너 `0d1f4b7e4fa6fa71385b62d9f3f5cbf121b3b41ed4c6badfe5d4cb32d6522bfb`. 동결소스8787 manifest `a1d1d95f7f99198d37f94b858859105a4f0f3dc6e17de7d270687cc318b0ada0`. `activation/result.json` complete/passed/retentionPassed=true; `post-activation-state.json` 현재+이전3=4배포 보존.
+- 이전BMS 컨테이너 `9f22c27a1ac6b49129d19fb75b9ae74b3e9752b8615001688618764ea3ca9b3d`와 이미지 `sha256:a00d4448278547a391f2101e5b4ffc7b962ba6e01b6d908d82693ac1914f440f` 보존. 롤백 판단: BMS 건강 상태·소유권/이미지 불일치 또는 이번2줄로 인한 실제 동작 회귀를 확인하면 `activation/plan.json`, 이전 컨테이너 identity를 재검증해 BMS만 복구한다. 정상 draft 보호나 QA 선택자 오류만으로 되돌리지 않는다.
+
+### 앱별 완료·검수 한계
+
+- Admin: 담당62+root17=79문맥 중78한정 검수 완료, 호출 화면에서 실제 업무 대상 선택지가 없는1문맥 검증불가. 긴 이력/대상 이름 미수집 fallback 한계 보존. `ui-layer-rounding-scroll-20261209/admin-reboot-r3/report.json`, `admin-partition-literal-20261209-r1/completion-review.json`, `admin-partition-identity-20261209-r1/`.
+- DMS:8뷰포트16패널상태+4문맥. SNS:7문맥57확인·44직접검토캡처. `ui-layer-rounding-scroll-20261209/{dms,sns}-completion-review.json`. DMS 뷰어 템플릿1개/SNS긴공유신청1개는 표시용자료, 저장/승인/AI요청 미검증.
+- BMS: 계약현황·계약청구실적 `SsooWorkspacePage`의 `scrollBody`2줄 추가. 실제GET200/0건인2목록×4뷰포트에서 빈안내/하단요약/검색 접근 확인. 필터2, 실제고객731 상세, 메뉴편집취소, 계약등록담당자선택/취소를 보강했다. 최종보고와 잔여운영카드 상태는 아래 마지막 갱신을 따른다. `ui-layer-bms-empty-scroll-20261209/regression-plan.json`, `bms/`.
+- PMS:80문맥(79표시자료/1실제BMS후보빈조회),7521높이표본 불일치0. 자식 WBS·목표 상위 선택 보강2건. `ui-layer-followup-20261209-afternoon/pms/reboot-r2/current-coverage.json`, `reboot-root-native-r2/supplementary-review.json`. 원래30문맥104직접검토캡처는 `reboot-root30/completion-review.json`.
+- PMS 수행/제안참조/전환의 native휠→정확한projectId·프로젝트명→이름 있는 목록복귀 기능3/3 확인. 하지만 수행 상세/복귀에서 ResizeObserver loop 오류toast가 헤더를 가려 **사용성 미완료**. `reboot-root-native-r3`, `reboot-root-native-r4/semantic-review.json`, `reboot-ro-listener-r3/diagnostic-review.json`에 독립4세션 재현. raw complete=false의 잘못된 URL/active본문ID assertion과 실제 toast 문제를 구분하고 원실패를 덮어쓰지 않았다.
+- PMS observer Proxy 계측5흐름은 미재현, nativeRO 유지+window.error listener는 첫 상세클릭에 재현. 미재현은 해결 증거가 아니다. 원인 observer는 미확정. `resizeobserver-source-hypotheses.json`의 탭바 arrow폭 변경은 **추정**이며 이번 누적커밋에서 해당파일 변경없음. 원인확정 없이 오류알림을 숨기거나 소스를 변경하지 않았다.
+
+### 검증 상태·주의
+
+- 실행함/통과: BMS managed build, 후보 preflight/BMS 계약/docs/sync, `pnpm run codex:platform-guard`(서버+5웹build/서버test, 최종exit0), BMS-only activation/retention, root `pnpm run docs:verify`, `pnpm run codex:verify-sync`, 두checkpoint lint/preflight.
+- 실패/보존: 초기 frozen .git 부재 guard; 플랫폼 supervisor 종료receipt 누락은 `platform-guard-r1-supervisor-interrupted/`; 후속 직접실행 exit0. PMS 잘못된 selector/URL/body-ID검수 실패와 BMS 비클릭안내hit-test/hiddenfilter/중첩wheel좌표 실패는 별도 raw 유지.
+- 미실행/미완료: PMS 오류 원인 수정·수정 후 실제실행본 검수, 전체업무 저장/승인/AI요청 및 실제 데이터 없는 populated분기. 일부계산검사 성공을 사용성완료로 확대하지 않는다.
+- 이 재개에서 DB 변경/마이그레이션 실행 없음. checkpoint에는 `20261202090000_organization_type_scope`, `20261202100000_organization_permanent_code`와 schema 변경이 포함된다. `docs/common/explanation/architecture/2026-12-02-organization-hierarchy.md`에12/2적용완료 기록이 있으나 이번에는 실DB migration상태를 재조회하지 않았다. 소스커밋만 보고 재적용하지 말 것.
+- `.env`/토큰/`output/`원자료·개인정보는 커밋 제외. 검수 증거와 비공개로그는 이 WSL 작업공간에만 있으므로 작업공간을 보존한다. `scripts/qa/dms-floating-reserve/__pycache__/`는 생성캐시여서 미커밋.
+- 새 사용자 확정이 필요한 사항 없음. 오류숨김/업무동작삭제·축소로 우회하려면 기존 Behavior Impact Gate를 따라야 하며 현재 계획은 원인수정이다.
+
+### 다음 순서·완료 기준
+
+1. 아래 최종세션상태와 git상태/최신admission을 읽고 실제 런타임identity를 확인한다. 완료 기준:6서비스healthy, BMS새이미지, 타서비스미변경, 본인미정리browser/callback없음.
+2. PMS 마지막진단 및 `resizeobserver-source-hypotheses.json`을 검토해 원인확정. 완료 기준: nativeRO의 재현흐름에 대응하는 원인 증거와 변경 전 실패/최소 수정 후 성공을 확보한다. Proxy계측 미재현만으로 종결하지 않는다.
+3. 원인 소스만 수정·관련회귀검증, source-bound 후보로 필요한 플랫폼guard/관리형build/실행본검수. 완료 기준: 수행→상세→목록복귀에서windowerror/toast없고대상/상태/주작업·탭선택/스크롤/초점 보존, 공통변경이면5앱 영향동선검수.
+4. BMS 잔여운영카드(`codes`, `boundaries`) 및 최종보고의 미완료 항목을 정상조회/nativewheel로 완료. 완료 기준: 마지막 긴정의 전체를 실제스크롤로 읽고 다른카드와구분, 이미지직접검토, 정상draft폐기/로그아웃/close.
+5. 공통검수대장/BMSbacklog/changelog/HANDOFF 동기화, 문서·규칙검사, 로컬커밋. 완료 범위와 실제대상 부재·미검증 범위를 분리하고 push하지 않는다.
+
+### Claude가 먼저 읽고 실행할 것
+
+`AGENTS.md` → `.codex/instructions/codex-instructions.md` → `.codex/instructions/project.instructions.md` → `.codex/skills/ssoo-doc-aware-dev/SKILL.md` → `docs/common/explanation/architecture/2026-12-04-form-layout-standardization.md` → PMS `reboot-r2/final-report.md`와 최신진단 → BMS최종보고/`regression-plan.json`.
+
+첫 명령: `git status --short` 및 `git log -3 --oneline`. 이어 `python3 -m json.tool output/checkpoints/ui-layer-bms-empty-scroll-20261209/runtime-admission.json`으로 대상 확인. 코드수정 전 `pnpm run codex:preflight`. 브라우저는 기존 immutable binding을 수정하지 않고 최신승인/본인전용세션/정상logout·close 계약으로 진행한다. 원본스크린샷/검수스크립트hash를 보존한다.
+
+### 인계 시점 마지막 갱신
+
+- 2026-12-09 16:13 KST 지정 명령 결과 `"used_percent":95.0`. Admin/BMS/PMS 담당에 즉시 신규작업 중단을 통지했고, BMS잔여2개 검수는 시작하지 않았다. 이후 실행본 교체 없음.
+- 진행 중인 검증 없음. 앞서 종료 receipt가 없던 platform guard는 실패/중단 기록을 보존하고 이미 재실행exit0를 확보했다. 이 인계의 로컬 커밋 hook 검증 결과는 커밋 결과를 따른다.
+- Admin/DMS/SNS/root PMS 및 모든 PMS 진단 세션 정상로그아웃/연결종료 완료. BMS `bms/final-report.json` cleanup passed=true: 본인6탭 정상닫기, 미저장계약초안1개 정상폐기, logout200/anonymous/token없음/finite0/SSE0/CLIclose0. 새BMS세션 미시작.
+- BMS최종보고: `output/checkpoints/ui-layer-bms-empty-scroll-20261209/bms/final-report.json`, SHA `5f16817b1f767c1947c611473364bbef0194ad1cd1c8e8b1128b34fb5ae3c29a`. 운영 codes6/boundaries6 마지막정의읽기만 추가잔여; 같은bms폴더의 `operations-codes-clipped.js`, `operations-boundaries-clipped.js` 및 보고서 재개지침을 확인한다. beforeunload1은 본인draft가 남은 검수순서였으며 정상폐기 완료, 제품결함으로 판정하지 않는다.
+- PMS최종보고: `output/checkpoints/ui-layer-followup-20261209-afternoon/pms/reboot-r2/final-report.{json,md}`와 `resume-handoff.json`. nativeRO4독립세션 오류재현, Proxy계측5흐름 미재현. 모든PMS진단 cleanup5/5, 소스수정/오류숨김 없음.
+- 최신원인단서: `pms/reboot-ro-mutations-r5/diagnostic-review.json`와 `output/playwright/ui-layer-pms-afternoon-20261209/reboot-ro-mutations-r5/s013-diagnostic-run/result.json`. nativeRO를 바꾸지 않은 MutationObserver 진단에서도 첫 execution상세클릭 오류재현. 직전200변경 중146개가 비활성 전환되는 기존 `pms.execution.projects` 그리드의 header/column/style/scroll 크기 변경. 따라서 **inactive MDI pane으로 바뀔 때 기존 그리드 resize/layout 경계**를 먼저 조사한다. 탭바는 앞선 추정이고 인과확정 아님.
+- 마지막 root정적확인: `packages/web-shell/src/content-area.tsx:147` 비활성pane display:none; `data-grid/layout.ts:55`는 clientWidth0이면측정반환, `data-grid/mobile.tsx:93`는rect0측정반환. AG내부관찰자/그리드속성재설정 원인까지는 미확정. source-bound후속실험 없이 자동수정하지 않았다.
+
+
 ## 재개 진행 — 2026-12-09 16:00 KST
 
 - 누적 코드 보존: `d033f9dfdc719cbc17816d07d9796126f85e12cc` (lint/preflight 통과, push 없음). 주간 사용률 마지막 확인92%.
