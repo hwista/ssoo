@@ -14,7 +14,7 @@ import type {
 import { DatabaseService } from '../../../database/database.service.js';
 import { AccessFoundationService } from '../../common/access/access-foundation.service.js';
 import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.js';
-import { PlatformAdmissionService } from '../../common/onboarding/platform-admission.service.js';
+import { activeMembershipWhere, PlatformAdmissionService } from '../../common/onboarding/platform-admission.service.js';
 
 const BMS_OPPORTUNITY_OBJECT_TYPE = 'bms.opportunity';
 const BMS_CUSTOMER_OBJECT_TYPE = 'bms.customer';
@@ -172,6 +172,21 @@ export class BmsAccessService {
 
   async businessOrganizationScope(user: TokenPayload): Promise<bigint[] | null> {
     return this.accessFoundationService.getBusinessOrganizationScope(BigInt(user.userId), 'bms');
+  }
+
+  /** The BMS default is the account's membership, not its potentially wider read scope. */
+  async myDivision(user: TokenPayload): Promise<Array<{ id: string; name: string }>> {
+    const userId = BigInt(user.userId);
+    const memberships = await this.db.client.userOrganizationRelation.findMany({
+      where: activeMembershipWhere(userId),
+      select: { orgId: true, isPrimary: true },
+    });
+    const primary = memberships.filter((membership) => membership.isPrimary);
+    const candidates = primary.length ? primary : memberships;
+    if (candidates.length !== 1) return [];
+    const organizations = await this.admission.businessOrganizations(userId, 'bms');
+    const division = organizations.find((organization) => organization.orgId === candidates[0].orgId);
+    return division ? [{ id: division.orgId.toString(), name: division.orgName }] : [];
   }
 
   /** Aggregate workspaces need one explicit organization; only admitted legacy users retain the old unselected view. */

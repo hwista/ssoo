@@ -1,4 +1,6 @@
 'use client';
+import { Dialog, DialogTrigger, DialogTitle } from '@ssoo/web-ui';
+import { SsooField, SsooWorkspacePicker, SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
 import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceResults, SsooWorkspaceSection, SsooWorkspaceSummary, SsooGridActions, SsooGridLink, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
@@ -664,7 +666,7 @@ export function ContractWorkspaceClient({
       && context.preview.templateOptions.some(option => option.templateKey === templateKey && option.selectable);
     if (!saveMounted.current || before.owner !== dmsOwner || !before.accessToken || !before.owner.targetId
       || dmsOperation.current || !eligible(before)) return;
-    if (!window.confirm('DMS markdown 초안을 저장하시겠습니까? 템플릿 검토와 Word/PDF 산출은 DMS에서 이어서 처리합니다.')) return;
+    if (!await confirmWorkflow({ title: 'DMS 초안을 저장할까요?', description: 'DMS markdown 초안을 저장하시겠습니까? 템플릿 검토와 Word/PDF 산출은 DMS에서 이어서 처리합니다.', confirmLabel: 'DMS 초안 저장' })) return;
     const context = dmsAdmission.current;
     if (!saveMounted.current || context.owner !== before.owner || context.updatedAt !== before.updatedAt
       || !context.accessToken || dmsOperation.current || !eligible(context)) return;
@@ -706,7 +708,7 @@ export function ContractWorkspaceClient({
       }
     }
     if (accepted) finishDmsFollowup(operation.owner);
-  }, [dmsOwner, finishDmsFollowup]);
+  }, [confirmWorkflow, dmsOwner, finishDmsFollowup]);
 
   const executeDmsDocumentLifecycle = useCallback(async () => {
     const before = dmsAdmission.current;
@@ -716,7 +718,7 @@ export function ContractWorkspaceClient({
     if (!saveMounted.current || before.owner !== dmsOwner || !before.accessToken || !before.owner.targetId
       || dmsOperation.current || !eligible(before)) return;
     const handoffId = before.preview?.latestHandoff?.id;
-    if (!window.confirm('DMS가 템플릿 검토 기록, 첨부 확인/확정 원장, Word/PDF artifact, 역할별 생성 기록과 결재선 원장을 생성하고 BMS handoff에 evidence를 반영합니다. 담당자별 검토·승인 결과가 아닙니다. 계속하시겠습니까?')) return;
+    if (!await confirmWorkflow({ title: 'DMS 문서를 산출할까요?', description: 'DMS가 템플릿 검토 기록, 첨부 확인/확정 원장, Word/PDF artifact, 역할별 생성 기록과 결재선 원장을 생성하고 BMS handoff에 evidence를 반영합니다. 담당자별 검토·승인 결과가 아닙니다. 계속하시겠습니까?', confirmLabel: '문서 산출 실행' })) return;
     const context = dmsAdmission.current;
     if (!saveMounted.current || context.owner !== before.owner || context.updatedAt !== before.updatedAt
       || !context.accessToken || context.preview?.latestHandoff?.id !== handoffId
@@ -758,7 +760,7 @@ export function ContractWorkspaceClient({
       }
     }
     if (accepted) finishDmsFollowup(operation.owner);
-  }, [dmsOwner, finishDmsFollowup]);
+  }, [confirmWorkflow, dmsOwner, finishDmsFollowup]);
 
   useEffect(() => {
     if (!active) {
@@ -1333,7 +1335,7 @@ function SourceContractListSurface({
   const averageMarginRate = totalRevenue > 0 ? Math.round(totalMargin / totalRevenue * 100) : 0;
 
   return (
-    <SsooWorkspacePage compact title="계약현황" contentDataAttributes={{ "data-source-surface": "contract-list" }} headerActions={{
+    <SsooWorkspacePage compact scrollBody title="계약현황" contentDataAttributes={{ "data-source-surface": "contract-list" }} headerActions={{
       viewerRightSlot: <><Button asChild={canCreate} size="sm" disabled={!canCreate}>
             {canCreate ? <Link href={buildHref(query, { sourceSurface: 'form', create: true })}>+ 계약등록</Link> : <span>+ 계약등록</span>}
       </Button></>
@@ -1509,7 +1511,7 @@ function SourceBillingActualListSurface({
   const confirmedItems = items.filter((item) => item.confirmed);
 
   return (
-    <SsooWorkspacePage compact title="계약청구실적" contentDataAttributes={{ "data-source-surface": "billing-actual-list" }}>
+    <SsooWorkspacePage compact scrollBody title="계약청구실적" contentDataAttributes={{ "data-source-surface": "billing-actual-list" }}>
       <div>
 
           <p className="mt-1 text-sm text-muted-foreground">확정된 계약을 선택하세요.</p>
@@ -1866,6 +1868,9 @@ function DmsDocumentPreviewPanel({
   onExecuteLifecycle: () => void;
 }) {
   const [selectedTemplateKey, setSelectedTemplateKey] = useState('');
+  const templatePickerBlocked = !canWrite || !readVerified || mutationBlocked || !preview?.templateOptions.length;
+  const templatePickerScope = useMemo(() => ({ owner, active, accessToken, preview, templatePickerBlocked }), [owner, active, accessToken, preview, templatePickerBlocked]);
+  const [templateChoice, setTemplateChoice] = useState<{ scope: typeof templatePickerScope; key: string } | null>(null);
   const downloadLifetime = useMemo(() => ({ owner, active, accessToken }), [owner, active, accessToken]);
   const downloadContext = useRef({ lifetime: downloadLifetime, item, preview, lifecycleExecution });
   downloadContext.current = { lifetime: downloadLifetime, item, preview, lifecycleExecution };
@@ -2104,25 +2109,41 @@ function DmsDocumentPreviewPanel({
             </div>
           ) : null}
 
-          <label className="block space-y-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">DOCX 템플릿 선택</span>
-            <NativeSelect
-              value={selectedTemplateKey}
-              disabled={!canWrite || !readVerified || mutationBlocked || activePreview.templateOptions.length === 0}
-              onChange={(event) => { if (canWrite && readVerified && !mutationBlocked) setSelectedTemplateKey(event.target.value); }}
-            >
-              {activePreview.templateOptions.map((option) => (
-                <option key={option.templateKey} value={option.templateKey} disabled={!option.selectable}>
-                  {option.templateName}{option.selectable ? '' : ` · ${option.unavailableReason ?? '사용 불가'}`}
-                </option>
-              ))}
-            </NativeSelect>
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <Dialog open={templateChoice?.scope === templatePickerScope && !templatePickerBlocked} onOpenChange={open => {
+              if (!open) setTemplateChoice(null);
+              else if (!templatePickerBlocked) setTemplateChoice({ scope: templatePickerScope, key: selectedTemplateKey });
+            }}>
+              <SsooField label="DOCX 템플릿 선택" group actions={<DialogTrigger asChild><Button type="button" variant="outline" disabled={templatePickerBlocked}>템플릿 선택</Button></DialogTrigger>}>
+                {control => <Input {...control} readOnly value={activePreview.templateOptions.find(option => option.templateKey === selectedTemplateKey)?.templateName ?? (selectedTemplateKey ? '현재 템플릿 · 후보 확인 필요' : '선택 안 함')} />}
+              </SsooField>
+              <SsooWorkspaceDialogContent size="workspace">
+                <SsooWorkspaceDialogHeader><DialogTitle>DOCX 템플릿 선택</DialogTitle></SsooWorkspaceDialogHeader>
+                <SsooWorkspaceDialogBody layout="picker">
+                  <SsooWorkspacePicker label="DOCX 템플릿 후보" items={activePreview.templateOptions} itemKey={option => option.templateKey}
+                    selectedKey={templateChoice?.scope === templatePickerScope ? templateChoice.key : selectedTemplateKey}
+                    disabled={templatePickerBlocked}
+                    onSelect={option => { if (!templatePickerBlocked && option.selectable && templateChoice?.scope === templatePickerScope) setTemplateChoice({ scope: templatePickerScope, key: option.templateKey }); }}
+                    describe={option => ({ title: option.templateName, detail: option.docxFileName ?? 'DOCX binary 없음', status: option.selectable ? '선택 가능' : option.unavailableReason ?? '사용 불가', disabled: !option.selectable, selectLabel: `${option.templateName} 선택` })}
+                    empty={{ message: '선택할 템플릿이 없습니다.' }} />
+                </SsooWorkspaceDialogBody>
+                <SsooWorkspaceDialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setTemplateChoice(null)}>취소</Button>
+                  <Button type="button" disabled={templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !activePreview.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)}
+                    onClick={() => {
+                      if (templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !activePreview.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)) return;
+                      setSelectedTemplateKey(templateChoice.key);
+                      setTemplateChoice(null);
+                    }}>선택 적용</Button>
+                </SsooWorkspaceDialogFooter>
+              </SsooWorkspaceDialogContent>
+            </Dialog>
             {selectedTemplate ? (
               <span className="block text-caption-2xs">
                 {selectedTemplate.docxFileName ?? 'DOCX binary 없음'} · {selectedTemplate.docxOrigin === 'uploaded' ? '업로드 템플릿' : '자동 생성 템플릿'} · {selectedTemplate.reviewStatus === 'confirmed' ? '검토 확정' : '검토 대기'}
               </span>
             ) : null}
-          </label>
+          </div>
 
           <div>
             <h3 className="mb-2 text-sm font-semibold text-foreground">{previewSourceLabel}</h3>

@@ -1,11 +1,11 @@
 'use client';
 
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import Image from 'next/image';
 import {
   Dialog,
-  DialogContent,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,10 @@ export interface ImagePreviewDialogProps {
 }
 
 export function ImagePreviewDialog({ open, onOpenChange, src, alt = '이미지 미리보기' }: ImagePreviewDialogProps) {
+  const entryFocus = React.useRef<HTMLElement | null>(null);
+  const previewSession = React.useRef(false);
+  const movingToLightbox = React.useRef(false);
+  const zoomTrigger = React.useRef<HTMLButtonElement>(null);
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
 
   // 모달 닫힐 때 상태 초기화
@@ -37,6 +41,7 @@ export function ImagePreviewDialog({ open, onOpenChange, src, alt = '이미지 �
   }, [src]);
 
   const handleOpenLightbox = () => {
+    movingToLightbox.current = true;
     setLightboxOpen(true);
   };
 
@@ -48,18 +53,34 @@ export function ImagePreviewDialog({ open, onOpenChange, src, alt = '이미지 �
 
   return (
     <>
-      {/* Dialog는 lightbox가 열리면 숨기되 unmount하지 않음 */}
+      {/* 확대 보기를 닫으면 미리보기의 확대 버튼으로 돌아갑니다. */}
       {!lightboxOpen && (
         <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-lg h-[480px] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-body-sm truncate">{alt}</DialogTitle>
-          </DialogHeader>
+        <SsooWorkspaceDialogContent size="detail" aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            movingToLightbox.current = false;
+            if (!previewSession.current) {
+              entryFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              previewSession.current = true;
+            }
+          }}
+          onCloseAutoFocus={event => { if (movingToLightbox.current) event.preventDefault(); }}
+          returnFocus={() => {
+            const target = entryFocus.current;
+            previewSession.current = false;
+            entryFocus.current = null;
+            return target;
+          }}>
 
-          <div className="flex-1 min-h-0 flex items-center justify-center p-2">
+          <SsooWorkspaceDialogHeader>
+            <DialogTitle className="text-body-sm break-words">{alt}</DialogTitle>
+          </SsooWorkspaceDialogHeader>
+
+          <SsooWorkspaceDialogBody layout="media">
             <Button variant="plain" size="plain"
+              ref={zoomTrigger}
               type="button"
-              className="relative h-full w-full cursor-pointer rounded-md transition-opacity hover:opacity-80"
+              className="relative h-[min(50dvh,28rem)] w-full cursor-pointer rounded-md transition-opacity hover:opacity-80"
               onClick={handleOpenLightbox}
               title="클릭하여 확대 보기"
             >
@@ -72,14 +93,14 @@ export function ImagePreviewDialog({ open, onOpenChange, src, alt = '이미지 �
                 sizes="(max-width: 768px) 100vw, 32rem"
               />
             </Button>
-          </div>
+          </SsooWorkspaceDialogBody>
 
-          <div className="flex justify-end">
+          <SsooWorkspaceDialogFooter>
             <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
               닫기
             </Button>
-          </div>
-        </DialogContent>
+          </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogContent>
       </Dialog>
       )}
 
@@ -87,6 +108,7 @@ export function ImagePreviewDialog({ open, onOpenChange, src, alt = '이미지 �
       <ImageLightbox
         open={lightboxOpen}
         onClose={handleCloseLightbox}
+        returnFocus={() => zoomTrigger.current}
         src={src}
         alt={alt}
       />

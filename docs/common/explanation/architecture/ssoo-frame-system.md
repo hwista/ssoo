@@ -16,12 +16,12 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
 - 5개 앱(PMS/BMS/DMS/SNS/Admin)의 sidebar는 하나의 동작으로 통일한다. 토글로 접기/펼치기를 전환하고, 접힌 상태에서는 rail을 보이다가 마우스 hover 시 전체 sidebar가 펼쳐진다.
 - sidebar 동작 차이를 서비스별 optional mode로 만들지 않는다. 도메인 차이는 slot/data로만 표현한다.
 - 5개 앱의 sidebar 표현/동작 계층은 `SsooSidebarSurface`가 소유한다. 앱은 공용 visible identity의 brand title, brand action icon/event, search value/change/clear handler, refresh action, section 정의, tree node data, item click action만 주입한다.
-- mobile breakpoint에서는 Admin/BMS/PMS/SNS가 `useSsooMobileViewport`와 `SsooMobileSidebarOverlay`를 사용해 같은 modal sidebar 계약을 따른다. overlay는 backdrop 클릭과 Escape 닫기, `dialog`/`aria-modal` 시맨틱, body scroll lock을 소유하고 앱은 열림 상태와 sidebar content만 주입한다. DMS의 기존 모바일 준비 안내는 별도 제품 지원 게이트이므로 명시적인 지원 전환 없이 overlay로 대체하지 않는다.
+- mobile breakpoint에서는 Admin/BMS/PMS/SNS가 `useSsooMobileViewport`와 `SsooMobileSidebarOverlay`를 사용해 같은 modal sidebar 계약을 따른다. overlay는 backdrop 클릭과 Escape 닫기, `dialog`/`aria-modal` 시맨틱, body scroll lock을 소유하고 앱은 열림 상태와 sidebar content만 주입한다. 현재 DMS도 AppLayout의 mobileSidebar/Header/Content 진입을 제공하므로 다섯 앱 모두 390px 팝업·복귀 검수 대상이다. 아래 변경 이력의 과거 모바일 준비 안내는 당시 상태이며 현재 지원 제외 근거가 아니다.
 - 전역 CSS/token 정본은 `packages/web-shell/src/styles/ssoo-global.css`이며, 앱별 theme token도 `body[data-ssoo-theme]` 기준으로 이 파일이 소유한다. 각 앱의 `globals.css`는 Tailwind directive/공통 utility를 복제하지 않고, 도메인 전용 CSS 또는 theme token이 공용 CSS에서 제공된다는 짧은 표식만 둔다.
 - Tailwind theme extension 정본은 `@ssoo/web-ui/tailwind-preset`이다. 5개 웹 앱은 앱별 `tailwind.config.*`에 typography/spacing/radius/color extension을 재선언하지 않고, preset과 content scan 대상만 선언한다.
 - 내부 페이지 primitive 적용은 `apps/web`, `packages/web-shell`, `packages/web-auth` 전역 TSX surface 기준으로 강제한다. 원시 `button/input/textarea/select/table/thead/tbody/tfoot/tr/th/td` 소비는 `verify:ui-consumption`에서 실패한다.
 - 검색 입력의 목적·autofill 경계는 `packages/web-shell/src/search-input.tsx`의 `SsooSearchInput`이 소유한다. 공용 `Input`은 목적 중립으로 유지하고, header/sidebar/DataGrid/viewer와 5앱 화면별 검색·filter·lookup은 안정적인 `id/name`, accessible label, `type="search"`, intent marker와 non-credential autofill hint를 공용 계약에서 받는다. 앱은 기존 query state, GET query, API, Enter, clear, 선택 로직을 그대로 소유한다.
-- `SsooSearchInput`의 2차 guard는 앱 source와 다른 native-autofill 값만, 실제 텍스트 입력 의도가 없을 때 거부한다. 따라서 URL·persisted 초기값과 사용자가 직접 입력·paste·drop·IME로 넣은 `admin`은 보존한다. 비제어 field의 `defaultValue`가 URL·탭 상태 변경으로 바뀌면 DOM과 guard 기준값도 함께 동기화한다. 구조상 검색 시설인 header/sidebar/독립 검색 페이지만 고유 label의 search landmark를 사용하고, 화면 내부 조건·lookup에는 새 form/landmark를 만들지 않는다. 공용 DataWorkspace와 PMS page filter의 동적 text renderer를 포함한 고객·활동 담당자 후보의 entity-lookup 1개를 포함한 현행 49개 inventory와 신규 raw 검색 우회는 `verify:input-intent`가 강제한다.
+- `SsooSearchInput`의 2차 guard는 앱 source와 다른 native-autofill 값만, 실제 텍스트 입력 의도가 없을 때 거부한다. 따라서 URL·persisted 초기값과 사용자가 직접 입력·paste·drop·IME로 넣은 `admin`은 보존한다. 비제어 field의 `defaultValue`가 URL·탭 상태 변경으로 바뀌면 DOM과 guard 기준값도 함께 동기화한다. 구조상 검색 시설인 header/sidebar/독립 검색 페이지만 고유 label의 search landmark를 사용하고, 화면 내부 조건·lookup에는 새 form/landmark를 만들지 않는다. PMS page filter가 위임하는 공용 DataWorkspace 동적 text renderer와 공용 개체 검색 조립으로 모은 현행 43개 inventory와 신규 raw 검색 우회는 `verify:input-intent`가 강제한다.
 - DMS의 통합 검색은 루트 `AppLayout`을 유지한 채 header 또는 홈 `AI 검색` 액션으로 여는 MDI 탭이다. 브라우저 회귀는 direct page navigation으로 이 상태를 대체하지 않고 실제 UI 액션을 사용하며, 입력 계약 변경이 DMS route/MDI 소유권을 함께 바꾸지 않게 한다.
 - 원자 UI inventory 정본은 `packages/web-ui/primitive-inventory.json`이다. inventory에 등록된 모든 원자는 `platform` 상태여야 하며, `verify:ui-primitives`는 inventory 밖 앱 로컬 primitive 추가, 중간/local-only 상태, 앱 로컬 재정의를 preflight/build/push guard에서 차단한다. 두 gate의 자세한 기준은 [UI Primitive Inventory](ui-primitive-inventory.md)를 따른다.
 - 전역 디자인 경험 표준은 `web-shell`/`web-ui`에 한정하지 않는다. app `globals.css`, 공용 원자 UI, 페이지 템플릿, shared auth surface와 도메인 앱이 보유한 `components/templates`, `components/common/{page,datagrid,form}`, DMS settings surface 같은 재사용 surface, 그리고 `apps/web/*/src/components/pages/**` 최종 페이지 내부와 주요 App Router page/error surface도 같은 표준 대상이다. 공용/도메인 surface 및 최종 페이지 style drift, raw `white`/`black` visual token 직접 사용은 `verify:ui-style-boundary`가 build/preflight/push guard에서 차단한다.
@@ -85,6 +85,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - `mode`로 workbench/document/social/content-only 성격을 표시한다.
   - `sidebarMode`, `sidebarExpanded`를 받아 `SSOO_SHELL_METRICS` 기준으로 main offset을 공통 계산한다.
   - header/tabbar/sidebar/content를 slot으로 받는다.
+  - `reserveFloatingActionSpace`는 기본값이 `false`인 하단 작업 공간 계약이다. 켜면 main 밖의 형제 영역에 `SSOO_SHELL_METRICS.floatingAction.buttonSize + edgeInset`만큼 공간을 확보해 기본 위치의 떠 있는 작업 버튼이 본문을 가리지 않게 한다. 버튼 표시와 공간 활성화의 업무 조건은 앱이 같은 판정으로 연결하며, 화면별 임의 여백으로 대신하지 않는다. DMS는 기존 AI 버튼의 크기·가장자리 간격과 드래그 동작을 유지한 채 이 계약을 소비한다.
   - `theme` prop 또는 앱 root의 `body[data-ssoo-theme]`로 theme preset key를 전달할 수 있다. 앱은 frame root/background/content `<main>` class나 inline style을 직접 주입하지 않는다.
 
 - `useSsooMobileViewport`, `SsooMobileSidebarOverlay`
@@ -407,7 +408,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 ## 편집 종료·필드·가상화 행의 소유 계약
 
 - `useSsooEditorExit({ scopeKey, dirty, busy, confirmation? })`는 로컬 창 닫기·목록 복귀·대상 이동의 확인과 최신 대상/busy 재검사를 소유한다. `requestExit(callback)`은 비동기 콜백 완료를 기다리고 실행 결과를 반환한다. 초안·기준선·저장·reset은 업무 모듈에 남긴다. 닫힌 편집기는 scopeKey를 null로 두고, MDI/브라우저 이탈에는 같은 dirty/busy를 `useSsooUnsavedChanges`로 등록한다. 저장 성공 뒤 종료는 해당 요청과 대상이 유효한지 업무 소유부가 확인한다.
-- 호출 버튼이 가상화로 재생성될 수 있으면 `SsooWorkspaceDialogContent.returnFocus`에서 최신 동일 대상 버튼을 반환한다. 표시·inert·비활성 및 새 팝업의 초점 우선권은 공용 복원 정책에 맡긴다.
+- 호출 버튼이 가상화로 재생성될 수 있으면 `SsooWorkspaceDialogContent.returnFocus`에서 최신 동일 대상 버튼을 반환한다. 표시·inert·비활성 및 새 팝업의 초점 우선권은 공용 복원 정책에 맡긴다. `SsooWorkspaceAlertDialogContent.returnFocus`는 Radix trigger 없이 여는 확인창의 같은 계약이다. 선택적 resolver가 null을 반환하면 원래 trigger로의 자동 fallback도 막으며, 호출자가 새 요청·계정/대상 수명 무효화를 소유한다. 미지정 확인창은 기존 Radix 복귀를 유지한다.
 - `SsooField`는 직접 Input/NativeSelect/Textarea의 기존 이름·설명 연결을 유지한다. RHF Controller나 복합 선택기는 `children={(controlProps) => ...}`로 id/aria-labelledby/aria-describedby/required/aria-required/aria-invalid를 실제 입력·trigger에 전달한다. `required` 표시와 접근성 속성은 업무 검증을 대신하지 않으며, 복합 Select의 제출 검증은 Select/RHF 소유부에 유지한다. 여러 입력 그룹에는 group 계약을 사용한다.
 - `SsooGridColumnDef.cell`은 render callback이며 함수 identity를 React 컴포넌트 identity로 사용하지 않는다. Hook이 필요하면 반환하는 별도 컴포넌트에서 사용한다. 같은 행의 조회·열 재구성으로 불필요한 재마운트를 만들지 않지만 가상화·모바일 전환은 셀을 정상적으로 unmount할 수 있다. 편집 대상·초안·pending·장기 Dialog는 행 밖의 업무 소유부가 유지하고 셀은 안정된 대상 키로 편집을 요청한다.
 - 미저장 훅은 clean/idle 상태를 불필요하게 등록하지 않으며, dirty/busy 종료·unmount 시 자기 등록만 해제한다. 이 구조의 코드·후보 증거와 앱별 미검증 범위는 [공용 UX 적용 대장](2026-11-26-pms-bms-sns-ux-rollout.md)에 기록한다. 공용 사용 자체를 실제 편집 보존의 증명으로 보지 않는다.
@@ -422,6 +423,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 | 날짜 | 변경 내용 |
 |------|-----------|
+| 2026-12-07 | 떠 있는 작업 버튼의 기본 위치가 본문 주 작업을 가리지 않도록 선택적 공용 하단 공간과 floatingAction 크기 정본 추가. 기본값 off와 기존 AI 드래그·진입을 보존하며 실제 낮은 높이 검수는 별도 인수 |
 | 2026-11-27 | 설정 화면의 본문 스크롤 밖 결과·복구 표면을 위한 선택적 headerSlot 추가, 기존 본문 슬롯·변경 소유 유지 |
 | 2026-11-27 | MDI 명시 이동의 미저장 폐기 시 대상 pane 초기화 및 이전 새로고침 완료 무효화 계약 기록 |
 | 2026-11-26 | 공용 프로필의 삭제 확정 이벤트 소비와 조회 실패 시 초안을 유지하는 읽기 복구 계약 추가 |
@@ -509,3 +511,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 - 공용 개인 프로필의 기술·경력 편집은 SNS API를 사용한다. 기술 사전 등록, 게시판·게시물·공유 승인은 SNS 도메인에 남는다. 공용 프로필은 게시물 추가 조회와 SNS 상세 목적지를 제공하며 다른 앱의 게시물 편집기를 복제하지 않는다.
 - 게시물 삭제가 확정되면 SNS 소유부는 기존 `sns.feed.changed`의 선택적 `deleted: true`와 `postId`를 전달한다. 공용 프로필은 로컬/SSE 이벤트에서 그 ID만 제외하고 조회 revision을 무효화한다. 일반 변경 이벤트나 삭제 실패를 삭제 확정으로 해석하지 않으며, 뒤늦은 이전 응답·재조회 실패가 삭제 카드를 복원하지 않게 한다. 다른 카드·커서·편집 초안과 조회 오류는 보존한다. 프로필 조회 오류의 `프로필 다시 조회`는 기존 공용 오류 actions로 읽기만 재시도하며 저장 오류의 재전송과 구별한다. 후속 후보와 실제 적용 검증은 [공용 UX 적용 대장](2026-11-26-pms-bms-sns-ux-rollout.md)에 기록한다.
 - 적용 범위와 브라우저 증거는 [SNS 정비 대장](../../../sns/planning/2026-11-24-maintenance.md)에 기록한다.
+
+## 팝업 구조와 검색 선택의 공용 계약
+
+2026-12-03 사용자 요청의 목적별 크기, 명시 영역, 제출·초점·복구와 5앱 적용 기준은 [팝업 표준화 정본](2026-12-03-popup-standardization.md)을 따른다. 데이터와 업무 변경은 각 앱에 남고 외형·가용 높이·작업 배치만 공용 recipe가 소유한다.

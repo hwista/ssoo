@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { SsooField, SsooWorkspaceDisclosure } from '@ssoo/web-shell';
 import { SsooWorkspaceResults, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent, useSsooUnsavedChanges, useSsooWorkspaceConfirm } from '@ssoo/web-shell';
@@ -7,7 +9,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useState } from 'react';
 import type { AuthEmailDeliveryMessageSummary } from '@ssoo/types/common';
 import { SsooErrorNotice, SsooDataGrid, SsooWorkspaceSection, type SsooDataGridColumnDef } from '@ssoo/web-shell';
-import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, NativeSelect, Textarea } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { useEmailMessages, useRetryEmailDelivery } from '@/hooks/queries/useAuthAdmin';
 import { OperationHistoryButton } from '../access/OperationHistoryButton';
 
@@ -53,9 +55,16 @@ function EmailMessageDialog({ message, ready, onClose }: { message: AuthEmailDel
     if (!ready || retry.isPending || !reason.trim()) return;
     try { await retry.mutateAsync({ messageId: message.messageId, reason: reason.trim(), expectedUpdatedAt: message.updatedAt }); onClose(); } catch { /* Preserve the failed action for correction. */ }
   };
-  return <><Dialog open onOpenChange={value => { if (!value) void close(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>인증 메일 상세</DialogTitle><DialogDescription>전달 상태와 실패 원인을 확인합니다.</DialogDescription></DialogHeader>
-    <div className="space-y-3 break-words text-sm"><p>{message.recipient} · {message.templateCode === 'auth.password-reset' ? '비밀번호 복구' : '기타 인증 메일'}</p><p>{message.deliveryTarget === 'local' && message.statusCode === 'sent' ? '로컬 수신함 보관' : labels[message.statusCode] || message.statusCode}</p><SsooWorkspaceDisclosure summary="메일 식별 정보"><p>유형 코드: {message.templateCode}</p><p>메일 번호: {message.messageId}</p></SsooWorkspaceDisclosure><p>생성 {date(message.createdAt)} · 전달 {date(message.sentAt)} · 실패 {date(message.failedAt)}</p>{message.failReason && <SsooErrorNotice error={message.failReason} />}<OperationHistoryButton filter={{ category: 'email', subjectId: message.messageId }} beforeNavigate={canLeave} onNavigate={() => onClose()} />
-      {message.statusCode === 'failed' && <>{!ready && <p>발송 설정이 준비되지 않아 실패 상태를 유지합니다.</p>}<SsooField label="메일 재시도 사유"><Textarea required value={reason} maxLength={2000} disabled={retry.isPending} onChange={event => setReason(event.target.value)} /></SsooField>{retry.error && <SsooErrorNotice error={retry.error} />}<Button disabled={!ready || !reason.trim() || retry.isPending} onClick={submit}>이 메일 재시도</Button></>}
-    </div>
+  return <><Dialog open onOpenChange={value => { if (!value) void close(); }}><SsooWorkspaceDialogContent size="detail">
+    <DialogHeader><DialogTitle>인증 메일 상세</DialogTitle><DialogDescription>전달 상태와 실패 원인을 확인합니다.</DialogDescription></DialogHeader>
+
+    <DialogBody>
+      <div className="space-y-3 break-words text-sm"><SsooFormGrid><SsooFormRegion><p>{message.recipient} · {message.templateCode === 'auth.password-reset' ? '비밀번호 복구' : '기타 인증 메일'}</p></SsooFormRegion><SsooFormRegion><p>{message.deliveryTarget === 'local' && message.statusCode === 'sent' ? '로컬 수신함 보관' : labels[message.statusCode] || message.statusCode}</p></SsooFormRegion><SsooFormRegion><SsooWorkspaceDisclosure summary="메일 식별 정보"><p>유형 코드: {message.templateCode}</p><p>메일 번호: {message.messageId}</p></SsooWorkspaceDisclosure></SsooFormRegion><SsooFormRegion><p>생성 {date(message.createdAt)} · 전달 {date(message.sentAt)} · 실패 {date(message.failedAt)}</p></SsooFormRegion>{message.failReason && <SsooFormRegion><SsooErrorNotice error={message.failReason} /></SsooFormRegion>}<SsooFormRegion><OperationHistoryButton filter={{ category: 'email', subjectId: message.messageId }} beforeNavigate={canLeave} onNavigate={() => onClose()} /></SsooFormRegion>
+        {message.statusCode === 'failed' && <>{!ready && <SsooFormRegion><p>발송 설정이 준비되지 않아 실패 상태를 유지합니다.</p></SsooFormRegion>}<SsooField span="full" label="메일 재시도 사유"><Textarea required value={reason} maxLength={2000} disabled={retry.isPending} onChange={event => setReason(event.target.value)} /></SsooField></>}
+      </SsooFormGrid></div>
+    </DialogBody>
+    <DialogFooter feedback={(message.statusCode === 'failed' && retry.error) ? <>{message.statusCode === 'failed' && <>{retry.error && <SsooErrorNotice error={retry.error} />}</>}</> : null}><Button type="button" variant="outline" disabled={retry.isPending} onClick={() => { void close(); }}>닫기</Button>{message.statusCode === 'failed' && <Button type="button" disabled={!ready || !reason.trim() || retry.isPending} onClick={submit}>이 메일 재시도</Button>}
+    </DialogFooter>
+
   </SsooWorkspaceDialogContent></Dialog>{dialog}</>;
 }

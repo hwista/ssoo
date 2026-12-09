@@ -20,6 +20,7 @@ import {
 } from '@/components/pages/settings/_utils/settingsNavigation';
 import { parseDmsDocumentEntryPath } from '@/lib/utils/documentEntry';
 import { useOpenDocumentTab } from '@/hooks/useOpenDocumentTab';
+import { useFloatingAssistantVisibility } from '@/hooks/useFloatingAssistantVisibility';
 import { Sidebar } from './sidebar';
 import { Header } from './Header';
 import { TabBar } from './TabBar';
@@ -36,6 +37,7 @@ import { ContentArea } from './ContentArea';
  * 내부 탭 기반 화면 전환은 ContentArea가 담당한다.
  */
 export function AppLayout() {
+  const { showButton: reserveFloatingActionSpace } = useFloatingAssistantVisibility();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const closeMobileMenu = React.useCallback(() => setIsMobileMenuOpen(false), []);
   const toggleMobileMenu = React.useCallback(() => setIsMobileMenuOpen((current) => !current), []);
@@ -56,7 +58,10 @@ export function AppLayout() {
   const openTab = useTabStore((state) => state.openTab);
   const activateTab = useTabStore((state) => state.activateTab);
   const updateTab = useTabStore((state) => state.updateTab);
+  const clearWorkspaceRouteHandoff = useTabStore((state) => state.clearWorkspaceRouteHandoff);
+  const consumeWorkspaceRouteHandoff = useTabStore((state) => state.consumeWorkspaceRouteHandoff);
   const pathname = usePathname();
+  const handledRoute = React.useRef<string | null>(null);
   const searchParams = useSearchParams();
   const currentRoutePath = React.useMemo(() => {
     const search = searchParams.toString();
@@ -86,10 +91,14 @@ export function AppLayout() {
   }, [currentUserId, documentEntryPath, documentHighlight, openDocumentTab]);
 
   React.useEffect(() => {
+    const routeKey = JSON.stringify([currentUserId, currentRoutePath]);
+    if (handledRoute.current === routeKey) return;
+    handledRoute.current = routeKey;
+    if (pathname !== '/') clearWorkspaceRouteHandoff();
     if (documentEntryPath) return;
     if (pathname === '/') {
       exitSettings();
-      activateTab(HOME_TAB.id);
+      if (!consumeWorkspaceRouteHandoff(pathname, currentUserId)) activateTab(HOME_TAB.id);
       return;
     }
 
@@ -133,7 +142,7 @@ export function AppLayout() {
         icon: 'Search',
       });
     }
-  }, [activateTab, currentRoutePath, documentEntryPath, exitSettings, openSettingsSection, openTab, pathname, updateTab]);
+  }, [activateTab, clearWorkspaceRouteHandoff, consumeWorkspaceRouteHandoff, currentRoutePath, currentUserId, documentEntryPath, exitSettings, openSettingsSection, openTab, pathname, updateTab]);
 
   React.useEffect(() => {
     const workspace = settingsConfig?.personal.workspace;
@@ -178,6 +187,7 @@ export function AppLayout() {
     return (
       <SsooAppFrame
         mode="document"
+        reserveFloatingActionSpace={reserveFloatingActionSpace}
         sidebarMode="none"
         sidebarSlot={isMobileMenuOpen ? (
           <SsooMobileSidebarOverlay
@@ -211,6 +221,7 @@ export function AppLayout() {
   return (
     <SsooAppFrame
       mode="document"
+      reserveFloatingActionSpace={reserveFloatingActionSpace}
       sidebarMode="collapsible"
       sidebarExpanded={sidebarOpen}
       sidebarSlot={

@@ -12,7 +12,7 @@ const sources: HistorySource[] = [
   { id: 'user', label: '사용자', table: 'cm_user_h', key: 'user_id', path: '/users', fields: ['user_name', 'display_name', 'role_code', 'is_active', 'memo'] },
   { id: 'auth-account', label: '로그인 계정', table: 'cm_user_auth_h', key: 'user_id', path: '/users', fields: ['login_id', 'account_status_code', 'login_fail_count', 'locked_until'] },
   { id: 'session', label: '세션', table: 'cm_user_session_h', key: 'session_id', path: '/users', fields: ['user_id', 'issued_app', 'expires_at', 'revoked_at', 'revoke_reason'] },
-  { id: 'organization', label: '회사·조직', table: 'cm_organization_h', key: 'org_id', path: '/organizations', fields: ['org_code', 'org_name', 'org_type', 'org_class', 'parent_org_id', 'is_active', 'memo'] },
+  { id: 'organization', label: '회사·조직', table: 'cm_organization_h', key: 'org_id', path: '/organizations', fields: ['org_code', 'org_name', 'org_type', 'org_class', 'scope', 'parent_org_id', 'is_active', 'memo'] },
   { id: 'membership', label: '소속', table: 'cm_user_org_h', key: 'user_org_relation_id', path: '/organizations', fields: ['user_id', 'org_id', 'is_primary', 'is_leader', 'position_code', 'effective_from', 'effective_to', 'is_active', 'memo'] },
   { id: 'enrollment', label: '플랫폼 참여', table: 'cm_platform_enrollment_h', key: 'id', path: '/users', fields: ['user_id', 'status_code', 'source_code', 'is_active', 'memo'] },
   { id: 'service-grant', label: '서비스 이용권', table: 'cm_service_grant_h', key: 'id', path: '/applications', fields: ['user_id', 'org_id', 'service_code', 'role_code', 'scope_key', 'source_code', 'expires_at', 'is_active', 'memo'] },

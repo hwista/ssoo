@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooFormGrid, SsooField } from '@ssoo/web-shell';
+
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
@@ -178,40 +180,36 @@ export function ApprovalRoutePolicySection({
             )}
           </div>
         </div>
-        <div className="mt-3 grid gap-2 md:grid-cols-2 [@container(max-width:559px)]:grid-cols-1">
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">정책 식별자</span>
+        <div className="mt-3"><SsooFormGrid>
+          <SsooField label="정책 식별자">
             <Input
               value={draft.routeKey}
               onChange={(event) => updateDraftField('routeKey', event.target.value)}
               placeholder="dms-bms-contract-standard"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">정책 이름</span>
+          </SsooField>
+          <SsooField label="정책 이름">
             <Input
               value={draft.routeName}
               onChange={(event) => updateDraftField('routeName', event.target.value)}
               placeholder="DMS BMS contract standard approval route"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">정책 버전</span>
+          </SsooField>
+          <SsooField label="정책 버전">
             <Input
               value={draft.policyVersion}
               onChange={(event) => updateDraftField('policyVersion', event.target.value)}
               placeholder="dms-bms-contract-standard@2026-07-09"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">적용 조직</span>
+          </SsooField>
+          <SsooField label="적용 조직">
             <Input
               value={draft.organizationScope}
               onChange={(event) => updateDraftField('organizationScope', event.target.value)}
               placeholder="global"
             />
-          </label>
-        </div>
+          </SsooField>
+        </SsooFormGrid></div>
       </article>
 
       <article
@@ -219,7 +217,12 @@ export function ApprovalRoutePolicySection({
         className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card px-4 py-3 [container-type:inline-size]"
       >
         <h3 className="text-label-strong text-ssoo-primary">승인 역할</h3>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-3"><SsooField label="승인 역할" actions={
+          <Button type="button" variant="outline" onClick={addRole} className="shrink-0 gap-1">
+            <Plus className="h-4 w-4" />
+            역할 추가
+          </Button>
+        }>
           <Input
             value={roleDraft}
             onChange={(event) => setRoleDraft(event.target.value)}
@@ -231,11 +234,7 @@ export function ApprovalRoutePolicySection({
             }}
             placeholder="legal-reviewer"
           />
-          <Button type="button" variant="outline" onClick={addRole} className="shrink-0 gap-1">
-            <Plus className="h-4 w-4" />
-            역할 추가
-          </Button>
-        </div>
+        </SsooField></div>
 
         <div className="mt-3 space-y-2">
           {normalizeRoles(draft.requiredRoles).map((role, index) => (

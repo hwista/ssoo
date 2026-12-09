@@ -77,9 +77,11 @@ function toRequestParams(params?: MasterFilters) {
 async function listMasterItems<T>(
   path: string,
   params?: MasterFilters,
+  signal?: AbortSignal,
 ): Promise<ApiResponse<PaginatedResponse<T>>> {
   const response = await apiClient.get<MasterListApiResponse<T>>(path, {
     params: toRequestParams(params),
+    signal,
   });
 
   if (!response.data.success || !response.data.data || !response.data.meta) {
@@ -112,8 +114,8 @@ export const pmsMasterApi = {
     return response.data;
   },
 
-  sites: async (params?: MasterFilters): Promise<ApiResponse<PaginatedResponse<PlantSite>>> =>
-    listMasterItems<PlantSite>('/master/sites', params),
+  sites: async (params?: MasterFilters, signal?: AbortSignal): Promise<ApiResponse<PaginatedResponse<PlantSite>>> =>
+    listMasterItems<PlantSite>('/master/sites', params, signal),
 
   createSite: async (data: CreatePlantSiteRequest): Promise<ApiResponse<PlantSite>> => {
     const response = await apiClient.post<ApiResponse<PlantSite>>('/master/sites', data);
@@ -135,8 +137,9 @@ export const pmsMasterApi = {
 
   systemCatalogs: async (
     params?: MasterFilters,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<PaginatedResponse<SystemCatalog>>> =>
-    listMasterItems<SystemCatalog>('/master/system-catalogs', params),
+    listMasterItems<SystemCatalog>('/master/system-catalogs', params, signal),
 
   createSystemCatalog: async (
     data: CreateSystemCatalogRequest,
@@ -165,8 +168,9 @@ export const pmsMasterApi = {
 
   systemInstances: async (
     params?: MasterFilters,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<PaginatedResponse<SystemInstance>>> =>
-    listMasterItems<SystemInstance>('/master/system-instances', params),
+    listMasterItems<SystemInstance>('/master/system-instances', params, signal),
 
   createSystemInstance: async (
     data: CreateSystemInstanceRequest,

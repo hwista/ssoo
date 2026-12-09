@@ -1,4 +1,6 @@
 // Common Types
+export { ORGANIZATION_TYPES } from './organization';
+export type { OrganizationType, OrganizationScope } from './organization';
 
 export type {
   ParticipationPage, ParticipationFilter, ManagedMembership, ManagedServiceGrant,

@@ -1,11 +1,20 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  getSsooErrorMessage,
+  ssooToast as toast,
+} from '@ssoo/web-shell';
 import { useRef } from 'react';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
-import { SsooErrorNotice, getSsooErrorMessage } from '@ssoo/web-shell';
 import { FeedbackRecordActions } from './RecordActions';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
@@ -14,13 +23,12 @@ import { WorkRecordPages, useWorkRecordPage } from '@/components/pages/project/W
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Plus } from 'lucide-react';
-import { ssooToast as toast } from '@ssoo/web-shell';
 import { useCreateProjectIssue, useProjectAccess, useProjectControlIssues, useUpdateProjectIssue } from '@/hooks/queries/useProjects';
 import type { ProjectIssueItem } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { INITIAL_FEEDBACK_FORM, isLaunchFeedbackIssue, isOpenIssue, compareIssueRecency, createCode, getErrorMessage, isFeedbackIssueTerminal, LaunchFeedbackIssueCard, labelOf, QUICK_ISSUE_TYPE_LABELS, ISSUE_STATUS_LABELS, QUICK_PRIORITY_LABELS } from './shared';
@@ -217,69 +225,72 @@ export function FeedbackPanel({ projectId }: { projectId: number }) {
       <SsooWorkspaceDialogContent size="detail"
         data-testid="pms-review-feedback-dialog"
       >
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>피드백 이슈 등록</DialogTitle>
           <DialogDescription>
             사용자 확인·개선 요청·장애 제보를 프로젝트 정식 이슈로 남깁니다.
           </DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createProjectIssue.isPending} className="space-y-4 py-2">
-          <SsooField label="피드백 제목" required><Input
-            placeholder="피드백 제목"
-            data-testid="pms-review-feedback-title-input"
-            value={feedbackForm.issueTitle}
-            onChange={(event) =>
-              setFeedbackForm({ ...feedbackForm, issueTitle: event.target.value })
-            }
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <SsooField label="이슈 유형">{controlProps => (<Select
-              value={feedbackForm.issueTypeCode}
-              onValueChange={(value) =>
-                setFeedbackForm({ ...feedbackForm, issueTypeCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(QUICK_ISSUE_TYPE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="우선순위">{controlProps => (<Select
-              value={feedbackForm.priorityCode}
-              onValueChange={(value) =>
-                setFeedbackForm({ ...feedbackForm, priorityCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(QUICK_PRIORITY_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="설명"><Textarea
-            placeholder="상세 피드백"
-            data-testid="pms-review-feedback-description-input"
-            rows={4}
-            value={feedbackForm.description}
-            onChange={(event) =>
-              setFeedbackForm({ ...feedbackForm, description: event.target.value })
-            }
-          /></SsooField>
-        </fieldset>
-        {createProjectIssue.isError && <SsooErrorNotice error={createProjectIssue.error} message={`피드백 이슈를 등록하지 못했습니다. ${getSsooErrorMessage(createProjectIssue.error)}`} />}
-        <DialogFooter>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createProjectIssue.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="피드백 제목" required><Input
+                placeholder="피드백 제목"
+                data-testid="pms-review-feedback-title-input"
+                value={feedbackForm.issueTitle}
+                onChange={(event) =>
+                  setFeedbackForm({ ...feedbackForm, issueTitle: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="이슈 유형">{controlProps => (<Select
+                value={feedbackForm.issueTypeCode}
+                onValueChange={(value) =>
+                  setFeedbackForm({ ...feedbackForm, issueTypeCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(QUICK_ISSUE_TYPE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="우선순위">{controlProps => (<Select
+                value={feedbackForm.priorityCode}
+                onValueChange={(value) =>
+                  setFeedbackForm({ ...feedbackForm, priorityCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(QUICK_PRIORITY_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField span="full" label="설명"><Textarea
+                placeholder="상세 피드백"
+                data-testid="pms-review-feedback-description-input"
+                rows={4}
+                value={feedbackForm.description}
+                onChange={(event) =>
+                  setFeedbackForm({ ...feedbackForm, description: event.target.value })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createProjectIssue.isError && <SsooErrorNotice error={createProjectIssue.error} message={`피드백 이슈를 등록하지 못했습니다. ${getSsooErrorMessage(createProjectIssue.error)}`} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -295,7 +306,7 @@ export function FeedbackPanel({ projectId }: { projectId: number }) {
           >
             {createProjectIssue.isPending ? '등록 중...' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{createExit.dialog}</>);
 }

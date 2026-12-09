@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormRegion } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { useSsooUnsavedChanges, SsooContextHelp, SsooField } from '@ssoo/web-shell';
 import { SsooSettingsFields, useSsooEditorDraft, useSsooWorkspaceConfirm } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
@@ -6,7 +8,7 @@ import { SsooWorkspaceSection, SsooWorkspaceCollection } from '@ssoo/web-shell';
 import { useState, type ReactNode } from 'react';
 import type { IntegrationSettings, MailIntegrationConfig } from '@ssoo/types/common';
 import { SsooErrorNotice } from '@ssoo/web-shell';
-import { Button, Checkbox, Dialog, DialogDescription, DialogHeader, DialogTitle, Input, NativeSelect } from '@ssoo/web-ui';
+import { Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect } from '@ssoo/web-ui';
 import { useIntegration, useSaveIntegration, useProbeIntegration, useTestMail, useLocalMailbox, useLocalMail } from '@/hooks/queries/useIntegrations';
 
 export function MailSettingsPanel({ footer }: { footer?: ReactNode }) {
@@ -51,13 +53,11 @@ function MailSettingsForm({ initial, reload }: { initial: IntegrationSettings<'m
       {config.provider === 'microsoft-graph' && <>
         <SsooField label="메일 Tenant ID"><Input value={config.tenantId} onChange={event => change('tenantId', event.target.value)} /></SsooField>
         <SsooField label="메일 Client ID"><Input value={config.clientId} onChange={event => change('clientId', event.target.value)} /></SsooField>
-        <p className="text-sm text-muted-foreground md:col-span-2">Exchange Online 발신 사서함과 애플리케이션 Mail.Send 권한·관리자 동의가 필요합니다. 로그인용 Microsoft 설정과 별개입니다. 인증 성공만으로 수신 완료를 보장하지 않습니다.</p>
+        <SsooFormRegion><p className="text-sm text-muted-foreground">Exchange Online 발신 사서함과 애플리케이션 Mail.Send 권한·관리자 동의가 필요합니다. 로그인용 Microsoft 설정과 별개입니다. 인증 성공만으로 수신 완료를 보장하지 않습니다.</p></SsooFormRegion>
       </>}
-      {(config.provider === 'smtp' || config.provider === 'microsoft-graph') && <div className="space-y-2">
-        <label className="block space-y-1 text-sm"><span>{config.provider === 'smtp' ? 'SMTP 비밀번호' : '메일 Client Secret'}</span><Input id="mail-provider-secret" name="mail-provider-secret" type="password" autoComplete="off" data-ssoo-input-intent="noncredential-secret" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" value={secret} disabled={clearSecret} onChange={event => { setSecret(event.target.value); probe.reset(); }} placeholder="새 값 입력 · 공백은 해당 제공자의 기존 값 유지" /></label>
-        <label className="flex items-center gap-2 text-sm"><Checkbox checked={clearSecret} onCheckedChange={value => setClearSecret(value === true)} />이 제공자의 저장된 비밀값 삭제</label>
-        <p className="text-xs text-muted-foreground">현재 적용 제공자 비밀값: {initial.secretConfigured ? '저장됨 (조회 불가)' : '없음'}</p>
-      </div>}
+      {(config.provider === 'smtp' || config.provider === 'microsoft-graph') && <SsooField group label={config.provider === 'smtp' ? 'SMTP 비밀번호' : '메일 Client Secret'} htmlFor="mail-provider-secret"
+        hint={<><label className="flex items-center gap-2 text-sm"><Checkbox checked={clearSecret} onCheckedChange={value => setClearSecret(value === true)} />이 제공자의 저장된 비밀값 삭제</label><span>현재 적용 제공자 비밀값: {initial.secretConfigured ? '저장됨 (조회 불가)' : '없음'}</span></>}>
+        {control => <Input {...control} id="mail-provider-secret" name="mail-provider-secret" type="password" autoComplete="off" data-ssoo-input-intent="noncredential-secret" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" value={secret} disabled={clearSecret} onChange={event => { setSecret(event.target.value); probe.reset(); }} placeholder="새 값 입력 · 공백은 해당 제공자의 기존 값 유지" />}</SsooField>}
     </SsooSettingsFields>
     {config.provider !== 'environment' && <label className="flex items-center gap-2 text-sm"><Checkbox checked={config.enabled} disabled={busy} onCheckedChange={value => change('enabled', value === true)} />메일 발송 활성화</label>}
     <p className="text-sm text-muted-foreground">켜기 이후 생성 건부터 자동 발송합니다. 기존 대기 건은 발송 현황에서 수동 처리합니다.</p>
@@ -75,6 +75,15 @@ function MailSettingsForm({ initial, reload }: { initial: IntegrationSettings<'m
       errorActions={[{ label: '수신함 다시 조회', onClick: () => inbox.refetch() }]}
       empty={{ message: '로컬 수신 메일이 없습니다.' }}
       renderItem={item => <><p>{item.subject}</p><p className="text-muted-foreground">{item.to.join(', ')} · {new Date(item.createdAt).toLocaleString('ko-KR')}</p><Button variant="outline" size="sm" onClick={() => setSelected(item.id)}>본문 보기</Button></>} />}
-    <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>로컬 수신 메일</DialogTitle><DialogDescription>로컬에 보관된 내용입니다. 외부 수신자의 사서함에는 전달되지 않습니다.</DialogDescription></DialogHeader>{message.error ? <SsooErrorNotice error={message.error} /> : message.data ? <div className="space-y-3 text-sm"><p>{message.data.subject}</p><p className="break-all">{message.data.to.join(', ')}</p><pre className="whitespace-pre-wrap break-words font-sans">{message.data.text}</pre></div> : <p role="status">메일을 불러오는 중...</p>}</SsooWorkspaceDialogContent></Dialog>
+    <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }}><SsooWorkspaceDialogContent size="detail">
+      <DialogHeader><DialogTitle>로컬 수신 메일</DialogTitle><DialogDescription>로컬에 보관된 내용입니다. 외부 수신자의 사서함에는 전달되지 않습니다.</DialogDescription></DialogHeader>
+
+      <DialogBody>
+        {!message.error && (message.data ? <div className="space-y-3 text-sm"><p>{message.data.subject}</p><p className="break-all">{message.data.to.join(', ')}</p><pre className="whitespace-pre-wrap break-words font-sans">{message.data.text}</pre></div> : <p role="status">메일을 불러오는 중...</p>)}
+      </DialogBody>
+      <DialogFooter feedback={message.error ? <SsooErrorNotice error={message.error} /> : null}><Button type="button" variant="outline" onClick={() => setSelected(null)}>닫기</Button>
+      </DialogFooter>
+
+    </SsooWorkspaceDialogContent></Dialog>
   </fieldset>;
 }

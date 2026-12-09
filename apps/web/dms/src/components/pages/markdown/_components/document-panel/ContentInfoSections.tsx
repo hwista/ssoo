@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooField } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import { Check, CornerDownRight, FileText, Globe, ImageIcon, Link2, Plus, Sparkles, Tag, X } from 'lucide-react';
 import { LoadingSpinner } from '@/components/common/StateDisplay';
@@ -181,8 +183,10 @@ export function TagsSection({
         </div>
       )}
       {editable && !locked && (
-        <div className="flex gap-1 pt-2">
-          <Input
+        <SsooField label="태그 추가" span="full" group>
+        {control =>
+        <span className="flex gap-1">
+          <Input {...control}
             type="text"
             value={inputValue}
             onChange={(event) => setInputValue(event.target.value)}
@@ -198,7 +202,8 @@ export function TagsSection({
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>
-        </div>
+        </span>}
+        </SsooField>
       )}
     </ChipListSection>
   );
@@ -297,6 +302,7 @@ export function SummarySection({
         locked={locked}
         content={
           <div className="space-y-2">
+            <SsooField label="문서 요약" span="full">
             <Textarea
               value={summary}
               onChange={onChange}
@@ -309,6 +315,7 @@ export function SummarySection({
                   : 'border-ssoo-content-border bg-transparent focus:border-ssoo-primary',
               ].join(' ')}
             />
+            </SsooField>
             {aiSuggestion && (
               <div className="rounded border border-dashed border-ssoo-primary/30 bg-ssoo-primary/5 p-2">
                 <p className="mb-2 text-caption leading-relaxed text-ssoo-primary/80 whitespace-pre-wrap">{aiSuggestion}</p>
@@ -509,8 +516,10 @@ export function SourceLinksSection({
       locked={locked}
     >
       {editable && !locked && (
-        <div className="flex gap-1 pt-2">
-          <Input
+        <SsooField label="링크 추가" span="full" group>
+        {control =>
+        <span className="flex gap-1">
+          <Input {...control}
             type="text"
             value={inputValue}
             onChange={(event) => setInputValue(event.target.value)}
@@ -526,7 +535,8 @@ export function SourceLinksSection({
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>
-        </div>
+        </span>}
+        </SsooField>
       )}
     </ActivityListSection>
   );

@@ -174,7 +174,7 @@ export function TransitionListPage() {
         collapsible: true,
         filters: [
           { key: 'projectName', type: 'text', id: 'pms-transition-project-search-input', name: 'pms-transition-project-search-query', ariaLabel: '전환 프로젝트명 검색', placeholder: '프로젝트명' },
-          { key: 'customerId', type: 'select', placeholder: '고객사', options: customerOptions, width: '240px' },
+          { key: 'customerId', type: 'select', placeholder: '고객사', options: customerOptions, size: 'wide' },
           { key: 'stageCode', type: 'select', placeholder: '운영 상태', options: stageOptions },
         ],
         onSearch: handleSearch,

@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 
 import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
@@ -20,7 +22,7 @@ import type {
 } from '@ssoo/types/bms';
 import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
-import { BusinessOrganizationField, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
+import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -186,11 +188,11 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
   const [organizationOptions, setOrganizationOptions] = useState<BmsBusinessOrganizationOptionsSnapshot | null>(null);
   useEffect(() => setOrganizationSelection(query.ownerOrganizationId ?? ''), [query.ownerOrganizationId]);
   const currentOrganizations = organizationOptions?.authorizationKey === accessToken ? organizationOptions : null;
-  const draftOrganization = !directActualEditor.value.ownerOrganizationId ? '업무 조직 미선택'
+  const draftOrganization = !directActualEditor.value.ownerOrganizationId ? '사업부 미선택'
     : currentOrganizations?.status === 'ready' ? currentOrganizations.items.find(item => item.id === directActualEditor.value.ownerOrganizationId)?.name ?? '조직 확인 불가'
     : currentOrganizations?.status === 'unavailable' ? '조직 확인 불가' : '조직 확인 중';
   const directActualContext = `${draftOrganization} · ${directActualEditor.value.year}년 직접실적`;
-  const queryOrganization = !query.ownerOrganizationId ? '업무 조직 미선택'
+  const queryOrganization = !query.ownerOrganizationId ? '사업부 미선택'
     : currentOrganizations?.status === 'ready' ? currentOrganizations.items.find(item => item.id === query.ownerOrganizationId)?.name ?? '조직 확인 불가'
     : currentOrganizations?.status === 'unavailable' ? '조직 확인 불가' : '조직 확인 중';
   const canSaveDirectActual = Boolean(inputReady && !isDirectActualSaving && directActualDraft.businessType.trim() && directActualDraft.industryLine.trim() && directActualDraft.ownerName.trim());
@@ -351,7 +353,8 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
 
         <p className="mt-1 text-sm text-muted-foreground">확정 사업계획 대비 계약 청구계획 실적을 조회합니다.</p>
         <SsooWorkspaceDisclosure open={!isMobileViewport} summary={'조회 조건 · ' + ([`${query.year}년`, query.businessType || '전체 사업', query.industryLine || '전체 계열', query.search].filter(Boolean).join(' · '))}>
-          <form action="/business-plan-performance" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); updateQuery({ ownerOrganizationId: String(form.get('ownerOrganizationId') ?? '') }); }}><SsooWorkspaceFilters>
+          <form action="/business-plan-performance" onSubmit={(event) => { event.preventDefault(); if (!isBmsDivisionFormReady(event.currentTarget)) return;
+            const form = new FormData(event.currentTarget); updateQuery({ ownerOrganizationId: String(form.get('ownerOrganizationId') ?? '') }); }}><SsooWorkspaceFilters>
             <BusinessOrganizationField onOptionsChange={setOrganizationOptions} purpose="filter" autoSelect={false} name="ownerOrganizationId" value={query.ownerOrganizationId ?? ''} onChange={(ownerOrganizationId) => updateQuery({ ownerOrganizationId })} />
             <Input type="hidden" name="mode" value="source-compatible" />
             <SourceBprField label="사업년도 *" htmlFor="bpr-year"><NativeSelect id="bpr-year" name="year" value={String(query.year)} onChange={(event) => updateQuery({ year: Number(event.target.value) })}>{yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}</NativeSelect></SourceBprField>
@@ -452,6 +455,7 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
         <SsooWorkspaceDisclosure open={!isMobileViewport} summary={'조회 조건 · ' + ([`${query.year}년`, query.businessType || '전체 사업', query.industryLine || '전체 계열', query.search].filter(Boolean).join(' · '))}>
           <form action="/business-plan-performance" onSubmit={(event) => {
             event.preventDefault();
+            if (!isBmsDivisionFormReady(event.currentTarget)) return;
             const form = new FormData(event.currentTarget);
             updateQuery({ ownerOrganizationId: String(form.get('ownerOrganizationId') ?? ''), year: Number(form.get('year')), mode: form.get('mode') === 'source-compatible' ? 'source-compatible' : 'extended-actual', businessType: String(form.get('businessType') ?? ''), industryLine: String(form.get('industryLine') ?? ''), region: String(form.get('region') ?? 'all') as BmsBusinessPlanPreviewRegion, search: String(form.get('search') ?? '') });
           }}><SsooWorkspaceFilters>
@@ -499,7 +503,7 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
 }
 
 function SourceBprField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return <div className="w-[160px]"><label htmlFor={htmlFor} className="mb-1 block text-sm text-muted-foreground">{label}</label>{children}</div>;
+  return <SsooWorkspaceFilterField label={label} htmlFor={htmlFor}>{children}</SsooWorkspaceFilterField>;
 }
 
 function DirectActualInputPanel({
@@ -541,75 +545,59 @@ function DirectActualInputPanel({
           <p className="mt-1 text-xs text-muted-foreground">별도 manual-actual row · 매출 {formatWon(revenueTotal)} · 원가 {formatWon(costTotal)}</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 border-b p-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <label className="text-sm font-medium text-muted-foreground">
-          사업구분
-          <Input
+      <div className="border-b p-4"><SsooFormGrid columns={3}>
+        <SsooField label="사업구분"><Input
             value={draft.businessType}
             list="bms-business-plan-performance-business-types"
             onChange={(event) => updateField('businessType', event.target.value)}
-            className="mt-1"
+
           />
-        </label>
-        <label className="text-sm font-medium text-muted-foreground">
-          계열/산업
-          <Input
+        </SsooField>
+        <SsooField label="계열/산업"><Input
             value={draft.industryLine}
             list="bms-business-plan-performance-industry-lines"
             onChange={(event) => updateField('industryLine', event.target.value)}
-            className="mt-1"
+
           />
-        </label>
-        <label className="text-sm font-medium text-muted-foreground">
-          담당자
-          <Input value={draft.ownerName} onChange={(event) => updateField('ownerName', event.target.value)} className="mt-1" />
-        </label>
-        <label className="text-sm font-medium text-muted-foreground">
-          국내/해외
-          <NativeSelect value={draft.region} onChange={(event) => updateField('region', event.target.value === 'unspecified' ? 'unspecified' : event.target.value === 'overseas' ? 'overseas' : 'domestic')} className="mt-1">
+        </SsooField>
+        <SsooField label="담당자"><Input value={draft.ownerName} onChange={(event) => updateField('ownerName', event.target.value)}  />
+        </SsooField>
+        <SsooField label="국내/해외"><NativeSelect value={draft.region} onChange={(event) => updateField('region', event.target.value === 'unspecified' ? 'unspecified' : event.target.value === 'overseas' ? 'overseas' : 'domestic')} >
             <option value="unspecified">미선택</option><option value="domestic">국내</option>
             <option value="overseas">해외</option>
           </NativeSelect>
-        </label>
-        <label className="text-sm font-medium text-muted-foreground">
-          WBS
-          <Input value={draft.wbsCode} onChange={(event) => updateField('wbsCode', event.target.value)} className="mt-1" />
-        </label>
-        <label className="text-sm font-medium text-muted-foreground">
-          메모
-          <Input value={draft.memo} onChange={(event) => updateField('memo', event.target.value)} className="mt-1" />
-        </label>
+        </SsooField>
+        <SsooField label="WBS"><Input value={draft.wbsCode} onChange={(event) => updateField('wbsCode', event.target.value)}  />
+        </SsooField>
+        <SsooField label="메모"><Input value={draft.memo} onChange={(event) => updateField('memo', event.target.value)}  />
+        </SsooField>
         <datalist id="bms-business-plan-performance-business-types">
           {businessTypeOptions.map((option) => <option key={option} value={option} />)}
         </datalist>
         <datalist id="bms-business-plan-performance-industry-lines">
           {industryLineOptions.map((option) => <option key={option} value={option} />)}
         </datalist>
-      </div>
+      </SsooFormGrid></div>
       <div className="grid grid-cols-1 gap-2 p-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {draft.monthlyRevenueAmounts.map((revenueAmount, index) => (
           <div key={index + 1} className="rounded-md border bg-ssoo-content-bg p-2">
             <div className="text-xs font-semibold text-foreground">{index + 1}월</div>
-            <label className="mt-2 block text-caption-2xs font-medium text-muted-foreground">
-              매출
-              <Input
+            <SsooField label="매출"><Input
                 type="number"
                 min={0}
                 value={revenueAmount || ''}
                 onChange={(event) => updateMonth('monthlyRevenueAmounts', index, event.target.value)}
-                className="mt-1"
+
               />
-            </label>
-            <label className="mt-2 block text-caption-2xs font-medium text-muted-foreground">
-              원가
-              <Input
+            </SsooField>
+            <SsooField label="원가"><Input
                 type="number"
                 min={0}
                 value={draft.monthlyCostAmounts[index] || ''}
                 onChange={(event) => updateMonth('monthlyCostAmounts', index, event.target.value)}
-                className="mt-1"
+
               />
-            </label>
+            </SsooField>
           </div>
         ))}
       </div>

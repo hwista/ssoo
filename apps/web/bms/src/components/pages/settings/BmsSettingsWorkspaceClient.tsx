@@ -1,6 +1,7 @@
 'use client';
+import { SsooField, SsooFormRegion, SsooToggleField } from '@ssoo/web-shell';
 
-import { useSsooUnsavedChanges, SsooSettingsFields, SsooSettingsPage, SsooWorkspaceSection, SsooGridActions, SsooDataGrid, SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooUnsavedChanges, SsooSettingsFields, SsooSettingsPage, SsooWorkspaceSection, SsooGridActions, SsooDataGrid, SsooErrorNotice } from '@ssoo/web-shell';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, ArrowUpRight, Building2, Database, FileText, History, RefreshCw, RotateCcw, Save } from 'lucide-react';
@@ -14,14 +15,10 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
   Badge,
   Button,
-  Checkbox,
   Input,
   NativeSelect,
   Textarea,
@@ -255,13 +252,13 @@ export function BmsSettingsWorkspaceClient() {
                 <Field label="attempt 보존 기간(일)">
                   <Input type="number" min={7} max={3650} value={draft.attemptRetentionDays} disabled={!canManage} onChange={(event) => updateDraft('attemptRetentionDays', Number(event.target.value))} />
                 </Field>
-                  <div >
-                  <Field label="운영 메모">
+                  <SsooFormRegion>
+                  <SsooField label="운영 메모">
                     <Textarea value={draft.memo ?? ''} disabled={!canManage} maxLength={4000} rows={3} onChange={(event) => updateDraft('memo', event.target.value)} />
-                  </Field>
-                </div>
-                <ProvenanceItem label="저장소" value="database" icon={<Database className="h-4 w-4" />} />
-                <ProvenanceItem label="마지막 변경" value={`${formatDateTime(settings.updatedAt)} · ${settings.source.lastActivity ?? '-'}`} icon={<FileText className="h-4 w-4" />} />
+                  </SsooField>
+                </SsooFormRegion>
+                <SsooFormRegion><ProvenanceItem label="저장소" value="database" icon={<Database className="h-4 w-4" />} /></SsooFormRegion>
+                <SsooFormRegion><ProvenanceItem label="마지막 변경" value={`${formatDateTime(settings.updatedAt)} · ${settings.source.lastActivity ?? '-'}`} icon={<FileText className="h-4 w-4" />} /></SsooFormRegion>
                 </SsooSettingsFields>
               </SsooWorkspaceSection>
 
@@ -288,38 +285,35 @@ export function BmsSettingsWorkspaceClient() {
 </div>
 </SsooWorkspaceSection>
 <AlertDialog open={restoreTarget !== null} onOpenChange={open => { if (!open) setRestoreTarget(null); }}>
-        <AlertDialogContent onCloseAutoFocus={event => {
+        <SsooWorkspaceAlertDialogContent onCloseAutoFocus={event => {
           event.preventDefault();
           const trigger = restoreTriggerId.current
             ? surfaceRef.current?.querySelector<HTMLButtonElement>(`[data-bms-restore-id="${CSS.escape(restoreTriggerId.current)}"]`)
             : null;
           (trigger ?? surfaceRef.current)?.focus({ preventScroll: true });
         }}>
-          <AlertDialogHeader>
+          <SsooWorkspaceDialogHeader>
             <AlertDialogTitle>이 설정으로 복원할까요?</AlertDialogTitle>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
             <AlertDialogDescription>{restoreTarget?.revision}차 설정을 새 변경차수로 저장합니다. 기존 이력은 삭제되지 않습니다.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction disabled={!canManage || isSaving} onClick={() => { if (restoreTarget) void restore(restoreTarget); }}>복원 실행</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+          </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceAlertDialogContent>
       </AlertDialog>
 </SsooSettingsPage>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block min-w-0 space-y-1.5 text-sm"><span className="font-medium text-muted-foreground">{label}</span>{children}</label>;
+  return <SsooField label={label}>{children}</SsooField>;
 }
 
 function ToggleField({ label, description, checked, disabled, onChange }: { label: string; description: string; checked: boolean; disabled?: boolean; onChange?: (checked: boolean) => void }) {
-  return (
-    <label className="flex min-w-0 items-start gap-3 rounded-md border bg-muted/40 px-4 py-3">
-      <Checkbox checked={checked} disabled={disabled} onCheckedChange={(value) => onChange?.(value === true)} aria-label={label} />
-      <span className="min-w-0 break-words"><span className="block text-sm font-medium text-foreground">{label}</span><span className="mt-1 block text-xs text-muted-foreground">{description}</span></span>
-    </label>
-  );
+  return <SsooToggleField label={label} hint={description} checked={checked} disabled={disabled} onChange={value => onChange?.(value)} />;
 }
 
 function ProvenanceItem({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {

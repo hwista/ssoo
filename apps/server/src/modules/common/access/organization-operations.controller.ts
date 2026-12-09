@@ -6,7 +6,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { TokenPayload } from '../auth/interfaces/auth.interface.js';
-import { CreateOrganizationDto, UpdateOrganizationDto } from './dto/organization-operations.dto.js';
+import { CreateOrganizationDto, FindParentOrganizationsDto, UpdateOrganizationDto } from './dto/organization-operations.dto.js';
 import { OrganizationOperationsService } from './organization-operations.service.js';
 
 @ApiTags('organizations')
@@ -21,6 +21,12 @@ export class OrganizationOperationsController {
   @ApiOperation({ summary: '실제 공용 조직 계층 조회' })
   async list(@Query('includeInactive') includeInactive?: string) {
     return success(await this.organizations.list(includeInactive === 'true' || includeInactive === '1'));
+  }
+
+  @Get('parent-candidates')
+  @ApiOperation({ summary: '선택한 범위 안의 상위 조직 후보 검색·페이지 조회' })
+  async parents(@Query() query: FindParentOrganizationsDto) {
+    return success(await this.organizations.parentCandidates(query));
   }
 
   @Get(':id/impact')

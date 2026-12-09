@@ -1,12 +1,28 @@
 'use client';
+import { useAuthStore } from '@/stores/auth.store';
+import {
+  SsooFormGrid, SsooFormRegion,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooField,
+  SsooWorkspaceSection,
+  SsooWorkspaceResults,
+  SsooViewTabs,
+  SsooErrorNotice,
+  SsooWorkspaceDialogContent,
+  SsooWorkspacePage,
+  SsooGridLink,
+  SsooGridText,
+  SsooSearchInput,
+} from '@ssoo/web-shell';
 import { useTabValue } from '@/hooks/useTabValue';
-import { useSsooEditorExit, useSsooUnsavedChanges, SsooField, SsooWorkspaceSection, SsooWorkspaceResults, SsooViewTabs } from '@ssoo/web-shell';
 
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { ProjectTemplateDraftPage } from './ProjectTemplateDraftPage';
-import { SsooErrorNotice, SsooWorkspaceDialogContent, SsooWorkspacePage } from '@ssoo/web-shell';
 
-import { SsooGridLink, SsooGridText, SsooSearchInput } from '@ssoo/web-shell';
 
 import { DataGrid } from '@/components/common/datagrid';
 
@@ -21,13 +37,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, LoadingState } from '@/components/common/StateDisplay';
@@ -214,7 +224,20 @@ function TemplateCatalogPage() {
   const hasDraft = JSON.stringify(form) !== JSON.stringify(savedForm.current);
   const inFlight = useRef(false);
   const acceptedVersion = useRef<{ mode: TemplateMode; code: string; version: number } | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const currentUserId = useAuthStore(state => state.user?.userId ?? null);
+  const [confirmAction, setConfirmActionState] = useState<ConfirmAction | null>(null);
+  const confirmActionRef = useRef<ConfirmAction | null>(null);
+  const [confirmFailure, setConfirmFailure] = useState<{ action: ConfirmAction; scope: { mode: TemplateMode; groupCode: string | undefined; userId: string | null }; error: unknown; description: string } | null>(null);
+  const setConfirmAction = useCallback((action: ConfirmAction | null) => {
+    confirmActionRef.current = action;
+    setConfirmFailure(null);
+    setConfirmActionState(action);
+  }, []);
+  const confirmMounted = useRef(true);
+  useEffect(() => {
+    confirmMounted.current = true;
+    return () => { confirmMounted.current = false; };
+  }, []);
 
   const deliverableGroupsQuery = usePmsDeliverableTemplateGroups();
   const closeConditionGroupsQuery = usePmsCloseConditionTemplateGroups();
@@ -412,6 +435,10 @@ function TemplateCatalogPage() {
     });
   };
 
+  const confirmScope = useRef({ mode, groupCode: selectedGroup?.groupCode, userId: currentUserId });
+  if (confirmScope.current.mode !== mode || confirmScope.current.groupCode !== selectedGroup?.groupCode || confirmScope.current.userId !== currentUserId) {
+    confirmScope.current = { mode, groupCode: selectedGroup?.groupCode, userId: currentUserId };
+  }
   const handleArchive = () => {
     if (!selectedGroup || inFlight.current || isMutating || isError) return;
     navigate(() => { setForm(savedForm.current); setConfirmAction({
@@ -434,6 +461,8 @@ function TemplateCatalogPage() {
   const executeConfirmedAction = async () => {
     if (!selectedGroup || !confirmAction || inFlight.current || isMutating || isError) return;
 
+    const feedbackOwner = { action: confirmAction, scope: confirmScope.current };
+    setConfirmFailure(null);
     inFlight.current = true;
     try {
       if (confirmAction.kind === 'archive') {
@@ -455,9 +484,12 @@ function TemplateCatalogPage() {
       }
       setConfirmAction(null);
     } catch (error) {
-      toast.error('템플릿 작업을 완료하지 못했습니다.', {
-        description: getErrorMessage(error),
-      });
+      const description = getErrorMessage(error);
+      if (confirmMounted.current && confirmActionRef.current === feedbackOwner.action && confirmScope.current === feedbackOwner.scope) {
+        setConfirmFailure({ ...feedbackOwner, error, description });
+      } else {
+        toast.error('템플릿 작업을 완료하지 못했습니다.', { description });
+      }
     } finally { inFlight.current = false; }
   };
 
@@ -581,9 +613,9 @@ function TemplateCatalogPage() {
                 </Button></>}>
 
 
-            <fieldset disabled={isMutating} className="grid gap-4">
-              {saveError && <SsooErrorNotice>{saveError}</SsooErrorNotice>}
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <fieldset disabled={isMutating} className="min-w-0">
+              <SsooFormGrid>
+                {saveError && <SsooFormRegion>{<SsooErrorNotice>{saveError}</SsooErrorNotice>}</SsooFormRegion>}
                 <SsooField label="그룹 코드" required>
                   <Input
                     value={form.groupCode}
@@ -605,33 +637,30 @@ function TemplateCatalogPage() {
                     onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))}
                   />
                 </SsooField>
-              </div>
-
-              <SsooField label="설명">
-                <Input
-                  value={form.description}
-                  onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                  placeholder="적용 단계와 용도"
-                />
-              </SsooField>
-
-              <TemplateItemEditor key={mode} mode={mode} value={form.itemText} onChange={itemText => setForm(current => ({ ...current, itemText }))} />
-              <label className="grid gap-1 text-sm font-medium">
-                {mode === 'deliverables' ? '산출물 항목' : '종료조건 항목'}
-                <span className="text-xs font-normal text-muted-foreground">일괄 텍스트 입력 · 위 항목 편집과 함께 반영됩니다.</span>
-                <Textarea
-                  className="min-h-64 font-mono text-sm"
-                  value={form.itemText}
-                  onChange={(event) => setForm((current) => ({ ...current, itemText: event.target.value }))}
-                  placeholder={mode === 'deliverables'
-                    ? '코드 | 이름 | 설명 | 메모 | 순서(선택)'
-                    : '코드 | true 또는 false | 조건 설명 | 순서(선택)'}
-                />
-              </label>
-
-              {selectedGroup && (
-                <TemplateItemsPreview group={selectedGroup} />
-              )}
+                <SsooField label="설명">
+                  <Input
+                    value={form.description}
+                    onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+                    placeholder="적용 단계와 용도"
+                  />
+                </SsooField>
+                <SsooFormRegion><TemplateItemEditor key={mode} mode={mode} value={form.itemText} onChange={itemText => setForm(current => ({ ...current, itemText }))} /></SsooFormRegion>
+                <SsooFormRegion><label className="grid gap-1 text-sm font-medium">
+                  {mode === 'deliverables' ? '산출물 항목' : '종료조건 항목'}
+                  <span className="text-xs font-normal text-muted-foreground">일괄 텍스트 입력 · 위 항목 편집과 함께 반영됩니다.</span>
+                  <Textarea
+                    className="min-h-64 font-mono text-sm"
+                    value={form.itemText}
+                    onChange={(event) => setForm((current) => ({ ...current, itemText: event.target.value }))}
+                    placeholder={mode === 'deliverables'
+                      ? '코드 | 이름 | 설명 | 메모 | 순서(선택)'
+                      : '코드 | true 또는 false | 조건 설명 | 순서(선택)'}
+                  />
+                </label></SsooFormRegion>
+                {selectedGroup && <SsooFormRegion>{(
+                  <TemplateItemsPreview group={selectedGroup} />
+                )}</SsooFormRegion>}
+              </SsooFormGrid>
             </fieldset>
           </SsooWorkspaceSection>
 
@@ -678,18 +707,20 @@ function TemplateCatalogPage() {
       {editorExit.dialog}
       <Dialog open={Boolean(confirmAction)} onOpenChange={(open) => { if (!open && !isMutating) setConfirmAction(null); }}>
         <SsooWorkspaceDialogContent size="form">
-          <DialogHeader>
-            <DialogTitle>{confirmAction?.title ?? ''}</DialogTitle>
+          <SsooWorkspaceDialogHeader><DialogTitle>{confirmAction?.title ?? ''}</DialogTitle></SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
             <DialogDescription>{confirmAction?.description ?? ''}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={confirmFailure && confirmFailure.action === confirmAction
+            && confirmFailure.scope === confirmScope.current
+            ? <SsooErrorNotice error={confirmFailure.error} message={<span>템플릿 작업을 완료하지 못했습니다.</span>}><p>{confirmFailure.description}</p></SsooErrorNotice> : null}>
             <Button type="button" variant="outline" onClick={() => setConfirmAction(null)} disabled={isMutating}>
               취소
             </Button>
             <Button type="button" onClick={() => void executeConfirmedAction()} disabled={isMutating}>
               {confirmAction?.kind === 'archive' ? '보관' : '복구'}
             </Button>
-          </DialogFooter>
+          </SsooWorkspaceDialogFooter>
         </SsooWorkspaceDialogContent>
       </Dialog>
     </SsooWorkspacePage>
@@ -785,18 +816,18 @@ function TemplateItemEditor({ mode, value, onChange }: { mode: TemplateMode; val
     {rows.length === 0 && <p className="text-sm text-muted-foreground">등록할 항목을 추가해 주세요.</p>}
     {rows.map((row, index) => <fieldset key={index} className="min-w-0 rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">{index + 1}번 항목</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">{mode === 'deliverables' ? '산출물 코드' : '조건 코드'}<Input aria-label={`${index + 1}번 ${mode === 'deliverables' ? '산출물 코드' : '조건 코드'}`} value={row[0] ?? ''} onChange={event => changeField(index, 0, event.target.value)} /></label>
+      <SsooFormGrid>
+        <SsooField label={<>{mode === 'deliverables' ? '산출물 코드' : '조건 코드'}</>}><Input aria-label={`${index + 1}번 ${mode === 'deliverables' ? '산출물 코드' : '조건 코드'}`} value={row[0] ?? ''} onChange={event => changeField(index, 0, event.target.value)} /></SsooField>
         {mode === 'deliverables' ? <>
-          <label className="grid gap-1 text-sm">산출물명<Input aria-label={`${index + 1}번 산출물명`} value={row[1] ?? ''} onChange={event => changeField(index, 1, event.target.value)} /></label>
-          <label className="grid gap-1 text-sm">설명<Input aria-label={`${index + 1}번 설명`} value={row[2] ?? ''} onChange={event => changeField(index, 2, event.target.value)} /></label>
-          <label className="grid gap-1 text-sm">메모<Input aria-label={`${index + 1}번 메모`} value={row[3] ?? ''} onChange={event => changeField(index, 3, event.target.value)} /></label>
+          <SsooField label="산출물명"><Input aria-label={`${index + 1}번 산출물명`} value={row[1] ?? ''} onChange={event => changeField(index, 1, event.target.value)} /></SsooField>
+          <SsooField label="설명"><Input aria-label={`${index + 1}번 설명`} value={row[2] ?? ''} onChange={event => changeField(index, 2, event.target.value)} /></SsooField>
+          <SsooField label="메모"><Input aria-label={`${index + 1}번 메모`} value={row[3] ?? ''} onChange={event => changeField(index, 3, event.target.value)} /></SsooField>
         </> : <>
-          <label className="grid gap-1 text-sm">산출물 필요<NativeSelect aria-label={`${index + 1}번 산출물 필요`} value={['false', 'n', 'no', '0', '아니오'].includes((row[1] ?? '').toLowerCase()) ? 'false' : 'true'} onChange={event => changeField(index, 1, event.target.value)}><option value="false">필요 없음</option><option value="true">필요</option></NativeSelect></label>
-          <label className="grid gap-1 text-sm sm:col-span-2">조건 설명<Input aria-label={`${index + 1}번 조건 설명`} value={row[2] ?? ''} onChange={event => changeField(index, 2, event.target.value)} /></label>
+          <SsooField label="산출물 필요"><NativeSelect aria-label={`${index + 1}번 산출물 필요`} value={['false', 'n', 'no', '0', '아니오'].includes((row[1] ?? '').toLowerCase()) ? 'false' : 'true'} onChange={event => changeField(index, 1, event.target.value)}><option value="false">필요 없음</option><option value="true">필요</option></NativeSelect></SsooField>
+          <SsooField label="조건 설명" span="full"><Input aria-label={`${index + 1}번 조건 설명`} value={row[2] ?? ''} onChange={event => changeField(index, 2, event.target.value)} /></SsooField>
         </>}
-        <label className="grid gap-1 text-sm">순서<Input type="number" min={0} aria-label={`${index + 1}번 순서`} value={row[orderColumn] ?? index + 1} onChange={event => changeField(index, orderColumn, event.target.value)} /></label>
-      </div>
+        <SsooField label="순서"><Input type="number" min={0} aria-label={`${index + 1}번 순서`} value={row[orderColumn] ?? index + 1} onChange={event => changeField(index, orderColumn, event.target.value)} /></SsooField>
+      </SsooFormGrid>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => move(index, -1)}>위로 이동</Button>
         <Button type="button" variant="outline" size="sm" disabled={index === rows.length - 1} onClick={() => move(index, 1)}>아래로 이동</Button>

@@ -64,6 +64,7 @@ export function AiChatPage() {
       breadcrumbRootIconVariant="ai"
       description="질문, 문서 검색, 기능 안내를 요청하세요."
       contentSurface="transparent-rounded"
+      panelNarrowBehavior="auto-close"
       panelContent={(
         <AiPanel
           variant="chat"

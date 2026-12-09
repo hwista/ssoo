@@ -1,12 +1,11 @@
 'use client';
 
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogForm } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -51,13 +50,14 @@ export function EditorInputDialog({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
+      <SsooWorkspaceDialogContent>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
-        </DialogHeader>
+        </SsooWorkspaceDialogHeader>
 
-        <div className="flex flex-col gap-2">
+        <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); handleConfirm(); }}>
+        <SsooWorkspaceDialogBody>
           <label className="text-label-md text-ssoo-primary" htmlFor="editor-input-dialog-field">
             {label}
           </label>
@@ -76,17 +76,18 @@ export function EditorInputDialog({
             className="h-control-h rounded-md border border-ssoo-content-border px-3 text-body-sm outline-none focus:border-ssoo-primary"
             autoFocus
           />
-        </div>
+        </SsooWorkspaceDialogBody>
 
-        <DialogFooter>
+        <SsooWorkspaceDialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>
             {cancelText}
           </Button>
-          <Button type="button" onClick={handleConfirm}>
+          <Button type="submit">
             {confirmText}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogForm>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }

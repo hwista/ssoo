@@ -404,6 +404,15 @@ try {
               'ck_pr_legacy_issue_archive_m_reason'
             )
          ) AS native_checks_exist,
+         (SELECT COUNT(*) = 2 FROM pg_constraint
+           WHERE conrelid = 'common.cm_organization_m'::regclass
+             AND conname IN ('ck_cm_organization_m_type', 'ck_cm_organization_m_scope') AND convalidated
+         ) AS organization_checks_exist,
+       (to_regclass('common.cm_organization_code_seq') IS NOT NULL
+         AND to_regprocedure('common.next_organization_code()') IS NOT NULL
+         AND EXISTS (SELECT 1 FROM pg_attrdef d JOIN pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum WHERE d.adrelid='common.cm_organization_m'::regclass AND a.attname='org_code' AND pg_get_expr(d.adbin,d.adrelid)='common.next_organization_code()')
+         AND EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='common' AND indexname='cm_organization_m_source_code_key')
+       ) AS organization_code_contract_exists,
          (
            SELECT COUNT(*) = 6
              FROM pg_indexes

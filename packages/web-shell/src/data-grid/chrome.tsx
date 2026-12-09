@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@ssoo/web-ui";
 import { cn } from "../cn";
+import { GRID_RHYTHM } from "./rhythm";
 
 export interface SsooDataGridPagination {
   page: number;
@@ -65,7 +66,7 @@ export function SsooDataGridPagination({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2",
+        "relative flex flex-wrap items-center justify-between gap-2",
         className,
       )}
     >
@@ -194,11 +195,11 @@ export function SsooDataGridSecondPanel({
 
   return (
     <div
-      className="absolute bottom-0 left-[5px] right-[5px] z-10 overflow-visible"
+      className={cn("overflow-visible", isOpen ? "relative mx-[5px] shrink-0" : "absolute bottom-0 left-[5px] right-[5px] z-10")}
       data-ssoo-data-grid-second-panel
       inert={!isOpen}
       aria-hidden={!isOpen}
-      style={{ height: isOpen ? panelHeight : 0, maxHeight: "100%" }}
+      style={{ height: isOpen ? panelHeight : 0, minHeight: isOpen ? GRID_RHYTHM.detailBodyMin : 0 }}
     >
       <div
         className={cn(

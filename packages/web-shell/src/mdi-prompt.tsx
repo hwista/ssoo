@@ -1,12 +1,14 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogCancel, Button, Checkbox, NativeSelect } from '@ssoo/web-ui';
+import { AlertDialog, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogCancel, Button, Checkbox, NativeSelect } from '@ssoo/web-ui';
+import { SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from './workspace-dialog';
 import { Pin } from 'lucide-react';
 import { getSsooMdiTabLabel } from './mdi-tools';
 import type { SsooMdiLifecycle, SsooMdiTab } from './mdi-lifecycle';
 import { SsooErrorNotice } from './error-recovery';
+import { restoreWorkspaceFocus } from './workspace-focus';
 
 export function SsooMdiPromptDialog<T extends SsooMdiTab>({ tabs, activeTabId, lifecycle }: {
   tabs: readonly T[];
@@ -35,15 +37,18 @@ export function SsooMdiPromptDialog<T extends SsooMdiTab>({ tabs, activeTabId, l
   const closeTitles = { single: '탭 닫기', selection: '선택한 탭 닫기', others: '다른 탭 닫기', right: '오른쪽 탭 닫기', unpinned: '고정 제외 모두 닫기', all: '모든 탭 닫기' };
 
   return <AlertDialog open onOpenChange={open => { if (!open) lifecycle.cancelTabPrompt(); }}>
-    <AlertDialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto" onCloseAutoFocus={event => {
+    <SsooWorkspaceAlertDialogContent onCloseAutoFocus={event => {
       event.preventDefault();
       const origin = prompt.anchorId
         ? Array.from(document.querySelectorAll<HTMLElement>('[data-mdi-tab-id]')).find(el => el.dataset.mdiTabId === prompt.anchorId)
         : multiple ? document.querySelector<HTMLElement>('[data-mdi-list-trigger]') : null;
       const fallback = document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], button[aria-label="홈으로"][aria-current="page"]');
-      (origin ?? (previousFocus.current?.isConnected && previousFocus.current !== document.body ? previousFocus.current : fallback))?.focus({ preventScroll: true });
+      const target = [origin, previousFocus.current, fallback].find(element => element instanceof HTMLElement
+        && element !== document.body && element.isConnected && element.getClientRects().length
+        && !element.closest('[inert]') && !element.matches(':disabled'));
+      restoreWorkspaceFocus(target instanceof HTMLElement ? target : null, event.target);
     }}>
-      <AlertDialogHeader>
+      <SsooWorkspaceDialogHeader>
         <AlertDialogTitle>{closeOnly ? closeTitles[prompt.closeKind ?? 'selection'] : refresh ? '탭 새로고침' : prompt.kind === 'navigate' ? '탭 화면 변경' : '열린 화면 관리'}</AlertDialogTitle>
         <AlertDialogDescription className={closeOnly && multiple && !anchor ? 'sr-only' : undefined}>
           {closeOnly ? multiple ? anchor ? `기준: ${getSsooMdiTabLabel(anchor)}` : `${targets.length}개 탭에서 닫을 대상을 선택합니다.` : selected ? getSsooMdiTabLabel(selected) : '닫을 탭이 없습니다.'
@@ -52,7 +57,8 @@ export function SsooMdiPromptDialog<T extends SsooMdiTab>({ tabs, activeTabId, l
             : prompt.kind === 'capacity' ? `홈을 포함해 최대 ${lifecycle.maxTabs}개 화면을 열 수 있습니다. ‘${prompt.requestedTitle}’ 화면을 열려면 닫을 화면을 선택해 주세요.`
             : `‘${selected ? getSsooMdiTabLabel(selected) : '기존 화면'}’을 닫고 ‘${prompt.requestedTitle}’을 엽니다.`}
         </AlertDialogDescription>
-      </AlertDialogHeader>
+      </SsooWorkspaceDialogHeader>
+      <SsooWorkspaceDialogBody>
       {multiple && <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <label className="flex min-h-control-h items-center gap-2" htmlFor={`${fieldId}-all`}>
@@ -80,15 +86,17 @@ export function SsooMdiPromptDialog<T extends SsooMdiTab>({ tabs, activeTabId, l
         </NativeSelect>
         {!choices.length && <span role="status">닫을 수 있는 탭이 없습니다.</span>}
       </label>}
-      {dirtyCount > 0 && <SsooErrorNotice compact message={refresh ? '미저장 변경이 초기화됩니다.' : `미저장 변경 ${dirtyCount}개가 삭제됩니다.`} />}
-      {busyCount > 0 && <p role="status" className="text-sm text-muted-foreground">처리 중인 탭 {busyCount}개가 있습니다. 완료 후 다시 시도해 주세요.</p>}
-      <AlertDialogFooter>
+      </SsooWorkspaceDialogBody>
+      <SsooWorkspaceDialogFooter feedback={<>
+        {dirtyCount > 0 && <SsooErrorNotice compact message={refresh ? '미저장 변경이 초기화됩니다.' : `미저장 변경 ${dirtyCount}개가 삭제됩니다.`} />}
+        {busyCount > 0 && <p role="status" className="text-sm text-muted-foreground">처리 중인 탭 {busyCount}개가 있습니다. 완료 후 다시 시도해 주세요.</p>}
+      </>}>
         <AlertDialogCancel onClick={lifecycle.cancelTabPrompt}>취소</AlertDialogCancel>
-        <Button disabled={busyCount > 0 || (closeOnly ? !selectedTargets.length : !selected)} onClick={() => lifecycle.confirmTabPrompt(selected?.id, closeOnly ? selectedTargets.map(tab => tab.id) : undefined)}>
+        <Button type="button" disabled={busyCount > 0 || (closeOnly ? !selectedTargets.length : !selected)} onClick={() => lifecycle.confirmTabPrompt(selected?.id, closeOnly ? selectedTargets.map(tab => tab.id) : undefined)}>
           {closeOnly ? multiple ? `${allSelected ? '전체' : '선택'} 닫기 (${selectedTargets.length})` : '닫기'
             : refresh ? '새로고침' : prompt.kind === 'navigate' ? '이동' : '선택한 화면 닫고 열기'}
         </Button>
-      </AlertDialogFooter>
-    </AlertDialogContent>
+      </SsooWorkspaceDialogFooter>
+    </SsooWorkspaceAlertDialogContent>
   </AlertDialog>;
 }

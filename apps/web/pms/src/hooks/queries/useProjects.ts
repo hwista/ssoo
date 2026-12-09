@@ -1,4 +1,5 @@
 'use client';
+import { useAuthStore } from '@/stores/auth.store';
 import { usePmsOwnedMutation as useMutation } from '../usePmsOwnedMutation';
 import { invalidatePmsTemplateViews } from './pms-template-cache';
 
@@ -426,9 +427,10 @@ export function useProjectMemberUserLookup(
     'queryKey' | 'queryFn'
   >,
 ) {
+  const userId = useAuthStore(state => state.user?.userId);
   return useQuery({
-    queryKey: memberKeys.lookup(projectId, filters),
-    queryFn: () => projectsApi.getMemberUserLookup(projectId, filters),
+    queryKey: [...memberKeys.lookup(projectId, filters), userId],
+    queryFn: ({ signal }) => projectsApi.getMemberUserLookup(projectId, filters, signal),
     enabled: !!projectId,
     staleTime: 5 * 60 * 1000,
     ...options,

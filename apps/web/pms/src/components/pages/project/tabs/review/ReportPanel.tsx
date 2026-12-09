@@ -1,21 +1,30 @@
 'use client';
-import { SsooContextHelp } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import { SsooField, SsooFormGrid, SsooFormRegion,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooWorkspaceDialogForm,
+  SsooContextHelp,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  getSsooErrorMessage,
+  ssooToast as toast,
+} from '@ssoo/web-shell';
 import styles from '../../ProjectRecords.module.css';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
-import { SsooErrorNotice, getSsooErrorMessage } from '@ssoo/web-shell';
 import { EventRecordActions } from './RecordActions';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
 import { TargetItemNotice } from '../../TargetItemNotice';
 import { WorkRecordPages, useWorkRecordPage } from '@/components/pages/project/WorkRecordPages';
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabValue } from '@/hooks/useTabValue';
 import { AlertCircle, CalendarClock, CheckCircle2, ClipboardCheck, FileOutput, Repeat2, Send, ShieldCheck, UserRoundCheck, UsersRound } from 'lucide-react';
-import { ssooToast as toast } from '@ssoo/web-shell';
 import { useCreateReportReservations, useCreateEvent, useProjectAccess, useProjectChangeRequests, useProjectCloseConditions, useProjectControlIssues, useProjectDeliverables, useProjectEvents, useProjectHandoffs, useProjectMembers, useProjectRisks, useUpdateEvent } from '@/hooks/queries/useProjects';
 import { useAuthStore } from '@/stores/auth.store';
 import type { CreateProjectEventRequest, ProjectEventItem } from '@/lib/api/endpoints/projects';
@@ -23,10 +32,12 @@ import { formatPmsDateTime } from '@/lib/pms-format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { createInitialPmrPrrPublicationForm, buildPmrPrrApproverOptions, isReviewEvent, isPmrPrrWorkflowEvent, isLaunchFeedbackIssue, compareEventRecency, isOpenIssue, buildSignals, isOutputDone, ReviewMetrics, buildPmrPrrReadinessChecks, buildPmrPrrDraftReport, downloadTextFile, PMR_PRR_DRAFT_NOTICE, createCode, buildPmrPrrLedgerSummary, PMR_PRR_LEDGER_NOTICE, PMR_PRR_LEDGER_MEMO, getErrorMessage, PMR_PRR_PUBLICATION_CYCLE_LABELS, PMR_PRR_REPEAT_COUNT_LABELS, formatPmrPrrApproverLabel, PMR_PRR_APPROVAL_POLICY_LABELS, summarizePmrPrrNames, buildPmrPrrApprovalLineLabels, PMR_PRR_NOTIFICATION_AUDIENCE_LABELS, buildPmrPrrNotificationTargetLabels, addPublicationCycleDate, buildPmrPrrWorkflowSummary, PMR_PRR_WORKFLOW_NOTICE, PMR_PRR_WORKFLOW_MEMO, selectDefaultPmrPrrApproverId, PmrPrrWorkflowStatus, labelPmrPrrWorkflowStatus, buildPmrPrrWorkflowTransitionSummary, PmrPrrLedgerEventCard, PmrPrrJudgment, PmrPrrWorkflowActions, PmrPrrPublicationCycle, PmrPrrRepeatCount, PmrPrrApprovalPolicy, PmrPrrNotificationAudience } from './shared';
+type ReportDetailFeedbackOwner = { projectId: number; eventId: string; userId: string | null };
+
 export function ReportPanel({ projectId }: { projectId: number }) {
   const currentUserId = useAuthStore((state) => state.user?.userId ?? null);
   const projectAccessQuery = useProjectAccess(projectId);
@@ -55,7 +66,14 @@ export function ReportPanel({ projectId }: { projectId: number }) {
   const supportReady = supportQueries.every(query => !query.isPending && !query.isError && query.data?.success !== false);
   const canManageFeedback = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageIssues ?? false);
   const [showPmrPrrPublicationDialog, setShowPmrPrrPublicationDialog] = useState(false);
-  const [detailEventId, setDetailEventId] = useState<string | null>(null);
+  const [detailEventId, setDetailEventIdState] = useState<string | null>(null);
+  const detailFeedbackOwner = useRef<ReportDetailFeedbackOwner | null>(null);
+  const detailRequestOwner = useRef<ReportDetailFeedbackOwner | null>(null);
+  const setDetailEventId = useCallback((eventId: string | null) => {
+    detailFeedbackOwner.current = eventId ? { projectId, eventId, userId: currentUserId } : null;
+    setDetailEventIdState(eventId);
+  }, [projectId, currentUserId]);
+  useEffect(() => () => { detailFeedbackOwner.current = null; }, []);
   const [rejectionEvent, setRejectionEvent] = useState<ProjectEventItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const initialReservation = useRef(createInitialPmrPrrPublicationForm());
@@ -74,6 +92,13 @@ export function ReportPanel({ projectId }: { projectId: number }) {
     () => eventResponse?.data ?? [],
     [eventResponse?.data],
   );
+  const detailEvent = events.find(event => String(event.eventId) === detailEventId);
+  if (!detailEvent) {
+    detailFeedbackOwner.current = null;
+  } else if (!detailFeedbackOwner.current || detailFeedbackOwner.current.projectId !== projectId
+    || detailFeedbackOwner.current.eventId !== detailEventId || detailFeedbackOwner.current.userId !== currentUserId) {
+    detailFeedbackOwner.current = { projectId, eventId: String(detailEvent.eventId), userId: currentUserId };
+  }
   const deliverables = useMemo(() => deliverableResponse?.data ?? [], [deliverableResponse?.data]);
   const closeConditions = useMemo(
     () => closeConditionResponse?.data ?? [],
@@ -309,6 +334,9 @@ export function ReportPanel({ projectId }: { projectId: number }) {
     const generatedAt = new Date().toISOString();
     const nextStatusLabel = labelPmrPrrWorkflowStatus(statusCode);
 
+    const feedbackOwner = statusCode !== 'rejected' && detailFeedbackOwner.current?.eventId === String(event.eventId)
+      ? detailFeedbackOwner.current : null;
+    detailRequestOwner.current = feedbackOwner;
     statusSaving.current = true;
     try {
       const response = await updateEvent.mutateAsync({
@@ -333,7 +361,8 @@ export function ReportPanel({ projectId }: { projectId: number }) {
         : `PMR/PRR 워크플로우를 ${labelPmrPrrWorkflowStatus(response.data?.statusCode ?? statusCode)} 상태로 변경했습니다.`);
       return true;
     } catch (error) {
-      if (statusCode !== 'rejected' || rejectionEvent?.eventId !== event.eventId) {
+      if ((!feedbackOwner || detailFeedbackOwner.current !== feedbackOwner)
+        && (statusCode !== 'rejected' || rejectionEvent?.eventId !== event.eventId)) {
         toast.error('PMR/PRR 워크플로우 상태를 변경하지 못했습니다.', {
           description: getErrorMessage(error, '권한 또는 이벤트 상태를 확인해주세요.'),
         });
@@ -341,10 +370,11 @@ export function ReportPanel({ projectId }: { projectId: number }) {
       return false;
     } finally { statusSaving.current = false; }
   };
+  const ownsDetailFailure = updateEvent.isError && detailRequestOwner.current !== null
+    && detailRequestOwner.current === detailFeedbackOwner.current;
   const target = useCurrentTab()?.params?.targetItemCode;
-  const detailEvent = events.find(event => String(event.eventId) === detailEventId);
   const focusRef = useProjectItemFocus(target, eventResponse, String(reportPage.page));
-  return (<><QueryReadState layout="workspace" contentRef={focusRef} label="보고 목록" queries={[projectAccessQuery, projectEventsQuery]}><>{createEvent.isError && <SsooErrorNotice error={createEvent.error} />}{updateEvent.isError && !rejectionEvent && <SsooErrorNotice error={updateEvent.error} />}<TargetItemNotice keys={pmrPrrWorkflowEvents.flatMap(item => [String(item.eventId), item.eventCode])} /><div className="flex flex-wrap gap-2"><Button
+  return (<><QueryReadState layout="workspace" contentRef={focusRef} label="보고 목록" queries={[projectAccessQuery, projectEventsQuery]}><>{createEvent.isError && <SsooErrorNotice error={createEvent.error} />}{updateEvent.isError && !rejectionEvent && !ownsDetailFailure && <SsooErrorNotice error={updateEvent.error} />}<TargetItemNotice keys={pmrPrrWorkflowEvents.flatMap(item => [String(item.eventId), item.eventCode])} /><div className="flex flex-wrap gap-2"><Button
     size="sm"
     variant="outline"
     className="max-w-full"
@@ -489,204 +519,166 @@ export function ReportPanel({ projectId }: { projectId: number }) {
       </div>
     </section></QueryReadState>
     <Dialog open={showPmrPrrPublicationDialog} onOpenChange={open => { if (!createReservations.isPending) setShowPmrPrrPublicationDialog(open); }}>
-      <SsooWorkspaceDialogContent size="detail"
+      <SsooWorkspaceDialogContent size="workspace"
         data-testid="pms-review-pmr-prr-workflow-dialog"
       >
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>PMR/PRR 정기 발행 예약</DialogTitle>
           <DialogDescription>
             현재 준비도 판정을 기준으로 반복 발행 건을 만들고 결재선과 수신 정책에 따라 PMS 알림을 보냅니다.
           </DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createReservations.isPending} className="min-w-0 space-y-4 py-2">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="space-y-2"><label htmlFor="report-cycle" className="text-sm font-medium">발행 주기</label>
-            <Select
-              value={pmrPrrPublicationForm.cycle}
-              onValueChange={(value) =>
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  cycle: value as PmrPrrPublicationCycle,
-                })
-              }
-            >
-              <SelectTrigger id="report-cycle" aria-label="발행 주기" data-testid="pms-review-pmr-prr-workflow-cycle-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PMR_PRR_PUBLICATION_CYCLE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            </div>
-            <div className="space-y-2"><label htmlFor="report-scheduled" className="text-sm font-medium">최초 발행 예정</label>
-            <Input id="report-scheduled"
-              type="datetime-local"
-              data-testid="pms-review-pmr-prr-workflow-scheduled-at-input"
-              value={pmrPrrPublicationForm.scheduledAt}
-              onChange={(event) =>
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  scheduledAt: event.target.value,
-                })
-              }
-            />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="space-y-2"><label htmlFor="report-repeat" className="text-sm font-medium">반복 횟수</label>
-            <Select
-              value={pmrPrrPublicationForm.repeatCount}
-              onValueChange={(value) =>
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  repeatCount: value as PmrPrrRepeatCount,
-                })
-              }
-            >
-              <SelectTrigger id="report-repeat" aria-label="반복 횟수" data-testid="pms-review-pmr-prr-workflow-repeat-count-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PMR_PRR_REPEAT_COUNT_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            </div>
-            <div className="space-y-2"><label htmlFor="report-approver" className="text-sm font-medium">지정 승인자</label>
-            <Select
-              value={pmrPrrPublicationForm.ownerUserId || '__none'}
-              onValueChange={(value) =>
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  ownerUserId: value === '__none' ? '' : value,
-                })
-              }
-            >
-              <SelectTrigger id="report-approver" aria-label="지정 승인자" data-testid="pms-review-pmr-prr-workflow-approver-select">
-                <SelectValue placeholder="승인자 선택" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none">승인자 미지정</SelectItem>
-                {pmrPrrApproverOptions.length === 0 ? (
-                  <SelectItem value="__empty" disabled>
-                    프로젝트 멤버 없음
-                  </SelectItem>
-                ) : (
-                  pmrPrrApproverOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                      {option.roles.length > 0 ? ` · ${option.roles.join('/')}` : ''}
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createReservations.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="발행 주기" htmlFor="report-cycle">{controlProps => (<Select
+                value={pmrPrrPublicationForm.cycle}
+                onValueChange={(value) =>
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    cycle: value as PmrPrrPublicationCycle,
+                  })
+                }
+              >
+                <SelectTrigger {...controlProps} id="report-cycle" aria-label="발행 주기" data-testid="pms-review-pmr-prr-workflow-cycle-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PMR_PRR_PUBLICATION_CYCLE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
                     </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="space-y-2"><label htmlFor="report-policy" className="text-sm font-medium">결재선 정책</label>
-            <Select
-              value={pmrPrrPublicationForm.approvalPolicy}
-              onValueChange={(value) => {
-                const approvalPolicy = value as PmrPrrApprovalPolicy;
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  approvalPolicy,
-                  ownerUserId:
-                    pmrPrrPublicationForm.ownerUserId
-                    || selectDefaultPmrPrrApproverId(members, approvalPolicy, currentUserId),
-                });
-              }}
-            >
-              <SelectTrigger id="report-policy" aria-label="결재선 정책" data-testid="pms-review-pmr-prr-workflow-approval-policy-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PMR_PRR_APPROVAL_POLICY_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            </div>
-            <div className="space-y-2"><label htmlFor="report-audience" className="text-sm font-medium">알림 대상</label>
-            <Select
-              value={pmrPrrPublicationForm.notificationAudience}
-              onValueChange={(value) =>
-                setPmrPrrPublicationForm({
-                  ...pmrPrrPublicationForm,
-                  notificationAudience: value as PmrPrrNotificationAudience,
-                })
-              }
-            >
-              <SelectTrigger id="report-audience" aria-label="알림 대상" data-testid="pms-review-pmr-prr-workflow-notification-audience-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PMR_PRR_NOTIFICATION_AUDIENCE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            </div>
-          </div>
-          <div
-            className="grid grid-cols-1 gap-2 rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground sm:grid-cols-2"
-            data-testid="pms-review-pmr-prr-workflow-notification-preview"
-          >
-            <div className="flex items-center gap-2">
-              <Repeat2 className="h-4 w-4" />
-              {PMR_PRR_REPEAT_COUNT_LABELS[pmrPrrPublicationForm.repeatCount]}
-            </div>
-            <div className="flex items-center gap-2">
-              <UserRoundCheck className="h-4 w-4" />
-              {formatPmrPrrApproverLabel(members, pmrPrrPublicationForm.ownerUserId)}
-            </div>
-            <div className="flex items-center gap-2">
-              <Send className="h-4 w-4" />
-              {PMR_PRR_NOTIFICATION_AUDIENCE_LABELS[pmrPrrPublicationForm.notificationAudience]}
-            </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4" />
-              {PMR_PRR_APPROVAL_POLICY_LABELS[pmrPrrPublicationForm.approvalPolicy]}
-            </div>
-            <div className="flex items-center gap-2">
-              <UsersRound className="h-4 w-4" />
-              {summarizePmrPrrNames(
-                buildPmrPrrNotificationTargetLabels(
-                  members,
-                  pmrPrrPublicationForm.approvalPolicy,
-                  pmrPrrPublicationForm.notificationAudience,
-                  pmrPrrPublicationForm.ownerUserId,
-                ),
-              )}
-            </div>
-          </div>
-          <Textarea
-            placeholder="승인자에게 남길 발행 메모"
-            data-testid="pms-review-pmr-prr-workflow-summary-input"
-            rows={4}
-            value={pmrPrrPublicationForm.summary}
-            onChange={(event) =>
-              setPmrPrrPublicationForm({
-                ...pmrPrrPublicationForm,
-                summary: event.target.value,
-              })
-            }
-          />
-        </fieldset>
-        {createReservations.isError && <SsooErrorNotice error={createReservations.error} message={`보고 발행을 예약하지 못했습니다. ${getSsooErrorMessage(createReservations.error)}`} />}
-        <DialogFooter>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="최초 발행 예정" htmlFor="report-scheduled"><Input id="report-scheduled"
+                type="datetime-local"
+                data-testid="pms-review-pmr-prr-workflow-scheduled-at-input"
+                value={pmrPrrPublicationForm.scheduledAt}
+                onChange={(event) =>
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    scheduledAt: event.target.value,
+                  })
+                }
+              /></SsooField>
+              <SsooField label="반복 횟수" htmlFor="report-repeat">{controlProps => (<Select
+                value={pmrPrrPublicationForm.repeatCount}
+                onValueChange={(value) =>
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    repeatCount: value as PmrPrrRepeatCount,
+                  })
+                }
+              >
+                <SelectTrigger {...controlProps} id="report-repeat" aria-label="반복 횟수" data-testid="pms-review-pmr-prr-workflow-repeat-count-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PMR_PRR_REPEAT_COUNT_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <PmsEntityPicker triggerTestId="pms-review-pmr-prr-workflow-approver-select" label="지정 승인자" loading={projectMembersQuery.isFetching} error={projectMembersQuery.error} onRetry={() => { void projectMembersQuery.refetch(); }} scopeKey={`project:${projectId}:report-approver`} value={pmrPrrPublicationForm.ownerUserId}
+                options={pmrPrrApproverOptions.map(option => ({ value: option.value, label: option.label, caption: option.roles.join('/') }))}
+                disabled={createReservations.isPending} onChange={value => setPmrPrrPublicationForm({ ...pmrPrrPublicationForm, ownerUserId: value })} />
+              <SsooField label="결재선 정책" htmlFor="report-policy">{controlProps => (<Select
+                value={pmrPrrPublicationForm.approvalPolicy}
+                onValueChange={(value) => {
+                  const approvalPolicy = value as PmrPrrApprovalPolicy;
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    approvalPolicy,
+                    ownerUserId:
+                      pmrPrrPublicationForm.ownerUserId
+                      || selectDefaultPmrPrrApproverId(members, approvalPolicy, currentUserId),
+                  });
+                }}
+              >
+                <SelectTrigger {...controlProps} id="report-policy" aria-label="결재선 정책" data-testid="pms-review-pmr-prr-workflow-approval-policy-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PMR_PRR_APPROVAL_POLICY_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="알림 대상" htmlFor="report-audience">{controlProps => (<Select
+                value={pmrPrrPublicationForm.notificationAudience}
+                onValueChange={(value) =>
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    notificationAudience: value as PmrPrrNotificationAudience,
+                  })
+                }
+              >
+                <SelectTrigger {...controlProps} id="report-audience" aria-label="알림 대상" data-testid="pms-review-pmr-prr-workflow-notification-audience-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PMR_PRR_NOTIFICATION_AUDIENCE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooFormRegion><div
+                className="grid grid-cols-1 gap-2 rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground sm:grid-cols-2"
+                data-testid="pms-review-pmr-prr-workflow-notification-preview"
+              >
+                <div className="flex items-center gap-2">
+                  <Repeat2 className="h-4 w-4" />
+                  {PMR_PRR_REPEAT_COUNT_LABELS[pmrPrrPublicationForm.repeatCount]}
+                </div>
+                <div className="flex items-center gap-2">
+                  <UserRoundCheck className="h-4 w-4" />
+                  {formatPmrPrrApproverLabel(members, pmrPrrPublicationForm.ownerUserId)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Send className="h-4 w-4" />
+                  {PMR_PRR_NOTIFICATION_AUDIENCE_LABELS[pmrPrrPublicationForm.notificationAudience]}
+                </div>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4" />
+                  {PMR_PRR_APPROVAL_POLICY_LABELS[pmrPrrPublicationForm.approvalPolicy]}
+                </div>
+                <div className="flex items-center gap-2">
+                  <UsersRound className="h-4 w-4" />
+                  {summarizePmrPrrNames(
+                    buildPmrPrrNotificationTargetLabels(
+                      members,
+                      pmrPrrPublicationForm.approvalPolicy,
+                      pmrPrrPublicationForm.notificationAudience,
+                      pmrPrrPublicationForm.ownerUserId,
+                    ),
+                  )}
+                </div>
+              </div></SsooFormRegion>
+              <SsooField label="발행 메모" span="full"><Textarea
+                placeholder="승인자에게 남길 발행 메모"
+                data-testid="pms-review-pmr-prr-workflow-summary-input"
+                rows={4}
+                value={pmrPrrPublicationForm.summary}
+                onChange={(event) =>
+                  setPmrPrrPublicationForm({
+                    ...pmrPrrPublicationForm,
+                    summary: event.target.value,
+                  })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createReservations.isError && <SsooErrorNotice error={createReservations.error} message={`보고 발행을 예약하지 못했습니다. ${getSsooErrorMessage(createReservations.error)}`} />}
+        </>}>
           <Button
             variant="outline"
             className="max-w-full"
@@ -707,38 +699,46 @@ export function ReportPanel({ projectId }: { projectId: number }) {
           >
             {createReservations.isPending ? '예약 중...' : '예약'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog>
     <Dialog open={Boolean(rejectionEvent)} onOpenChange={open => { if (!open) closeRejection(); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader><DialogTitle>보고 반려</DialogTitle><DialogDescription>{rejectionEvent?.eventName}</DialogDescription></DialogHeader>
-        <form className="space-y-3" onSubmit={async event => {
+        <SsooWorkspaceDialogHeader><DialogTitle>보고 반려</DialogTitle><DialogDescription>{rejectionEvent?.eventName}</DialogDescription></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogForm onSubmit={async event => {
           event.preventDefault();
           if (!rejectionEvent || !rejectionReason.trim() || updateEvent.isPending) return;
           if (await handleUpdatePmrPrrWorkflowStatus(rejectionEvent, 'rejected', rejectionReason.trim())) setRejectionEvent(null);
         }}>
-          <label htmlFor="report-rejection-reason" className="text-sm">반려 사유 *</label>
-          <Textarea id="report-rejection-reason" required value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} disabled={updateEvent.isPending} />
-          {updateEvent.isError && <SsooErrorNotice error={updateEvent.error} message={`보고를 반려하지 못했습니다. ${getSsooErrorMessage(updateEvent.error)}`} />}
-          <DialogFooter><Button type="button" variant="outline" disabled={updateEvent.isPending} onClick={closeRejection}>취소</Button><Button type="submit" disabled={!rejectionReason.trim() || updateEvent.isPending}>반려 처리</Button></DialogFooter>
-        </form>
+          <SsooWorkspaceDialogBody>
+            <label htmlFor="report-rejection-reason" className="text-sm">반려 사유 *</label>
+            <Textarea id="report-rejection-reason" required value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} disabled={updateEvent.isPending} />
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={<>
+            {updateEvent.isError && <SsooErrorNotice error={updateEvent.error} message={`보고를 반려하지 못했습니다. ${getSsooErrorMessage(updateEvent.error)}`} />}
+          </>}><Button type="button" variant="outline" disabled={updateEvent.isPending} onClick={closeRejection}>취소</Button><Button type="submit" disabled={!rejectionReason.trim() || updateEvent.isPending}>반려 처리</Button></SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogForm>
       </SsooWorkspaceDialogContent>
     </Dialog>
     <Dialog open={Boolean(detailEvent)} onOpenChange={open => { if (!open) setDetailEventId(null); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader><DialogTitle>보고 내용 확인</DialogTitle><DialogDescription>{detailEvent?.eventName}</DialogDescription></DialogHeader>
-        {detailEvent && <div className="space-y-4">
-          <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt>상태</dt><dd>{labelPmrPrrWorkflowStatus(detailEvent.statusCode)}</dd>
-            <dt>승인자</dt><dd>{formatPmrPrrApproverLabel(members, detailEvent.ownerUserId)}</dd>
-            <dt>{detailEvent.statusCode === 'completed' ? '발행일' : '발행 예정'}</dt><dd>{formatPmsDateTime(detailEvent.statusCode === 'completed' ? detailEvent.occurredAt : detailEvent.scheduledAt)}</dd>
-          </dl>
-          <p className="whitespace-pre-wrap break-words text-sm">{detailEvent.summary || detailEvent.description || '기록된 보고 내용이 없습니다.'}</p>
-          {updateEvent.isError && <SsooErrorNotice error={updateEvent.error} />}
-          <PmrPrrWorkflowActions event={detailEvent} canManage={canManageFeedback} currentUserId={currentUserId} isUpdating={updateEvent.isPending} onStatusChange={handleUpdatePmrPrrWorkflowStatus} />
-        </div>}
-        <DialogFooter><Button variant="outline" onClick={() => setDetailEventId(null)}>닫기</Button></DialogFooter>
+        <SsooWorkspaceDialogHeader><DialogTitle>보고 내용 확인</DialogTitle><DialogDescription>{detailEvent?.eventName}</DialogDescription></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          {detailEvent && <div className="space-y-4">
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <dt>상태</dt><dd>{labelPmrPrrWorkflowStatus(detailEvent.statusCode)}</dd>
+              <dt>승인자</dt><dd>{formatPmrPrrApproverLabel(members, detailEvent.ownerUserId)}</dd>
+              <dt>{detailEvent.statusCode === 'completed' ? '발행일' : '발행 예정'}</dt><dd>{formatPmsDateTime(detailEvent.statusCode === 'completed' ? detailEvent.occurredAt : detailEvent.scheduledAt)}</dd>
+            </dl>
+            <p className="whitespace-pre-wrap break-words text-sm">{detailEvent.summary || detailEvent.description || '기록된 보고 내용이 없습니다.'}</p>
+            <PmrPrrWorkflowActions event={detailEvent} canManage={canManageFeedback} currentUserId={currentUserId} isUpdating={updateEvent.isPending} onStatusChange={handleUpdatePmrPrrWorkflowStatus} />
+          </div>}
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={detailEvent && ownsDetailFailure ? <SsooErrorNotice error={updateEvent.error} message={<span>PMR/PRR 워크플로우 상태를 변경하지 못했습니다.</span>}>
+          <p>{getErrorMessage(updateEvent.error, '권한 또는 이벤트 상태를 확인해주세요.')}</p>
+        </SsooErrorNotice> : null}>
+          <Button variant="outline" onClick={() => setDetailEventId(null)}>닫기</Button>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{rejectionExit.dialog}</>);
 }

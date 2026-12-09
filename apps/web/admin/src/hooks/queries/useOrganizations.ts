@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePlatformAccess } from '@ssoo/web-auth';
+import { useAuthStore } from '@/stores/auth.store';
 import {
   organizationsApi,
   type CreateOrganizationRequest,
@@ -18,6 +19,16 @@ export function useOrganizationList(includeInactive: boolean) {
     queryKey: organizationKeys.list(includeInactive),
     queryFn: () => organizationsApi.list(includeInactive),
     staleTime: 30 * 1000,
+  });
+}
+
+export function useParentOrganizationCandidates(scope: 'internal' | 'external', query: string, page: number, excludeId: string | undefined, enabled: boolean) {
+  const userId = useAuthStore(state => state.user?.userId);
+  return useQuery({
+    queryKey: [...organizationKeys.all, 'parents', userId, scope, excludeId, query, page],
+    queryFn: ({ signal }) => organizationsApi.parentCandidates(scope, query, page, excludeId, signal),
+    enabled,
+    staleTime: 0,
   });
 }
 

@@ -97,7 +97,7 @@ export class CustomerService {
   private async findExternalOrganizationCodes(search: string): Promise<string[]> {
     const rows = await this.db.client.organization.findMany({
       where: {
-        orgType: 'external',
+        scope: 'external',
         isActive: true,
         OR: [
           { orgName: { contains: search, mode: 'insensitive' } },
@@ -120,7 +120,7 @@ export class CustomerService {
 
     const organizations = await this.db.client.organization.findMany({
       where: {
-        orgType: 'external',
+        scope: 'external',
         orgCode: {
           in: customers.map((customer) => customer.customerCode),
         },

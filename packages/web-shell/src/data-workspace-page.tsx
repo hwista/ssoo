@@ -36,7 +36,7 @@ import {
   type SsooWorkspacePageProps,
 } from './workspace-page';
 import { SsooSearchInput } from './search-input';
-import { SSOO_FILTER_FIELD_WIDTHS } from './workspace-filters';
+import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from './workspace-filters';
 import { SsooDataGrid } from './data-grid/grid';
 import type { SsooDataGridProps } from './data-grid/props';
 export { SsooDataGrid } from './data-grid/grid';
@@ -68,7 +68,6 @@ interface SsooDataWorkspaceFilterFieldBase {
   key: string;
   label?: string;
   placeholder?: string;
-  width?: string;
   size?: 'standard' | 'wide';
 }
 
@@ -176,7 +175,7 @@ export function SsooDataWorkspacePage<TData = unknown, TValue = unknown>({
     extraActions: [
       ...(toolbar?.actions ?? []).map(action => ({ ...action, variant: action.variant ?? (action.href ? 'link' as const : 'default' as const) })),
       ...(headerActions?.extraActions ?? []),
-      ...(hasFilters && collapsible ? [{ label: `검색 조건 ${isCollapsed ? '펼치기' : '접기'}`, variant: 'outline' as const, ariaExpanded: !isCollapsed, onClick: () => setCollapsed(!isCollapsed) }] : []),
+      ...(hasFilters && collapsible ? [{ label: `검색 조건 ${isCollapsed ? '펼치기' : '접기'}`, variant: 'ghost' as const, icon: isCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />, ariaExpanded: !isCollapsed, onClick: () => setCollapsed(!isCollapsed) }] : []),
     ],
   } : headerActions;
   const headerSlot = toolbar ? <SsooDataWorkspaceHeader collapseOnMobile {...toolbar} compactControls={compactControls} /> : null;
@@ -470,93 +469,38 @@ export function SsooDataWorkspaceFilterBar({
     }
   }, [onEnterSearch]);
 
-  return (
-    <div className={cn('flex flex-wrap items-center gap-3', className)}>
-      {fields.map((field) => {
-        const value = values[field.key] ?? '';
-        const width = field.width ?? SSOO_FILTER_FIELD_WIDTHS[field.size ?? (field.type === 'text' ? 'wide' : 'standard')];
-
-        if (field.type === 'select') {
-          return (
-            <div key={field.key} className="max-w-full min-w-0" style={{ width }} data-ssoo-filter-field>
-              {field.label ? <label htmlFor={`${fieldId}-${field.key}`} className="mb-1 block text-caption ssoo-text-primary-70">{field.label}</label> : null}
-              <Select
-                value={value || ALL_FILTER_VALUE}
-                onValueChange={(nextValue) => onChange(field.key, nextValue === ALL_FILTER_VALUE ? '' : nextValue)}
-              >
-                <SelectTrigger id={`${fieldId}-${field.key}`} aria-label={field.label ?? field.placeholder ?? '전체'} className="h-control-h">
-                  <SelectValue placeholder={field.placeholder ?? '전체'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL_FILTER_VALUE}>{field.placeholder ?? '전체'}</SelectItem>
-                  {field.options?.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          );
-        }
-
-        if (field.type === 'text') {
-          return (
-            <div key={field.key} className="max-w-full min-w-0" style={{ width }} data-ssoo-filter-field>
-              {field.label ? <label className="mb-1 block text-caption ssoo-text-primary-70" htmlFor={field.id}>{field.label}</label> : null}
-              <SsooSearchInput
-                id={field.id}
-                name={field.name}
-                ariaLabel={field.ariaLabel}
-                intent="data-filter"
-                value={value}
-                placeholder={field.placeholder}
-                onChange={(event) => onChange(field.key, event.target.value)}
-                onKeyDown={handleKeyDown}
-                className="h-control-h"
-              />
-            </div>
-          );
-        }
-
-        if (field.type === 'dateRange') {
-          const startValue = values[`${field.key}_start`] ?? '';
-          const endValue = values[`${field.key}_end`] ?? '';
-          return (
-            <div key={field.key} className="flex min-w-0 items-center gap-2">
-              {field.label ? <label className="text-caption ssoo-text-primary-70">{field.label}</label> : null}
-              <Input
-                type="date"
-                value={startValue}
-                onChange={(event) => onChange(`${field.key}_start`, event.target.value)}
-                className="h-control-h w-36"
-              />
-              <span className="ssoo-text-primary-60">~</span>
-              <Input
-                type="date"
-                value={endValue}
-                onChange={(event) => onChange(`${field.key}_end`, event.target.value)}
-                className="h-control-h w-36"
-              />
-            </div>
-          );
-        }
-
-        return (
-          <div key={field.key} className="min-w-0" style={{ width }}>
-            {field.label ? <label className="mb-1 block text-caption ssoo-text-primary-70">{field.label}</label> : null}
-            <Input
-              type="date"
-              value={value}
-              placeholder={field.placeholder}
-              onChange={(event) => onChange(field.key, event.target.value)}
-              className="h-control-h"
-            />
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <div className={cn('min-w-0', className)}><SsooWorkspaceFilters>
+    {fields.map(field => {
+      const value = values[field.key] ?? '';
+      const id = field.type === 'text' ? field.id : `${fieldId}-${field.key}`;
+      const label = field.label ?? field.placeholder ?? (field.type === 'text' ? field.ariaLabel : '조건');
+      const size = field.size ?? (field.type === 'text' || field.type === 'dateRange' ? 'wide' : 'standard');
+      if (field.type === 'select') return <SsooWorkspaceFilterField key={field.key} label={label} htmlFor={id} size={size}>
+        <Select value={value || ALL_FILTER_VALUE} onValueChange={nextValue => onChange(field.key, nextValue === ALL_FILTER_VALUE ? '' : nextValue)}>
+          <SelectTrigger id={id} aria-label={label}><SelectValue placeholder={field.placeholder ?? '전체'} /></SelectTrigger>
+          <SelectContent><SelectItem value={ALL_FILTER_VALUE}>{field.placeholder ?? '전체'}</SelectItem>
+            {field.options?.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </SsooWorkspaceFilterField>;
+      if (field.type === 'text') return <SsooWorkspaceFilterField key={field.key} label={label} htmlFor={id} size={size}>
+        <SsooSearchInput id={field.id} name={field.name} ariaLabel={field.ariaLabel} intent="data-filter"
+          value={value} placeholder={field.placeholder} onChange={event => onChange(field.key, event.target.value)} onKeyDown={handleKeyDown} />
+      </SsooWorkspaceFilterField>;
+      if (field.type === 'dateRange') return <SsooWorkspaceFilterField key={field.key} label={label} size={size} group>
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <Input type="date" aria-label={`${label} 시작일`} value={values[`${field.key}_start`] ?? ''}
+            onChange={event => onChange(`${field.key}_start`, event.target.value)} className="min-w-0 flex-1 basis-36" />
+          <span aria-hidden>~</span>
+          <Input type="date" aria-label={`${label} 종료일`} value={values[`${field.key}_end`] ?? ''}
+            onChange={event => onChange(`${field.key}_end`, event.target.value)} className="min-w-0 flex-1 basis-36" />
+        </span>
+      </SsooWorkspaceFilterField>;
+      return <SsooWorkspaceFilterField key={field.key} label={label} htmlFor={id} size={size}>
+        <Input id={id} type="date" value={value} placeholder={field.placeholder} onChange={event => onChange(field.key, event.target.value)} />
+      </SsooWorkspaceFilterField>;
+    })}
+  </SsooWorkspaceFilters></div>;
 }
 
 export function SsooDataWorkspaceContent({

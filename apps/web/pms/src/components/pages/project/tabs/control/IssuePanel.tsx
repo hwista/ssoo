@@ -1,14 +1,21 @@
 'use client';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { projectIssueKeys } from '@/hooks/queries/useProjects';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef } from 'react';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { IssueRecordEditor } from './RecordEditors';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { OwnedRecordLink } from '../../OwnedRecordLink';
 import { isLaunchFeedbackIssue } from '@/lib/project-review';
 import { NativeSelect } from '@ssoo/web-ui';
@@ -24,7 +31,7 @@ import type { ProjectIssueItem } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { TargetItemNotice } from '../../TargetItemNotice';
@@ -237,91 +244,94 @@ export function IssuePanel({ projectId, canManage }: { projectId: number; canMan
       </PanelFrame>
     <Dialog open={showProjectIssueDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>이슈 등록</DialogTitle>
           <DialogDescription>
             버그 · 장애 · 문의 · 개선은 이 정식 이슈 패널에서 등록합니다.
           </DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createProjectIssue.isPending} className="space-y-4 py-2">
-          <SsooField label="이슈 코드" required><Input
-            placeholder="예: PI-001"
-            value={projectIssueForm.issueCode}
-            onChange={(event) =>
-              setProjectIssueForm({ ...projectIssueForm, issueCode: event.target.value })
-            }
-          /></SsooField>
-          <SsooField label="이슈 제목" required><Input
-            placeholder="이슈 제목"
-            value={projectIssueForm.issueTitle}
-            onChange={(event) =>
-              setProjectIssueForm({ ...projectIssueForm, issueTitle: event.target.value })
-            }
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <SsooField label="이슈 유형">{controlProps => (<Select
-              value={projectIssueForm.issueTypeCode}
-              onValueChange={(value) =>
-                setProjectIssueForm({ ...projectIssueForm, issueTypeCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PROJECT_ISSUE_TYPE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="상태">{controlProps => (<Select
-              value={projectIssueForm.statusCode}
-              onValueChange={(value) =>
-                setProjectIssueForm({ ...projectIssueForm, statusCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PROJECT_ISSUE_STATUS_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="우선순위">{controlProps => (<Select
-              value={projectIssueForm.priorityCode}
-              onValueChange={(value) =>
-                setProjectIssueForm({ ...projectIssueForm, priorityCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="설명"><Textarea
-            placeholder="이슈 설명"
-            rows={3}
-            value={projectIssueForm.description}
-            onChange={(event) =>
-              setProjectIssueForm({ ...projectIssueForm, description: event.target.value })
-            }
-          /></SsooField>
-        </fieldset>
-        {createProjectIssue.isError && <SsooErrorNotice error={createProjectIssue.error} />}
-        <DialogFooter>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createProjectIssue.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="이슈 코드" required><Input
+                placeholder="예: PI-001"
+                value={projectIssueForm.issueCode}
+                onChange={(event) =>
+                  setProjectIssueForm({ ...projectIssueForm, issueCode: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="이슈 제목" required><Input
+                placeholder="이슈 제목"
+                value={projectIssueForm.issueTitle}
+                onChange={(event) =>
+                  setProjectIssueForm({ ...projectIssueForm, issueTitle: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="이슈 유형">{controlProps => (<Select
+                value={projectIssueForm.issueTypeCode}
+                onValueChange={(value) =>
+                  setProjectIssueForm({ ...projectIssueForm, issueTypeCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PROJECT_ISSUE_TYPE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="상태">{controlProps => (<Select
+                value={projectIssueForm.statusCode}
+                onValueChange={(value) =>
+                  setProjectIssueForm({ ...projectIssueForm, statusCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PROJECT_ISSUE_STATUS_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="우선순위">{controlProps => (<Select
+                value={projectIssueForm.priorityCode}
+                onValueChange={(value) =>
+                  setProjectIssueForm({ ...projectIssueForm, priorityCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField span="full" label="설명"><Textarea
+                placeholder="이슈 설명"
+                rows={3}
+                value={projectIssueForm.description}
+                onChange={(event) =>
+                  setProjectIssueForm({ ...projectIssueForm, description: event.target.value })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createProjectIssue.isError && <SsooErrorNotice error={createProjectIssue.error} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -340,7 +350,7 @@ export function IssuePanel({ projectId, canManage }: { projectId: number; canMan
           >
             {createProjectIssue.isPending ? '등록 중...' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{createExit.dialog}{deletion.dialog}</>);
 }

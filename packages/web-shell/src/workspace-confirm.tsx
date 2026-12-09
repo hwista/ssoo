@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Button } from '@ssoo/web-ui';
+import { AlertDialog, AlertDialogDescription, AlertDialogTitle, Button } from '@ssoo/web-ui';
+import { SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from './workspace-dialog';
 import { restoreWorkspaceFocus } from './workspace-focus';
 
 export interface SsooWorkspaceConfirmation {
@@ -33,7 +34,7 @@ export function useSsooWorkspaceConfirm() {
       : options);
   }), []);
   const dialog = <AlertDialog open={request !== null} onOpenChange={open => { if (!open) finish(false); }}>
-    <AlertDialogContent onOpenAutoFocus={event => { event.preventDefault(); cancelButton.current?.focus(); }}
+    <SsooWorkspaceAlertDialogContent onOpenAutoFocus={event => { event.preventDefault(); cancelButton.current?.focus(); }}
       onCloseAutoFocus={event => {
         event.preventDefault();
         if (pending.current) return;
@@ -41,15 +42,17 @@ export function useSsooWorkspaceConfirm() {
         origin.current = null;
         restoreWorkspaceFocus(target, event.target);
       }}>
-      <AlertDialogHeader>
+      <SsooWorkspaceDialogHeader>
         <AlertDialogTitle>{request?.title}</AlertDialogTitle>
+      </SsooWorkspaceDialogHeader>
+      <SsooWorkspaceDialogBody>
         <AlertDialogDescription>{request?.description}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <Button ref={cancelButton} variant="outline" onClick={() => finish(false)}>{request?.cancelLabel ?? '취소'}</Button>
-        {request?.confirmLabel && <Button variant={request.destructive ? 'destructive' : 'default'} onClick={() => finish(true)}>{request.confirmLabel}</Button>}
-      </AlertDialogFooter>
-    </AlertDialogContent>
+      </SsooWorkspaceDialogBody>
+      <SsooWorkspaceDialogFooter>
+        <Button ref={cancelButton} type="button" variant="outline" onClick={() => finish(false)}>{request?.cancelLabel ?? '취소'}</Button>
+        {request?.confirmLabel && <Button type="button" variant={request.destructive ? 'destructive' : 'default'} onClick={() => finish(true)}>{request.confirmLabel}</Button>}
+      </SsooWorkspaceDialogFooter>
+    </SsooWorkspaceAlertDialogContent>
   </AlertDialog>;
   return { confirm, dialog };
 }

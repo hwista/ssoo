@@ -1,10 +1,11 @@
 'use client';
+import { SsooField, SsooFormGrid, SsooWorkspacePicker } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Button, Dialog, DialogDescription, DialogTitle, NativeSelect, Textarea } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, Input, Textarea } from '@ssoo/web-ui';
 import type { BmsContractApproval, BmsContractApprovalCandidates, BmsContractApprovalDecision, BmsContractApprovalInbox, BmsContractApprovalSource, BmsContractApprovalWorkspace } from '@ssoo/types/bms';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -55,6 +56,16 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
   const [data, setData] = useState<BmsContractApprovalWorkspace | null>(null);
   const [candidates, setCandidates] = useState<BmsContractApprovalCandidates | null>(null);
   const [approver, setApprover] = useState('');
+  const [approverLabel, setApproverLabel] = useState('');
+  const [approverOpen, setApproverOpen] = useState(false);
+  const approverTrigger = useRef<HTMLButtonElement>(null);
+  const [pendingApprover, setPendingApprover] = useState('');
+  const [openedApproverScope, setOpenedApproverScope] = useState('');
+  const approverScope = JSON.stringify([token, contractCode, revision, data?.source?.versionKey ?? null]);
+  const approverScopeChanged = openedApproverScope !== approverScope;
+  const currentApprover = candidates?.items.find(person => person.id === approver);
+  const approverDisplay = currentApprover ? `${currentApprover.name} (${currentApprover.loginId})`
+    : approver ? `${approverLabel || '현재 승인자'} · 후보 확인 필요` : '선택 안 함';
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -129,20 +140,55 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
       <Button className="mt-3" size="sm" variant="outline" disabled={busy} onClick={() => openSnapshot(pending)}>요청 당시 초안 확인</Button>
       {pending.canDecide && <div className="mt-3 space-y-2">
         <p className="text-ssoo-text-muted">요청 당시 초안을 확인한 후 처리해 주세요.</p>
-        <label className="block" htmlFor={`${fieldId}-reason`}>반려 사유</label>
-        <Textarea id={`${fieldId}-reason`} value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={busy} placeholder="반려할 때에는 사유를 입력해 주세요." />
+        <SsooFormGrid><SsooField label="반려 사유" span="full" htmlFor={`${fieldId}-reason`}>
+        <Textarea id={`${fieldId}-reason`} value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={busy} placeholder="반려할 때에는 사유를 입력해 주세요." /></SsooField></SsooFormGrid>
         <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy || reviewedRequest !== pending.id} onClick={() => decide(pending, 'approve')}>승인</Button><Button size="sm" variant="outline" disabled={busy || reviewedRequest !== pending.id || !reason.trim()} onClick={() => decide(pending, 'reject')}>반려</Button></div>
       </div>}
       {pending.canWithdraw && <Button className="mt-3 ml-2" size="sm" variant="outline" disabled={busy} onClick={() => decide(pending, 'withdraw')}>요청 철회</Button>}
     </div>}
     {data?.canRequest && <div className="mt-4 space-y-3">
       <Button size="sm" variant="outline" disabled={busy || !data.source} onClick={() => { setPreview(data.source); setReviewedVersion(data.source!.versionKey); }}>승인 요청할 초안 확인</Button>
-      <div><label className="mb-1 block text-sm" htmlFor={`${fieldId}-approver`}>승인자</label><NativeSelect id={`${fieldId}-approver`} className="w-full" value={approver} onChange={event => setApprover(event.target.value)} disabled={busy}><option value="">승인자를 선택해 주세요</option>{candidates?.items.map(person => <option key={person.id} value={person.id}>{person.name} ({person.loginId})</option>)}</NativeSelect></div>
-      <p className="text-xs text-ssoo-text-muted">계약과 해당 초안을 볼 권한이 있는 다른 사용자만 표시됩니다. 대상자가 없으면 원본 문서의 기존 공유 설정을 확인해 주세요.</p>
-      {candidates?.nextCursor && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setBusy(true); setError(''); void (async () => {
+      <SsooFormGrid><SsooField label="승인자" htmlFor={`${fieldId}-approver`} group hint="계약과 해당 초안을 볼 권한이 있는 다른 사용자만 표시됩니다. 대상자가 없으면 원본 문서의 기존 공유 설정을 확인해 주세요."
+        actions={<div className="flex flex-wrap gap-2">
+          <Button ref={approverTrigger} type="button" variant="outline" disabled={busy} onClick={() => { setOpenedApproverScope(approverScope); setPendingApprover(approver); setApproverOpen(true); }}>승인자 선택</Button>
+          <Button type="button" variant="outline" disabled={busy || !approver} onClick={() => { setApprover(''); setApproverLabel(''); }}>승인자 선택 해제</Button>
+        </div>}>
+        {control => <Input {...control} readOnly value={approverDisplay} title={approverDisplay} />}
+      </SsooField></SsooFormGrid>
+        <Dialog open={approverOpen} onOpenChange={setApproverOpen}>
+          <SsooWorkspaceDialogContent size="detail" returnFocus={() => approverTrigger.current}>
+            <SsooWorkspaceDialogHeader><DialogTitle>계약 초안 승인자 선택</DialogTitle><DialogDescription>현재 계약과 초안을 볼 수 있는 사용자를 선택하세요.</DialogDescription></SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody layout="picker">
+              <SsooWorkspacePicker
+                label="계약 승인자 후보" items={candidates?.items ?? []} itemKey={person => person.id}
+                columnLabels={{ title: '승인자', detail: '계정', status: '상태' }}
+                selectedKey={pendingApprover} showSelection
+                selectionSummary={pendingApprover && pendingApprover === approver ? { title: approverLabel || currentApprover?.name || '현재 승인자', status: !currentApprover ? '후보 확인 필요' : undefined } : undefined}
+                onSelect={person => { if (!busy && !approverScopeChanged && !error && candidates?.items.some(item => item.id === person.id)) setPendingApprover(person.id); }}
+                loading={busy} error={error || undefined}
+                errorActions={[{ label: '승인 새로고침', onClick: () => void load() }]}
+                disabled={busy || approverScopeChanged || Boolean(error)}
+                describe={person => ({ title: person.name, detail: person.loginId, selectLabel: `${person.name} (${person.loginId}) 선택` })}
+                empty={{ message: candidates ? '현재 조회된 승인자 후보가 없습니다.' : '승인자 후보를 확인하지 못했습니다.' }}
+                footer={<>
+                  {candidates?.nextCursor && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setBusy(true); setError(''); void (async () => {
         const next = await api<BmsContractApprovalCandidates>(token!, `${path}/candidates?cursor=${encodeURIComponent(candidates.nextCursor!)}`);
         setCandidates(previous => ({ ...next, items: [...(previous?.items ?? []), ...next.items] }));
       })().catch(e => setError(e instanceof Error ? e.message : '승인자를 불러오지 못했습니다.')).finally(() => setBusy(false)); }}>승인자 더 보기</Button>}
+                </>}
+              />
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={approverScopeChanged ? <SsooErrorNotice error="계약 또는 초안이 바뀌었습니다. 선택을 취소하고 다시 확인해 주세요." /> : null}>
+              <Button type="button" variant="outline" onClick={() => setApproverOpen(false)}>취소</Button>
+              <Button type="button" disabled={busy || approverScopeChanged || Boolean(error) || !candidates?.items.some(person => person.id === pendingApprover)} onClick={() => {
+                if (busy || approverScopeChanged || error) return;
+                const person = candidates?.items.find(item => item.id === pendingApprover);
+                if (!person) return;
+                setApprover(person.id); setApproverLabel(`${person.name} (${person.loginId})`); setApproverOpen(false);
+              }}>선택 확인</Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
+        </Dialog>
       <Button size="sm" disabled={busy || !approver || !candidates?.items.some(person => person.id === approver) || reviewedVersion !== data.source?.versionKey} onClick={request}>승인 요청</Button>
     </div>}
     <div className="mt-4 border-t border-ssoo-border pt-3"><h3 className="text-sm font-medium">처리 이력</h3>
@@ -156,6 +202,6 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
       </li>)}</ol>
       {data?.nextCursor && <Button size="sm" className="mt-3" variant="outline" disabled={busy} onClick={() => void load(data.nextCursor!)}>이력 더 보기</Button>}
     </div>
-    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><SsooWorkspaceDialogContent size="workspace" ><DialogTitle>계약 초안 내용</DialogTitle><DialogDescription>{preview?.title} · 이 내용에 대한 내부 승인입니다.</DialogDescription><pre className="max-h-[55vh] min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ssoo-bg-secondary p-3 text-sm font-sans">{preview?.content}</pre><Button onClick={() => setPreview(null)}>내용 확인 완료</Button></SsooWorkspaceDialogContent></Dialog>
+    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><SsooWorkspaceDialogContent size="workspace"><SsooWorkspaceDialogHeader><DialogTitle>계약 초안 내용</DialogTitle><DialogDescription>{preview?.title} · 이 내용에 대한 내부 승인입니다.</DialogDescription></SsooWorkspaceDialogHeader><SsooWorkspaceDialogBody><pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-ssoo-bg-secondary p-3 text-sm font-sans">{preview?.content}</pre></SsooWorkspaceDialogBody><SsooWorkspaceDialogFooter><Button type="button" onClick={() => setPreview(null)}>내용 확인 완료</Button></SsooWorkspaceDialogFooter></SsooWorkspaceDialogContent></Dialog>
   </section>;
 }

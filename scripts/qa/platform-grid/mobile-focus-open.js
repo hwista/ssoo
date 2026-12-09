@@ -1,0 +1,6 @@
+async (page,{runDir='output/playwright/platform-grid-mobile-focus'}={})=>{
+ const base='http://grid-qa.invalid',dir=runDir;
+ await page.route('**/*',route=>{const u=new URL(route.request().url()); if(u.origin!==base)return route.abort(); if(u.pathname==='/fixture.js')return route.fulfill({path:dir+'/fixture.js',contentType:'application/javascript'});if(u.pathname==='/fixture.css')return route.fulfill({path:dir+'/fixture.css',contentType:'text/css'});if(u.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>'});return route.fulfill({status:404,body:''});});
+ await page.setViewportSize({width:390,height:844});await page.goto(base);await page.getByRole('heading',{name:'공용 그리드 검증'}).waitFor();await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ return {snapshot:await page.locator('body').ariaSnapshot(),cards:await page.locator('[data-ssoo-mobile-record]').count(),hiddenHeader:await page.locator('.ag-header').evaluateAll(xs=>xs.map(x=>getComputedStyle(x).display))};
+}

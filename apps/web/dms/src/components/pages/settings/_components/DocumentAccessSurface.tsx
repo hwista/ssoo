@@ -1,8 +1,10 @@
 'use client';
+
+import { SsooFormGrid, SsooField, SsooWorkspaceDisclosure, SsooEntityPickerField, SsooErrorNotice } from '@ssoo/web-shell';
 import { SsooGridText, SsooDataGrid } from '@ssoo/web-shell';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, Eye, EyeOff, FileText, Inbox, Loader2, ShieldCheck, Trash2, UserCheck, Users, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle2, Clock3, Eye, EyeOff, FileText, Inbox, Loader2, ShieldCheck, Trash2, UserCheck, Users, XCircle } from 'lucide-react';
 import type {
   CreateDmsDocumentDirectGrantPayload,
   DmsDocumentAccessRequestRole,
@@ -270,7 +272,7 @@ function ManagedDocumentCard({
             {canToggle && document.visibilityScope !== 'public' ? <Button variant="ghost" size="sm" disabled={isTogglingVisibility} onClick={() => onToggleVisibility(document.documentId, 'public')}>전체 공개로 변경</Button> : null}
             {canToggle && document.visibilityScope === 'organization' ? <Button variant="ghost" size="sm" disabled={isTogglingVisibility} onClick={() => setSelectingOrganization(true)}>대상 조직 변경</Button> : null}
             {selectingOrganization ? <div className="space-y-2">
-              <ServiceOrganizationSelect service="dms" accessToken={accessToken} value={organizationId} onChange={setOrganizationId} disabled={isTogglingVisibility} />
+              <ServiceOrganizationSelect service="dms" scopeKey={`dms:document:${document.documentId}:visibility`} accessToken={accessToken} value={organizationId} onChange={setOrganizationId} disabled={isTogglingVisibility} />
               <Button type="button" size="sm" disabled={!organizationId || isTogglingVisibility} onClick={() => { onToggleVisibility(document.documentId, 'organization', organizationId); setSelectingOrganization(false); }}>조직 공개 적용</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setSelectingOrganization(false)}>취소</Button>
             </div> : null}
@@ -381,17 +383,7 @@ function ManagedDocumentCard({
           <UserCheck className="h-3.5 w-3.5" />
           소유권 이전
         </Button>
-        {document.grants.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1 text-badge"
-            onClick={() => { setShowGrants(!showGrants); setShowTransferForm(false); }}
-          >
-            {showGrants ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            권한 상세 ({document.grants.length})
-          </Button>
-        )}
+
       </div>
 
       {showTransferForm && (
@@ -399,14 +391,8 @@ function ManagedDocumentCard({
           <p className="text-caption text-ssoo-primary/70">
             새 소유자의 로그인 아이디를 입력하세요. 현재 소유자의 기존 권한은 유지됩니다.
           </p>
-          <div className="mt-2 flex items-center gap-2 [@container(max-width:399px)]:flex-wrap">
-            <Input
-              type="text"
-              value={transferLoginId}
-              onChange={(event) => setTransferLoginId(event.target.value)}
-              placeholder="새 소유자 로그인 아이디"
-              className="min-w-0 flex-1 [@container(max-width:399px)]:basis-full border-ssoo-content-border bg-card text-ssoo-primary focus:border-ssoo-primary/40 focus-visible:ring-ssoo-primary/10"
-            />
+          <div className="mt-2">
+            <SsooField label="새 소유자 로그인 아이디" actions={<>
             <Button
               size="sm"
               disabled={!transferLoginId.trim() || isTransferring}
@@ -428,17 +414,21 @@ function ManagedDocumentCard({
             >
               취소
             </Button>
+            </>}>
+            <Input
+              type="text"
+              value={transferLoginId}
+              onChange={(event) => setTransferLoginId(event.target.value)}
+              placeholder="새 소유자 로그인 아이디"
+              />
+            </SsooField>
           </div>
         </div>
       )}
 
-      {showGrants && document.grants.length > 0 && (
-        <div className="mt-3 rounded-lg border border-ssoo-content-border bg-ssoo-content-bg/20 px-4 py-3">
-          <div className="flex items-center gap-2 text-caption text-ssoo-primary/70">
-            <ShieldCheck className="h-4 w-4" />
-            권한 상세 목록
-          </div>
-          <div className="mt-2 overflow-x-auto">
+      {document.grants.length > 0 && (
+        <SsooWorkspaceDisclosure layout="inline" summary={`권한 상세 (${document.grants.length})`} open={showGrants} onToggle={event => { const nextOpen = event.currentTarget.open; setShowGrants(nextOpen); if (nextOpen) setShowTransferForm(false); }}>
+          {showGrants && <div className="mt-2 overflow-x-auto">
             <SsooDataGrid fitViewport heightMode="content" density="compact" gridId="dms.document.grants" preferenceScope={gridUserId} selectionScopeKey={document.documentId}
               getRowId={(grant) => grant.grantId ?? `${document.documentId}:${grant.principalType}:${grant.principalId}:${grant.role}:${grant.source}`}
               data={document.grants} mobileSummaryColumns={['principal', 'role', 'period', 'source', 'actions']} enableColumnFilters={true}
@@ -452,8 +442,8 @@ function ManagedDocumentCard({
                   isOwnerGrant={grant.principalType === 'user' && grant.principalId === document.owner.userId && grant.role === 'manage'}
                   onRevoke={onRevokeGrant} isRevoking={isRevoking && revokingGrantId === grant.grantId} /> },
               ]} />
-          </div>
-        </div>
+          </div>}
+        </SsooWorkspaceDisclosure>
       )}
     </article>
   );
@@ -529,9 +519,8 @@ function RequestCard({
 
       {request.canRespond && request.status === 'pending' && (
         <div className="mt-4 space-y-3 rounded-lg border border-ssoo-content-border bg-ssoo-content-bg/30 px-4 py-3">
-          <div className="grid gap-3 lg:grid-cols-[1fr_180px]">
-            <label className="space-y-1">
-              <span className="text-caption text-ssoo-primary/70">응답 메모</span>
+          <SsooFormGrid>
+            <SsooField label="응답 메모">
               <Textarea
                 value={actionDraft?.responseMessage ?? ''}
                 onChange={(event) => onActionDraftChange(request.requestId, { responseMessage: event.target.value })}
@@ -540,17 +529,16 @@ function RequestCard({
                 className="w-full rounded-md border border-ssoo-content-border bg-card px-3 py-2 text-body-sm text-ssoo-primary outline-none transition focus:border-ssoo-primary/40 focus:ring-2 focus:ring-ssoo-primary/10"
                 placeholder="승인/거절 사유를 남겨 주세요."
               />
-            </label>
-            <label className="space-y-1">
-              <span className="text-caption text-ssoo-primary/70">권한 만료일 (선택)</span>
+            </SsooField>
+            <SsooField label="권한 만료일 (선택)">
               <Input
                 type="date"
                 value={actionDraft?.grantExpiresAt ?? ''}
                 onChange={(event) => onActionDraftChange(request.requestId, { grantExpiresAt: event.target.value })}
                 className="border-ssoo-content-border bg-card text-ssoo-primary focus:border-ssoo-primary/40 focus-visible:ring-ssoo-primary/10"
               />
-            </label>
-          </div>
+            </SsooField>
+          </SsooFormGrid>
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button
@@ -631,6 +619,10 @@ const EMPTY_DIRECT_GRANT_DRAFT: DirectGrantDraft = {
 
 function DirectGrantSection({
   documents,
+  scopeKey,
+  loading,
+  error,
+  onRetry,
   draft,
   onDraftChange,
   onSubmit,
@@ -638,13 +630,31 @@ function DirectGrantSection({
   anchorId,
 }: {
   documents: DmsManagedDocumentSummary[];
+  scopeKey: string;
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
   draft: DirectGrantDraft;
   onDraftChange: (patch: Partial<DirectGrantDraft>) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
   anchorId?: string;
 }) {
-  const canSubmit = !!draft.documentId && !!draft.principalUserId && !isSubmitting;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const current = useRef({ scopeKey, documents, loading, error, isSubmitting });
+  current.current = { scopeKey, documents, loading, error, isSubmitting };
+  const selected = documents.find(document => document.documentId === draft.documentId);
+  const filtered = useMemo(() => {
+    const search = appliedQuery.trim().toLocaleLowerCase();
+    return search ? documents.filter(document => `${document.documentTitle} ${document.path}`.toLocaleLowerCase().includes(search)) : documents;
+  }, [documents, appliedQuery]);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 20)));
+  const canSubmit = !!selected && !!draft.principalUserId && !isSubmitting && !loading && !error;
+  const selectedName = selected?.documentTitle || selected?.path || '현재 문서 확인 필요';
+  const selectionTitle = loading ? `${selectedName} · 확인 중` : error ? `${selectedName} · 확인 실패` : selectedName;
 
   return (
     <section id={anchorId} className="scroll-mt-4 space-y-3 rounded-lg border border-ssoo-content-border bg-card px-4 py-3">
@@ -655,41 +665,50 @@ function DirectGrantSection({
         </p>
       </header>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="block">
-          <span className="text-caption text-ssoo-primary/70">대상 문서</span>
-          <NativeSelect
-            value={draft.documentId}
-            onChange={(event) => onDraftChange({ documentId: event.target.value })}
-            className="mt-1 w-full rounded border border-ssoo-content-border bg-card px-2 py-1.5 text-body-sm text-ssoo-primary"
-          >
-            <option value="">선택...</option>
-            {documents.map((document) => (
-              <option key={document.documentId} value={document.documentId}>
-                {document.documentTitle || document.path}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
+      <SsooFormGrid>
+        <SsooEntityPickerField<DmsManagedDocumentSummary>
+          label="대상 문서" scopeKey={scopeKey} open={pickerOpen} disabled={isSubmitting}
+          onOpenChange={open => { setPickerOpen(open); if (open) { setQuery(''); setAppliedQuery(''); setPage(1); } }}
+          query={query} onQueryChange={setQuery} onSearch={value => { setAppliedQuery(value); setPage(1); }}
+          placeholder="문서명 또는 경로 검색"
+          selection={draft.documentId ? { key: draft.documentId, title: selectionTitle, detail: selected?.path ?? `문서 ID ${draft.documentId} · 현재 목록에서 확인되지 않음` } : null}
+          hint={error ? <SsooErrorNotice error={error} actions={[{ label: '문서 다시 조회', onClick: onRetry }]} />
+            : draft.documentId && !selected && !loading ? '이전에 선택한 문서를 현재 관리 목록에서 확인할 수 없습니다. 다른 문서를 선택하거나 선택을 해제하세요.' : undefined}
+          onSelect={document => {
+            const latest = current.current;
+            if (latest.scopeKey !== scopeKey || latest.loading || latest.error || latest.isSubmitting
+              || !latest.documents.some(candidate => candidate.documentId === document.documentId)) return false;
+            onDraftChange({ documentId: document.documentId });
+          }}
+          onClear={() => { if (current.current.scopeKey !== scopeKey || current.current.isSubmitting) return false; onDraftChange({ documentId: '' }); }}
+          picker={{
+            columnLabels: { title: '문서명', detail: '문서 경로' },
+            items: filtered.slice((currentPage - 1) * 20, currentPage * 20), itemKey: document => document.documentId,
+            describe: document => ({ title: document.documentTitle || document.path, detail: document.path, selectLabel: `${document.documentTitle || document.path} 선택` }),
+            loading, loadingMessage: '관리 가능한 문서를 확인하고 있습니다.', error,
+            errorActions: [{ label: '문서 다시 조회', onClick: onRetry }],
+            empty: { message: documents.length === 0 ? '관리 가능한 문서가 없습니다.' : '검색 결과가 없습니다.' },
+            pagination: { page: currentPage, pageSize: 20, total: filtered.length, onPageChange: setPage },
+            footer: '현재 조회된 관리 가능 문서 안에서 검색합니다.',
+          }}
+        />
 
-        <label className="block">
-          <span className="text-caption text-ssoo-primary/70">대상 사용자 식별자</span>
+        <SsooField label="대상 사용자 식별자">
           <Input
             type="text"
             value={draft.principalUserId}
             onChange={(event) => onDraftChange({ principalUserId: event.target.value.trim() })}
             placeholder="예: 12345"
             inputMode="numeric"
-            className="mt-1 border-ssoo-content-border bg-card text-ssoo-primary"
-          />
-        </label>
 
-        <label className="block">
-          <span className="text-caption text-ssoo-primary/70">부여 권한</span>
+          />
+        </SsooField>
+
+        <SsooField label="부여 권한">
           <NativeSelect
             value={draft.role}
             onChange={(event) => onDraftChange({ role: event.target.value as DmsDocumentAccessRequestRole })}
-            className="mt-1 w-full rounded border border-ssoo-content-border bg-card px-2 py-1.5 text-body-sm text-ssoo-primary"
+
           >
             {ACCESS_ROLE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -697,30 +716,28 @@ function DirectGrantSection({
               </option>
             ))}
           </NativeSelect>
-        </label>
+        </SsooField>
 
-        <label className="block">
-          <span className="text-caption text-ssoo-primary/70">만료일 (선택)</span>
+        <SsooField label="만료일 (선택)">
           <Input
             type="date"
             value={draft.grantExpiresAt}
             onChange={(event) => onDraftChange({ grantExpiresAt: event.target.value })}
-            className="mt-1 border-ssoo-content-border bg-card text-ssoo-primary"
-          />
-        </label>
 
-        <label className="block md:col-span-2">
-          <span className="text-caption text-ssoo-primary/70">메모 (선택, 최대 500자)</span>
+          />
+        </SsooField>
+
+        <SsooField label="메모 (선택, 최대 500자)" span="full">
           <Textarea
             value={draft.memo}
             onChange={(event) => onDraftChange({ memo: event.target.value })}
             rows={2}
             maxLength={500}
             placeholder="부여 사유를 남겨두면 향후 감사에 도움이 됩니다."
-            className="mt-1 w-full rounded border border-ssoo-content-border bg-card px-2 py-1.5 text-body-sm text-ssoo-primary"
+
           />
-        </label>
-      </div>
+        </SsooField>
+      </SsooFormGrid>
 
       <div className="flex justify-end">
         <Button type="button" onClick={onSubmit} disabled={!canSubmit}>
@@ -737,6 +754,7 @@ function DirectGrantSection({
 }
 
 export function DocumentAccessSurface({ anchorIds = {} }: { anchorIds?: Record<string, string> }) {
+  const actorId = useAuthStore(state => state.user?.userId);
   const accessFeatures = useAccessStore((state) => state.snapshot?.features);
   const canManageDocumentAccess = accessFeatures?.canReadDocuments ?? false;
   const canViewMyRequests = accessFeatures?.canUseSearch ?? false;
@@ -1038,7 +1056,12 @@ export function DocumentAccessSurface({ anchorIds = {} }: { anchorIds?: Record<s
           </section>
 
           <DirectGrantSection
+            key={actorId ?? 'anonymous'}
+            scopeKey={`dms:${actorId ?? 'anonymous'}:direct-grant-document`}
             documents={manageableDocuments}
+            loading={manageableDocumentsQuery.isFetching}
+            error={manageableDocumentsQuery.error}
+            onRetry={() => { void manageableDocumentsQuery.refetch(); }}
             draft={directGrantDraft}
             onDraftChange={handleDirectGrantDraftChange}
             onSubmit={() => void handleDirectGrantSubmit()}

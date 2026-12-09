@@ -1,8 +1,11 @@
 'use client';
+import { DialogTrigger } from '@ssoo/web-ui';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 
 import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwnerLookup';
 
-import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, ssooToast, SsooProgramLink, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceDialogContent, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceSection, SsooWorkspacePage, SsooWorkspaceResults, SsooGridLink, SsooErrorNotice, showSsooErrorAlert, SsooSearchInput } from '@ssoo/web-shell';
+import { SsooWorkspacePicker, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, ssooToast, SsooProgramLink, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceDialogContent, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceSection, SsooWorkspacePage, SsooWorkspaceResults, SsooGridLink, SsooErrorNotice, showSsooErrorAlert, SsooSearchInput, SsooEntitySearch } from '@ssoo/web-shell';
 
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 
@@ -75,7 +78,6 @@ import {
   Button,
   Checkbox,
   Dialog,
-  DialogContent,
   DialogTitle,
   Input,
   NativeSelect,
@@ -214,7 +216,6 @@ const formatSourceEok = (value: number) => `${(value / 100000000).toFixed(1)}억
 const formatWon = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`;
 const formatSellerInfoStatus = (value: BmsQuotePreviewSellerInfoStatus) => sellerInfoStatusLabels[value] ?? value;
 const formatOwnerContactStatus = (value: BmsQuotePreviewOwnerContactStatus) => ownerContactStatusLabels[value] ?? value;
-const OWNER_LOOKUP_EMPTY_VALUE = '__none';
 const formatDate = (value: string) => {
   if (!value) {
     return '-';
@@ -353,6 +354,8 @@ function openQuotePrintPreview(preview: BmsOpportunityQuotePreview): void {
   printWindow.focus();
 }
 
+// design/source-fidelity-override:end
+
 function SourceQuotePreviewDialog({
   open,
   preview,
@@ -365,27 +368,25 @@ function SourceQuotePreviewDialog({
   if (!preview) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="left-1/2 top-[30px] block max-h-[calc(100vh-60px)] w-[min(780px,calc(100vw-16px))] max-w-none translate-x-[-50%] translate-y-0 overflow-y-auto overflow-x-hidden gap-0 border-[#d8d8d2] bg-white p-0 shadow-lg [&>button.absolute]:hidden"
-        data-source-quote-preview="true"
-      >
-        <style>{SOURCE_QUOTE_DOCUMENT_CSS}</style>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#d8d8d2] bg-[#f5f5f0] px-5 py-3.5">
-          <DialogTitle className="text-[15px] font-medium leading-none text-[#1a1a18]">📄 견적서 미리보기</DialogTitle>
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => openQuotePrintPreview(preview)}>
-              <Printer className="h-3.5 w-3.5" /> 인쇄 / PDF
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => onOpenChange(false)}>✕ 닫기</Button>
-          </div>
-        </div>
+      <SsooWorkspaceDialogContent size="workspace" aria-describedby={undefined} data-source-quote-preview="true">
+        <SsooWorkspaceDialogHeader>
+          <DialogTitle>📄 견적서 미리보기</DialogTitle>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <style>{SOURCE_QUOTE_DOCUMENT_CSS}</style>
         <div className="max-w-full overflow-x-auto" dangerouslySetInnerHTML={{ __html: buildSourceQuoteBodyHtml(preview) }} />
-      </DialogContent>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter>
+          <Button type="button" size="sm" variant="outline" onClick={() => openQuotePrintPreview(preview)}>
+            <Printer className="h-3.5 w-3.5" /> 인쇄 / PDF
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => onOpenChange(false)}>✕ 닫기</Button>
+        </SsooWorkspaceDialogFooter>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }
-// design/source-fidelity-override:end
+
 
 type OpportunityEditorMode = 'create' | 'edit';
 
@@ -1032,11 +1033,30 @@ export function OpportunityWorkspaceClient({
   const [globalAccessError, setGlobalAccessError] = useState<string | null>(null);
   const [accessReload, setAccessReload] = useState(0);
   const retryAccess = () => setAccessReload(value => value + 1);
-  const [ownerLookupItems, setOwnerLookupItems] = useState<BmsOpportunityOwnerLookupItem[]>([]);
+  const ownerLookupScope = useMemo(() => ({ scope: saveScope, accessToken, active }), [saveScope, accessToken, active]);
+  const ownerLookupCurrentScope = useRef(ownerLookupScope);
+  ownerLookupCurrentScope.current = ownerLookupScope;
+  const [ownerLookupReadScope, setOwnerLookupReadScope] = useState<typeof ownerLookupScope | null>(null);
+  const [ownerLookupItemsState, setOwnerLookupItems] = useState<BmsOpportunityOwnerLookupItem[]>([]);
   const [ownerLookupSearch, setOwnerLookupSearch] = useState('');
+  const [submittedOwnerLookupSearch, setSubmittedOwnerLookupSearch] = useState('');
+  const ownerLookupLastSearch = useRef('');
   const ownerLookupRequest = useRef(0);
-  const [isOwnerLookupLoading, setIsOwnerLookupLoading] = useState(false);
-  const [ownerLookupError, setOwnerLookupError] = useState<string | null>(null);
+  const ownerLookupOperation = useRef<{ scope: typeof ownerLookupScope; controller: AbortController; requestId: number } | null>(null);
+  const [ownerLookupPending, setIsOwnerLookupLoading] = useState(false);
+  const [ownerLookupErrorState, setOwnerLookupError] = useState<string | null>(null);
+  const ownerLookupCurrent = ownerLookupReadScope === ownerLookupScope;
+  const ownerLookupItems = ownerLookupCurrent ? ownerLookupItemsState : [];
+  const ownerLookupError = ownerLookupCurrent ? ownerLookupErrorState : null;
+  const isOwnerLookupLoading = Boolean(accessToken && active && editorMode && (!ownerLookupCurrent || ownerLookupPending));
+  const ownerLookupChoice = useRef<{ scope: typeof ownerLookupScope; id: string; name: string } | null>(null);
+  const ownerLookupAdmission = useRef({ scope: ownerLookupScope, ready: false, items: ownerLookupItems, draft });
+  ownerLookupAdmission.current = {
+    scope: ownerLookupScope,
+    ready: Boolean(active && accessToken && editorMode && ownerLookupCurrent && !ownerLookupPending && !ownerLookupError),
+    items: ownerLookupItems,
+    draft,
+  };
   const { search, sort, sourceStatus, status, sourceSurface } = query;
   const router = useRouter();
   const apiHref = useMemo(
@@ -1154,25 +1174,31 @@ export function OpportunityWorkspaceClient({
     return () => { abortController.abort(); ++requests.current; };
   }, [active, accessToken, loadDashboard]);
 
-  const loadOwnerLookup = useCallback(async (searchText: string, signal?: AbortSignal) => {
-    if (!accessToken) {
-      return;
-    }
+  const loadOwnerLookup = useCallback(async (searchText: string) => {
+    const context = saveContext.current;
+    if (!saveMounted.current || !context.active || !context.accessToken
+      || context.scope !== ownerLookupScope.scope || context.accessToken !== ownerLookupScope.accessToken
+      || ownerLookupCurrentScope.current !== ownerLookupScope) return;
 
-    const requestId = ++ownerLookupRequest.current;
-    const params = new URLSearchParams({ limit: '50' });
+    ownerLookupOperation.current?.controller.abort();
+    const operation = { scope: ownerLookupScope, controller: new AbortController(), requestId: ++ownerLookupRequest.current };
+    ownerLookupOperation.current = operation;
+    const owns = () => saveMounted.current && ownerLookupCurrentScope.current === operation.scope
+      && ownerLookupOperation.current === operation && ownerLookupRequest.current === operation.requestId
+      && !operation.controller.signal.aborted;
     const normalizedSearch = searchText.trim();
-    if (normalizedSearch) {
-      params.set('search', normalizedSearch);
-    }
-
+    ownerLookupLastSearch.current = normalizedSearch;
+    setSubmittedOwnerLookupSearch(normalizedSearch);
+    const params = new URLSearchParams({ limit: '50' });
+    if (normalizedSearch) params.set('search', normalizedSearch);
+    setOwnerLookupReadScope(ownerLookupScope);
     setIsOwnerLookupLoading(true);
     setOwnerLookupError(null);
     try {
       const response = await fetch(`/api/bms/opportunities/owners/lookup?${params.toString()}`, {
         cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
+        headers: { Authorization: `Bearer ${context.accessToken}` },
+        signal: operation.controller.signal,
       });
       const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityOwnerLookupItem[]> | BackendErrorResponse | null;
       if (!response.ok || payload?.success !== true) {
@@ -1180,18 +1206,46 @@ export function OpportunityWorkspaceClient({
           ? payload.error?.message || payload.message || 'BMS 담당자 후보 조회에 실패했습니다.'
           : 'BMS 담당자 후보 조회에 실패했습니다.');
       }
-      if (requestId === ownerLookupRequest.current && !signal?.aborted) setOwnerLookupItems(payload.data);
+      if (owns()) setOwnerLookupItems(payload.data);
     } catch (error) {
-      if (signal?.aborted || requestId !== ownerLookupRequest.current) {
-        return;
+      if (owns()) {
+        setOwnerLookupItems([]);
+        setOwnerLookupError(error instanceof Error ? error.message : 'BMS 담당자 후보 조회에 실패했습니다.');
       }
-      setOwnerLookupError(error instanceof Error ? error.message : 'BMS 담당자 후보 조회에 실패했습니다.');
     } finally {
-      if (!signal?.aborted && requestId === ownerLookupRequest.current) {
+      if (owns()) {
+        ownerLookupOperation.current = null;
         setIsOwnerLookupLoading(false);
       }
     }
-  }, [accessToken]);
+  }, [ownerLookupScope]);
+
+  // A token/scope/activation change starts a fresh lookup for the submitted condition.
+  // Typed-but-unsubmitted text and the business draft remain independent of this read.
+  useEffect(() => {
+    if (ownerLookupScope.active && ownerLookupScope.accessToken && saveContext.current.editorMode) {
+      void loadOwnerLookup(ownerLookupLastSearch.current);
+    } else {
+      setOwnerLookupReadScope(ownerLookupScope);
+      setOwnerLookupItems([]);
+      setOwnerLookupError(null);
+      setIsOwnerLookupLoading(false);
+    }
+    const requests = ownerLookupRequest;
+    const operations = ownerLookupOperation;
+    return () => {
+      if (operations.current?.scope === ownerLookupScope) {
+        operations.current.controller.abort();
+        operations.current = null;
+      }
+      ++requests.current;
+    };
+  }, [ownerLookupScope, loadOwnerLookup]);
+
+  const searchOwners = (query: string) => {
+    if (isOwnerLookupLoading || ownerLookupOperation.current?.scope === ownerLookupCurrentScope.current) return;
+    void loadOwnerLookup(query);
+  };
 
   useEffect(() => {
     if (!active) return;
@@ -1576,6 +1630,7 @@ export function OpportunityWorkspaceClient({
     setVersionError(null);
     setHistoryError(null);
     setOwnerLookupSearch('');
+    ownerLookupChoice.current = null;
     setOwnerLookupItems([]);
     setOwnerLookupError(null);
     void loadOwnerLookup('');
@@ -1595,6 +1650,7 @@ export function OpportunityWorkspaceClient({
     setVersionError(null);
     setHistoryError(null);
     setOwnerLookupSearch(item.ownerName);
+    ownerLookupChoice.current = null;
     setOwnerLookupItems(item.ownerUserId ? [{
       userId: item.ownerUserId,
       userName: item.ownerName,
@@ -1604,11 +1660,19 @@ export function OpportunityWorkspaceClient({
     void loadOwnerLookup(item.ownerName);
   }, [loadOwnerLookup, opportunityAccess, setWorkflowError]);
   const closeEditor = () => {
+    ++ownerLookupRequest.current;
+    ownerLookupOperation.current?.controller.abort();
+    ownerLookupOperation.current = null;
+    ownerLookupLastSearch.current = '';
+    setSubmittedOwnerLookupSearch('');
+    setOwnerLookupReadScope(ownerLookupScope);
+    setIsOwnerLookupLoading(false);
     setDraft(null);
     setDraftBaseline(null);
     setEditorMode(null);
     setSaveError(null);
     setOwnerLookupSearch('');
+    ownerLookupChoice.current = null;
     setOwnerLookupItems([]);
     setOwnerLookupError(null);
   };
@@ -1630,6 +1694,7 @@ export function OpportunityWorkspaceClient({
     setVersionError(null);
     setHistoryError(null);
     setOwnerLookupSearch('');
+    ownerLookupChoice.current = null;
     setOwnerLookupItems([]);
     setOwnerLookupError(null);
     void loadOwnerLookup('');
@@ -1663,14 +1728,36 @@ export function OpportunityWorkspaceClient({
     if (!draftAdmission.current || mutationInFlight.current) return;
     setDraft((current) => current ? { ...current, [field]: value } as OpportunityDraft : current);
   };
+  const canApplyOwnerUserId = (ownerUserId: string, ownerName?: string) => {
+    if (!draftAdmission.current || mutationInFlight.current) return false;
+    const current = ownerLookupAdmission.current;
+    if (!current.draft) return false;
+    // Keeping the existing link does not rewrite its name; explicit clearing owns no candidate.
+    if (ownerUserId === current.draft.ownerUserId || !ownerUserId) return true;
+    if (!current.ready || current.scope !== ownerLookupCurrentScope.current || ownerLookupOperation.current) return false;
+    if (current.items.some(item => item.userId === ownerUserId)) return true;
+    // The popup may retain a choice across searches, but only under the same lookup/auth lifetime.
+    const choice = ownerLookupChoice.current;
+    return Boolean(ownerName !== undefined && choice?.scope === current.scope
+      && choice.id === ownerUserId && choice.name === ownerName);
+  };
+  const rememberOwnerCandidate = (ownerUserId: string) => {
+    const current = ownerLookupAdmission.current;
+    if (!draftAdmission.current || mutationInFlight.current || !current.ready
+      || current.scope !== ownerLookupCurrentScope.current || ownerLookupOperation.current) return false;
+    const item = current.items.find(candidate => candidate.userId === ownerUserId);
+    if (!item) return false;
+    ownerLookupChoice.current = { scope: current.scope, id: item.userId, name: getOwnerLookupDisplayName(item) };
+    return true;
+  };
   const updateDraftOwnerUserId = (ownerUserId: string, ownerName?: string) => {
-    if (!draftAdmission.current || mutationInFlight.current) return;
-    const selectedOwner = ownerLookupItems.find((item) => item.userId === ownerUserId);
-    setDraft((current) => current ? {
-      ...current,
-      ownerUserId,
-      ownerName: !ownerUserId ? '' : ownerName ?? (selectedOwner ? getOwnerLookupDisplayName(selectedOwner) : current.ownerName),
-    } : current);
+    if (!canApplyOwnerUserId(ownerUserId, ownerName)) return false;
+    const current = ownerLookupAdmission.current;
+    if (ownerUserId === current.draft?.ownerUserId) return true;
+    const selectedOwner = current.items.find(item => item.userId === ownerUserId);
+    const acceptedName = !ownerUserId ? '' : selectedOwner ? getOwnerLookupDisplayName(selectedOwner) : ownerLookupChoice.current!.name;
+    setDraft(value => value ? { ...value, ownerUserId, ownerName: acceptedName } : value);
+    return true;
   };
   const updateDraftLine = (
     kind: OpportunityDraftLineKind,
@@ -2214,6 +2301,7 @@ export function OpportunityWorkspaceClient({
               isSaving={isSaving}
               ownerLookupItems={ownerLookupItems}
               ownerLookupSearch={ownerLookupSearch}
+              submittedOwnerLookupSearch={submittedOwnerLookupSearch}
               ownerLookupError={ownerLookupError}
               isOwnerLookupLoading={isOwnerLookupLoading}
               onCancel={leaveSource}
@@ -2221,8 +2309,11 @@ export function OpportunityWorkspaceClient({
               onTextFieldChange={updateDraftTextField}
               onSelectFieldChange={updateDraftSelectField}
               onOwnerUserIdChange={updateDraftOwnerUserId}
+              canApplyOwnerUserId={canApplyOwnerUserId}
+              onOwnerCandidateSelect={rememberOwnerCandidate}
               onOwnerLookupSearchChange={setOwnerLookupSearch}
-              onOwnerLookupReload={() => void loadOwnerLookup(ownerLookupSearch)}
+              onOwnerLookupSearch={searchOwners}
+              onOwnerLookupReload={() => searchOwners(submittedOwnerLookupSearch)}
               onLineChange={updateDraftLine}
               onAddLine={addDraftLine}
               onRemoveLine={removeDraftLine}
@@ -2353,6 +2444,7 @@ export function OpportunityWorkspaceClient({
               isSaving={isSaving}
               ownerLookupItems={ownerLookupItems}
               ownerLookupSearch={ownerLookupSearch}
+              submittedOwnerLookupSearch={submittedOwnerLookupSearch}
               ownerLookupError={ownerLookupError}
               isOwnerLookupLoading={isOwnerLookupLoading}
               onCancel={() => void requestExit(closeEditor)}
@@ -2360,8 +2452,11 @@ export function OpportunityWorkspaceClient({
               onTextFieldChange={updateDraftTextField}
               onSelectFieldChange={updateDraftSelectField}
               onOwnerUserIdChange={updateDraftOwnerUserId}
+              canApplyOwnerUserId={canApplyOwnerUserId}
+              onOwnerCandidateSelect={rememberOwnerCandidate}
               onOwnerLookupSearchChange={setOwnerLookupSearch}
-              onOwnerLookupReload={() => void loadOwnerLookup(ownerLookupSearch)}
+              onOwnerLookupSearch={searchOwners}
+              onOwnerLookupReload={() => searchOwners(submittedOwnerLookupSearch)}
               onLineChange={updateDraftLine}
               onAddLine={addDraftLine}
               onRemoveLine={removeDraftLine}
@@ -3397,6 +3492,9 @@ function QuotePreviewSection({
   }), [preview]);
   const editor = useSsooEditorDraft(serverDraft);
   const templateEditor = useSsooEditorDraft({ selectedTemplateKey: preview?.dmsDocument.templateKey ?? '' });
+  const templatePickerBlocked = inputBlocked || !canEdit || isDmsDraftSaving || !preview?.dmsDocument.templateOptions.length;
+  const templatePickerScope = useMemo(() => ({ owner, preview, templatePickerBlocked }), [owner, preview, templatePickerBlocked]);
+  const [templateChoice, setTemplateChoice] = useState<{ scope: typeof templatePickerScope; key: string } | null>(null);
   const { workflowStatus, clientContactName, issuedAt, validUntil, quoteMemo } = editor.value;
   const { selectedTemplateKey } = templateEditor.value;
   const setWorkflowStatus = (value: BmsQuoteWorkflowStatus) => { onInputChange(owner); editor.setField('workflowStatus', value); };
@@ -3615,25 +3713,42 @@ function QuotePreviewSection({
           </span>
         </div>
         <div className="space-y-2 text-xs text-muted-foreground">
-          <label className="block space-y-1">
-            <span className="font-medium text-foreground">DOCX 템플릿 선택</span>
-            <NativeSelect
-              value={selectedTemplateKey}
-              disabled={inputBlocked || !canEdit || isDmsDraftSaving || dmsDocument.templateOptions.length === 0}
-              onChange={(event) => setSelectedTemplateKey(event.target.value)}
-            >
-              {dmsDocument.templateOptions.map((option) => (
-                <option key={option.templateKey} value={option.templateKey} disabled={!option.selectable}>
-                  {option.templateName}{option.selectable ? '' : ` · ${option.unavailableReason ?? '사용 불가'}`}
-                </option>
-              ))}
-            </NativeSelect>
+          <div className="space-y-1">
+            <Dialog open={templateChoice?.scope === templatePickerScope && !templatePickerBlocked} onOpenChange={open => {
+              if (!open) setTemplateChoice(null);
+              else if (!templatePickerBlocked) setTemplateChoice({ scope: templatePickerScope, key: selectedTemplateKey });
+            }}>
+              <SsooField label="DOCX 템플릿 선택" group actions={<DialogTrigger asChild><Button type="button" variant="outline" disabled={templatePickerBlocked}>템플릿 선택</Button></DialogTrigger>}>
+                {control => <Input {...control} readOnly value={dmsDocument.templateOptions.find(option => option.templateKey === selectedTemplateKey)?.templateName ?? (selectedTemplateKey ? '현재 템플릿 · 후보 확인 필요' : '선택 안 함')} />}
+              </SsooField>
+              <SsooWorkspaceDialogContent size="workspace">
+                <SsooWorkspaceDialogHeader><DialogTitle>DOCX 템플릿 선택</DialogTitle></SsooWorkspaceDialogHeader>
+                <SsooWorkspaceDialogBody layout="picker">
+                  <SsooWorkspacePicker label="DOCX 템플릿 후보" items={dmsDocument.templateOptions} itemKey={option => option.templateKey}
+                    selectedKey={templateChoice?.scope === templatePickerScope ? templateChoice.key : selectedTemplateKey}
+                    disabled={templatePickerBlocked}
+                    onSelect={option => { if (!templatePickerBlocked && option.selectable && templateChoice?.scope === templatePickerScope) setTemplateChoice({ scope: templatePickerScope, key: option.templateKey }); }}
+                    describe={option => ({ title: option.templateName, detail: option.docxFileName ?? 'DOCX binary 없음', status: option.selectable ? '선택 가능' : option.unavailableReason ?? '사용 불가', disabled: !option.selectable, selectLabel: `${option.templateName} 선택` })}
+                    empty={{ message: '선택할 템플릿이 없습니다.' }} />
+                </SsooWorkspaceDialogBody>
+                <SsooWorkspaceDialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setTemplateChoice(null)}>취소</Button>
+                  <Button type="button" disabled={templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !dmsDocument.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)}
+                    onClick={() => {
+                      if (templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !dmsDocument.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)) return;
+                      if (templateChoice.key === selectedTemplateKey) { setTemplateChoice(null); return; }
+                      setSelectedTemplateKey(templateChoice.key);
+                      setTemplateChoice(null);
+                    }}>선택 적용</Button>
+                </SsooWorkspaceDialogFooter>
+              </SsooWorkspaceDialogContent>
+            </Dialog>
             {selectedTemplate ? (
               <span className="block text-caption-2xs text-muted-foreground">
                 {selectedTemplate.docxFileName ?? 'DOCX binary 없음'} · {selectedTemplate.docxOrigin === 'uploaded' ? '업로드 템플릿' : '자동 생성 템플릿'} · {selectedTemplate.reviewStatus === 'confirmed' ? '검토 확정' : '검토 대기'}
               </span>
             ) : null}
-          </label>
+          </div>
           <BoundaryRow label="템플릿" value={formatQuoteTemplateEvidence(dmsDocument.templateEvidence)} />
           <BoundaryRow label="템플릿 경로" value={dmsDocument.templateEvidence.sourcePath ?? dmsDocument.templateEvidence.reason ?? 'DMS registry 확인 필요'} />
           <BoundaryRow label="문서 제목" value={dmsDocument.documentTitle} />
@@ -3789,6 +3904,7 @@ function OpportunityEditor({
   isSaving,
   ownerLookupItems,
   ownerLookupSearch,
+  submittedOwnerLookupSearch,
   ownerLookupError,
   isOwnerLookupLoading,
   onCancel,
@@ -3796,7 +3912,10 @@ function OpportunityEditor({
   onTextFieldChange,
   onSelectFieldChange,
   onOwnerUserIdChange,
+  canApplyOwnerUserId,
+  onOwnerCandidateSelect,
   onOwnerLookupSearchChange,
+  onOwnerLookupSearch,
   onOwnerLookupReload,
   onLineChange,
   onAddLine,
@@ -3813,14 +3932,18 @@ function OpportunityEditor({
   isSaving: boolean;
   ownerLookupItems: BmsOpportunityOwnerLookupItem[];
   ownerLookupSearch: string;
+  submittedOwnerLookupSearch: string;
   ownerLookupError: string | null;
   isOwnerLookupLoading: boolean;
   onCancel: () => void;
   onSave: () => Promise<void>;
   onTextFieldChange: (field: OpportunityDraftTextField, value: string) => void;
   onSelectFieldChange: (field: OpportunityDraftSelectField, value: string) => void;
-  onOwnerUserIdChange: (ownerUserId: string, ownerName?: string) => void;
+  onOwnerUserIdChange: (ownerUserId: string, ownerName?: string) => boolean;
+  canApplyOwnerUserId: (ownerUserId: string, ownerName?: string) => boolean;
+  onOwnerCandidateSelect: (ownerUserId: string) => boolean;
   onOwnerLookupSearchChange: (value: string) => void;
+  onOwnerLookupSearch: (value: string) => void;
   onOwnerLookupReload: () => void;
   onLineChange: (
     kind: OpportunityDraftLineKind,
@@ -3849,14 +3972,54 @@ function OpportunityEditor({
   const costTotal = sumDraftLines(draft.costLines);
   const marginTotal = revenueTotal - costTotal;
   const marginRate = revenueTotal > 0 ? Math.round((marginTotal / revenueTotal) * 1000) / 10 : 0;
-  const selectedOwnerInLookup = Boolean(draft.ownerUserId && ownerLookupItems.some((item) => item.userId === draft.ownerUserId));
   const ownerLookupStateText = isOwnerLookupLoading
     ? '조회 중'
     : `${ownerLookupItems.length.toLocaleString('ko-KR')}명`;
   const [ownerDialogOpen, setOwnerDialogOpen] = useState(false);
+  const ownerTrigger = useRef<HTMLButtonElement>(null);
   const [pendingOwnerId, setPendingOwnerId] = useState('');
   const [pendingOwnerName, setPendingOwnerName] = useState('');
-  const ownerSearchInput = <SsooSearchInput id={`bms-source-opportunity-owner-lookup-${fieldId}`} name="bms-source-opportunity-owner-lookup-query" ariaLabel="영업담당자 검색" intent="entity-lookup" value={ownerLookupSearch} placeholder="이름, 계정, 이메일, 부서" onChange={(event) => onOwnerLookupSearchChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onOwnerLookupReload(); } }} />;
+  const ownerSearchControls = <SsooEntitySearch label="영업담당자" query={ownerLookupSearch} onQueryChange={onOwnerLookupSearchChange} onSearch={onOwnerLookupSearch} disabled={readOnly || inputBlocked || isOwnerLookupLoading} placeholder="이름, 계정, 이메일, 소속" />;
+  const ownerLookupRange = <div className="space-y-1 text-sm text-muted-foreground"><p>한 번에 최대 50명까지 조회합니다.</p>{!isOwnerLookupLoading && !ownerLookupError ? <><p>조회 조건: {submittedOwnerLookupSearch || '검색어 없음'}</p>{ownerLookupItems.length === 50 ? <p>조건에 맞는 다른 담당자가 있을 수 있습니다. 계정이나 이메일로 범위를 좁혀 검색하세요.</p> : null}</> : null}</div>;
+
+  const selectedOwner = ownerLookupItems.find(item => item.userId === draft.ownerUserId);
+  const missingOwnerState = isOwnerLookupLoading ? '담당자 조회 중' : ownerLookupError ? '담당자 조회 미확인' : '검색 결과 밖';
+  const ownerDisplayValue = draft.ownerUserId
+    ? selectedOwner ? formatOwnerLookupLabel(selectedOwner) : `${draft.ownerName || '현재 담당자'} · ${missingOwnerState}`
+    : draft.ownerName ? `${draft.ownerName} · 사용자 연결 없음` : '연결 안 함';
+  const ownerPicker = <>
+    <SsooField group label={sourceCompatible ? '영업담당자 *' : '담당 사용자'} htmlFor={`${fieldId}-owner-user`} span={sourceCompatible ? undefined : 'full'}
+      actions={<div className="flex flex-wrap gap-2">
+      <Button ref={ownerTrigger} variant="outline" type="button" disabled={readOnly || inputBlocked} onClick={() => { setPendingOwnerId(draft.ownerUserId); setPendingOwnerName(draft.ownerName); setOwnerDialogOpen(true); onOwnerLookupReload(); }}><Search className="h-3.5 w-3.5" /> 담당자 선택</Button>
+      <Button variant="outline" type="button" disabled={readOnly || inputBlocked || !draft.ownerUserId} onClick={() => onOwnerUserIdChange('')}>사용자 연결 해제</Button>
+    </div>}
+      hint={<>{draft.ownerUserId ? <SsooWorkspaceDisclosure summary="현재 담당자 연결 정보"><p>사용자 번호: {draft.ownerUserId}</p></SsooWorkspaceDisclosure> : null}
+    {ownerLookupError ? <SsooErrorNotice as="p" compact error={ownerLookupError} actions={[{ label: '담당자 다시 조회', onClick: onOwnerLookupReload }]} /> : <span role={isOwnerLookupLoading ? 'status' : undefined} className="text-xs text-muted-foreground">{ownerLookupStateText}</span>}</>}>
+      {control => <Input {...control} readOnly value={ownerDisplayValue} title={ownerDisplayValue} />}
+    </SsooField>
+                      <Dialog open={ownerDialogOpen} onOpenChange={setOwnerDialogOpen}>
+                        <SsooWorkspaceDialogContent size="detail" aria-describedby={undefined} returnFocus={() => ownerTrigger.current}>
+                        <SsooWorkspaceDialogHeader><DialogTitle>영업담당자 선택</DialogTitle></SsooWorkspaceDialogHeader>
+                        <SsooWorkspaceDialogBody layout="picker">
+                        <SsooWorkspacePicker columnLabels={{ title: '담당자', detail: '소속·계정·이메일', status: '상태' }} label="영업담당자 후보" items={ownerLookupItems} itemKey={item => item.userId}
+                          filters={ownerSearchControls} footer={ownerLookupRange}
+                          showSelection selectionSummary={pendingOwnerId ? { title: pendingOwnerName || '담당자', status: !ownerLookupItems.some(item => item.userId === pendingOwnerId) ? '검색 결과 밖' : undefined } : undefined}
+                          selectedKey={pendingOwnerId} onSelect={item => { if (!inputBlocked && !readOnly && !isOwnerLookupLoading && !ownerLookupError && onOwnerCandidateSelect(item.userId)) { setPendingOwnerId(item.userId); setPendingOwnerName(getOwnerLookupDisplayName(item)); } }}
+                          loading={isOwnerLookupLoading} error={ownerLookupError}
+                          errorActions={[{ label: '담당자 다시 조회', onClick: onOwnerLookupReload }]}
+                          disabled={inputBlocked || readOnly || isOwnerLookupLoading || Boolean(ownerLookupError)}
+                          empty={{ message: '검색 결과가 없습니다.' }}
+                          describe={item => ({ title: getOwnerLookupDisplayName(item), detail: [item.primaryOrganizationName || item.departmentCode, item.loginId ? `@${item.loginId}` : '', item.email].filter(Boolean).join(' · '), selectLabel: `${formatOwnerLookupLabel(item)} 선택` })} />
+                        <Button type="button" variant="outline" disabled={inputBlocked || readOnly} onClick={() => { setPendingOwnerId(''); setPendingOwnerName(''); }}>선택 안함</Button>
+                        {!ownerLookupError ? <p className="text-sm text-muted-foreground">{isOwnerLookupLoading ? '조회 중' : ownerLookupItems.length ? ownerLookupStateText : '검색 결과가 없습니다.'}</p> : null}
+                        </SsooWorkspaceDialogBody>
+                        <SsooWorkspaceDialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOwnerDialogOpen(false)}>취소</Button>
+                            <Button type="button" disabled={isOwnerLookupLoading || Boolean(ownerLookupError) || inputBlocked || readOnly || !canApplyOwnerUserId(pendingOwnerId, pendingOwnerName)} onClick={() => { if (inputBlocked || readOnly) return; if (onOwnerUserIdChange(pendingOwnerId, pendingOwnerName)) setOwnerDialogOpen(false); }}>선택 확인</Button>
+                          </SsooWorkspaceDialogFooter>
+                        </SsooWorkspaceDialogContent>
+                    </Dialog>
+  </>;
 
   if (sourceCompatible) {
     return (
@@ -3876,8 +4039,8 @@ function OpportunityEditor({
               </SsooErrorNotice>
             ) : null}
 
-            <SsooWorkspaceSection>
-              <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} />
+            <SsooFormGrid columns={2}>
+              <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} autoSelect={mode === 'create'} />
               <SourceEditorField label="고객명 *" htmlFor={`${fieldId}-customer`}>
                 <Input id={`${fieldId}-customer`} required placeholder="고객사명 입력" value={draft.customerName} onChange={(event) => onTextFieldChange('customerName', event.target.value)} />
               </SourceEditorField>
@@ -3887,56 +4050,7 @@ function OpportunityEditor({
               <SourceEditorField label="고객사 담당자" htmlFor={`${fieldId}-client-contact`}>
                 <Input id={`${fieldId}-client-contact`} placeholder="고객사 담당자명 입력" value={draft.clientContactName} onChange={(event) => onTextFieldChange('clientContactName', event.target.value)} />
               </SourceEditorField>
-              <SourceEditorField label="영업담당자 *">
-                {readOnly ? (
-                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <div className="flex min-h-10 items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 text-sm text-foreground">
-                      <span>{draft.ownerName || '-'}</span>
-                      <Button variant="plain" size="plain" type="button" disabled className="text-xs text-muted-foreground" aria-label="영업담당자 제거">✕</Button>
-                    </div>
-                    <Button variant="outline" type="button" disabled><Search className="h-3.5 w-3.5" /> 담당자 선택</Button>
-                  </div>
-                ) : (
-                  <Fragment>
-                    <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                      {ownerDialogOpen ? <span className="truncate text-sm text-muted-foreground">{ownerLookupSearch}</span> : ownerSearchInput}
-                      <Button variant="outline" type="button" onClick={() => { setPendingOwnerId(draft.ownerUserId); setPendingOwnerName(draft.ownerName); setOwnerDialogOpen(true); onOwnerLookupReload(); }}><Search className="h-3.5 w-3.5" /> 담당자 선택</Button>
-                    </div>
-                    <NativeSelect
-                      aria-label="영업담당자"
-                      className="mt-2"
-                      value={draft.ownerUserId || OWNER_LOOKUP_EMPTY_VALUE}
-                      onChange={(event) => onOwnerUserIdChange(event.target.value === OWNER_LOOKUP_EMPTY_VALUE ? '' : event.target.value)}
-                    >
-                      <option value={OWNER_LOOKUP_EMPTY_VALUE}>선택 안함</option>
-                      {draft.ownerUserId && !selectedOwnerInLookup ? <option value={draft.ownerUserId}>{draft.ownerName} · 현재 담당자</option> : null}
-                      {ownerLookupItems.map((item) => <option key={item.userId} value={item.userId}>{formatOwnerLookupLabel(item)}</option>)}
-                      </NativeSelect>
-                      {draft.ownerUserId ? <SsooWorkspaceDisclosure summary="현재 담당자 연결 정보"><p>사용자 번호: {draft.ownerUserId}</p></SsooWorkspaceDisclosure> : null}
-                      {ownerLookupError ? <SsooErrorNotice as="p" compact className="mt-1" error={ownerLookupError} /> : <p className="mt-1 text-xs text-muted-foreground">{ownerLookupStateText}</p>}
-                      <Dialog open={ownerDialogOpen} onOpenChange={setOwnerDialogOpen}>
-                        <SsooWorkspaceDialogContent size="form" aria-describedby={undefined}>
-                        <DialogTitle>영업담당자 선택</DialogTitle>
-                        <div className="flex gap-2">
-                          {ownerSearchInput}
-                          <Button type="button" variant="outline" disabled={isOwnerLookupLoading} onClick={onOwnerLookupReload}>검색</Button>
-                        </div>
-                        {ownerLookupError ? <SsooErrorNotice error={ownerLookupError} /> : null}
-                        <NativeSelect aria-label="담당자 후보" disabled={inputBlocked || readOnly} value={pendingOwnerId || OWNER_LOOKUP_EMPTY_VALUE} onChange={(event) => { const id = event.target.value === OWNER_LOOKUP_EMPTY_VALUE ? '' : event.target.value; setPendingOwnerId(id); const owner = ownerLookupItems.find((item) => item.userId === id); setPendingOwnerName(owner ? getOwnerLookupDisplayName(owner) : ''); }}>
-                          <option value={OWNER_LOOKUP_EMPTY_VALUE}>선택 안함</option>
-                          {pendingOwnerId && !ownerLookupItems.some((item) => item.userId === pendingOwnerId) ? <option value={pendingOwnerId}>{pendingOwnerName} · 현재 선택</option> : null}
-                          {ownerLookupItems.map((item) => <option key={item.userId} value={item.userId}>{formatOwnerLookupLabel(item)}</option>)}
-                        </NativeSelect>
-                        <p className="text-sm text-muted-foreground">{isOwnerLookupLoading ? '조회 중' : ownerLookupItems.length ? ownerLookupStateText : '검색 결과가 없습니다.'}</p>
-                        <div className="flex justify-end gap-2">
-                            <Button type="button" variant="outline" onClick={() => setOwnerDialogOpen(false)}>취소</Button>
-                            <Button type="button" disabled={isOwnerLookupLoading || Boolean(ownerLookupError) || inputBlocked || readOnly} onClick={() => { if (inputBlocked || readOnly) return; onOwnerUserIdChange(pendingOwnerId, pendingOwnerName); setOwnerDialogOpen(false); }}>선택 확인</Button>
-                          </div>
-                        </SsooWorkspaceDialogContent>
-                    </Dialog>
-                  </Fragment>
-                )}
-              </SourceEditorField>
+              {ownerPicker}
               <SourceEditorField label="상태" htmlFor={`${fieldId}-status`}>
                 <NativeSelect id={`${fieldId}-status`} value={draft.status} onChange={(event) => onSelectFieldChange('status', event.target.value)}>
                   {Object.entries(sourceFormStatusLabels).map(([value, label]) => <option key={value} value={value}>{opportunity?.contractCreated && value === draft.status ? '계약확정' : label}</option>)}
@@ -3965,14 +4079,13 @@ function OpportunityEditor({
                   {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </NativeSelect>
               </SourceEditorField>
-            </SsooWorkspaceSection>
+            </SsooFormGrid>
 
             <EditorSection title="예상계약기간" semanticLabel>
-              <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
-                <Input id={`${fieldId}-expected-start`} type="date" value={draft.expectedStartDate} onChange={(event) => onTextFieldChange('expectedStartDate', event.target.value)} />
-                <span className="text-center text-muted-foreground">~</span>
-                <Input id={`${fieldId}-expected-end`} type="date" value={draft.expectedEndDate} onChange={(event) => onTextFieldChange('expectedEndDate', event.target.value)} />
-              </div>
+              <SsooFormGrid>
+                <SsooField label="예상 시작일" htmlFor={`${fieldId}-expected-start`}><Input id={`${fieldId}-expected-start`} type="date" value={draft.expectedStartDate} onChange={(event) => onTextFieldChange('expectedStartDate', event.target.value)} /></SsooField>
+                <SsooField label="예상 종료일" htmlFor={`${fieldId}-expected-end`}><Input id={`${fieldId}-expected-end`} type="date" value={draft.expectedEndDate} onChange={(event) => onTextFieldChange('expectedEndDate', event.target.value)} /></SsooField>
+              </SsooFormGrid>
               {draft.expectedStartDate && draft.expectedEndDate && draft.expectedEndDate < draft.expectedStartDate
                 ? <SsooErrorNotice compact className="mt-2" error={formatDraftDuration(draft.expectedStartDate, draft.expectedEndDate)} />
                 : <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">기간: {formatDraftDuration(draft.expectedStartDate, draft.expectedEndDate)}</p>}
@@ -4008,18 +4121,16 @@ function OpportunityEditor({
             />
 
             <EditorSection title="Special DC 및 예상 손익">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <span className="mb-1 block text-xs font-medium text-muted-foreground">Special DC 방식</span>
+              <SsooFormGrid>
+                <SsooField label="Special DC 방식" htmlFor={`${fieldId}-discount-type`}>
                   <NativeSelect id={`${fieldId}-discount-type`} value={draft.specialDiscountType} onChange={(event) => onSelectFieldChange('specialDiscountType', event.target.value)}>
                     {Object.entries(discountTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </NativeSelect>
-                </div>
-                <div>
-                  <span className="mb-1 block text-xs font-medium text-muted-foreground">{draft.specialDiscountType === 'rate' ? 'Special DC (%)' : 'Special DC (원)'}</span>
+                </SsooField>
+                <SsooField label={draft.specialDiscountType === 'rate' ? 'Special DC (%)' : 'Special DC (원)'} htmlFor={`${fieldId}-discount-value`}>
                   <Input id={`${fieldId}-discount-value`} type="number" min="0" max={draft.specialDiscountType === 'rate' ? 100 : undefined} step={draft.specialDiscountType === 'rate' ? '0.01' : '1'} value={draft.specialDiscountValue} onChange={(event) => onTextFieldChange('specialDiscountValue', event.target.value)} />
-                </div>
-              </div>
+                </SsooField>
+              </SsooFormGrid>
               <p className="mt-2 text-xs text-muted-foreground">금액은 원 단위로, 수량·할인율은 소수 둘째 자리까지 계산합니다. 할인은 매출액 한도 내에서 적용됩니다.</p>
               {draft.specialDiscountType === 'rate' && parseDraftNumber(draft.specialDiscountValue) > 100
                 ? <SsooErrorNotice compact error="특별할인율은 0 이상 100 이하의 숫자여야 합니다." /> : null}
@@ -4068,8 +4179,8 @@ function OpportunityEditor({
           ) : null}
 
           <EditorSection title="기본 정보">
-            <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} />
-            <div className="grid grid-cols-2 gap-2">
+            <SsooFormGrid><BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} autoSelect={mode === 'create'} /></SsooFormGrid>
+            <SsooFormGrid columns={2}>
               <EditorField label="고객사">
                 <Input required value={draft.customerName} onChange={(event) => onTextFieldChange('customerName', event.target.value)} />
               </EditorField>
@@ -4079,42 +4190,8 @@ function OpportunityEditor({
               <EditorField label="수신 담당자">
                 <Input value={draft.clientContactName} onChange={(event) => onTextFieldChange('clientContactName', event.target.value)} />
               </EditorField>
-              <div className="col-span-2">
-                <span className="mb-1 block text-xs font-medium text-muted-foreground">담당 사용자</span>
-                <div className="grid grid-cols-[1fr_auto] gap-2">
-                  <SsooSearchInput
-                    id={`bms-opportunity-owner-lookup-${fieldId}`}
-                    name="bms-opportunity-owner-lookup-query"
-                    ariaLabel="영업기회 담당 사용자 검색"
-                    intent="entity-lookup"
-                    value={ownerLookupSearch}
-                    placeholder="이름, 계정, 이메일"
-                    onChange={(event) => onOwnerLookupSearchChange(event.target.value)}
-                  />
-                  <Button variant="outline" type="button" disabled={isOwnerLookupLoading} onClick={onOwnerLookupReload}>
-                    <Search className="h-3.5 w-3.5" /> 조회
-                  </Button>
-                </div>
-                <NativeSelect
-                  className="mt-2"
-                  value={draft.ownerUserId || OWNER_LOOKUP_EMPTY_VALUE}
-                  onChange={(event) => onOwnerUserIdChange(event.target.value === OWNER_LOOKUP_EMPTY_VALUE ? '' : event.target.value)}
-                >
-                  <option value={OWNER_LOOKUP_EMPTY_VALUE}>선택 안함</option>
-                  {draft.ownerUserId && !selectedOwnerInLookup ? (
-                    <option value={draft.ownerUserId}>{draft.ownerName ? `${draft.ownerName} · #${draft.ownerUserId}` : `#${draft.ownerUserId}`}</option>
-                  ) : null}
-                  {ownerLookupItems.map((item) => (
-                    <option key={item.userId} value={item.userId}>{formatOwnerLookupLabel(item)}</option>
-                  ))}
-                </NativeSelect>
-                {ownerLookupError ? (
-                  <SsooErrorNotice as="p" compact className="mt-1" error={ownerLookupError} />
-                ) : (
-                  <p className="mt-1 text-xs text-muted-foreground">{ownerLookupStateText}</p>
-                )}
-              </div>
-              <EditorField label="영업기회명" className="col-span-2">
+              {ownerPicker}
+              <EditorField label="영업기회명" span="full">
                 <Input required value={draft.opportunityName} onChange={(event) => onTextFieldChange('opportunityName', event.target.value)} />
               </EditorField>
               <EditorField label="사업구분">
@@ -4154,7 +4231,7 @@ function OpportunityEditor({
                   {paymentOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </NativeSelect>
               </EditorField>
-              {commonCodes.error ? <SsooErrorNotice as="p" compact className="col-span-2">{commonCodes.error} 기존 입력 방식을 유지합니다.</SsooErrorNotice> : null}
+              {commonCodes.error ? <SsooFormRegion><SsooErrorNotice as="p" compact>{commonCodes.error} 기존 입력 방식을 유지합니다.</SsooErrorNotice></SsooFormRegion> : null}
               <EditorField label="Special DC 방식">
                 <NativeSelect value={draft.specialDiscountType} onChange={(event) => onSelectFieldChange('specialDiscountType', event.target.value)}>
                   {Object.entries(discountTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -4178,10 +4255,10 @@ function OpportunityEditor({
               <EditorField label="예상 종료">
                 <Input type="date" value={draft.expectedEndDate} onChange={(event) => onTextFieldChange('expectedEndDate', event.target.value)} />
               </EditorField>
-              <EditorField label="다음 행동" className="col-span-2">
+              <EditorField label="다음 행동" span="full">
                 <Textarea value={draft.nextAction} onChange={(event) => onTextFieldChange('nextAction', event.target.value)} />
               </EditorField>
-            </div>
+            </SsooFormGrid>
           </EditorSection>
 
           <LineEditorGroups
@@ -4237,31 +4314,11 @@ function EditorSection({ title, action, children, semanticLabel = false }: { tit
   );
 }
 
-function EditorField({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return (
-    <label className={className}>
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  );
+function EditorField({ label, span, children }: { label: string; span?: 1 | 'full'; children: React.ReactNode }) {
+  return <SsooField label={label} span={span}>{children}</SsooField>;
 }
 
-function SourceEditorField({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1 block text-xs font-medium text-muted-foreground" htmlFor={htmlFor}>{label}</label>
-      {children}
-    </div>
-  );
-}
+function SourceEditorField({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) { return <SsooField group label={htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label} span={label === '영업담당자 *' || label === '다음 행동' ? 'full' : 1}>{children}</SsooField>; }
 
 function LineEditorGroups({
   title,

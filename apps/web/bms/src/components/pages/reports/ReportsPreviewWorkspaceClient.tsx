@@ -18,7 +18,7 @@ import type {
 } from '@ssoo/types/bms';
 import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 
-import { BusinessOrganizationField, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
+import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -226,7 +226,7 @@ export function ReportsPreviewWorkspaceClient({
     setConfirmationMessage(null);
     setConfirmationError(null);
     try {
-      if (!query.ownerOrganizationId) { setConfirmationError('확정할 업무 조직을 선택하고 조회해 주세요.'); return; }
+      if (!query.ownerOrganizationId) { setConfirmationError('확정할 사업부를 확인하고 조회해 주세요.'); return; }
       if (!await confirm({ title: '현재 보고를 확정할까요?', description: `${reportScopeLabel()}. 현재 집계 결과를 보고 확정 이력으로 저장합니다. 다른 프로그램의 승인·회계 처리는 변경하지 않습니다.`, confirmLabel: '보고 확정', cancelLabel: '돌아가기' })) return;
       if (!ownsCompletion() || latest.current.apiHref !== apiHref || latest.current.accessToken !== accessToken || !latest.current.canConfirmReport || loadedHref.current !== apiHref) return;
       const response = await fetch('/api/bms/reports/confirm', {
@@ -350,7 +350,7 @@ export function ReportsPreviewWorkspaceClient({
 
       <SsooWorkspaceSection surface="panel" >
         <SsooWorkspaceDisclosure open={!isMobileViewport} summary={'조회 조건 · ' + ([`${query.year}년`, query.businessType || '전체 사업', query.industryLine || '전체 계열', query.search].filter(Boolean).join(' · '))}>
-          <form action="/reports" onSubmit={event => { if (pending.current) event.preventDefault(); }}><SsooWorkspaceFilters>
+          <form action="/reports" onSubmit={event => { if (pending.current || !isBmsDivisionFormReady(event.currentTarget)) event.preventDefault(); }}><SsooWorkspaceFilters>
             <BusinessOrganizationField onOptionsChange={setOrganizationOptions} name="ownerOrganizationId" purpose="filter" autoSelect={false} value={filters.ownerOrganizationId ?? ''} onChange={ownerOrganizationId => setFilters(current => ({ ...current, ownerOrganizationId }))} />
             <SsooWorkspaceFilterField label="사업년도"><NativeSelect name="year" value={String(filters.year)} onChange={(event) => setFilters((current) => ({ ...current, year: Number(event.target.value) }))} >
                 {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}

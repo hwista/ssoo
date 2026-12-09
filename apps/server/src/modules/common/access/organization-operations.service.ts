@@ -1,13 +1,54 @@
+import { inheritOrganizationScope, resolveOrganizationScope } from './organization-hierarchy.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { ExtendedPrismaClient } from '@ssoo/database';
 import { DatabaseService } from '../../../database/database.service.js';
-import type { CreateOrganizationDto, UpdateOrganizationDto } from './dto/organization-operations.dto.js';
+import type { CreateOrganizationDto, FindParentOrganizationsDto, UpdateOrganizationDto } from './dto/organization-operations.dto.js';
+import { participationId } from '../onboarding/participation-write.service.js';
 
 type OrganizationTransaction = Parameters<Parameters<ExtendedPrismaClient['$transaction']>[0]>[0];
 
 @Injectable()
 export class OrganizationOperationsService {
   constructor(private readonly db: DatabaseService) {}
+
+  async parentCandidates(query: FindParentOrganizationsDto) {
+    if (query.scope !== 'internal' && query.scope !== 'external') {
+      throw new BadRequestException('먼저 조직의 내부·외부 범위를 선택해 주세요.');
+    }
+    const excludeId = query.excludeId ? participationId(query.excludeId) : null;
+    const page = query.page ?? 1;
+    const pageSize = 20;
+    const text = (query.query ?? '').trim();
+    const pattern = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = await this.db.client.$queryRawUnsafe<Array<{
+      total: number;
+      items: Array<{ id: string; code: string; name: string; type: string; scope: 'internal' | 'external'; path: string[] }>;
+    }>>(`WITH RECURSIVE excluded AS (
+      SELECT org_id FROM common.cm_organization_m WHERE org_id = $1::bigint
+      UNION SELECT child.org_id FROM common.cm_organization_m child JOIN excluded parent ON child.parent_org_id = parent.org_id
+    ), candidates AS (
+      SELECT o.org_id, o.org_code, o.org_name, o.org_type, o.scope, o.parent_org_id
+      FROM common.cm_organization_m o
+      WHERE o.is_active AND o.org_class = 'permanent'
+        AND o.scope = $5
+        AND NOT EXISTS (SELECT 1 FROM excluded e WHERE e.org_id = o.org_id)
+        AND (o.org_name ILIKE $2 OR o.org_code ILIKE $2)
+    ), selected_page AS (
+      SELECT * FROM candidates ORDER BY org_name, org_id LIMIT $3 OFFSET $4
+    ), ancestors AS (
+      SELECT org_id AS target_id, parent_org_id, ARRAY[org_id] AS visited, ARRAY[org_name] AS names FROM selected_page
+      UNION ALL
+      SELECT a.target_id, p.parent_org_id, a.visited || p.org_id, p.org_name || a.names
+      FROM ancestors a JOIN common.cm_organization_m p ON p.org_id = a.parent_org_id
+      WHERE NOT p.org_id = ANY(a.visited)
+    )
+    SELECT (SELECT count(*)::int FROM candidates) AS total,
+      coalesce(jsonb_agg(jsonb_build_object('id',p.org_id::text,'code',p.org_code,'name',p.org_name,
+        'type',p.org_type,'scope',p.scope,'path',(SELECT a.names FROM ancestors a WHERE a.target_id=p.org_id ORDER BY cardinality(a.visited) DESC LIMIT 1))
+        ORDER BY p.org_name,p.org_id),'[]'::jsonb) AS items
+    FROM selected_page p`, excludeId, pattern, pageSize, (page - 1) * pageSize, query.scope);
+    return { ...rows[0], page, pageSize };
+  }
 
   private async write<T>(operation: (tx: OrganizationTransaction) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
@@ -65,15 +106,14 @@ export class OrganizationOperationsService {
     const parentOrgId = this.toOptionalId(dto.parentOrgId);
     if (!dto.orgName.trim()) throw new BadRequestException('조직명을 입력해 주세요.');
     const created = await this.write(async (tx) => {
-      await this.assertParentIsUsable(parentOrgId, tx);
+      const scope = await resolveOrganizationScope(tx, parentOrgId, dto.scope);
+      this.assertRequestedScope(dto.scope, scope);
       return tx.organization.create({
         data: {
-          orgCode: dto.orgCode.trim(),
           orgName: dto.orgName.trim(),
           orgType: dto.orgType,
           orgClass: 'permanent',
-          scope: dto.scope ?? (dto.orgType === 'external' ? 'external' : 'internal'),
-          levelType: this.normalizeOptionalText(dto.levelType),
+          scope,
           parentOrgId,
           memo: this.normalizeOptionalText(dto.memo),
           createdBy: operatorUserId,
@@ -99,13 +139,18 @@ export class OrganizationOperationsService {
       if (dto.isActive === true) await this.assertParentIsUsable(parentOrgId === undefined ? current.parentOrgId : parentOrgId, tx);
       if (dto.isActive === false) await this.assertCanDeactivate(orgId, tx);
 
+      const hierarchyChanged = dto.parentOrgId !== undefined || dto.scope !== undefined;
+      const inheritedScope = hierarchyChanged
+        ? await resolveOrganizationScope(tx, parentOrgId === undefined ? current.parentOrgId : parentOrgId, dto.scope ?? current.scope)
+        : undefined;
+      if (inheritedScope !== undefined) this.assertRequestedScope(dto.scope, inheritedScope);
+
       await tx.organization.update({
         where: { orgId },
         data: {
           ...(dto.orgName !== undefined ? { orgName: dto.orgName.trim() } : {}),
           ...(dto.orgType !== undefined ? { orgType: dto.orgType } : {}),
-          ...(dto.scope !== undefined ? { scope: dto.scope } : {}),
-          ...(dto.levelType !== undefined ? { levelType: this.normalizeOptionalText(dto.levelType) } : {}),
+          ...(inheritedScope !== undefined ? { scope: inheritedScope } : {}),
           ...(parentOrgId !== undefined ? { parentOrgId } : {}),
           ...(dto.memo !== undefined ? { memo: this.normalizeOptionalText(dto.memo) } : {}),
           ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
@@ -114,9 +159,16 @@ export class OrganizationOperationsService {
           lastActivity: dto.isActive === false ? 'organization.admin.deactivate' : dto.isActive === true ? 'organization.admin.reactivate' : 'organization.admin.update',
         },
       });
+      if (inheritedScope !== undefined) await inheritOrganizationScope(tx, orgId, inheritedScope, operatorUserId);
       if (dto.isActive === false) await this.revokeOrganizationRelations(orgId, operatorUserId, tx);
     });
     return this.getById(orgId);
+  }
+
+  private assertRequestedScope(requestedScope: string | undefined, resolvedScope: string): void {
+    if (requestedScope !== undefined && requestedScope !== resolvedScope) {
+      throw new BadRequestException('선택한 범위와 상위 조직의 범위가 다릅니다. 같은 범위의 상위 조직을 선택해 주세요.');
+    }
   }
 
   async deactivate(orgId: bigint, operatorUserId: bigint) {
@@ -218,7 +270,7 @@ export class OrganizationOperationsService {
   private async assertExists(orgId: bigint, tx: OrganizationTransaction) {
     const organization = await tx.organization.findUnique({
       where: { orgId },
-      select: { orgId: true, parentOrgId: true },
+      select: { orgId: true, parentOrgId: true, scope: true },
     });
     if (!organization) {
       throw new NotFoundException('조직을 찾을 수 없습니다.');

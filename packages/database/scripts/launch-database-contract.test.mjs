@@ -151,9 +151,11 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261124020000_navigation_search_keywords',
       '20261125090000_bms_product_identity',
       '20261125173000_retire_pms_legacy_menu_permission',
+      '20261202090000_organization_type_scope',
+      '20261202100000_organization_permanent_code',
     ],
   );
-  assert.equal(triggers.length, 92);
+  assert.equal(triggers.length, 93);
   assert.ok(triggers.some(trigger => trigger.name === 'trg_cm_access_role_assignment_h'));
   assert.deepEqual(triggers.find((trigger) => trigger.name === 'trg_cm_code_h'), {
     name: 'trg_cm_code_h', schema: 'common', table: 'cm_code_m',

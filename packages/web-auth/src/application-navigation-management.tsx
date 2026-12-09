@@ -1,8 +1,26 @@
 'use client';
+import {
+  SsooWorkspaceDialogHeader as DialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter as DialogFooter,
+  SsooToggleField,
+  SsooField,
+  SsooEntityPickerField,
+  SsooFormGrid,
+  SsooGridText,
+  useSsooUnsavedChanges,
+  useSsooWorkspaceConfirm,
+  SsooDataGrid,
+  SsooErrorNotice,
+  SsooWorkspaceDialogContent,
+  SsooWorkspaceFilterField,
+  SsooWorkspaceFilters,
+  SsooWorkspaceResults,
+  SsooWorkspaceSection,
+} from '@ssoo/web-shell';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
-import { SsooToggleField, SsooField, SsooGridText, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooDataGrid, SsooErrorNotice, SsooWorkspaceDialogContent, SsooWorkspaceFilterField, SsooWorkspaceFilters, SsooWorkspaceSection } from '@ssoo/web-shell';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import type { ApplicationPermissionCatalog } from '@ssoo/types/common';
 import { createSharedAxiosApiClient } from './axios-api-client';
 import { getCommonSearchApiBaseUrl } from './search-routing';
@@ -31,6 +49,10 @@ export function SharedApplicationNavigationManagement({ application, onDirtyChan
   const [editing, setEditing] = useState<MenuRecord | null>(null);
   const [draft, setDraft] = useState<MenuDraft>(blank);
   const [open, setOpen] = useState(false);
+  const [parentPickerOpen, setParentPickerOpen] = useState(false);
+  const [parentQuery, setParentQuery] = useState('');
+  const [permissionPickerOpen, setPermissionPickerOpen] = useState(false);
+  const [permissionQuery, setPermissionQuery] = useState('');
   const [baseline, setBaseline] = useState(() => JSON.stringify(blank()));
   const dirty = open && JSON.stringify(draft) !== baseline;
   useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false); }, [dirty, onDirtyChange]);
@@ -87,6 +109,34 @@ export function SharedApplicationNavigationManagement({ application, onDirtyChan
     menus.filter(menu => !visited.has(menu.id)).forEach(menu => ordered.push({ ...menu, ancestorPath: menu.parentMenuName ?? '' }));
     return ordered;
   }, [menus]);
+  useEffect(() => { setParentPickerOpen(false); setParentQuery(''); setPermissionPickerOpen(false); setPermissionQuery(''); }, [application, open, editing]);
+  const parentChoiceOwner = useMemo(() => ({ application, open, editing, saving, loading, menus, parentPickerOpen, permissionPickerOpen, catalog, requiredPermissionCode: draft.requiredPermissionCode }), [application, open, editing, saving, loading, menus, parentPickerOpen, permissionPickerOpen, catalog, draft.requiredPermissionCode]);
+  const currentParentChoiceOwner = useRef<typeof parentChoiceOwner | null>(parentChoiceOwner);
+  currentParentChoiceOwner.current = parentChoiceOwner;
+  useEffect(() => () => { currentParentChoiceOwner.current = null; }, []);
+  const chooseParent = (candidate: MenuRecord | null) => {
+    const owner = parentChoiceOwner;
+    if (currentParentChoiceOwner.current !== owner || !owner.open || !owner.parentPickerOpen || owner.saving || owner.loading) return false;
+    const parent = candidate ? owner.menus.find(menu => menu.id === candidate.id && menu.id !== owner.editing?.id && menu.isActive && menu.menuType === 'group') : null;
+    if (candidate && !parent) return false;
+    setDraft(current => ({ ...current, parentMenuId: parent?.id ?? '' }));
+    return true;
+  };
+  type PermissionChoice = { permissionCode: string; permissionName: string };
+  const permissionChoices: PermissionChoice[] = [
+    { permissionCode: 'system.override', permissionName: '플랫폼 관리자' },
+    ...(draft.requiredPermissionCode.startsWith('common.') ? [{ permissionCode: draft.requiredPermissionCode, permissionName: '공통 담당 권한 유지' }] : []),
+    ...(catalog?.permissions ?? []),
+  ].filter((permission, index, all) => all.findIndex(item => item.permissionCode === permission.permissionCode) === index);
+  const choosePermission = (candidate: PermissionChoice | null) => {
+    const owner = parentChoiceOwner;
+    if (currentParentChoiceOwner.current !== owner || !owner.open || !owner.permissionPickerOpen || owner.saving || owner.loading) return false;
+    const code = candidate?.permissionCode ?? '';
+    if (code && code !== 'system.override' && !(code === owner.requiredPermissionCode && code.startsWith('common.')) && !owner.catalog?.permissions.some(permission => permission.permissionCode === code)) return false;
+    setDraft(current => ({ ...current, requiredPermissionCode: code }));
+    return true;
+  };
+  const selectedParent = menus.find(menu => menu.id === draft.parentMenuId);
   const field = <K extends keyof MenuDraft>(name: K, value: MenuDraft[K]) => setDraft(current => ({ ...current, [name]: value }));
   return <SsooWorkspaceSection layout="workspace" aria-label="공통 메뉴 구성">
     {confirmationDialog}
@@ -94,37 +144,51 @@ export function SharedApplicationNavigationManagement({ application, onDirtyChan
       <SsooWorkspaceFilterField label="운영 상태"><NativeSelect value={includeInactive ? 'all' : 'active'} onChange={event => setIncludeInactive(event.target.value === 'all')}><option value="active">활성 메뉴</option><option value="all">비활성 포함</option></NativeSelect></SsooWorkspaceFilterField>
       <Button variant="outline" disabled={loading} onClick={() => void reload()}>메뉴 새로고침</Button><Button disabled={loading} onClick={() => edit()}>메뉴 추가</Button>
     </SsooWorkspaceFilters>
-    <SsooDataGrid<MenuRecord> gridId={`platform.navigation.${application}`} data={orderedMenus.filter(menu => includeInactive || menu.isActive)} enableSorting={false} heightMode="fill" getRowId={row => row.id} loading={loading}
+    <SsooWorkspaceResults><SsooDataGrid<MenuRecord> gridId={`platform.navigation.${application}`} data={orderedMenus.filter(menu => includeInactive || menu.isActive)} enableSorting={false} heightMode="fill" getRowId={row => row.id} loading={loading}
       error={!open && error ? error instanceof Error ? error : String(error) : null} onRetry={() => void reload()} emptyState="등록된 메뉴가 없습니다." mobileSummaryColumns={['name','status','actions']} columns={[
         { id: 'name', header: '메뉴 계층', accessorKey: 'menuName', flex: 1, minSize: 220, cell: ({ row: { original } }) => <div style={{ paddingInlineStart: Math.max(0, Math.min(original.menuLevel - 1, 2)) * 16 }}><SsooGridText primary={<>{original.menuType === 'group' ? '▸ ' : ''}{original.menuName}</>} secondary={`${original.menuLevel}단계 · ${original.menuType === 'group' ? '분류' : '프로그램'}`} /></div> },
         { id: 'parent', header: '상위 분류 경로', accessorFn: menu => orderedMenus.find(item => item.id === menu.id)?.ancestorPath ?? '', size: 220, wrapText: true },
         { id: 'path', header: '접속 경로', accessorKey: 'menuPath', flex: 1, minSize: 200 },
         { id: 'status', header: '운영 상태', size: 120, cell: ({ row: { original } }) => !original.isActive ? '비활성' : !original.isVisible ? '메뉴 숨김' : !original.isEnabled ? '사용 중지' : '활성' },
         { id: 'actions', header: '관리', actions: 'single', cell: ({ row: { original } }) => <Button variant="outline" size="gridAction" onClick={() => edit(original)}>메뉴 편집</Button> },
-      ]} />
+      ]} /></SsooWorkspaceResults>
     <Dialog open={open} onOpenChange={value => { if (!value) close(); }}><SsooWorkspaceDialogContent size="detail"><DialogHeader><DialogTitle>{editing ? '메뉴 편집' : '메뉴 추가'}</DialogTitle><DialogDescription>분류·목적지·표시 조건을 관리합니다. 업무 데이터와 실행 권한은 담당 프로그램에서 확인합니다.</DialogDescription></DialogHeader>
+      <SsooWorkspaceDialogBody>
       {editing && <ApplicationAccessHistory embedded application={application} kind="menu" id={editing.id} />}
-      <div className="grid gap-3 md:grid-cols-2">
+      <SsooFormGrid>
         <SsooField label="메뉴 이름" required><Input value={draft.menuName} disabled={saving} onChange={event => field('menuName', event.target.value)} maxLength={120} /></SsooField>
         {!editing && <SsooField label="메뉴 코드" required><Input value={draft.menuCode} disabled={saving} onChange={event => field('menuCode', event.target.value)} maxLength={100} /></SsooField>}
         <SsooField label="영문 이름"><Input value={draft.menuNameEn} disabled={saving} onChange={event => field('menuNameEn', event.target.value)} /></SsooField>
         <SsooField label="메뉴 검색어"><Input value={draft.searchKeywords} disabled={saving} onChange={event => field('searchKeywords', event.target.value)} maxLength={1000} /></SsooField>
         <SsooField label="메뉴 유형"><NativeSelect value={draft.menuType} disabled={saving} onChange={event => field('menuType', event.target.value)}><option value="group">분류</option><option value="menu">프로그램</option><option value="action">작업 진입점</option></NativeSelect></SsooField>
-        <SsooField label="상위 분류"><NativeSelect value={draft.parentMenuId} disabled={saving} onChange={event => field('parentMenuId', event.target.value)}><option value="">최상위</option>{menus.filter(menu => menu.id !== editing?.id && menu.isActive && menu.menuType === 'group').map(menu => <option key={menu.id} value={menu.id}>{menu.menuName} ({menu.menuLevel}단계)</option>)}</NativeSelect></SsooField>
+        <SsooEntityPickerField<MenuRecord> label="상위 분류" emptyText="없음" scopeKey={`${application}:parent-menu:${editing?.id ?? 'new'}:${open}`}
+          open={parentPickerOpen} onOpenChange={value => { setParentPickerOpen(value); if (value) setParentQuery(''); }} query={parentQuery} onQueryChange={setParentQuery} onSearch={setParentQuery}
+          disabled={saving || loading} selection={draft.parentMenuId ? { key: draft.parentMenuId, title: selectedParent?.menuName ?? (draft.parentMenuId === editing?.parentMenuId ? editing.parentMenuName : null) ?? '이름 확인 필요' } : null}
+          onSelect={chooseParent} onClear={() => chooseParent(null)}
+          picker={{ items: menus.filter(menu => menu.id !== editing?.id && menu.isActive && menu.menuType === 'group' && `${menu.menuName} ${menu.menuCode} ${orderedMenus.find(item => item.id === menu.id)?.ancestorPath ?? ''}`.toLocaleLowerCase().includes(parentQuery.trim().toLocaleLowerCase())),
+            itemKey: menu => menu.id, loading, columnLabels: { title: '분류', detail: '상위 분류 경로', status: '단계' }, empty: { message: '조건에 맞는 상위 분류가 없습니다.' },
+            describe: menu => ({ title: menu.menuName, detail: orderedMenus.find(item => item.id === menu.id)?.ancestorPath || '없음', status: `${menu.menuLevel}단계`, selectLabel: `${menu.menuName} 선택` }) }} />
         {draft.menuType !== 'group' && <SsooField label="앱 내 경로"><Input value={draft.menuPath} disabled={saving} onChange={event => field('menuPath', event.target.value)} placeholder="/program" /></SsooField>}
         <SsooField label="정렬 순서"><Input type="number" min={0} max={100000} value={draft.sortOrder} disabled={saving} onChange={event => field('sortOrder', Number(event.target.value))} /></SsooField>
         <SsooField label="열기 방식"><NativeSelect value={draft.openType} disabled={saving} onChange={event => field('openType', event.target.value)}><option value="tab">탭</option><option value="modal">모달</option><option value="external">외부</option></NativeSelect></SsooField>
         <SsooField label="아이콘 이름"><Input value={draft.icon} disabled={saving} onChange={event => field('icon', event.target.value)} /></SsooField>
-        <SsooField label="표시 조건"><NativeSelect value={draft.requiredPermissionCode} disabled={saving} onChange={event => field('requiredPermissionCode', event.target.value)}><option value="">앱 이용·메뉴 역할 기준</option><option value="system.override">플랫폼 관리자</option>{draft.requiredPermissionCode?.startsWith('common.') && <option value={draft.requiredPermissionCode}>공통 담당 권한 유지</option>}{catalog?.permissions.map(permission => <option key={permission.permissionCode} value={permission.permissionCode}>{permission.permissionName}</option>)}</NativeSelect></SsooField>
+        <SsooEntityPickerField<PermissionChoice> label="표시 조건" emptyText="앱 이용·메뉴 역할 기준" scopeKey={`${application}:menu-permission:${editing?.id ?? 'new'}:${open}`}
+          open={permissionPickerOpen} onOpenChange={value => { setPermissionPickerOpen(value); if (value) setPermissionQuery(''); }} query={permissionQuery} onQueryChange={setPermissionQuery} onSearch={setPermissionQuery}
+          disabled={saving || loading} selection={draft.requiredPermissionCode ? { key: draft.requiredPermissionCode, title: permissionChoices.find(permission => permission.permissionCode === draft.requiredPermissionCode)?.permissionName ?? '이름 확인 필요' } : null}
+          onSelect={choosePermission} onClear={() => choosePermission(null)}
+          picker={{ items: permissionChoices.filter(permission => `${permission.permissionName} ${permission.permissionCode}`.toLocaleLowerCase().includes(permissionQuery.trim().toLocaleLowerCase())), itemKey: permission => permission.permissionCode,
+            loading, columnLabels: { title: '표시 조건', detail: '권한 코드' }, empty: { message: '조건에 맞는 표시 조건이 없습니다.' },
+            describe: permission => ({ title: permission.permissionName, detail: permission.permissionCode, selectLabel: `${permission.permissionName} 선택` }) }} />
         {!draft.requiredPermissionCode && <SsooField label="역할별 설정이 없는 경우"><NativeSelect value={draft.defaultAccessType} disabled={saving} onChange={event => field('defaultAccessType', event.target.value)}><option value="none">표시 안 함</option><option value="read">조회 진입 허용</option><option value="full">전체 메뉴 접근</option></NativeSelect></SsooField>}
         <SsooToggleField label="메뉴에 표시" checked={draft.isVisible} disabled={saving} onChange={checked => field('isVisible', checked)} />
         <SsooToggleField label="메뉴 사용" checked={draft.isEnabled} disabled={saving} onChange={checked => field('isEnabled', checked)} />
         <SsooToggleField label="관리 메뉴 분류" checked={draft.isAdminMenu} disabled={saving || !!draft.parentMenuId} onChange={checked => field('isAdminMenu', checked)} />
-      </div>
-      <SsooField label="설명"><Textarea value={draft.description} disabled={saving} onChange={event => field('description', event.target.value)} maxLength={2000} /></SsooField>
-      <SsooField label="변경 사유" required><Textarea value={draft.reason} disabled={saving} onChange={event => field('reason', event.target.value)} maxLength={2000} /></SsooField>
-      {error ? <SsooErrorNotice error={error}><Button variant="outline" disabled={saving} onClick={async () => { const rows = await read<MenuRecord[]>(base).catch(() => null); const latest = rows?.find(row => row.id === editing?.id); if (latest && await confirm('최신 메뉴를 읽었습니다. 입력을 버리고 최신 내용으로 교체할까요?')) edit(latest); }}>최신 내용 조회</Button></SsooErrorNotice> : null}
-      <DialogFooter><Button variant="outline" disabled={saving} onClick={close}>취소</Button>{editing && <Button variant={editing.isActive ? 'destructive' : 'outline'} disabled={saving || !draft.reason.trim()} onClick={() => void save(!editing.isActive)}>{editing.isActive ? '하위 포함 비활성화' : '메뉴 복구'}</Button>}<Button disabled={saving || !draft.menuName.trim() || !draft.reason.trim()} onClick={() => void save()}>메뉴 저장</Button></DialogFooter>
+      <SsooField label="설명" span="full"><Textarea value={draft.description} disabled={saving} onChange={event => field('description', event.target.value)} maxLength={2000} /></SsooField>
+      <SsooField label="변경 사유" required span="full"><Textarea value={draft.reason} disabled={saving} onChange={event => field('reason', event.target.value)} maxLength={2000} /></SsooField>
+      </SsooFormGrid>
+      </SsooWorkspaceDialogBody>
+
+      <DialogFooter feedback={<>{error ? <SsooErrorNotice error={error}><Button variant="outline" disabled={saving} onClick={async () => { const rows = await read<MenuRecord[]>(base).catch(() => null); const latest = rows?.find(row => row.id === editing?.id); if (latest && await confirm('최신 메뉴를 읽었습니다. 입력을 버리고 최신 내용으로 교체할까요?')) edit(latest); }}>최신 내용 조회</Button></SsooErrorNotice> : null}</>}><Button variant="outline" disabled={saving} onClick={close}>취소</Button>{editing && <Button variant={editing.isActive ? 'destructive' : 'outline'} disabled={saving || !draft.reason.trim()} onClick={() => void save(!editing.isActive)}>{editing.isActive ? '하위 포함 비활성화' : '메뉴 복구'}</Button>}<Button disabled={saving || !draft.menuName.trim() || !draft.reason.trim()} onClick={() => void save()}>메뉴 저장</Button></DialogFooter>
     </SsooWorkspaceDialogContent></Dialog>
   </SsooWorkspaceSection>;
 }

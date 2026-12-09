@@ -246,6 +246,7 @@ async function verifyAdminUserCrudAndOrgBridge(baseUrl, adminAccessToken, prisma
           select: {
             orgCode: true,
             orgType: true,
+            scope: true,
           },
         },
       },
@@ -254,8 +255,8 @@ async function verifyAdminUserCrudAndOrgBridge(baseUrl, adminAccessToken, prisma
       },
     });
 
-    const internalRelation = relations.find((relation) => relation.organization.orgType === 'internal');
-    const externalRelation = relations.find((relation) => relation.organization.orgType === 'external');
+    const internalRelation = relations.find((relation) => relation.organization.scope === 'internal');
+    const externalRelation = relations.find((relation) => relation.organization.scope === 'external');
 
     if (!internalRelation || !externalRelation) {
       throw new Error('internal/external active organization relation 둘 다 존재해야 합니다.');
@@ -312,7 +313,7 @@ async function loadInternalOrganization(prisma, internalOrgCode) {
     const organization = await prisma.organization.findFirst({
       where: {
         orgCode: internalOrgCode,
-        orgType: 'internal',
+        scope: 'internal',
         isActive: true,
       },
       select: {
@@ -330,7 +331,7 @@ async function loadInternalOrganization(prisma, internalOrgCode) {
 
   const organization = await prisma.organization.findFirst({
     where: {
-      orgType: 'internal',
+      scope: 'internal',
       isActive: true,
     },
     orderBy: { orgId: 'asc' },

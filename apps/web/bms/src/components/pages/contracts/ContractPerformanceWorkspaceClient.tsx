@@ -4,7 +4,7 @@ import { SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, S
 
 import { createSharedHttpError } from '@ssoo/web-auth';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
 import { AlertCircle, RefreshCw, Search } from 'lucide-react';
@@ -188,23 +188,23 @@ export function ContractPerformanceWorkspaceClient({
         <SsooWorkspaceDisclosure open={!isMobileViewport} summary={'조회 조건 · ' + ([`${query.year}년`, query.businessType || '전체 사업', query.industryLine || '전체 계열', query.search].filter(Boolean).join(' · '))}>
           <form action="/contract-performance" onSubmit={(event) => { event.preventDefault(); updateQuery({}); void loadPerformance(); }}><SsooWorkspaceFilters>
             <Input type="hidden" name="mode" value="source-compatible" />
-            <SourcePerformanceField label="사업년도 *" htmlFor="rpt-year" className="w-[140px]">
+            <SsooWorkspaceFilterField label="사업년도 *" htmlFor="rpt-year">
               <NativeSelect id="rpt-year" name="year" value={String(query.year)} onChange={(event) => updateQuery({ year: Number(event.target.value) })}>
                 {yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}
               </NativeSelect>
-            </SourcePerformanceField>
-            <SourcePerformanceField label="사업구분" htmlFor="rpt-biz-type" className="w-[132px]">
+            </SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="사업구분" htmlFor="rpt-biz-type">
               <NativeSelect id="rpt-biz-type" name="businessType" value={query.businessType} onChange={(event) => updateQuery({ businessType: event.target.value })}><option value="">전체</option>{businessTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect>
-            </SourcePerformanceField>
-            <SourcePerformanceField label="계열구분" htmlFor="rpt-group-type" className="w-[168px]">
+            </SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="계열구분" htmlFor="rpt-group-type">
               <NativeSelect id="rpt-group-type" name="industryLine" value={query.industryLine} onChange={(event) => updateQuery({ industryLine: event.target.value })}><option value="">전체</option>{industryLineOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect>
-            </SourcePerformanceField>
-            <SourcePerformanceField label="국내/해외" htmlFor="rpt-domestic" className="w-[132px]">
+            </SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="국내/해외" htmlFor="rpt-domestic">
               <NativeSelect id="rpt-domestic" name="region" value={query.region} onChange={(event) => updateQuery({ region: event.target.value as BmsContractPerformanceRegion })}>{Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect>
-            </SourcePerformanceField>
-            <SourcePerformanceField label="사업명" htmlFor="rpt-search" className="min-w-[190px] flex-1">
+            </SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="사업명" htmlFor="rpt-search" size="wide">
               <SsooSearchInput id="rpt-search" name="search" ariaLabel="계약명 검색" intent="data-filter" value={searchValue} onChange={(event) => { const value = event.target.value; submittedSearch.current = value.trim(); setSearchValue(value); updateQuery({ search: value.trim() }); }} placeholder="계약명 검색" />
-            </SourcePerformanceField>
+            </SsooWorkspaceFilterField>
             <Button type="submit">조회</Button>
           </SsooWorkspaceFilters></form>
         </SsooWorkspaceDisclosure>
@@ -279,9 +279,6 @@ export function ContractPerformanceWorkspaceClient({
   );
 }
 
-function SourcePerformanceField({ label, htmlFor, className, children }: { label: string; htmlFor: string; className?: string; children: ReactNode }) {
-  return <div className={className}><label htmlFor={htmlFor} className="mb-1 block text-sm text-muted-foreground">{label}</label>{children}</div>;
-}
 
 function sourceDate(value: string) { return value ? value.slice(2).replace(/-/g, '.') : '-'; }
 

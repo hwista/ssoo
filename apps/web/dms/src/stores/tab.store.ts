@@ -36,6 +36,10 @@ function normalizeAiTabTitle(path: string, title: string): string {
 
 interface TabStore extends SsooMdiState<TabItem>, SsooMdiActions<TabItem, OpenTabOptions> {
   ownerUserId: string | null;
+  workspaceRouteHandoff: { fromPath: string; targetTabId: string; ownerUserId: string } | null;
+  beginWorkspaceRouteHandoff: (fromPath: string, targetTabId: string) => void;
+  clearWorkspaceRouteHandoff: () => void;
+  consumeWorkspaceRouteHandoff: (toPath: string, ownerUserId: string | null) => boolean;
 }
 
 export const useTabStore = create<TabStore>()(persist((set, get) => ({
@@ -58,6 +62,28 @@ export const useTabStore = create<TabStore>()(persist((set, get) => ({
     },
   }),
   ownerUserId: null,
+  workspaceRouteHandoff: null,
+  beginWorkspaceRouteHandoff: (fromPath, targetTabId) => {
+    const state = get();
+    const target = state.tabs.find(tab => tab.id === targetTabId);
+    const fromSettings = fromPath === '/settings' || fromPath.startsWith('/settings/');
+    const targetSettings = target?.path === '/settings' || target?.path.startsWith('/settings/');
+    set({ workspaceRouteHandoff: fromSettings && state.ownerUserId && target
+      && state.activeTabId === targetTabId && !targetSettings
+      ? { fromPath, targetTabId, ownerUserId: state.ownerUserId } : null });
+  },
+  clearWorkspaceRouteHandoff: () => set({ workspaceRouteHandoff: null }),
+  consumeWorkspaceRouteHandoff: (toPath, ownerUserId) => {
+    const state = get();
+    const handoff = state.workspaceRouteHandoff;
+    set({ workspaceRouteHandoff: null });
+    return Boolean(handoff && toPath === '/'
+      && (handoff.fromPath === '/settings' || handoff.fromPath.startsWith('/settings/'))
+      && ownerUserId && handoff.ownerUserId === ownerUserId && state.ownerUserId === ownerUserId
+      && state.activeTabId === handoff.targetTabId
+      && state.tabs.some(tab => tab.id === handoff.targetTabId
+        && tab.path !== '/settings' && !tab.path.startsWith('/settings/')));
+  },
 }), {
   name: 'dms-tab-store',
   storage: createJSONStorage(() => sessionStorage),
@@ -70,6 +96,7 @@ export const useTabStore = create<TabStore>()(persist((set, get) => ({
 }));
 
 registerUserScopedReset(next => {
+  useTabStore.getState().clearWorkspaceRouteHandoff();
   if (next === null) { useTabStore.getState().syncRecentTabsUserScope(null); return; }
   const state = useTabStore.getState();
   const nonDefault = state.tabs.length !== 1 || state.tabs[0]?.id !== HOME_TAB.id || state.activeTabId !== HOME_TAB.id;

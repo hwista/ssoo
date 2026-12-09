@@ -1,4 +1,5 @@
 'use client';
+import { SsooField, SsooFormGrid, SsooFormRegion, SsooReadonlyField } from '@ssoo/web-shell';
 
 import { useSsooUnsavedChanges, SsooSettingsFields, SsooSettingsPage, SsooWorkspaceSection, SsooErrorNotice } from '@ssoo/web-shell';
 
@@ -6,7 +7,7 @@ import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, FileText, RefreshCw, Save, Upload } from 'lucide-react';
+import { AlertCircle, FileText, RefreshCw, Save } from 'lucide-react';
 import type {
   BmsQuoteSellerCiStatus,
   BmsQuoteSellerProfile,
@@ -336,8 +337,8 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
               <div className="text-sm font-semibold text-foreground">회사 정보</div>
             </div>
             <SsooSettingsFields>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">회사명</span>
+              <SsooField label={<>회사명</>}>
+
                 <Input
                   required
                   disabled={!canEdit}
@@ -346,9 +347,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="회사명 입력"
                   onChange={(event) => updateDraft('companyName', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">대표이사</span>
+              </SsooField>
+              <SsooField label={<>대표이사</>}>
+
                 <Input
                   value={draft.ceoName}
                   disabled={!canEdit}
@@ -356,9 +357,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="대표이사명"
                   onChange={(event) => updateDraft('ceoName', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">사업자번호</span>
+              </SsooField>
+              <SsooField label={<>사업자번호</>}>
+
                 <Input
                   value={draft.businessRegistrationNo}
                   disabled={!canEdit}
@@ -366,9 +367,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="000-00-00000"
                   onChange={(event) => updateDraft('businessRegistrationNo', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">대표 전화</span>
+              </SsooField>
+              <SsooField label={<>대표 전화</>}>
+
                 <Input
                   value={draft.tel}
                   disabled={!canEdit}
@@ -376,9 +377,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="02-0000-0000"
                   onChange={(event) => updateDraft('tel', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">팩스</span>
+              </SsooField>
+              <SsooField label={<>팩스</>}>
+
                 <Input
                   value={draft.fax}
                   disabled={!canEdit}
@@ -386,9 +387,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="02-0000-0000"
                   onChange={(event) => updateDraft('fax', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                <span className="font-medium text-muted-foreground">대표 이메일</span>
+              </SsooField>
+              <SsooField label={<>대표 이메일</>}>
+
                 <Input
                   value={draft.email}
                   disabled={!canEdit}
@@ -396,9 +397,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="sales@example.com"
                   onChange={(event) => updateDraft('email', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground xl:col-span-2">
-                <span className="font-medium text-muted-foreground">회사 주소</span>
+              </SsooField>
+              <SsooField label={<>회사 주소</>}>
+
                 <Input
                   value={draft.address}
                   disabled={!canEdit}
@@ -406,9 +407,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="회사 주소"
                   onChange={(event) => updateDraft('address', event.target.value)}
                 />
-              </label>
-              <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground xl:col-span-2">
-                <span className="font-medium text-muted-foreground">웹사이트</span>
+              </SsooField>
+              <SsooField label={<>웹사이트</>}>
+
                 <Input
                   value={draft.website}
                   disabled={!canEdit}
@@ -416,7 +417,7 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                   placeholder="https://www.company.com"
                   onChange={(event) => updateDraft('website', event.target.value)}
                 />
-              </label>
+              </SsooField>
             </SsooSettingsFields>
           </SsooWorkspaceSection>
 
@@ -426,9 +427,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <div className="text-sm font-semibold text-foreground">CI 연결</div>
               </div>
-              <div className="space-y-4 px-4 py-4">
-                <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                  <span className="font-medium text-muted-foreground">CI 상태</span>
+              <div className="px-4 py-4"><SsooFormGrid>
+                <SsooField label={<>CI 상태</>}>
+
                   <NativeSelect
                     value={draft.ciStatus}
                     disabled={!canEdit}
@@ -438,9 +439,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                       <option key={value} value={value}>{label}</option>
                     ))}
                   </NativeSelect>
-                </label>
-                <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                  <span className="font-medium text-muted-foreground">CI 저장소 참조</span>
+                </SsooField>
+                <SsooField label={<>CI 저장소 참조</>}>
+
                   <Input
                     value={draft.ciStorageRef}
                     disabled={!canEdit}
@@ -448,9 +449,9 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                     placeholder="DMS 연결 예정"
                     onChange={(event) => updateDraft('ciStorageRef', event.target.value)}
                   />
-                </label>
-                <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground">
-                  <span className="font-medium text-muted-foreground">CI 이미지 선택·업로드</span>
+                </SsooField>
+                <SsooField label={<>CI 이미지 선택·업로드</>}>
+
                   <Input
                     type="file"
                     accept="image/png,image/jpeg,image/gif,image/webp"
@@ -458,13 +459,11 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
                     onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCi(file); }}
                     data-testid="seller-ci-file-input"
                   />
-                </label>
-                <Button type="button" variant="outline" size="sm" disabled className="w-full justify-start">
-                  <Upload className="h-4 w-4" /> {isUploadingCi ? 'CI 업로드 중' : selectedCiFileName ?? (draft.ciStorageRef ? '저장소 CI 연결됨' : '선택된 CI 없음')}
-                </Button>
-                <div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+                </SsooField>
+                <SsooReadonlyField label="선택한 CI 이미지" value={isUploadingCi ? 'CI 업로드 중' : selectedCiFileName ?? (draft.ciStorageRef ? '저장소 CI 연결됨' : '선택된 CI 없음')} />
+                <SsooFormRegion><div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
                   현재 상태: {ciStatusLabels[draft.ciStatus]}
-                </div>
+                </div></SsooFormRegion></SsooFormGrid>
               </div>
             </SsooWorkspaceSection>
 
@@ -479,15 +478,14 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
           </aside>
         </div>
         <SsooWorkspaceSection surface="panel" >
-          <div className="border-b border-border px-5 py-4 text-sm font-semibold text-foreground">관리 메모</div>
-          <div className="px-5 py-5">
+          <div className="px-5 py-5"><SsooFormGrid><SsooField label="관리 메모" span="full">
             <Textarea
               value={draft.memo}
               disabled={!canEdit}
               rows={4}
               placeholder="견적서 표시 정보 관리 메모"
               onChange={(event) => updateDraft('memo', event.target.value)}
-            />
+            /></SsooField></SsooFormGrid>
           </div>
         </SsooWorkspaceSection>
 
@@ -498,7 +496,7 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
 }
 
 function SourceCompanyField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block min-w-0 space-y-1.5 text-sm"><span className="font-medium text-muted-foreground">{label}</span>{children}</label>;
+  return <SsooField label={label}>{children}</SsooField>;
 }
 
 function StatusRow({ label, value }: { label: string; value: string }) {

@@ -1,6 +1,8 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 
-import { SsooWorkspaceSection, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, SsooWorkspaceSection, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { DeleteProjectAction } from './DeleteProjectAction';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useCustomerOptions } from '@/hooks/queries/useCustomers';
@@ -15,13 +17,6 @@ import { FormField } from '@/components/common';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Pencil, Save, X } from 'lucide-react';
 import type { Project, ProjectStageCode, ProjectStatusCode } from '@/lib/api/endpoints/projects';
 import {
@@ -47,7 +42,6 @@ const stageLabels: Record<ProjectStageCode, string> = {
   done: '완료',
 };
 
-const EMPTY_SELECT_VALUE = '__none__';
 
 const basicInfoSchema = z.object({
   projectName: z.string().min(1, '프로젝트명을 입력하세요').max(200, '최대 200자까지 입력 가능합니다.'),
@@ -260,94 +254,42 @@ export function BasicInfoSection({ project, onUpdated }: BasicInfoSectionProps) 
           </Button>
         </div>}>{exit.dialog}{accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. 입력은 유지됩니다. <Button size="sm" variant="outline" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}{[customerQuery, siteQuery, instanceQuery].some(query => query.isError) && <SsooErrorNotice>고객·실행 자산 선택 목록을 확인하지 못했습니다. 기존 입력은 유지됩니다.
         <Button variant="outline" size="sm" onClick={() => Promise.all([customerQuery.refetch(), siteQuery.refetch(), instanceQuery.refetch()])}>선택 목록 다시 조회</Button>
-      </SsooErrorNotice>}{updateProject.isError && <SsooErrorNotice>{updateProject.error.message}</SsooErrorNotice>}<fieldset disabled={updateProject.isPending} className="space-y-4">
-        <FormField
+      </SsooErrorNotice>}{updateProject.isError && <SsooErrorNotice>{updateProject.error.message}</SsooErrorNotice>}<fieldset disabled={updateProject.isPending} className="min-w-0"><SsooFormGrid>
+        <FormField span="full"
           label="프로젝트명"
           required
           error={form.formState.errors.projectName?.message}
         >
           <Input {...form.register('projectName')} />
         </FormField>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FormField group label="고객사" error={form.formState.errors.customerId?.message}>{controlProps => <>
-            <Controller
-              name="customerId"
-              control={form.control}
-              render={({ field }) => (
-                <Select
-                  value={field.value || EMPTY_SELECT_VALUE}
-                  onValueChange={(value) => { field.onChange(value === EMPTY_SELECT_VALUE ? '' : value); form.setValue('plantId', ''); form.setValue('systemInstanceId', ''); }}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue placeholder="고객사를 선택하세요" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
-                    {field.value && !customers.some(item => String(item.id) === field.value) && <SelectItem value={field.value}>기존 연결: {customerLabel}</SelectItem>}
-                    {customers.map((customer) => (
-                      <SelectItem key={customer.id} value={customer.id}>
-                        {customer.customerName} · {formatCustomerLookupCaption(customer)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </>}</FormField>
-          <FormField group label="플랜트/사이트" error={form.formState.errors.plantId?.message}>{controlProps => <>
-            <Controller
-              name="plantId"
-              control={form.control}
-              render={({ field }) => (
-                <Select
-                  value={field.value || EMPTY_SELECT_VALUE}
-                  onValueChange={(value) => { field.onChange(value === EMPTY_SELECT_VALUE ? '' : value); form.setValue('systemInstanceId', ''); }}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue placeholder="플랜트/사이트를 선택하세요" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
-                    {field.value && !sites.some(item => String(item.siteId) === field.value) && <SelectItem value={field.value}>기존 연결: {siteLabel}</SelectItem>}
-                    {sites.map((site) => (
-                      <SelectItem key={site.siteId} value={site.siteId}>
-                        {site.siteName} · {site.siteCode}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </>}</FormField>
-          <FormField group label="시스템 인스턴스" error={form.formState.errors.systemInstanceId?.message}>{controlProps => <>
-            <Controller
-              name="systemInstanceId"
-              control={form.control}
-              render={({ field }) => (
-                <Select
-                  value={field.value || EMPTY_SELECT_VALUE}
-                  onValueChange={(value) => field.onChange(value === EMPTY_SELECT_VALUE ? '' : value)}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue placeholder="시스템 인스턴스를 선택하세요" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
-                    {field.value && !instances.some(item => String(item.systemInstanceId) === field.value) && <SelectItem value={field.value}>기존 연결: {instanceLabel}</SelectItem>}
-                    {instances.map((instance) => (
-                      <SelectItem key={instance.systemInstanceId} value={instance.systemInstanceId}>
-                        {instance.instanceName} · {instance.instanceCode}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </>}</FormField>
-        </div>
-        <FormField label="메모" error={form.formState.errors.description?.message}>
+        <Controller name="customerId" control={form.control} render={({ field }) => (
+          <PmsEntityPicker changeOnly label="고객사" scopeKey={`basic:${project.id}:customer`} value={field.value} triggerRef={field.ref}
+            options={customers.map(customer => ({ value: String(customer.id), label: customer.customerName, caption: formatCustomerLookupCaption(customer) }))}
+            disabled={updateProject.isPending || !canEditProject} loading={customerQuery.isFetching} error={customerQuery.isError ? customerQuery.error : undefined}
+            onRetry={() => { void customerQuery.refetch(); }} fieldError={form.formState.errors.customerId?.message}
+            selectedLabel={customerLabel}
+            onChange={value => { field.onChange(value); form.setValue('plantId', ''); form.setValue('systemInstanceId', ''); }} />
+        )} />
+        <Controller name="plantId" control={form.control} render={({ field }) => (
+          <PmsEntityPicker changeOnly label="플랜트/사이트" scopeKey={`basic:${project.id}:${selectedCustomerId ?? ""}:site`} value={field.value} triggerRef={field.ref}
+            options={sites.map(site => ({ value: String(site.siteId), label: site.siteName, caption: site.siteCode }))}
+            disabled={updateProject.isPending || !canEditProject} loading={siteQuery.isFetching} error={siteQuery.isError ? siteQuery.error : undefined}
+            onRetry={() => { void siteQuery.refetch(); }} fieldError={form.formState.errors.plantId?.message}
+            selectedLabel={siteLabel}
+            onChange={value => { field.onChange(value); form.setValue('systemInstanceId', ''); }} />
+        )} />
+        <Controller name="systemInstanceId" control={form.control} render={({ field }) => (
+          <PmsEntityPicker changeOnly label="시스템 인스턴스" scopeKey={`basic:${project.id}:${selectedCustomerId ?? ""}:${selectedPlantId ?? ""}:instance`} value={field.value} triggerRef={field.ref}
+            options={instances.map(instance => ({ value: String(instance.systemInstanceId), label: instance.instanceName, caption: instance.instanceCode }))}
+            disabled={updateProject.isPending || !canEditProject} loading={instanceQuery.isFetching} error={instanceQuery.isError ? instanceQuery.error : undefined}
+            onRetry={() => { void instanceQuery.refetch(); }} fieldError={form.formState.errors.systemInstanceId?.message}
+            selectedLabel={instanceLabel}
+            onChange={value => { field.onChange(value); }} />
+        )} />
+        <FormField span="full" label="메모" error={form.formState.errors.description?.message}>
           <Textarea {...form.register('description')} rows={3} />
         </FormField>
+      </SsooFormGrid>
       </fieldset></SsooWorkspaceSection>
   );
 }

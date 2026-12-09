@@ -20,16 +20,14 @@ export interface OrganizationItem {
 }
 
 export interface CreateOrganizationRequest {
-  orgCode: string;
   orgName: string;
   orgType: string;
   scope?: 'internal' | 'external';
-  levelType?: string;
   parentOrgId?: string | null;
   memo?: string;
 }
 
-export type UpdateOrganizationRequest = Omit<Partial<CreateOrganizationRequest>, 'orgCode'> & {
+export type UpdateOrganizationRequest = Partial<CreateOrganizationRequest> & {
   isActive?: boolean;
 };
 
@@ -44,7 +42,25 @@ export interface OrganizationImpact {
   canDeactivate: boolean;
 }
 
+export interface ParentOrganizationOption {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  scope: 'internal' | 'external';
+  path: string[];
+}
+
+export interface ParentOrganizationPage {
+  items: ParentOrganizationOption[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export const organizationsApi = {
+  parentCandidates: (scope: 'internal' | 'external', query: string, page: number, excludeId?: string, signal?: AbortSignal) =>
+    apiClient.get<ApiResponse<ParentOrganizationPage>>('/organizations/parent-candidates', { params: { scope, query, page, excludeId }, signal }).then(response => response.data.data!),
   impact: (id: string) => apiClient.get<ApiResponse<OrganizationImpact>>(`/organizations/${id}/impact`).then(response => response.data.data!),
   list: (includeInactive = false) =>
     apiClient

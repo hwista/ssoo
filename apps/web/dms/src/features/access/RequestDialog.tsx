@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { SsooField } from '@ssoo/web-shell';
+
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogForm, SsooErrorNotice } from '@ssoo/web-shell';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock3, Loader2, Send } from 'lucide-react';
 import type { DmsDocumentAccessRequestState, DmsDocumentAccessRequestSummary } from '@ssoo/types/dms';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from '@/lib/toast';
 import { useCreateReadAccessRequestMutation, useMyDocumentAccessRequestsForPathQuery } from './queries';
 import {
@@ -19,7 +21,6 @@ import {
   useDocumentAccessRequestStore,
 } from './dialog-store';
 import { Textarea } from '@ssoo/web-ui';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 
 const STATUS_LABELS: Record<NonNullable<DmsDocumentAccessRequestState['status']>, string> = {
   pending: '요청 대기',
@@ -85,6 +86,16 @@ export function DocumentAccessRequestDialogHost() {
     { path: pathKey, status: 'all' },
     { enabled: isOpen && Boolean(pathKey) },
   );
+  const userId = useAuthStore(state => state.user?.userId);
+  const authenticated = useAuthStore(state => Boolean(state.accessToken));
+  const feedbackOwner = useMemo(() => ({ target, pathKey, isOpen, userId, authenticated }), [target, pathKey, isOpen, userId, authenticated]);
+  const currentFeedbackOwner = useRef(feedbackOwner);
+  currentFeedbackOwner.current = feedbackOwner;
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const [submitError, setSubmitError] = useState<{ owner: typeof feedbackOwner; error: unknown; message: string } | null>(null);
+  const currentSubmitError = submitError?.owner === feedbackOwner ? submitError : null;
+
   // A locally submitted pending request may already have been approved or revoked.
   // The path query is invalidated by access events and is authoritative on reopen.
   const latestReadRequest = requestsQuery.data?.find((request) => request.requestedRole === 'read');
@@ -112,6 +123,8 @@ export function DocumentAccessRequestDialogHost() {
       return;
     }
 
+    const requestOwner = feedbackOwner;
+    setSubmitError(null);
     try {
       const created = await createRequestMutation.mutateAsync({
         path: target.path,
@@ -121,7 +134,12 @@ export function DocumentAccessRequestDialogHost() {
       toast.success('권한 요청을 보냈습니다.');
       close();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '권한 요청에 실패했습니다.');
+      const message = error instanceof Error ? error.message : '권한 요청에 실패했습니다.';
+      if (mounted.current && requestOwner.isOpen && currentFeedbackOwner.current === requestOwner && useAuthStore.getState().user?.userId === requestOwner.userId && Boolean(useAuthStore.getState().accessToken) === requestOwner.authenticated) {
+        setSubmitError({ owner: requestOwner, error, message });
+      } else {
+        toast.error(message);
+      }
     }
   };
 
@@ -134,14 +152,16 @@ export function DocumentAccessRequestDialogHost() {
         }
       }}
     >
-      <DialogContent className="max-w-xl border-ssoo-content-border bg-white text-ssoo-primary">
-        <DialogHeader>
+      <SsooWorkspaceDialogContent>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>권한 요청</DialogTitle>
           <DialogDescription>
             검색에서 확인한 문서를 열기 위해 소유자에게 읽기 권한을 요청합니다.
           </DialogDescription>
-        </DialogHeader>
+        </SsooWorkspaceDialogHeader>
 
+        <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); if (!isSubmitting && target && !requestsQuery.isFetching && !requestsQuery.isError && !isPendingRequest && !isApprovedRequest) void handleSubmit(); }}>
+        <SsooWorkspaceDialogBody>
         {target ? (
           <div className="space-y-4">
             {requestsQuery.isError ? (
@@ -193,10 +213,7 @@ export function DocumentAccessRequestDialogHost() {
                   : '권한이 승인되었습니다. 검색을 다시 실행하면 문서를 바로 열 수 있습니다.'}
               </section>
             ) : (
-              <section className="space-y-2">
-                <label className="block text-label-md text-ssoo-primary" htmlFor="document-access-request-message">
-                  요청 메모
-                </label>
+              <SsooField label="요청 메모" htmlFor="document-access-request-message" span="full" hint="최대 500자까지 입력할 수 있습니다.">
                 <Textarea
                   id="document-access-request-message"
                   value={requestMessage}
@@ -206,15 +223,13 @@ export function DocumentAccessRequestDialogHost() {
                   maxLength={500}
                   className="w-full rounded-lg border border-ssoo-content-border bg-white px-3 py-2 text-body-sm text-ssoo-primary outline-none transition focus:border-ssoo-primary/40 focus:ring-2 focus:ring-ssoo-primary/10"
                 />
-                <p className="text-caption text-ssoo-primary/60">
-                  최대 500자까지 입력할 수 있습니다.
-                </p>
-              </section>
+              </SsooField>
             )}
           </div>
         ) : null}
 
-        <DialogFooter>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={currentSubmitError ? <SsooErrorNotice error={currentSubmitError.error} message={currentSubmitError.message} /> : undefined}>
           <Button
             type="button"
             variant="outline"
@@ -224,7 +239,7 @@ export function DocumentAccessRequestDialogHost() {
             닫기
           </Button>
           {!isPendingRequest && !isApprovedRequest && (
-            <Button type="button" onClick={() => void handleSubmit()} disabled={isSubmitting || !target || requestsQuery.isFetching || requestsQuery.isError}>
+            <Button type="submit" disabled={isSubmitting || !target || requestsQuery.isFetching || requestsQuery.isError}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -238,8 +253,9 @@ export function DocumentAccessRequestDialogHost() {
               )}
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
+        </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogForm>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }

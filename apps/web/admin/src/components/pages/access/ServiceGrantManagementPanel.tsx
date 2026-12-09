@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter, SsooWorkspaceDialogForm as DialogForm } from '@ssoo/web-shell';
 import { useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooField } from '@ssoo/web-shell';
 import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
@@ -10,9 +12,9 @@ import { periodIssue, programPath } from './program-context';
 import { useTabStore } from '@/stores/tab.store';
 import { getAdminTabOptions } from '@/components/layout/navigation';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ManagedServiceGrant, ParticipationFilter } from '@ssoo/types/common';
-import { Badge, Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
+import { Badge, Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { SsooGridActions, SsooErrorNotice, SsooSearchInput, SsooDataWorkspacePage, SsooDataWorkspaceToolbar, SsooDataGrid, type SsooDataGridColumnDef, type SsooDataWorkspaceAction } from '@ssoo/web-shell';
 import { useManagedServiceGrants, useParticipationCommand } from '@/hooks/queries/useParticipationManagement';
 import { OperationHistoryButton } from './OperationHistoryButton';
@@ -66,6 +68,9 @@ function GrantEditor({ action, row, fixedUser, fixedOrganization, fixedService, 
   const command = useParticipationCommand();
   const [userId, setUserId] = useState(row?.userId ?? fixedUser ?? '');
   const [organizationId, setOrganizationId] = useState(row?.organizationId ?? fixedOrganization ?? '');
+  const [targetErrors, setTargetErrors] = useState<{ user?: string; organization?: string }>({});
+  const userTrigger = useRef<HTMLButtonElement>(null);
+  const organizationTrigger = useRef<HTMLButtonElement>(null);
   const [serviceCode, setServiceCode] = useState(row?.serviceCode ?? fixedService ?? 'bms');
   const [roleCode, setRoleCode] = useState(row?.roleCode ?? 'viewer');
   const [expiresAt, setExpiresAt] = useState(toLocalInput(row?.expiresAt ?? null));
@@ -83,6 +88,14 @@ function GrantEditor({ action, row, fixedUser, fixedOrganization, fixedService, 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (command.isPending || (action !== 'revoke' && periodIssue('', expiresAt, true))) return;
+    if (action === 'create') {
+      const errors = { user: !userId ? '사용자를 선택해 주세요.' : undefined, organization: !organizationId ? '조직을 선택해 주세요.' : undefined };
+      setTargetErrors(errors);
+      if (errors.user || errors.organization) {
+        (errors.user ? userTrigger : organizationTrigger).current?.focus();
+        return;
+      }
+    }
     try {
       if (action === 'revoke' && row) await command.mutateAsync({ kind: 'grant.revoke', id: row.id, data: { reason, expectedUpdatedAt: row.updatedAt } });
       else if (action === 'edit' && row) await command.mutateAsync({ kind: 'grant.update', id: row.id, data: { roleCode, expiresAt: toIsoInput(expiresAt), reason, expectedUpdatedAt: row.updatedAt } });
@@ -90,17 +103,18 @@ function GrantEditor({ action, row, fixedUser, fixedOrganization, fixedService, 
       onSaved();
     } catch { /* Keep the operator's input and show the server's validation error. */ }
   };
-  return <><Dialog open onOpenChange={(open) => { if (!open) void close(); }}><SsooWorkspaceDialogContent size="detail"><DialogHeader><DialogTitle>{actionLabel(action, row)}</DialogTitle><DialogDescription>{row ? `${row.userName} · ${row.organizationName ?? '플랫폼 전체'} · ${row.serviceCode.toUpperCase()}` : '해당 조직에 현재 유효한 소속이 있어야 이용권을 부여할 수 있습니다.'}</DialogDescription></DialogHeader>
-    <form className="space-y-4" onSubmit={submit}>
-      {action === 'create' ? <ParticipationTargets userId={userId} organizationId={organizationId} onUser={setUserId} onOrganization={setOrganizationId} lockUser={Boolean(fixedUser)} lockOrganization={Boolean(fixedOrganization)} disabled={command.isPending} /> : null}
-      {action !== 'revoke' ? <>
-        <div className="grid gap-3 sm:grid-cols-2"><SsooField label="서비스"><NativeSelect value={serviceCode} disabled={Boolean(row || fixedService) || command.isPending} onChange={(event) => setServiceCode(event.target.value)}>{services.map((service) => <option key={service} value={service}>{service.toUpperCase()}</option>)}</NativeSelect></SsooField><SsooField label="역할"><NativeSelect value={roleCode} disabled={command.isPending} onChange={(event) => setRoleCode(event.target.value)}>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></SsooField></div>
+  return <><Dialog open onOpenChange={(open) => { if (!open) void close(); }}><SsooWorkspaceDialogContent size="detail">
+    <DialogHeader><DialogTitle>{actionLabel(action, row)}</DialogTitle><DialogDescription>{row ? `${row.userName} · ${row.organizationName ?? '플랫폼 전체'} · ${row.serviceCode.toUpperCase()}` : '해당 조직에 현재 유효한 소속이 있어야 이용권을 부여할 수 있습니다.'}</DialogDescription></DialogHeader>
+
+    <DialogForm onSubmit={submit}><DialogBody><SsooFormGrid>
+      {action === 'create' ? <ParticipationTargets userId={userId} organizationId={organizationId} onUser={value => { setUserId(value); setTargetErrors(current => ({ ...current, user: undefined })); }} onOrganization={value => { setOrganizationId(value); setTargetErrors(current => ({ ...current, organization: undefined })); }} userError={targetErrors.user} organizationError={targetErrors.organization} userTriggerRef={userTrigger} organizationTriggerRef={organizationTrigger} lockUser={Boolean(fixedUser)} lockOrganization={Boolean(fixedOrganization)} disabled={command.isPending} /> : null}{action !== 'revoke' ? <>
+        <><SsooField label="서비스"><NativeSelect value={serviceCode} disabled={Boolean(row || fixedService) || command.isPending} onChange={(event) => setServiceCode(event.target.value)}>{services.map((service) => <option key={service} value={service}>{service.toUpperCase()}</option>)}</NativeSelect></SsooField><SsooField label="역할"><NativeSelect value={roleCode} disabled={command.isPending} onChange={(event) => setRoleCode(event.target.value)}>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></SsooField></>
         <SsooField label="이용 종료일시 (비우면 기한 없음)"><Input type="datetime-local" value={expiresAt} disabled={command.isPending} onChange={(event) => setExpiresAt(event.target.value)} /></SsooField>
-      </> : <p className="text-sm">선택한 이용권을 회수합니다. 다른 조직이나 플랫폼 전체 이용권이 남아 있으면 서비스 접근이 유지될 수 있으므로 함께 확인해 주세요.</p>}
-      <SsooField label="처리 사유"><Textarea required maxLength={2000} value={reason} disabled={command.isPending} onChange={(event) => setReason(event.target.value)} /></SsooField>
-      {dateIssue ? <SsooErrorNotice message={dateIssue} /> : null}
-      {command.isError ? <SsooErrorNotice error={command.error} /> : null}
-      <DialogFooter><Button type="button" variant="outline" disabled={command.isPending} onClick={() => { void close(); }}>닫기</Button><Button type="submit" disabled={command.isPending || !!dateIssue || !reason.trim() || (action === 'create' && (!userId || !organizationId))}>{command.isPending ? '처리 중…' : actionLabel(action, row)}</Button></DialogFooter>
-    </form>
+      </> : <SsooFormRegion><p className="text-sm">선택한 이용권을 회수합니다. 다른 조직이나 플랫폼 전체 이용권이 남아 있으면 서비스 접근이 유지될 수 있으므로 함께 확인해 주세요.</p></SsooFormRegion>}<SsooField span="full" label="처리 사유"><Textarea required maxLength={2000} value={reason} disabled={command.isPending} onChange={(event) => setReason(event.target.value)} /></SsooField>{dateIssue ? <SsooFormRegion><SsooErrorNotice message={dateIssue} /></SsooFormRegion> : null}
+    </SsooFormGrid></DialogBody>
+      <DialogFooter feedback={command.isError ? <SsooErrorNotice error={command.error} /> : null}><Button type="button" variant="outline" disabled={command.isPending} onClick={() => { void close(); }}>닫기</Button><Button type="submit" disabled={command.isPending || !!dateIssue || !reason.trim()}>{command.isPending ? '처리 중…' : actionLabel(action, row)}</Button>
+      </DialogFooter>
+    </DialogForm>
+
   </SsooWorkspaceDialogContent></Dialog>{dialog}</>;
 }

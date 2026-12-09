@@ -1,10 +1,19 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useRef } from 'react';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
 import { WorkRecordPages, useWorkRecordPage } from '../../WorkRecordPages';
 import { useConfirmStore } from '@/stores/confirm.store';
 import { ObjectiveRecordEditor } from './RecordEditors';
@@ -21,13 +30,7 @@ import { Plus, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -337,92 +340,76 @@ const focusRef = useProjectItemFocus(target, data);
       )}</SsooWorkspaceSection>
 
       <Dialog open={showCreateDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
-        <SsooWorkspaceDialogContent size="detail">
-          <DialogHeader>
-            <DialogTitle>목표 추가</DialogTitle>
-            <DialogDescription>마일스톤과 WBS를 연결할 planning 목표를 등록합니다.</DialogDescription>
-          </DialogHeader>
-
-          <fieldset disabled={createObjective.isPending} className="space-y-4 py-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SsooField label="코드" required><Input
-                  placeholder="예: OBJ-001"
-                  value={formData.objectiveCode}
-                  onChange={(event) => setFormData({ ...formData, objectiveCode: event.target.value })}
-                /></SsooField>
-              <SsooField label="목표명" required><Input
-                  placeholder="목표명 입력"
-                  value={formData.objectiveName}
-                  onChange={(event) => setFormData({ ...formData, objectiveName: event.target.value })}
-                /></SsooField>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <SsooField label="상위목표" group>{controlProps => (<Select
-                  value={formData.parentObjectiveId}
-                  onValueChange={(value) => setFormData({ ...formData, parentObjectiveId: value })}
-                >
-                  <SelectTrigger {...controlProps} aria-label="상위 목표">
-                    <SelectValue placeholder="없음" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_PARENT_OBJECTIVE}>없음</SelectItem>
-                    {objectives.map((objective) => (
-                      <SelectItem key={String(objective.id)} value={String(objective.id)}>
-                        {objective.objectiveCode} · {objective.objectiveName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="상태" group>{controlProps => (<Select
-                  value={formData.statusCode}
-                  onValueChange={(value) => setFormData({ ...formData, statusCode: value })}
-                >
-                  <SelectTrigger {...controlProps} aria-label="상태">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="기한"><Input
-                  aria-label="기한" type="date"
-                  value={formData.dueAt}
-                  onChange={(event) => setFormData({ ...formData, dueAt: event.target.value })}
-                /></SsooField>
-            </div>
-
-            <SsooField label="설명"><Textarea
-                rows={3}
-                placeholder="목표 설명 (선택)"
-                value={formData.description}
-                onChange={(event) => setFormData({ ...formData, description: event.target.value })}
-              /></SsooField>
-          </fieldset>
-
-          {createObjective.isError && <SsooErrorNotice error={createObjective.error} />}
-          <DialogFooter>
-            <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">
-              취소
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={
-                !canManageObjectives
-                || !formData.objectiveCode.trim()
-                || !formData.objectiveName.trim()
-                || createObjective.isPending
-              }
-              className="w-full sm:w-auto"
-            >
-              {createObjective.isPending ? '저장 중...' : '저장'}
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>목표 추가</DialogTitle>
+              <DialogDescription>마일스톤과 WBS를 연결할 planning 목표를 등록합니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={createObjective.isPending} className="min-w-0 py-2">
+                <SsooFormGrid>
+                  <SsooField label="코드" required><Input
+                    placeholder="예: OBJ-001"
+                    value={formData.objectiveCode}
+                    onChange={(event) => setFormData({ ...formData, objectiveCode: event.target.value })}
+                  /></SsooField>
+                  <SsooField label="목표명" required><Input
+                    placeholder="목표명 입력"
+                    value={formData.objectiveName}
+                    onChange={(event) => setFormData({ ...formData, objectiveName: event.target.value })}
+                  /></SsooField>
+                  <PmsEntityPicker label="상위목표" loading={projectObjectivesQuery.isFetching} error={projectObjectivesQuery.error} onRetry={() => { void projectObjectivesQuery.refetch(); }} scopeKey={`project:${projectId}:parentObjectiveId:create`} value={formData.parentObjectiveId}
+                    options={objectives.map(row => ({ value: String(row.id), label: row.objectiveName, caption: row.objectiveCode }))} clearValue={NO_PARENT_OBJECTIVE} disabled={createObjective.isPending}
+                    onChange={value => setFormData({ ...formData, parentObjectiveId: value })} />
+                  <SsooField label="상태" group>{controlProps => (<Select
+                    value={formData.statusCode}
+                    onValueChange={(value) => setFormData({ ...formData, statusCode: value })}
+                  >
+                    <SelectTrigger {...controlProps} aria-label="상태">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <SsooField label="기한"><Input
+                    aria-label="기한" type="date"
+                    value={formData.dueAt}
+                    onChange={(event) => setFormData({ ...formData, dueAt: event.target.value })}
+                  /></SsooField>
+                  <SsooField span="full" label="설명"><Textarea
+                    rows={3}
+                    placeholder="목표 설명 (선택)"
+                    value={formData.description}
+                    onChange={(event) => setFormData({ ...formData, description: event.target.value })}
+                  /></SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {createObjective.isError && <SsooErrorNotice error={createObjective.error} />}
+            </>}>
+              <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">
+                취소
+              </Button>
+              <Button
+                onClick={handleCreate}
+                disabled={
+                  !canManageObjectives
+                  || !formData.objectiveCode.trim()
+                  || !formData.objectiveName.trim()
+                  || createObjective.isPending
+                }
+                className="w-full sm:w-auto"
+              >
+                {createObjective.isPending ? '저장 중...' : '저장'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
       {createExit.dialog}
     </SsooWorkspaceSection>

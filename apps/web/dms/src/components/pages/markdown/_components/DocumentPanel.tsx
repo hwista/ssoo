@@ -328,6 +328,8 @@ export function DocumentPanel({
   const currentDirectory = normalizedFilePath.split('/').slice(0, -1).join('/');
   const visibilityValue = documentMetadata?.visibility && !isNewDocument && !isTemplatePanel && !lockedPreview ? (
     <VisibilityValue
+      key={`dms:document:${documentMetadata.documentId ?? normalizedFilePath}:visibility`}
+      scopeKey={`dms:document:${documentMetadata.documentId ?? normalizedFilePath}:visibility`}
       scope={documentMetadata.visibility.scope}
       targetOrgId={documentMetadata.visibility.targetOrgId}
       canManage={

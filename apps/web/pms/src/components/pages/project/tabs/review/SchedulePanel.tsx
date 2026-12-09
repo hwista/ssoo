@@ -1,10 +1,19 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  getSsooErrorMessage,
+  ssooToast as toast,
+} from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
-import { SsooErrorNotice, getSsooErrorMessage } from '@ssoo/web-shell';
 import { EventRecordActions } from './RecordActions';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
@@ -13,7 +22,6 @@ import { WorkRecordPages, useWorkRecordPage } from '@/components/pages/project/W
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
 import { useMemo, useRef, useState } from 'react';
 import { MessageSquareText, Plus } from 'lucide-react';
-import { ssooToast as toast } from '@ssoo/web-shell';
 import { useCreateEvent, useUpdateEvent, useProjectAccess, useProjectEvents } from '@/hooks/queries/useProjects';
 import type { ProjectEventItem } from '@/lib/api/endpoints/projects';
 import { formatPmsDateTime } from '@/lib/pms-format';
@@ -21,7 +29,7 @@ import { editDate, savedDate } from '@/lib/project-record-edit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EventRollupSummary } from '../EventRollupSummary';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
@@ -161,80 +169,83 @@ export function SchedulePanel({ projectId }: { projectId: number }) {
       <SsooWorkspaceDialogContent size="detail"
         data-testid="pms-review-event-dialog"
       >
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>{editingEvent ? '리뷰 일정·결과 편집' : '리뷰 일정 등록'}</DialogTitle>
           <DialogDescription>
             리뷰 회의, 보고, 인수 확인 같은 피드백 세션을 프로젝트 이벤트로 남깁니다.
           </DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={eventBusy} className="space-y-4 py-2"><SsooField label="일정 코드 (선택)"><Input disabled={Boolean(editingEvent)} value={reviewEventForm.eventCode} onChange={event => setReviewEventForm({ ...reviewEventForm, eventCode: event.target.value })} /></SsooField>
-          <SsooField label="리뷰 일정명" required><Input
-            placeholder="리뷰 이벤트 이름"
-            data-testid="pms-review-event-name-input"
-            value={reviewEventForm.eventName}
-            onChange={(event) =>
-              setReviewEventForm({ ...reviewEventForm, eventName: event.target.value })
-            }
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <SsooField label="일정 유형">{controlProps => (<Select
-              value={reviewEventForm.eventTypeCode}
-              onValueChange={(value) =>
-                setReviewEventForm({ ...reviewEventForm, eventTypeCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(EVENT_TYPE_LABELS)
-                  .filter(([code]) => ['meeting', 'report', 'review', 'handoff'].includes(code))
-                  .map(([code, label]) => (
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={eventBusy} className="min-w-0 py-2">
+            <SsooFormGrid><SsooField label="일정 코드 (선택)"><Input disabled={Boolean(editingEvent)} value={reviewEventForm.eventCode} onChange={event => setReviewEventForm({ ...reviewEventForm, eventCode: event.target.value })} /></SsooField>
+              <SsooField label="리뷰 일정명" required><Input
+                placeholder="리뷰 이벤트 이름"
+                data-testid="pms-review-event-name-input"
+                value={reviewEventForm.eventName}
+                onChange={(event) =>
+                  setReviewEventForm({ ...reviewEventForm, eventName: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="일정 유형">{controlProps => (<Select
+                value={reviewEventForm.eventTypeCode}
+                onValueChange={(value) =>
+                  setReviewEventForm({ ...reviewEventForm, eventTypeCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(EVENT_TYPE_LABELS)
+                    .filter(([code]) => ['meeting', 'report', 'review', 'handoff'].includes(code))
+                    .map(([code, label]) => (
+                      <SelectItem key={code} value={code}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>)}</SsooField><SsooField label="일정 상태">{controlProps => (<Select
+                value={reviewEventForm.statusCode}
+                onValueChange={(value) =>
+                  setReviewEventForm({ ...reviewEventForm, statusCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(EVENT_STATUS_LABELS).map(([code, label]) => (
                     <SelectItem key={code} value={code}>
                       {label}
                     </SelectItem>
                   ))}
-              </SelectContent>
-            </Select>)}</SsooField><SsooField label="일정 상태">{controlProps => (<Select
-              value={reviewEventForm.statusCode}
-              onValueChange={(value) =>
-                setReviewEventForm({ ...reviewEventForm, statusCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(EVENT_STATUS_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="예정 일시"><Input
-            type="datetime-local"
-            data-testid="pms-review-event-scheduled-at-input"
-            value={reviewEventForm.scheduledAt}
-            onChange={(event) =>
-              setReviewEventForm({ ...reviewEventForm, scheduledAt: event.target.value })
-            }
-          /></SsooField>
-          <SsooField label="리뷰 내용·결과"><Textarea
-            placeholder="리뷰 요약 또는 확인할 내용"
-            data-testid="pms-review-event-summary-input"
-            rows={4}
-            value={reviewEventForm.summary}
-            onChange={(event) =>
-              setReviewEventForm({ ...reviewEventForm, summary: event.target.value })
-            }
-          /></SsooField>
-        </fieldset>
-        {editingEvent && <SsooField label="실제 진행 일시"><Input disabled={eventBusy} type="datetime-local" value={occurredAt} onChange={event => setOccurredAt(event.target.value)} /></SsooField>}
-        {!editingEvent && createEvent.isError && <SsooErrorNotice error={createEvent.error} message={`리뷰 일정을 등록하지 못했습니다. ${getSsooErrorMessage(createEvent.error)}`} />}
-        {editingEvent && updateEvent.isError && <SsooErrorNotice error={updateEvent.error} message={`일정·결과를 저장하지 못했습니다. ${getSsooErrorMessage(updateEvent.error)}`} />}
-        <DialogFooter>
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="예정 일시"><Input
+                type="datetime-local"
+                data-testid="pms-review-event-scheduled-at-input"
+                value={reviewEventForm.scheduledAt}
+                onChange={(event) =>
+                  setReviewEventForm({ ...reviewEventForm, scheduledAt: event.target.value })
+                }
+              /></SsooField>
+              <SsooField span="full" label="리뷰 내용·결과"><Textarea
+                placeholder="리뷰 요약 또는 확인할 내용"
+                data-testid="pms-review-event-summary-input"
+                rows={4}
+                value={reviewEventForm.summary}
+                onChange={(event) =>
+                  setReviewEventForm({ ...reviewEventForm, summary: event.target.value })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+          {editingEvent && <SsooField label="실제 진행 일시"><Input disabled={eventBusy} type="datetime-local" value={occurredAt} onChange={event => setOccurredAt(event.target.value)} /></SsooField>}
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {!editingEvent && createEvent.isError && <SsooErrorNotice error={createEvent.error} message={`리뷰 일정을 등록하지 못했습니다. ${getSsooErrorMessage(createEvent.error)}`} />}
+          {editingEvent && updateEvent.isError && <SsooErrorNotice error={updateEvent.error} message={`일정·결과를 저장하지 못했습니다. ${getSsooErrorMessage(updateEvent.error)}`} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -250,7 +261,7 @@ export function SchedulePanel({ projectId }: { projectId: number }) {
           >
             {createEvent.isPending || updateEvent.isPending ? '저장 중...' : editingEvent ? '저장' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{eventExit.dialog}</>);
 }

@@ -1,21 +1,29 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useConfirmStore, useTabStore } from '@/stores';
 import { TargetItemNotice } from '../../TargetItemNotice';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useRef, useState } from 'react';
 import { CalendarClock, Clock3, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProjectAccess, useProjectTasks, useProjectTaskEffortLogs, useCreateTaskEffortLog, useDeleteTaskEffortLog, useUpdateTaskEffortLog } from '@/hooks/queries/useProjects';
 import type { CreateTaskEffortLogRequest, TaskEffortLogItem } from '@/lib/api/endpoints/projects';
@@ -283,43 +291,26 @@ export function EffortPanel({ projectId }: { projectId: number }) {
     </section>
 
     <Dialog open={showEffortDialog} onOpenChange={open => { if (!open) closeEffort(); }}>
-      <SsooWorkspaceDialogContent size="form"
+      <SsooWorkspaceDialogContent size="detail"
         data-testid="pms-task-effort-log-dialog"
       >
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>{editingEffortLog ? '공수 기록 수정' : '공수 기록 추가'}</DialogTitle>
           <DialogDescription>작업별 일일 공수를 기록합니다.</DialogDescription>
-        </DialogHeader>
-
-        <fieldset disabled={effortBusy} className="space-y-4 py-2">
-          <SsooField label="작업" required group>{controlProps => (<Select required
-              disabled={!!editingEffortLog} value={effortFormData.taskId}
-              onValueChange={(value) => setEffortFormData({ ...effortFormData, taskId: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {tasks.length === 0 ? (
-                  <SelectItem value={NO_TASK_VALUE}>작업 없음</SelectItem>
-                ) : (
-                  tasks.map((task) => (
-                    <SelectItem key={String(task.id)} value={String(task.id)}>
-                      {task.taskCode} · {task.taskName}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>)}</SsooField>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SsooField label="작업일" required htmlFor={`pms-effort-date-${projectId}`}><Input
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={effortBusy} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <PmsEntityPicker label="작업" loading={projectTasksQuery.isFetching} error={projectTasksQuery.error} onRetry={() => { void projectTasksQuery.refetch(); }} required clearValue={NO_TASK_VALUE} scopeKey={`project:${projectId}:effort:${editingEffortLog?.effortLogId ?? 'new'}:task`} value={effortFormData.taskId}
+                options={tasks.map(row => ({ value: String(row.id), label: row.taskName, caption: row.taskCode }))} disabled={effortBusy || Boolean(editingEffortLog)}
+                onChange={value => setEffortFormData({ ...effortFormData, taskId: value })} />
+              <SsooField label="작업일" required htmlFor={`pms-effort-date-${projectId}`}><Input
                 id={`pms-effort-date-${projectId}`}
                 type="date"
                 value={effortFormData.workDate}
                 onChange={(event) => setEffortFormData({ ...effortFormData, workDate: event.target.value })}
               /></SsooField>
-            <SsooField label="공수" required htmlFor={`pms-effort-hours-${projectId}`}><Input
+              <SsooField label="공수" required htmlFor={`pms-effort-hours-${projectId}`}><Input
                 id={`pms-effort-hours-${projectId}`}
                 type="number"
                 min={0.5}
@@ -328,7 +319,7 @@ export function EffortPanel({ projectId }: { projectId: number }) {
                 value={effortFormData.actualHours}
                 onChange={(event) => setEffortFormData({ ...effortFormData, actualHours: event.target.value })}
               /></SsooField>
-            <SsooField label="유형" group>{controlProps => (<Select
+              <SsooField label="유형" group>{controlProps => (<Select
                 disabled={editingEffortLog?.workTypeCode === 'opening_balance'} value={effortFormData.workTypeCode}
                 onValueChange={(value) => setEffortFormData({ ...effortFormData, workTypeCode: value })}
               >
@@ -344,23 +335,23 @@ export function EffortPanel({ projectId }: { projectId: number }) {
                   ))}
                 </SelectContent>
               </Select>)}</SsooField>
-          </div>
-
-          <SsooField label="요약" htmlFor={`pms-effort-summary-${projectId}`}><Input
-              id={`pms-effort-summary-${projectId}`}
-              value={effortFormData.summary}
-              onChange={(event) => setEffortFormData({ ...effortFormData, summary: event.target.value })}
-              placeholder="수행 내용"
-            /></SsooField>
-        </fieldset>
-
-        {manualHoursToPreserve > 0 && <label className="flex items-start gap-2 rounded border p-3 text-sm">
-          <Checkbox disabled={effortBusy} checked={preserveManual} onCheckedChange={checked => setPreserveManual(checked === true)} />
-          기존 직접 입력 {manualHoursToPreserve}h를 이전 누적 공수로 보존합니다. 이후 실제 공수는 기록 합계로 계산됩니다.
-        </label>}
-        {editingEffortLog && updateTaskEffortLog.isError && <SsooErrorNotice>공수 변경을 저장하지 못했습니다. 입력은 유지됩니다. {updateTaskEffortLog.error.message}</SsooErrorNotice>}
-        {!editingEffortLog && createTaskEffortLog.isError && <SsooErrorNotice>공수를 저장하지 못했습니다. 입력은 유지됩니다. {createTaskEffortLog.error.message}</SsooErrorNotice>}
-        <DialogFooter>
+              <SsooField label="요약" htmlFor={`pms-effort-summary-${projectId}`}><Input
+                id={`pms-effort-summary-${projectId}`}
+                value={effortFormData.summary}
+                onChange={(event) => setEffortFormData({ ...effortFormData, summary: event.target.value })}
+                placeholder="수행 내용"
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+          {manualHoursToPreserve > 0 && <label className="flex items-start gap-2 rounded border p-3 text-sm">
+            <Checkbox disabled={effortBusy} checked={preserveManual} onCheckedChange={checked => setPreserveManual(checked === true)} />
+            기존 직접 입력 {manualHoursToPreserve}h를 이전 누적 공수로 보존합니다. 이후 실제 공수는 기록 합계로 계산됩니다.
+          </label>}
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {editingEffortLog && updateTaskEffortLog.isError && <SsooErrorNotice>공수 변경을 저장하지 못했습니다. 입력은 유지됩니다. {updateTaskEffortLog.error.message}</SsooErrorNotice>}
+          {!editingEffortLog && createTaskEffortLog.isError && <SsooErrorNotice>공수를 저장하지 못했습니다. 입력은 유지됩니다. {createTaskEffortLog.error.message}</SsooErrorNotice>}
+        </>}>
           <Button
             variant="outline"
             onClick={closeEffort}
@@ -382,7 +373,7 @@ export function EffortPanel({ projectId }: { projectId: number }) {
           >
             {createTaskEffortLog.isPending ? '저장 중...' : '저장'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></QueryReadState>{effortExit.dialog}</>);
 }

@@ -1,11 +1,13 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 
-import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceResults, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooGridActions, SsooDataGrid, SsooErrorNotice, SsooErrorPanel } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogForm, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceResults, SsooGridActions, SsooDataGrid, SsooErrorNotice, SsooErrorPanel } from '@ssoo/web-shell';
 import type { BmsBusinessYear } from '@ssoo/types/bms';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CalendarPlus, Trash2 } from 'lucide-react';
-import { Button, Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Input } from '@ssoo/web-ui';
+import { Button, Dialog, DialogTitle, DialogDescription, Input } from '@ssoo/web-ui';
 import { businessYearsApi } from '@/lib/businessYears';
 import { useBmsBusinessYears } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -124,13 +126,14 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
     ? <p className="text-sm text-muted-foreground">조회 전용입니다. 사업연도 관리 권한이 필요합니다. <Button type="button" variant="outline" size="sm" onClick={retryAccess}>권한 다시 확인</Button></p> : null;
 
   const yearEditor = <><Dialog open={editorOpen} onOpenChange={open => { if (!open) void requestExit(closeEditor); }}>
-    <SsooWorkspaceDialogContent><DialogHeader><DialogTitle>사업연도 추가</DialogTitle><DialogDescription>2000년부터 2100년 사이의 연도를 입력하세요.</DialogDescription></DialogHeader>
-      {queryNotice}{permissionNotice}
-      <form onSubmit={event => { event.preventDefault(); void addYear(); }} className="space-y-4">
-        <label className="block space-y-1 text-sm"><span>추가할 연도</span><Input inputMode="numeric" maxLength={4} required value={yearText} disabled={pending} onChange={event => setYearText(event.target.value)} /></label>
-        {error ? <SsooErrorNotice error={error} /> : null}
-        <DialogFooter><Button type="button" variant="outline" onClick={() => void requestExit(closeEditor)}>취소</Button><Button type="submit" disabled={pending}>{saving ? '추가 중' : '연도 추가'}</Button></DialogFooter>
-      </form>
+    <SsooWorkspaceDialogContent><SsooWorkspaceDialogHeader><DialogTitle>사업연도 추가</DialogTitle><DialogDescription>2000년부터 2100년 사이의 연도를 입력하세요.</DialogDescription></SsooWorkspaceDialogHeader>
+      <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); void addYear(); }}>
+        <SsooWorkspaceDialogBody><SsooFormGrid>
+          {queryNotice || permissionNotice ? <SsooFormRegion>{queryNotice}{permissionNotice}</SsooFormRegion> : null}
+        <SsooField label={<>추가할 연도</>}><Input inputMode="numeric" maxLength={4} required value={yearText} disabled={pending} onChange={event => setYearText(event.target.value)} /></SsooField>
+        </SsooFormGrid></SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={error ? <SsooErrorNotice error={error} /> : null}><Button type="button" variant="outline" onClick={() => void requestExit(closeEditor)}>취소</Button><Button type="submit" disabled={pending}>{saving ? '추가 중' : '연도 추가'}</Button></SsooWorkspaceDialogFooter>
+      </SsooWorkspaceDialogForm>
     </SsooWorkspaceDialogContent>
   </Dialog>{exitConfirmation}{actionConfirmation}</>;
 
@@ -174,12 +177,12 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
       contentDataAttributes={{ 'data-testid': 'business-year-management' }}>
       {queryNotice}{permissionNotice}
 
-      <SsooWorkspaceFilters label="사업연도 등록">
-        <SsooWorkspaceFilterField label="추가할 연도">
+      <SsooFormGrid>
+        <SsooField label="추가할 연도">
           <Input inputMode="numeric" maxLength={4} placeholder="예: 2028" value={yearText} disabled={pending} onChange={(event) => setYearText(event.target.value)} data-testid="business-year-input" />
-        </SsooWorkspaceFilterField>
-        <Button onClick={() => void addYear()} disabled={pending} data-testid="business-year-add"><CalendarPlus className="mr-2 h-4 w-4" />연도 추가</Button>
-      </SsooWorkspaceFilters>
+        </SsooField>
+        <SsooFormRegion><Button onClick={() => void addYear()} disabled={pending} data-testid="business-year-add"><CalendarPlus className="mr-2 h-4 w-4" />연도 추가</Button></SsooFormRegion>
+      </SsooFormGrid>
 
       {notice ? <p className="rounded-md border border-ssoo-success-border bg-ssoo-success-bg p-3 text-sm text-ssoo-success">{notice}</p> : null}
       {error ? <SsooErrorNotice as="p" compact className="p-3" error={error} /> : null}

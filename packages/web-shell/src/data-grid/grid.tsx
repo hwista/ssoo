@@ -18,9 +18,10 @@ import { useSsooMobileViewport } from "../mobile-shell";
 import { cn } from "../cn";
 import { GRID_RHYTHM } from "./rhythm";
 import { SsooGridTools } from "./tools";
-import { preserveGridActionKeys } from "./keyboard";
+import { excludeGridDecorativeScrollersFromTabOrder, preserveGridActionKeys, preserveGridMobileKeys } from "./keyboard";
 import { SSOO_GRID_MAX_COLUMN_WIDTH, gridDateCompare, gridDateFilterCompare, gridSelectionSignature, gridSortingEnabled } from "./model";
 import { useGridBodyHeight } from "./layout";
+import { useGridPinningRecovery } from "./pinning";
 import { SsooGridMobileRecord, SsooGridMobileContextBridge, type SsooGridMobileContext } from "./mobile";
 import {
   SsooDataGridPagination,
@@ -41,8 +42,8 @@ function GridDesktopCell<TData, TValue>({ data, node, value, render }: ICellRend
 
 const gridModules = [AllCommunityModule];
 // Stable structural options keep viewport/density state renders from rebuilding AG cells.
-const defaultColumnDefinition = { suppressHeaderMenuButton: true };
-const selectionColumnDefinition = { width: 44, minWidth: 44, maxWidth: 44, pinned: "left" as const };
+const defaultColumnDefinition = { suppressHeaderMenuButton: true, suppressKeyboardEvent: preserveGridMobileKeys };
+const selectionColumnDefinition = { width: 44, minWidth: 44, maxWidth: 44, pinned: "left" as const, suppressKeyboardEvent: preserveGridMobileKeys };
 const fullWidthRendererParams = { suppressMouseEventHandling: () => true };
 const gridTheme = /* @__PURE__ */ themeQuartz.withParams({
   accentColor: "var(--ssoo-primary)",
@@ -133,6 +134,11 @@ export function SsooDataGrid<TData, TValue = unknown>({
   const server = Boolean(pagination && !enableClientPagination);
   const canSort = gridSortingEnabled(enableSorting, server, onSortingChange);
   const [api, setApi] = React.useState<GridApi<TData> | null>(null);
+  React.useEffect(() => {
+    const gridRoot = containerRef.current?.querySelector<HTMLElement>(".ag-root-wrapper");
+    if (!api || !gridRoot) return;
+    return excludeGridDecorativeScrollersFromTabOrder(gridRoot);
+  }, [api]);
   const [query, setQuery] = React.useState("");
   const [counts, setCounts] = React.useState({
     total: data.length,
@@ -145,6 +151,14 @@ export function SsooDataGrid<TData, TValue = unknown>({
     secondGrid?.defaultOpen ?? false,
   );
   const secondOpen = secondGrid?.isOpen ?? internalSecondOpen;
+  const secondExpanded = Boolean(secondGrid?.enabled && secondOpen);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const [primaryMinimum, setPrimaryMinimum] = React.useState(0);
+  React.useEffect(() => {
+    // The body's outer scroll exists only for two open, non-overlapping lanes.
+    // Do not leave the restored full parent grid at a hidden outer offset.
+    if (!secondExpanded && bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [secondExpanded]);
   const rowIdCallback = React.useRef(getRowId);
   rowIdCallback.current = getRowId;
   const stableRowId = React.useCallback(
@@ -186,6 +200,8 @@ export function SsooDataGrid<TData, TValue = unknown>({
       })),
     [columns],
   );
+  const pinning = useGridPinningRecovery(api, containerRef, mobile, gridId, preferenceScope,
+    JSON.stringify(normalized.map(column => column.id).sort()));
   const protectedColumnIds = React.useMemo(
     () =>
       normalized
@@ -285,11 +301,12 @@ export function SsooDataGrid<TData, TValue = unknown>({
     if (!api || api.isDestroyed()) return;
     const frame = requestAnimationFrame(() => {
       if (api.isDestroyed()) return;
-      // Dispose old card observers before resetting all rows, including rows
-      // outside the viewport. Normal cell auto-height resumes from this base.
-      api.redrawRows();
+      // Reset the baseline before redrawing: the new cards' DOM measurement
+      // must be the last height owner. Offscreen rows retain this estimate until
+      // their cards mount; normal desktop auto-height resumes from the same base.
       api.forEachNode((node) => node.setRowHeight(mobile ? 240 : GRID_RHYTHM[density].row));
       api.onRowHeightChanged();
+      api.redrawRows();
     });
     return () => cancelAnimationFrame(frame);
   }, [api, mobile, density]);
@@ -367,7 +384,7 @@ export function SsooDataGrid<TData, TValue = unknown>({
             textAlign: align,
           },
           cellRenderer: column.cell ? GridDesktopCell<TData, TValue> : undefined,
-          suppressKeyboardEvent: column.cell
+          suppressKeyboardEvent: mobile ? preserveGridMobileKeys : column.cell
             ? preserveGridActionKeys
             : undefined,
           cellRendererParams: {
@@ -427,7 +444,8 @@ export function SsooDataGrid<TData, TValue = unknown>({
       }),
   };
   const bodyHeight = useGridBodyHeight(api, containerRef, mode, mobile, density, enableColumnFilters && filterRowOpen && !server, data,
-    secondGrid?.enabled && secondOpen ? Math.ceil(GRID_RHYTHM.detailBodyMin / 0.66) : 0);
+    secondExpanded ? primaryMinimum + GRID_RHYTHM.detailBodyMin : 0,
+    secondExpanded ? setPrimaryMinimum : undefined);
   if (error || identityError)
     return (
       <SsooErrorPanel
@@ -493,6 +511,8 @@ export function SsooDataGrid<TData, TValue = unknown>({
       ) : null}
       <SsooGridTools
         api={api}
+        onPinningIntent={pinning.cancel}
+        columnStateForPreferences={pinning.preferenceState}
         gridId={gridId}
         preferenceScope={preferenceScope}
         columnsEnabled={enableColumnTools || enableColumnVisibility}
@@ -510,7 +530,8 @@ export function SsooDataGrid<TData, TValue = unknown>({
         dataScopeLabel={dataScopeLabel ?? (server ? `현재 페이지 ${data.length}건 / 전체 ${total}건` : undefined)}
       />
       <div
-        className="relative flex min-h-0 flex-1 overflow-hidden"
+        ref={bodyRef}
+        className={cn("relative flex min-h-0 flex-1", secondExpanded ? "flex-col overflow-x-hidden overflow-y-auto" : "overflow-hidden")}
         data-ssoo-grid-body
         style={
           mode !== "fill"
@@ -520,11 +541,13 @@ export function SsooDataGrid<TData, TValue = unknown>({
       >
         <div
           className={cn(
-            "min-h-0 w-full flex-1",
+            "min-h-0 min-w-0 w-full flex-1",
+            mobile && "[&_.ag-header]:hidden",
             tableClassName,
             headerClassName,
           )}
-          style={{ height: "100%" }}
+          style={secondExpanded ? { minHeight: primaryMinimum } : { height: "100%" }}
+          data-ssoo-grid-primary
           data-ssoo-mobile-records={mobile ? "" : undefined}
         >
           <AgGridReact<TData>
@@ -568,7 +591,7 @@ export function SsooDataGrid<TData, TValue = unknown>({
             rowHeight={mobile ? 240 : GRID_RHYTHM[density].row}
             headerHeight={mobile ? 0 : GRID_RHYTHM.header}
             floatingFiltersHeight={GRID_RHYTHM.filter}
-            suppressCellFocus={mobile}
+            suppressHeaderFocus={mobile}
             suppressHorizontalScroll={mobile}
             isFullWidthRow={isFullWidthRow}
             fullWidthCellRenderer={SsooGridMobileRecord<TData, TValue>}
@@ -578,7 +601,10 @@ export function SsooDataGrid<TData, TValue = unknown>({
                 {emptyState ?? "조회된 데이터가 없습니다"}
               </div>
             )}
+            processUnpinnedColumns={pinning.process}
+            onColumnPinned={pinning.pinned}
             onGridReady={(event) => {
+              pinning.bind(event.api);
               setApi(event.api);
               refreshCounts(event.api);
             }}
@@ -622,6 +648,7 @@ export function SsooDataGrid<TData, TValue = unknown>({
               const key = event.event as KeyboardEvent | undefined;
               if (
                 key?.key === "Enter" &&
+                (!mobile || (key.target instanceof HTMLElement && key.target.getAttribute("role") === "row")) &&
                 !key.defaultPrevented &&
                 event.data &&
                 !isInteractive(key)
@@ -649,7 +676,7 @@ export function SsooDataGrid<TData, TValue = unknown>({
       {canSelect || showPager || secondEnabled ? (
         <div data-ssoo-grid-footer className="relative flex shrink-0 flex-wrap items-center gap-3 px-3 py-2">
           {secondEnabled ? (
-            <div className="absolute -top-3 left-1/2 z-20 -translate-x-1/2">
+            <div className={secondExpanded ? "mx-auto flex shrink-0 justify-center" : "absolute -top-3 left-1/2 z-20 -translate-x-1/2"}>
               <SsooDataGridSecondToggleButton
                 isOpen={secondOpen}
                 onToggle={toggleSecond}

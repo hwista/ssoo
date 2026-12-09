@@ -1,7 +1,8 @@
 'use client';
 
+import { SsooFormGrid, SsooField, SsooFormRegion } from '@ssoo/web-shell';
+
 import * as React from 'react';
-import { FileText, FolderPlus } from 'lucide-react';
 import { EditorDialog } from '@/components/common/editor-dialog';
 import { PickerTree } from '@/components/common/picker-tree';
 import { normalizeDocumentPath } from '@/lib/utils/linkUtils';
@@ -41,6 +42,9 @@ export function SaveLocationDialog({
   onConfirm,
 }: SaveLocationDialogProps) {
   const currentUserId = useAuthStore((s) => s.user?.userId ?? null);
+  const isLoadingFiles = useFileStore(s => s.isLoading);
+  const filesError = useFileStore(s => s.error);
+  const refreshFiles = useFileStore(s => s.refreshFileTree);
   const files = useFileStore((s) => s.files);
   const filesOwnerUserId = useFileStore((s) => s.filesOwnerUserId);
   const scopedFiles = currentUserId && filesOwnerUserId === currentUserId ? files : [];
@@ -89,12 +93,8 @@ export function SaveLocationDialog({
       onConfirm={handleConfirm}
       isValid={title.trim().length > 0}
     >
-      {/* 문서명 입력 */}
-      <div className="space-y-1.5">
-        <label htmlFor="doc-title" className="flex items-center gap-1.5 text-label-md text-ssoo-primary">
-          <FileText className="h-3.5 w-3.5" />
-          {nameLabel}
-        </label>
+      <SsooFormGrid columns={1}>
+      <SsooField label={nameLabel} htmlFor="doc-title">
         <Input
           id="doc-title"
           type="text"
@@ -104,15 +104,12 @@ export function SaveLocationDialog({
           className="w-full rounded-md border border-ssoo-content-border bg-card px-3 py-2 text-body-sm text-ssoo-primary placeholder:text-ssoo-primary/45 focus:outline-none focus:ring-1 focus:ring-ssoo-primary"
           autoFocus
         />
-      </div>
+      </SsooField>
 
       {/* 저장 위치 선택 — 템플릿은 서버 자동 경로이므로 숨김 */}
       {!isTemplate && (
-        <div className="flex flex-col gap-1.5 flex-1 min-h-0">
-          <label className="flex items-center gap-1.5 text-label-md text-ssoo-primary" htmlFor="save-dir-input">
-            <FolderPlus className="h-3.5 w-3.5" />
-            저장 위치
-          </label>
+        <>
+          <SsooField label="저장 위치" htmlFor="save-dir-input">
           <Input
             id="save-dir-input"
             type="text"
@@ -124,7 +121,12 @@ export function SaveLocationDialog({
             placeholder="폴더 경로를 입력하거나 아래에서 선택..."
             className="h-control-h rounded-md border border-ssoo-content-border px-3 text-body-sm outline-none focus:border-ssoo-primary"
           />
+          </SsooField>
+          <SsooFormRegion>
           <PickerTree
+            isLoading={isLoadingFiles}
+            error={filesError}
+            onRetry={() => void refreshFiles()}
             files={scopedFiles}
             selectedPath={treePath}
             onSelect={(path) => {
@@ -136,8 +138,10 @@ export function SaveLocationDialog({
             filterValue={dirtyInput ? treePath : undefined}
             filterMode="path"
           />
-        </div>
+          </SsooFormRegion>
+        </>
       )}
+      </SsooFormGrid>
     </EditorDialog>
   );
 }

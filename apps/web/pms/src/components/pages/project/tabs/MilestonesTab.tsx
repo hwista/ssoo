@@ -1,11 +1,20 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useRef } from 'react';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
 
 
-import { SsooWorkspaceDialogContent, SsooErrorNotice } from '@ssoo/web-shell';
 import { WorkRecordPages, useWorkRecordPage } from '../WorkRecordPages';
 import { useConfirmStore } from '@/stores/confirm.store';
 import { MilestoneRecordEditor } from './planning/RecordEditors';
@@ -21,13 +30,7 @@ import { Flag, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -383,76 +386,62 @@ const focusRef = useProjectItemFocus(target, data);
 
       </SsooWorkspaceSection>
       <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
-        <SsooWorkspaceDialogContent size="detail">
-          <DialogHeader>
-            <DialogTitle>마일스톤 추가</DialogTitle>
-            <DialogDescription>프로젝트에 새 마일스톤을 추가합니다.</DialogDescription>
-          </DialogHeader>
-
-          <fieldset disabled={createMilestone.isPending} className="space-y-4 py-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SsooField label="코드" required><Input
-                  placeholder="예: MS-001"
-                  value={formData.milestoneCode}
-                  onChange={(e) => setFormData({ ...formData, milestoneCode: e.target.value })}
-                /></SsooField>
-              <SsooField label="마일스톤명" required><Input
-                  placeholder="마일스톤명 입력"
-                  value={formData.milestoneName}
-                  onChange={(e) => setFormData({ ...formData, milestoneName: e.target.value })}
-                /></SsooField>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <SsooField label="목표" group>{controlProps => (<Select
-                  value={formData.objectiveId}
-                  onValueChange={(value) => setFormData({ ...formData, objectiveId: value })}
-                >
-                  <SelectTrigger {...controlProps} aria-label="목표"><SelectValue placeholder="미지정" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_OBJECTIVE_VALUE}>미지정</SelectItem>
-                    {objectives.map((objective) => (
-                      <SelectItem key={String(objective.id)} value={String(objective.id)}>
-                        {objective.objectiveCode} · {objective.objectiveName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="상태" group>{controlProps => (<Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
-                  <SelectTrigger {...controlProps} aria-label="상태"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="기한"><Input
-                  aria-label="기한" type="date"
-                  value={formData.dueAt}
-                  onChange={(e) => setFormData({ ...formData, dueAt: e.target.value })}
-                /></SsooField>
-            </div>
-
-            <SsooField label="설명"><Textarea
-                placeholder="마일스톤 설명 (선택)"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                rows={3}
-              /></SsooField>
-          </fieldset>
-
-          {createMilestone.isError && <SsooErrorNotice error={createMilestone.error} />}
-          <DialogFooter>
-            <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">취소</Button>
-            <Button
-              onClick={handleCreate}
-              disabled={!formData.milestoneCode.trim() || !formData.milestoneName.trim() || createMilestone.isPending || !canManageMilestones}
-              className="w-full sm:w-auto"
-            >
-              {createMilestone.isPending ? '저장 중...' : '저장'}
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>마일스톤 추가</DialogTitle>
+              <DialogDescription>프로젝트에 새 마일스톤을 추가합니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={createMilestone.isPending} className="min-w-0 py-2">
+                <SsooFormGrid>
+                  <SsooField label="코드" required><Input
+                    placeholder="예: MS-001"
+                    value={formData.milestoneCode}
+                    onChange={(e) => setFormData({ ...formData, milestoneCode: e.target.value })}
+                  /></SsooField>
+                  <SsooField label="마일스톤명" required><Input
+                    placeholder="마일스톤명 입력"
+                    value={formData.milestoneName}
+                    onChange={(e) => setFormData({ ...formData, milestoneName: e.target.value })}
+                  /></SsooField>
+                  <PmsEntityPicker label="목표" loading={projectObjectivesQuery.isFetching} error={projectObjectivesQuery.error} onRetry={() => { void projectObjectivesQuery.refetch(); }} scopeKey={`project:${projectId}:objectiveId:create`} value={formData.objectiveId}
+                    options={objectives.map(row => ({ value: String(row.id), label: row.objectiveName, caption: row.objectiveCode }))} clearValue={NO_OBJECTIVE_VALUE} disabled={createMilestone.isPending}
+                    onChange={value => setFormData({ ...formData, objectiveId: value })} />
+                  <SsooField label="상태" group>{controlProps => (<Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
+                    <SelectTrigger {...controlProps} aria-label="상태"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <SsooField label="기한"><Input
+                    aria-label="기한" type="date"
+                    value={formData.dueAt}
+                    onChange={(e) => setFormData({ ...formData, dueAt: e.target.value })}
+                  /></SsooField>
+                  <SsooField span="full" label="설명"><Textarea
+                    placeholder="마일스톤 설명 (선택)"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    rows={3}
+                  /></SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {createMilestone.isError && <SsooErrorNotice error={createMilestone.error} />}
+            </>}>
+              <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">취소</Button>
+              <Button
+                onClick={handleCreate}
+                disabled={!formData.milestoneCode.trim() || !formData.milestoneName.trim() || createMilestone.isPending || !canManageMilestones}
+                className="w-full sm:w-auto"
+              >
+                {createMilestone.isPending ? '저장 중...' : '저장'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
       {createExit.dialog}
     </>

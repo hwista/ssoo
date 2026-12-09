@@ -52,7 +52,7 @@ interface CustomerListApiResponse {
 // ============================================
 
 export const customersApi = {
-  list: async (params?: CustomerFilters): Promise<ApiResponse<PaginatedResponse<CustomerItem>>> => {
+  list: async (params?: CustomerFilters, signal?: AbortSignal): Promise<ApiResponse<PaginatedResponse<CustomerItem>>> => {
     const requestParams = params
       ? (() => {
           const { pageSize, ...rest } = params;
@@ -64,6 +64,7 @@ export const customersApi = {
       : undefined;
     const response = await apiClient.get<CustomerListApiResponse>('/customers', {
       params: requestParams,
+      signal,
     });
 
     if (!response.data.success || !response.data.data || !response.data.meta) {
@@ -90,8 +91,8 @@ export const customersApi = {
     };
   },
 
-  getById: async (id: string): Promise<ApiResponse<CustomerItem>> => {
-    const response = await apiClient.get<ApiResponse<CustomerItem>>(`/customers/${id}`);
+  getById: async (id: string, signal?: AbortSignal): Promise<ApiResponse<CustomerItem>> => {
+    const response = await apiClient.get<ApiResponse<CustomerItem>>(`/customers/${id}`, { signal });
     return response.data;
   },
 };

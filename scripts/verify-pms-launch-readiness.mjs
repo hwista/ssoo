@@ -39,7 +39,7 @@ async function verifySourceSurface() {
   const projectTemplateDraft = await readText('apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx');
   assertIncludesAll(projectTemplateDraft, ['useSaveDeliverableTemplateGroup', 'useSaveCloseConditionTemplateGroup', 'useProjectAccess', 'canManageDeliverables', 'canManageCloseConditions', 'selectedTemplateCode', 'returnParams'], 'template owner preserves project permissions, source items, save and return selection');
   const workspaceDialog = await readText('packages/web-shell/src/workspace-dialog.tsx');
-  assertIncludesAll(workspaceDialog, ['max-h-[90dvh]', 'overflow-y-auto', 'w-[calc(100%-2rem)]'], 'shared workflow dialog owns responsive viewport limits');
+  assertIncludesAll(workspaceDialog, ['max-h-[calc(100dvh-2rem)]', 'overflow-y-auto', 'w-[calc(100%-2rem)]'], 'shared workflow dialog owns responsive viewport limits');
   const dashboard = await readText('apps/web/pms/src/components/pages/home/DashboardPage.tsx');
   const detail = await readSurface(["apps/web/pms/src/components/pages/project/DetailPage.tsx", "apps/web/pms/src/components/pages/project/tabs/OverviewTab.tsx"]);
   const projectDashboardPanel = await readText('apps/web/pms/src/components/pages/project/sections/ProjectControlDashboardPanel.tsx');
@@ -294,7 +294,7 @@ async function verifySourceSurface() {
   assertNotIncludes(customerService, '.update(', 'PMS customer service must not mutate customer masters');
   assertIncludes(customerService, 'attachOrganizationAnchors', 'PMS customer lookup returns common organization anchor metadata');
   assertIncludes(customerService, 'findExternalOrganizationCodes', 'PMS customer lookup search can match common organization code/name');
-  assertIncludes(customerService, "orgType: 'external'", 'PMS customer lookup binds only external common organizations');
+  assertIncludes(customerService, "scope: 'external'", 'PMS customer lookup binds only external common organizations');
   assertIncludes(customerService, 'organizationId: organization?.orgId ?? null', 'PMS customer lookup exposes the common organization id when bridged');
   assertIncludes(customerDto, 'organizationId?: string | null', 'PMS customer DTO exposes common organization id metadata');
   assertIncludes(customerDto, 'organizationCode?: string | null', 'PMS customer DTO exposes common organization code metadata');
@@ -304,7 +304,7 @@ async function verifySourceSurface() {
   assertIncludes(projectQueries, 'homeSummaryKeys', 'project issue mutations invalidate PMS home feedback summary');
   assertIncludes(projectQueries, 'queryKey: homeSummaryKeys.all', 'project issue mutations refresh home summary after feedback changes');
   assertIncludes(customerApi, "apiClient.get<CustomerListApiResponse>('/customers'", 'PMS web client keeps customer read-only list lookup');
-  assertIncludes(customerApi, 'apiClient.get<ApiResponse<CustomerItem>>(`/customers/${id}`)', 'PMS web client keeps customer read-only detail lookup');
+  assertIncludes(customerApi, 'apiClient.get<ApiResponse<CustomerItem>>(`/customers/${id}`, { signal })', 'PMS web client keeps customer read-only detail lookup');
   assertIncludes(customerApi, 'organizationId?: string | null', 'PMS web customer type exposes common organization id metadata');
   assertNotIncludes(customerApi, 'apiClient.post', 'PMS web client must not create customer masters');
   assertNotIncludes(customerApi, 'apiClient.put', 'PMS web client must not update customer masters');
@@ -523,7 +523,9 @@ async function verifySourceSurface() {
   assertNotIncludes(relationsSection, '`ID ${isOutgoing ? relation.targetProjectId : relation.sourceProjectId}`', 'project relation section must not expose raw project ids as metadata');
   assertIncludes(workQueuePages, 'formatProjectCustomerName', 'work queue cards show customer names from project responses');
   assertIncludes(requestCreatePage, 'formatCustomerLookupCaption', 'request intake customer selector shows customer code and common organization anchors');
-  assertIncludes(masterPage, 'formatCustomerLookupCaption', 'PMS master selectors show customer code and common organization anchors');
+  const masterPicker = await readText('apps/web/pms/src/components/common/PmsMasterPicker.tsx');
+  assertIncludes(masterPage, '<PmsMasterPicker', 'PMS master form uses its owned entity lookup adapter');
+  assertIncludes(masterPicker, 'formatCustomerLookupCaption', 'PMS master selector adapter shows customer code and common organization anchors');
   assertNotIncludes(requestCreatePage, 'const formatCustomerCaption', 'request intake must not reintroduce a local generic customer caption formatter');
   assertNotIncludes(masterPage, 'const formatCustomerCaption', 'PMS master selectors must not reintroduce a local generic customer caption formatter');
   assertIncludes(projectQueries, 'useProjectOrgLookup', 'PMS query layer exposes project organization lookup hook');
@@ -803,7 +805,11 @@ async function verifySourceSurface() {
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-action"', 'review tab exposes a stable browser-QA PMR/PRR scheduled workflow action');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-dialog"', 'review tab exposes a stable browser-QA PMR/PRR scheduled workflow dialog');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-repeat-count-select"', 'review tab exposes a stable browser-QA PMR/PRR repeated reservation selector');
-  assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-approver-select"', 'review tab exposes a stable browser-QA PMR/PRR approver selector');
+  assertIncludes(reviewSummaryTab, 'triggerTestId="pms-review-pmr-prr-workflow-approver-select"', 'review tab passes the stable browser-QA PMR/PRR approver identity to the shared field');
+  const entityPicker = await readText('apps/web/pms/src/components/common/PmsEntityPicker.tsx');
+  const entityField = await readText('packages/web-shell/src/entity-picker-field.tsx');
+  assertIncludes(entityPicker, '<SsooEntityPickerField triggerTestId={triggerTestId}', 'PMS picker forwards its automation identity to the shared entity field');
+  assertIncludes(entityField, 'data-testid={triggerTestId}', 'shared entity field retains the automation identity on the actual trigger');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-approval-policy-select"', 'review tab exposes a stable browser-QA PMR/PRR approval policy selector');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-notification-audience-select"', 'review tab exposes a stable browser-QA PMR/PRR notification audience selector');
   assertIncludes(reviewSummaryTab, 'data-testid="pms-review-pmr-prr-workflow-notification-preview"', 'review tab previews PMR/PRR approval notification target state');
@@ -1455,7 +1461,7 @@ async function verifySourceSurface() {
       '기준정보 추가',
       'RowActions',
       'DialogTitle',
-      'SelectField',
+      'PmsMasterPicker',
       'handleOpenEditSite',
       'handleDeactivateSite',
       'handleOpenEditIntegration',

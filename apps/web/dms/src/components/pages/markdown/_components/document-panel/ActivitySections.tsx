@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooField } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import { Download, File, FileSpreadsheet, FileText, ImageIcon, Link2, Paperclip, Plus, Presentation, RefreshCw, X } from 'lucide-react';
 import type { SourceFileMeta } from '@/types';
@@ -243,8 +245,7 @@ export function AttachmentsSection({
     >
       {editable && !templateMode && !locked && (
         <div className="grid gap-2 pt-2">
-          <label className="grid gap-1 text-caption text-ssoo-primary/70">
-            첨부 저장소
+          <SsooField label="첨부 저장소" span="full">
             <NativeSelect
               aria-label="첨부 저장소"
               value={uploadProvider}
@@ -255,7 +256,7 @@ export function AttachmentsSection({
               <option value="local">Local</option>
               <option value="nas">NAS</option>
             </NativeSelect>
-          </label>
+          </SsooField>
           <Button variant="plain" size="plain"
             type="button"
             onClick={() => {

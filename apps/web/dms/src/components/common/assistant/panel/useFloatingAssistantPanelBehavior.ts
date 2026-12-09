@@ -5,7 +5,7 @@ import { SSOO_SHELL_METRICS } from '@ssoo/web-shell';
 import { ASSISTANT_FOCUS_INPUT_EVENT } from '@/lib/constants/assistant';
 
 const FLOATING_ASSISTANT_PANEL_STYLE: CSSProperties = {
-  top: SSOO_SHELL_METRICS.header.height + SSOO_SHELL_METRICS.tabBar.containerHeight + 12,
+  top: `min(${SSOO_SHELL_METRICS.header.height + SSOO_SHELL_METRICS.tabBar.containerHeight + 12}px, max(${SSOO_SHELL_METRICS.overlay.inset}px, calc(100dvh - 32rem)))`,
   right: SSOO_SHELL_METRICS.overlay.inset,
   width: `min(${SSOO_SHELL_METRICS.overlay.panelWidth}px, calc(100vw - ${SSOO_SHELL_METRICS.overlay.inset * 2}px))`,
 };
@@ -56,7 +56,7 @@ export function useFloatingAssistantPanelBehavior({
   useEffect(() => {
     if (!isOpen) return;
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="dialog"][data-assistant-dropdown="true"]')) {
         setInputDraft('');
       }
     };
@@ -68,7 +68,7 @@ export function useFloatingAssistantPanelBehavior({
     if (!historyOpen) return;
     const handleOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!historyRef.current?.contains(target)) {
+      if (!historyRef.current?.contains(target) && !(target instanceof Element && target.closest('[data-assistant-history]'))) {
         setHistoryOpen(false);
       }
     };

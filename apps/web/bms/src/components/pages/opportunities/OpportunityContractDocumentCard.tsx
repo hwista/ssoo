@@ -1,7 +1,9 @@
 'use client';
+import { Input, Dialog, DialogTrigger, DialogTitle } from '@ssoo/web-ui';
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { SsooErrorNotice, SsooWorkspacePicker, SsooField, SsooFormGrid, SsooFormRegion, SsooWorkspaceDisclosure } from '@ssoo/web-shell';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, ExternalLink, FileCheck2, RefreshCw, Search } from 'lucide-react';
 import type {
   BmsOpportunity,
@@ -9,7 +11,7 @@ import type {
   BmsOpportunityContractDocumentLifecycleExecutionResult,
   BmsOpportunityContractDocumentPreview,
 } from '@ssoo/types/bms';
-import { Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
+import { Button } from '@ssoo/web-ui';
 import { SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -93,6 +95,9 @@ export function OpportunityContractDocumentCard({
   const requestVersion = useRef(0);
   const loadController = useRef<AbortController | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const templatePickerBlocked = !canGenerate || isDraftSaving || isExecuting || isDownloading || !preview?.templateOptions.length;
+  const templatePickerScope = useMemo(() => ({ opportunityId, accessToken, preview, templatePickerBlocked }), [opportunityId, accessToken, preview, templatePickerBlocked]);
+  const [templateChoice, setTemplateChoice] = useState<{ scope: typeof templatePickerScope; key: string } | null>(null);
 
   const load = useCallback(async (templateKey = selectedTemplateRef.current) => {
     loadController.current?.abort();
@@ -257,6 +262,36 @@ export function OpportunityContractDocumentCard({
     || !preview.latestHandoff
     || preview.latestHandoff.templateKey !== selectedTemplateKey;
 
+  const templatePicker = (<Dialog open={templateChoice?.scope === templatePickerScope && !templatePickerBlocked} onOpenChange={open => {
+              if (!open) setTemplateChoice(null);
+              else if (!templatePickerBlocked) setTemplateChoice({ scope: templatePickerScope, key: selectedTemplateKey });
+            }}>
+              <SsooField label="DOCX 템플릿" group actions={<DialogTrigger asChild><Button type="button" variant="outline" disabled={templatePickerBlocked}>템플릿 선택</Button></DialogTrigger>}>
+                {control => <Input {...control} readOnly value={preview.templateOptions.find(option => option.templateKey === selectedTemplateKey)?.templateName ?? (selectedTemplateKey ? '현재 템플릿 · 후보 확인 필요' : '선택 안 함')} />}
+              </SsooField>
+              <SsooWorkspaceDialogContent size="workspace">
+                <SsooWorkspaceDialogHeader><DialogTitle>DOCX 템플릿 선택</DialogTitle></SsooWorkspaceDialogHeader>
+                <SsooWorkspaceDialogBody layout="picker">
+                  <SsooWorkspacePicker label="DOCX 템플릿 후보" items={preview.templateOptions} itemKey={option => option.templateKey}
+                    selectedKey={templateChoice?.scope === templatePickerScope ? templateChoice.key : selectedTemplateKey}
+                    disabled={templatePickerBlocked}
+                    onSelect={option => { if (!templatePickerBlocked && option.selectable && templateChoice?.scope === templatePickerScope) setTemplateChoice({ scope: templatePickerScope, key: option.templateKey }); }}
+                    describe={option => ({ title: option.templateName, detail: option.docxFileName ?? 'DOCX binary 없음', status: option.selectable ? '선택 가능' : option.unavailableReason ?? '사용 불가', disabled: !option.selectable, selectLabel: `${option.templateName} 선택` })}
+                    empty={{ message: '선택할 템플릿이 없습니다.' }} />
+                </SsooWorkspaceDialogBody>
+                <SsooWorkspaceDialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setTemplateChoice(null)}>취소</Button>
+                  <Button type="button" disabled={templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !preview.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)}
+                    onClick={() => {
+                      if (templatePickerBlocked || templateChoice?.scope !== templatePickerScope || !preview.templateOptions.some(option => option.templateKey === templateChoice.key && option.selectable)) return;
+                      if (templateChoice.key === selectedTemplateKey) { setTemplateChoice(null); return; }
+                      selectTemplate(templateChoice.key);
+                      setTemplateChoice(null);
+                    }}>선택 적용</Button>
+                </SsooWorkspaceDialogFooter>
+              </SsooWorkspaceDialogContent>
+            </Dialog>);
+
   if (variant === 'source') {
     const normalizedSearch = sourceSearch.trim().toLocaleLowerCase('ko-KR');
     const filteredOpportunities = opportunities.filter((item) => (
@@ -349,49 +384,22 @@ export function OpportunityContractDocumentCard({
             </div>
           </div>
           <div className="overflow-x-auto">
-            <Table density="compact" className="min-w-[920px]">
-              <TableHeader className="bg-muted text-muted-foreground">
-                <TableRow>
-                  <TableHead className="w-10" />
-                  <TableHead>고객사</TableHead>
-                  <TableHead>건명</TableHead>
-                  <TableHead>사업구분</TableHead>
-                  <TableHead align="right">매출</TableHead>
-                  <TableHead align="center">계약기간</TableHead>
-                  <TableHead align="center">담당자</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredOpportunities.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    className={item.id === opportunityId ? 'bg-ssoo-info-bg' : 'cursor-pointer'}
-                    onClick={() => { if (!isDraftSaving && !isExecuting && !isDownloading) onOpportunitySelect?.(item.id); }}
-                    onKeyDown={(event) => {
-                      if (!isDraftSaving && !isExecuting && !isDownloading && (event.key === 'Enter' || event.key === ' ')) {
-                        event.preventDefault();
-                        onOpportunitySelect?.(item.id);
-                      }
-                    }}
-                  >
-                    <TableCell layout="control" className="text-center">
-                      <Input type="radio" name="cg-opp" readOnly disabled={isDraftSaving || isExecuting || isDownloading} checked={item.id === opportunityId} aria-label={`${item.customerName} ${item.opportunityName}`} />
-                    </TableCell>
-                    <TableCell className="font-medium">{item.customerName}</TableCell>
-                    <TableCell>{item.opportunityName}</TableCell>
-                    <TableCell className="text-muted-foreground">{item.businessType}</TableCell>
-                    <TableCell className="text-right">{Math.round(item.revenueLines.reduce((sum, line) => sum + line.amount, 0)).toLocaleString('ko-KR')}원</TableCell>
-                    <TableCell className="text-center text-muted-foreground">{item.expectedStartDate && item.expectedEndDate ? `${item.expectedStartDate.replace(/-/g, '.')} ~ ${item.expectedEndDate.replace(/-/g, '.')}` : ''}</TableCell>
-                    <TableCell className="text-center">{item.ownerName}</TableCell>
-                  </TableRow>
-                ))}
-                {filteredOpportunities.length === 0 ? (
-                  <TableRow><TableCell layout="empty" colSpan={7} className="text-center text-muted-foreground">확정된 영업기회가 없습니다.</TableCell></TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
+            <SsooWorkspacePicker<BmsOpportunity>
+              label="계약서 생성 대상 영업기회" items={filteredOpportunities} itemKey={item => item.id}
+              selectedKey={opportunityId} disabled={isDraftSaving || isExecuting || isDownloading}
+              onSelect={item => { if (!isDraftSaving && !isExecuting && !isDownloading) onOpportunitySelect?.(item.id); }}
+              describe={item => ({ title: item.opportunityName, detail: item.customerName, selectLabel: `${item.customerName} ${item.opportunityName} 선택` })}
+              columns={[
+                { id: 'customer', header: '고객사', accessorFn: item => item.customerName, size: 160 },
+                { id: 'title', header: '건명', accessorFn: item => item.opportunityName, flex: 1, minSize: 180 },
+                { id: 'type', header: '사업구분', accessorFn: item => item.businessType, size: 120 },
+                { id: 'revenue', header: '매출', accessorFn: item => item.revenueLines.reduce((sum, line) => sum + line.amount, 0), size: 150,
+                  cell: ({ row: { original: item } }) => `${Math.round(item.revenueLines.reduce((sum, line) => sum + line.amount, 0)).toLocaleString('ko-KR')}원` },
+                { id: 'period', header: '계약기간', accessorFn: item => item.expectedStartDate && item.expectedEndDate ? `${item.expectedStartDate.replace(/-/g, '.')} ~ ${item.expectedEndDate.replace(/-/g, '.')}` : '', size: 200 },
+                { id: 'owner', header: '담당자', accessorFn: item => item.ownerName, size: 130 },
+              ]}
+              empty={{ message: '확정된 영업기회가 없습니다.' }}
+            />
           </div>
         </section>
 
@@ -401,23 +409,12 @@ export function OpportunityContractDocumentCard({
             {preview.blockedReasons.map((reason) => <p key={reason}>{reason}</p>)}
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <label htmlFor="cg-template-select" className="text-xs font-medium text-muted-foreground">템플릿 선택</label>
-          <NativeSelect
-            id="cg-template-select"
-            className="min-w-[260px]"
-            value={selectedTemplateKey}
-            disabled={!canGenerate || isDraftSaving || isExecuting || isDownloading || preview.templateOptions.length === 0}
-            onChange={(event) => selectTemplate(event.target.value)}
-          >
-            {preview.templateOptions.map((option) => (
-              <option key={option.templateKey} value={option.templateKey} disabled={!option.selectable}>{option.templateName}</option>
-            ))}
-          </NativeSelect>
-          <Button type="button" disabled={sourceGenerateDisabled} onClick={() => void generateSourceDocument()}>
+        <SsooFormGrid>
+          {templatePicker}
+          <SsooFormRegion><Button type="button" disabled={sourceGenerateDisabled} onClick={() => void generateSourceDocument()}>
             <Download className="h-4 w-4" /> {isDraftSaving || isExecuting ? '생성 중' : '계약서 생성 (.docx)'}
-          </Button>
-        </div>
+          </Button></SsooFormRegion>
+        </SsooFormGrid>
         {preview.latestHandoff?.artifact ? <div className="flex justify-end"><Button type="button" variant="outline" disabled={isDownloading || isDraftSaving || isExecuting} onClick={() => void downloadExisting('artifact')}><Download className="h-4 w-4" /> 생성본 다운로드</Button></div> : null}
         {sourceNotice ? (
           <div className="fixed bottom-6 right-6 z-50 rounded-lg bg-foreground px-4 py-3 text-sm text-background shadow-lg" role="status">{sourceNotice}</div>
@@ -438,20 +435,7 @@ export function OpportunityContractDocumentCard({
         </span>
       </div>
 
-      <label className="block space-y-1">
-        <span className="font-medium text-foreground">DOCX 템플릿</span>
-        <NativeSelect
-          value={selectedTemplateKey}
-          disabled={!canGenerate || isDraftSaving || isExecuting || isDownloading || preview.templateOptions.length === 0}
-          onChange={(event) => selectTemplate(event.target.value)}
-        >
-          {preview.templateOptions.map((option) => (
-            <option key={option.templateKey} value={option.templateKey} disabled={!option.selectable}>
-              {option.templateName}{option.selectable ? '' : ` · ${option.unavailableReason ?? '사용 불가'}`}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      <SsooFormGrid>{templatePicker}</SsooFormGrid>
 
       <div className="space-y-1">
         <div className="flex justify-between gap-3"><span>파일명</span><span className="min-w-0 break-all text-right text-foreground">{preview.fileNameHint}</span></div>
@@ -459,8 +443,7 @@ export function OpportunityContractDocumentCard({
         <div className="flex justify-between gap-3"><span>책임 경계</span><span className="max-w-[72%] text-right">{preview.boundaryNotice}</span></div>
       </div>
 
-      <details className="rounded-md border border-border bg-muted px-3 py-2">
-        <summary className="cursor-pointer font-medium text-foreground">원천 계약서 변수 22개 확인</summary>
+      <SsooWorkspaceDisclosure layout="inline" summary="원천 계약서 변수 22개 확인">
         <div className="mt-2 divide-y divide-border">
           {preview.variables.map((variable) => (
             <div key={variable.key} className="grid grid-cols-[120px_1fr] gap-2 py-1.5">
@@ -469,7 +452,7 @@ export function OpportunityContractDocumentCard({
             </div>
           ))}
         </div>
-      </details>
+      </SsooWorkspaceDisclosure>
 
       <div className="overflow-hidden rounded-md border border-border">
         {preview.lifecycle.map((step) => (

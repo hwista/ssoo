@@ -394,23 +394,14 @@ export class ProjectOrgService {
     }
 
     const organization = await tx.organization.upsert({
-      where: { orgCode: customer.customerCode },
-      update: {
-        orgName: customer.customerName,
-        orgType: 'external',
-        orgClass: 'permanent',
-        scope: 'external',
-        levelType: null,
-        isActive: true,
-        memo: 'Backfilled from project customer anchor',
-      },
+      where: { sourceCode: customer.customerCode },
+      update: {},
       create: {
-        orgCode: customer.customerCode,
+        sourceCode: customer.customerCode,
         orgName: customer.customerName,
-        orgType: 'external',
+        orgType: 'company',
         orgClass: 'permanent',
         scope: 'external',
-        levelType: null,
         isActive: true,
         memo: 'Backfilled from project customer anchor',
       },

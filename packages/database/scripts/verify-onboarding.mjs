@@ -58,8 +58,8 @@ try {
   await users.update(applicant, { departmentCode: 'ANOTHER-UNAPPROVED' }, adminUser.id);
   assert.equal(await db.client.userOrganizationRelation.count({ where: { userId: applicant } }), 0);
   pass('admin-created account and profile edits cannot bypass onboarding');
-  const organization = await db.client.organization.create({ data: { orgCode: 'ONBOARD-TEST-A', orgName: '검증 조직 A', orgType: 'internal' } });
-  const anotherOrganization = await db.client.organization.create({ data: { orgCode: 'ONBOARD-TEST-B', orgName: '검증 조직 B', orgType: 'internal' } });
+  const organization = await db.client.organization.create({ data: { orgCode: 'ONBOARD-TEST-A', orgName: '검증 조직 A', orgType: 'company' } });
+  const anotherOrganization = await db.client.organization.create({ data: { orgCode: 'ONBOARD-TEST-B', orgName: '검증 조직 B', orgType: 'company' } });
   const orgId = organization.orgId.toString();
   const membership = await onboarding.create(applicant, { kind: 'membership', organizationId: orgId, message: '소속 신청' });
   await assert.rejects(() => onboarding.create(applicant, { kind: 'membership', organizationId: orgId, message: '중복 신청' }));

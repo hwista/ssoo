@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Bold,
   Italic,
@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown';
 import { Divider } from '@/components/ui/divider';
 
 export type ToolbarCommandId =
@@ -89,29 +90,15 @@ const MAX_VISIBLE = 3;
 function ToolbarOverflowGroup({
   commands,
   onCommand,
+  disabled,
 }: {
   commands: EditorCommandDefinition[];
+  disabled: boolean;
   onCommand: (id: ToolbarCommandId) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleEnter = useCallback(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setOpen(true);
-  }, []);
-
-  const handleLeave = useCallback(() => {
-    timeoutRef.current = setTimeout(() => setOpen(false), 150);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
+  const commandSelected = useRef(false);
+  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   const visible = commands.slice(0, MAX_VISIBLE);
   const overflow = commands.slice(MAX_VISIBLE);
 
@@ -122,54 +109,39 @@ function ToolbarOverflowGroup({
         return (
           <Button
             key={command.id}
+            disabled={disabled}
             size="sm"
             variant="ghost"
             title={command.tooltip}
             aria-label={command.tooltip}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onCommand(command.id)}
+            onClick={() => { if (!disabled) onCommand(command.id); }}
           >
             <Icon className="h-4 w-4" />
           </Button>
         );
       })}
       {overflow.length > 0 && (
-        <div
-          ref={containerRef}
-          className="relative"
-          onMouseEnter={handleEnter}
-          onMouseLeave={handleLeave}
-        >
+        <DropdownMenu open={open && !disabled} onOpenChange={next => { if (disabled) return; if (next) commandSelected.current = false; setOpen(next); }}>
+          <DropdownMenuTrigger asChild>
           <Button
             size="sm"
             variant="ghost"
             title="더보기"
             aria-label="더보기"
+            disabled={disabled}
             onMouseDown={(e) => e.preventDefault()}
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
-          {open && (
-            <div className="absolute left-0 top-full z-30 mt-1 flex items-center gap-1 rounded-lg border border-ssoo-content-border bg-card p-1 shadow-md">
-              {overflow.map((command) => {
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" onCloseAutoFocus={event => { if (commandSelected.current) event.preventDefault(); }}>
+              {overflow.map(command => {
                 const Icon = command.icon;
-                return (
-                  <Button
-                    key={command.id}
-                    size="sm"
-                    variant="ghost"
-                    title={command.tooltip}
-                    aria-label={command.tooltip}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onCommand(command.id)}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </Button>
-                );
+                return <DropdownMenuItem key={command.id} disabled={disabled} onMouseDown={event => event.preventDefault()} onSelect={() => { if (disabled) return; commandSelected.current = true; onCommand(command.id); }}><Icon className="mr-2 h-4 w-4" />{command.title}</DropdownMenuItem>;
               })}
-            </div>
-          )}
-        </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </>
   );
@@ -189,19 +161,20 @@ export function EditorToolbar({ disabled = false, onCommand }: EditorToolbarProp
           return (
             <React.Fragment key={group.join('-')}>
               {commands.length > MAX_VISIBLE ? (
-                <ToolbarOverflowGroup commands={commands} onCommand={onCommand} />
+                <ToolbarOverflowGroup commands={commands} onCommand={onCommand} disabled={disabled} />
               ) : (
                 commands.map((command) => {
                   const Icon = command.icon;
                   return (
                     <Button
                       key={command.id}
+                      disabled={disabled}
                       size="sm"
                       variant="ghost"
                       title={command.tooltip}
                       aria-label={command.tooltip}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => onCommand(command.id)}
+                      onClick={() => { if (!disabled) onCommand(command.id); }}
                     >
                       <Icon className="h-4 w-4" />
                     </Button>

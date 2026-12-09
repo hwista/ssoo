@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooWorkspaceDisclosure } from '@ssoo/web-shell';
+
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, CircleHelp, CircleSlash2, HeartPulse } from 'lucide-react';
 import type { DmsRuntimeReadinessClient } from '@/lib/api/endpoints/settings';
@@ -100,11 +102,10 @@ export function RuntimeReadinessSurface({ readiness, compact = false }: { readin
       {!isStale ? <div className="grid gap-2 lg:grid-cols-2">
         {readiness.checks.filter(check => !compact || check.status !== 'ready').map(check => <ReadinessCheck key={check.key} check={check} />)}
       </div> : null}
-      {compact ? <details className="rounded-lg border px-3 py-2">
-        <summary className="cursor-pointer text-body-sm">연결 검사 상세</summary>
+      {compact ? <SsooWorkspaceDisclosure layout="inline" summary="연결 검사 상세">
         <p className="mt-2 break-all text-caption">확인 번호 {readiness.snapshotId ?? '없음'} · {readiness.reason}</p>
         <div className="mt-2 grid gap-2 lg:grid-cols-2">{!isStale && readiness.checks.filter(check => check.status === 'ready').map(check => <ReadinessCheck key={check.key} check={check} />)}</div>
-      </details> : null}
+      </SsooWorkspaceDisclosure> : null}
     </section>
   );
 }

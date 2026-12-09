@@ -1,6 +1,7 @@
 'use client';
 
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { editCalendarDate, savedCalendarDate } from '@/lib/project-record-edit';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 
@@ -175,51 +176,47 @@ export function ProposalDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <FormField group label="실행 검토 담당자">{controlProps => <>
-          <ProjectMemberOwnerSelect controlProps={controlProps} ariaLabel="실행 검토 담당자"
-            projectId={projectId}
-            value={proposalOwnerUserId}
-            disabled={!canEditProject}
-            onChange={(userId) =>
-              form.setValue(
-                'proposalOwnerUserId',
-                userId ? Number(userId) : undefined,
-                { shouldDirty: true, shouldTouch: true },
-              )
-            }
-          />
-        </>}</FormField>
-        <FormField label="검토 마감일" error={form.formState.errors.proposalDueAt?.message}>
-          <Input aria-label="검토 마감일" type="date" {...form.register('proposalDueAt')} />
-        </FormField>
-        <FormField label="검토 제출일" error={form.formState.errors.proposalSubmittedAt?.message}>
-          <Input aria-label="검토 제출일" type="date" {...form.register('proposalSubmittedAt')} />
-        </FormField>
-        <FormField label="실행 검토 참고 버전" error={form.formState.errors.proposalVersion?.message}>
-          <Input aria-label="실행 검토 참고 버전" type="number" min={1} {...form.register('proposalVersion', {
-            setValueAs: (value: string | number | undefined) => value === '' || value === undefined ? undefined : Number(value),
-          })} />
-        </FormField>
-        <FormField label="실행 검토 참고 금액" error={form.formState.errors.estimateAmount?.message}><p className="text-xs text-muted-foreground">이전 입력값을 유지합니다. BMS 견적·계약 금액에는 반영되지 않습니다.</p>
-          <Input aria-label="실행 검토 참고 금액" {...form.register('estimateAmount')} placeholder="금액" />
-        </FormField>
-        <FormField label="참고 금액 단위" error={form.formState.errors.estimateUnitCode?.message}>
-          <Input aria-label="참고 금액 단위" {...form.register('estimateUnitCode')} placeholder="예: KRW, USD" />
-        </FormField>
-        <FormField label="의사결정 마감일" error={form.formState.errors.decisionDeadlineAt?.message}>
-          <Input aria-label="의사결정 마감일" type="date" {...form.register('decisionDeadlineAt')} />
-        </FormField>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="실행 검토 범위" error={form.formState.errors.proposalScopeSummary?.message}>
+      <fieldset disabled={upsertMutation.isPending} className="min-w-0">
+        <SsooFormGrid>
+          <ProjectMemberOwnerSelect changeOnly presentation="picker" scopeKey="proposal-owner" ariaLabel="실행 검토 담당자"
+              projectId={projectId}
+              value={proposalOwnerUserId}
+              disabled={!canEditProject || upsertMutation.isPending}
+              onChange={(userId) =>
+                form.setValue(
+                  'proposalOwnerUserId',
+                  userId ? Number(userId) : undefined,
+                  { shouldDirty: true, shouldTouch: true },
+                )
+              }
+            />
+          <FormField label="검토 마감일" error={form.formState.errors.proposalDueAt?.message}>
+            <Input aria-label="검토 마감일" type="date" {...form.register('proposalDueAt')} />
+          </FormField>
+          <FormField label="검토 제출일" error={form.formState.errors.proposalSubmittedAt?.message}>
+            <Input aria-label="검토 제출일" type="date" {...form.register('proposalSubmittedAt')} />
+          </FormField>
+          <FormField label="실행 검토 참고 버전" error={form.formState.errors.proposalVersion?.message}>
+            <Input aria-label="실행 검토 참고 버전" type="number" min={1} {...form.register('proposalVersion', {
+              setValueAs: (value: string | number | undefined) => value === '' || value === undefined ? undefined : Number(value),
+            })} />
+          </FormField>
+          <FormField label="실행 검토 참고 금액" error={form.formState.errors.estimateAmount?.message} hint="이전 입력값을 유지합니다. BMS 견적·계약 금액에는 반영되지 않습니다.">
+            <Input aria-label="실행 검토 참고 금액" {...form.register('estimateAmount')} placeholder="금액" />
+          </FormField>
+          <FormField label="참고 금액 단위" error={form.formState.errors.estimateUnitCode?.message}>
+            <Input aria-label="참고 금액 단위" {...form.register('estimateUnitCode')} placeholder="예: KRW, USD" />
+          </FormField>
+          <FormField label="의사결정 마감일" error={form.formState.errors.decisionDeadlineAt?.message}>
+            <Input aria-label="의사결정 마감일" type="date" {...form.register('decisionDeadlineAt')} />
+          </FormField>
+          <FormField span="full" label="실행 검토 범위" error={form.formState.errors.proposalScopeSummary?.message}>
             <Textarea aria-label="실행 검토 범위" {...form.register('proposalScopeSummary')} rows={3} />
           </FormField>
-        </div>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모" error={form.formState.errors.memo?.message}>
+          <FormField span="full" label="메모" error={form.formState.errors.memo?.message}>
             <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
-        </div>
+        </SsooFormGrid>
       </fieldset>
     </div>
   );

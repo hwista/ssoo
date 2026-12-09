@@ -1,9 +1,10 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooField, SsooFormGrid, SsooFormRegion, SsooErrorNotice } from '@ssoo/web-shell';
 import { useEffect, useRef, useState } from 'react';
-import { SsooField, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { GitBranchPlus, Link2, Plus, X } from 'lucide-react';
 import {
   useCreateProjectRelation,
@@ -15,13 +16,6 @@ import {
 import type { Project, ProjectRelationItem } from '@/lib/api/endpoints/projects';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useConfirmStore } from '@/stores/confirm.store';
 import { SsooSearchInput } from '@ssoo/web-shell';
 
@@ -203,48 +197,27 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
 
       {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. <Button size="sm" variant="outline" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
       {canEditProject ? (
-        <fieldset disabled={busy} className="mb-4 rounded-md border border-dashed bg-card p-3">
-          <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr),minmax(240px,1.35fr),auto]">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">프로젝트 검색</label>
-              <SsooSearchInput
-                id="pms-project-relation-lookup-input"
-                name="pms-project-relation-lookup-query"
-                ariaLabel="연결 프로젝트 검색"
-                intent="entity-lookup"
-                placeholder="프로젝트명 또는 번호"
-                value={projectSearch}
-                onChange={(event) => {
-                  setProjectSearch(event.target.value);
-                }}
-              />
-            </div>
-            <SsooField label="연결 대상 프로젝트" required>{controlProps => (<Select
-                value={selectedTargetProjectId}
-                onValueChange={value => { const item = projectOptions.find(item => String(item.id) === value); if (item) { setSelectedTargetProjectId(value); setSelectedLabel(formatProjectOption(item)); } }}
-                disabled={busy || isProjectLookupFetching || isProjectLookupLoading || (projectOptions.length === 0 && !selectedTargetProjectId)}
-              >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue
-                    placeholder={isProjectLookupLoading ? '조회 중...' : '프로젝트 선택'}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {selectedTargetProjectId && !selectedProject && <SelectItem value={selectedTargetProjectId} disabled>{selectedLabel} · 다시 확인 필요</SelectItem>}
-                  {projectOptions.length === 0 ? (
-                    <SelectItem value="__empty" disabled>
-                      조회 결과 없음
-                    </SelectItem>
-                  ) : (
-                    projectOptions.map((project) => (
-                      <SelectItem key={String(project.id)} value={String(project.id)}>
-                        {formatProjectOption(project)}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>)}</SsooField>
-            <div className="flex flex-wrap items-end gap-2">
+        <fieldset disabled={busy} className="min-w-0 mb-4 rounded-md border border-dashed bg-card p-3">
+          <SsooFormGrid>
+            <SsooField label="프로젝트 검색"><SsooSearchInput
+              id="pms-project-relation-lookup-input"
+              name="pms-project-relation-lookup-query"
+              ariaLabel="연결 프로젝트 검색"
+              intent="entity-lookup"
+              placeholder="프로젝트명 또는 번호"
+              value={projectSearch}
+              onChange={(event) => {
+                setProjectSearch(event.target.value);
+              }}
+            /></SsooField>
+            <PmsEntityPicker changeOnly label="연결 대상 프로젝트" required scopeKey={`project:${projectId}:relation`}
+              value={selectedTargetProjectId} selectedLabel={selectedLabel}
+              options={projectOptions.map(item => ({ value: String(item.id), label: formatProjectOption(item), caption: formatProjectContext(item) }))}
+              disabled={busy || !canEditProject} loading={isProjectLookupFetching || isProjectLookupLoading}
+              error={isProjectLookupError ? '프로젝트 조회 결과를 불러오지 못했습니다.' : undefined}
+              onRetry={() => { void refetchProjectLookup(); }}
+              onChange={value => { const item = projectOptions.find(item => String(item.id) === value); if (!item) return false; setSelectedTargetProjectId(value); setSelectedLabel(formatProjectOption(item)); }} />
+            <SsooFormRegion><div className="flex flex-wrap items-end gap-2">
               <Button
                 size="sm"
                 className="w-full sm:w-auto"
@@ -255,29 +228,28 @@ export function RelationsSection({ projectId }: RelationsSectionProps) {
                 연결 추가
               </Button>
               <Button variant="ghost" size="sm" disabled={busy || !selectedTargetProjectId} onClick={() => setSelectedTargetProjectId('')}>선택 취소</Button>
-
-            </div>
-          </div>
-          {isProjectLookupError ? (
-            <SsooErrorNotice className="mt-2 gap-2">
-              <span>프로젝트 조회 결과를 불러오지 못했습니다.</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => void refetchProjectLookup()}
-              >
-                다시 조회
-              </Button>
-            </SsooErrorNotice>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">
-              {selectedProject
-                ? formatProjectContext(selectedProject) || '선택한 프로젝트를 직접 연결합니다.'
-                : '조회 가능한 프로젝트 중 직접 연결할 대상을 선택합니다.'}
-            </p>
-          )}
+            </div></SsooFormRegion>
+            <SsooFormRegion>{isProjectLookupError ? (
+              <SsooErrorNotice className="mt-2 gap-2">
+                <span>프로젝트 조회 결과를 불러오지 못했습니다.</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => void refetchProjectLookup()}
+                >
+                  다시 조회
+                </Button>
+              </SsooErrorNotice>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {selectedProject
+                  ? formatProjectContext(selectedProject) || '선택한 프로젝트를 직접 연결합니다.'
+                  : '조회 가능한 프로젝트 중 직접 연결할 대상을 선택합니다.'}
+              </p>
+            )}</SsooFormRegion>
+          </SsooFormGrid>
         </fieldset>
       ) : null}
 

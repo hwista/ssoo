@@ -1,13 +1,16 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion, SsooEntityPickerField } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter, SsooWorkspaceDialogForm as DialogForm } from '@ssoo/web-shell';
 import { SsooField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { OnboardingServiceCode, OnboardingSnapshot } from '@ssoo/types/common';
 import { usePlatformAccess, resolveCommonSearchResultHref } from '@ssoo/web-auth';
-import { Button, NativeSelect, Textarea, Checkbox, Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ssoo/web-ui';
+import { Button, Textarea, Checkbox, Dialog, DialogTitle, DialogDescription } from '@ssoo/web-ui';
 import { SsooProgramLink, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooErrorNotice, SsooWorkspacePage, SsooWorkspaceCollection } from '@ssoo/web-shell';
 import { useCreateParticipationRequest } from '@/hooks/queries/useParticipation';
+import { useAuthStore } from '@/stores/auth.store';
 import { RequestHistory, ROLE_LABELS, SERVICE_LABELS } from './RequestHistory';
 
 function hasServiceRequest(snapshot: OnboardingSnapshot, organizationId: string, serviceCode: OnboardingServiceCode) {
@@ -17,6 +20,10 @@ function hasServiceRequest(snapshot: OnboardingSnapshot, organizationId: string,
 
 export function MyServicesPage() {
   const access = usePlatformAccess();
+  const actor = useAuthStore(state => state.user?.userId);
+  const [organizationPickerOpen, setOrganizationPickerOpen] = useState(false);
+  const [organizationSearch, setOrganizationSearch] = useState('');
+  const [organizationQuery, setOrganizationQuery] = useState('');
   const create = useCreateParticipationRequest();
   const [open, setOpen] = useState(false);
   const [organizationId, setOrganizationId] = useState('');
@@ -82,7 +89,7 @@ export function MyServicesPage() {
   return <SsooWorkspacePage compact scrollBody breadcrumb={["내 업무", "서비스 이용"]} title="서비스 이용" description="조직별 서비스 이용 권한과 역할을 확인하고 필요한 서비스를 신청합니다."
     headerActions={{ extraActions: [
       { label: '상태 새로고침', variant: 'outline', onClick: () => { void refresh(); }, disabled: refreshing },
-      { label: '서비스 신청', variant: 'default', onClick: () => { create.reset(); setNotice(''); setSubmittedServices([]); initialOrganizationId.current = members[0]?.id ?? ''; setOrganizationId(initialOrganizationId.current); setOpen(true); }, disabled: suspended || !members.length },
+      { label: '서비스 신청', variant: 'default', onClick: () => { create.reset(); setNotice(''); setSubmittedServices([]); initialOrganizationId.current = members[0]?.id ?? ''; setOrganizationId(initialOrganizationId.current); setOrganizationPickerOpen(false); setOpen(true); }, disabled: suspended || !members.length },
     ] }}>
     {suspended ? <SsooErrorNotice message="플랫폼 이용이 정지된 계정입니다. 플랫폼 관리자에게 문의해 주세요." /> : null}
     {notice ? <p role="status" className="rounded-lg bg-muted p-3 text-sm">{notice}</p> : null}
@@ -103,22 +110,40 @@ export function MyServicesPage() {
     <RequestHistory snapshot={snapshot} scope="service" />
     <Dialog open={open} onOpenChange={value => { if (!value) void close(); }}><SsooWorkspaceDialogContent>
       <DialogHeader><DialogTitle>서비스 신청</DialogTitle><DialogDescription>승인된 소속에서 사용할 서비스를 선택하세요. 서비스별로 각각 승인받습니다.</DialogDescription></DialogHeader>
-      <form onSubmit={(event) => { void submit(event); }} className="space-y-4">
-        {notice ? <p role="status" className="text-sm">{notice}</p> : null}
-        {submittedServices.length > 0 ? <p role="status" className="text-sm">접수 완료: {submittedServices.map(item => `${item.organizationName} · ${SERVICE_LABELS[item.serviceCode]}`).join(', ')}. 남은 서비스만 다시 신청할 수 있습니다.</p> : null}
-        <SsooField label="서비스를 사용할 조직"><NativeSelect required disabled={submitting} value={target ?? ''} onChange={(event) => { setOrganizationId(event.target.value); setServices([]); }}>
-          <option value="">승인된 조직을 선택하세요</option>{target && !targetValid ? <option value={target} disabled>이전 선택 조직 · 소속 변경됨</option> : null}{members.map((organization) => <option key={organization.id} value={organization.id}>{organization.path ?? organization.name}</option>)}
-        </NativeSelect></SsooField>
-        {target && !targetValid ? <SsooErrorNotice message="선택한 조직의 소속이 변경됐습니다. 신청할 조직을 다시 선택해 주세요." /> : null}
-        <fieldset className="space-y-2"><legend className="mb-2 text-sm">이용할 서비스</legend>{(Object.keys(SERVICE_LABELS) as OnboardingServiceCode[]).map((code) => {
+
+      <DialogForm onSubmit={(event) => { void submit(event); }}><DialogBody><SsooFormGrid>
+        {notice ? <SsooFormRegion><p role="status" className="text-sm">{notice}</p></SsooFormRegion> : null}
+        {submittedServices.length > 0 ? <SsooFormRegion><p role="status" className="text-sm">접수 완료: {submittedServices.map(item => `${item.organizationName} · ${SERVICE_LABELS[item.serviceCode]}`).join(', ')}. 남은 서비스만 다시 신청할 수 있습니다.</p></SsooFormRegion> : null}
+        <SsooEntityPickerField
+          label="서비스를 사용할 조직" required allowClearWhenRequired emptyText="승인된 조직을 선택하세요"
+          scopeKey={`service-request:${actor ?? ''}:${open}`} disabled={!open || submitting || suspended}
+          open={open && organizationPickerOpen} onOpenChange={value => { setOrganizationPickerOpen(value); if (value) { setOrganizationSearch(''); setOrganizationQuery(''); } }}
+          selection={target ? { key: target, title: members.find(item => item.id === target)?.path ?? members.find(item => item.id === target)?.name ?? '이전 선택 조직 · 소속 변경됨' } : null}
+          query={organizationSearch} onQueryChange={setOrganizationSearch} onSearch={setOrganizationQuery} placeholder="조직 이름 또는 경로"
+          onSelect={organization => {
+            if (!open || submitting || suspended || !members.some(item => item.id === organization.id)) return false;
+            if (organization.id === target) return;
+            setOrganizationId(organization.id); setServices([]);
+          }}
+          onClear={() => { setOrganizationId(''); setServices([]); }}
+          picker={{
+            items: members.filter(item => `${item.name} ${item.path ?? ''}`.toLocaleLowerCase().includes(organizationQuery.toLocaleLowerCase())),
+            itemKey: item => item.id, columnLabels: { title: '조직', detail: '조직 경로' },
+            describe: organization => ({ title: organization.name, detail: organization.path, selectLabel: `${organization.name} 선택` }),
+            empty: { message: '검색 조건에 맞는 승인된 조직이 없습니다.' },
+          }}
+        />
+        {target && !targetValid ? <SsooFormRegion><SsooErrorNotice message="선택한 조직의 소속이 변경됐습니다. 신청할 조직을 다시 선택해 주세요." /></SsooFormRegion> : null}
+        <SsooFormRegion><fieldset className="space-y-2"><legend className="mb-2 text-sm">이용할 서비스</legend>{(Object.keys(SERVICE_LABELS) as OnboardingServiceCode[]).map((code) => {
           const granted = snapshot.grants.some((grant) => grant.serviceCode === code && grant.organizationId === target);
           const pending = snapshot.requests.some((request) => request.serviceCode === code && request.organizationId === target && request.status === 'pending');
           return <label key={code} className="flex items-center gap-2 text-sm"><Checkbox checked={services.includes(code)} disabled={submitting || !targetValid || granted || pending} onCheckedChange={(checked) => setServices((previous) => checked === true ? [...previous, code] : previous.filter((entry) => entry !== code))} />{SERVICE_LABELS[code]}{granted ? ' · 승인됨' : pending ? ' · 승인 대기' : ''}</label>;
-        })}</fieldset>
-        <SsooField label="신청 사유"><Textarea required disabled={submitting} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} /></SsooField>
-        {create.error ? <SsooErrorNotice error={create.error}>접수된 항목은 내 신청 내역에 유지됩니다. 남은 항목을 확인하고 다시 신청해 주세요.</SsooErrorNotice> : null}
-        <DialogFooter><Button type="button" variant="outline" disabled={submitting} onClick={() => { void close(); }}>닫기</Button><Button type="submit" disabled={submitting || !targetValid || !services.length || !message.trim() || suspended}>{submitting ? '신청 중…' : '신청'}</Button></DialogFooter>
-      </form>
+        })}</fieldset></SsooFormRegion><SsooField span="full" label="신청 사유"><Textarea required disabled={submitting} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} /></SsooField>
+      </SsooFormGrid></DialogBody>
+        <DialogFooter feedback={create.error ? <SsooErrorNotice error={create.error}>접수된 항목은 내 신청 내역에 유지됩니다. 남은 항목을 확인하고 다시 신청해 주세요.</SsooErrorNotice> : null}><Button type="button" variant="outline" disabled={submitting} onClick={() => { void close(); }}>닫기</Button><Button type="submit" disabled={submitting || !targetValid || !services.length || !message.trim() || suspended}>{submitting ? '신청 중…' : '신청'}</Button>
+        </DialogFooter>
+      </DialogForm>
+
     </SsooWorkspaceDialogContent></Dialog>
     {dialog}
   </SsooWorkspacePage>;

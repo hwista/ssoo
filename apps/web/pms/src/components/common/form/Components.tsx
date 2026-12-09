@@ -1,6 +1,6 @@
 'use client';
 
-import { SsooField } from '@ssoo/web-shell';
+import { SsooField, SsooFormGrid } from '@ssoo/web-shell';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,7 @@ export function FormSection({
           <p className="body-text-muted">{description}</p>
         )}
       </div>
-      <div className="grid gap-4">{children}</div>
+      <SsooFormGrid>{children}</SsooFormGrid>
     </div>
   );
 }
@@ -156,6 +156,7 @@ export interface FormFieldProps {
   group?: boolean;
   /** 명시적으로 연결할 실제 컨트롤 ID */
   htmlFor?: string;
+  span?: React.ComponentProps<typeof SsooField>['span'];
   /** 추가 className */
   className?: string;
 }
@@ -165,8 +166,8 @@ export interface FormFieldProps {
  * 
  * 라벨, 에러, 힌트를 포함한 폼 필드 래퍼입니다.
  */
-export function FormField({ label, required, error, hint, children, className, group, htmlFor }: FormFieldProps) {
-  const field = <SsooField label={label} required={required} error={error} hint={hint} group={group} htmlFor={htmlFor}>
+export function FormField({ label, required, error, hint, children, className, group, htmlFor, span }: FormFieldProps) {
+  const field = <SsooField label={label} required={required} error={error} hint={hint} group={group} htmlFor={htmlFor} span={span}>
     {children}
   </SsooField>;
   return className ? <div className={className}>{field}</div> : field;

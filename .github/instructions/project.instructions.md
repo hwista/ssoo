@@ -65,8 +65,12 @@ apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, pa
 
 ## UI 공용화 강제 기준
 
+- 폼·조회·선택의 열/span·readonly 값·펼침·후보 Grid는 공용 조립 계약을 따른다. 상세 정본은 `docs/common/explanation/architecture/2026-12-04-form-layout-standardization.md`이며, 업무 데이터·처리는 담당 모듈에 유지한다.
+
+- 팝업 공용 구조 계약: 5앱의 업무·확인 팝업은 `SsooWorkspaceDialogContent`/`SsooWorkspaceAlertDialogContent`와 명시 `Header`·`Body`·`Footer`·`Form`을 사용한다. 목적 크기와 가용 높이·스크롤·작업/복구 배치는 web-shell이 소유하고 앱의 className/style/spread 재정의를 금지한다. 검색·권한·대상·저장·초안은 업무 소유자에 유지한다. 열린 팝업의 같은 대상·열림 수명에서 발생한 실패는 공용 Footer feedback에서 원문·재시도 정보를 단일 표시하며, 중복 toast가 주 작업을 덮지 않게 한다. 팝업 밖 또는 종료된 작업의 기존 알림을 일괄 숨기지 않는다. 독립 검색폼과 업무폼이 공존하면 고유 form id로 footer submit을 연결하고 Enter·required·pending을 보존한다. native 확인을 비동기 공용 확인으로 전환할 때 승인 후 최신 대상·권한·token·busy/dirty를 재검사한다. 메뉴·도움말·미디어·브라우저 beforeunload는 역할별 계약을 유지한다. `verify:popup-template`로 5앱과 공용 소비를 검사하며 실제 PC/390·낮은 높이의 대상/상태/작업·오류/복구·초점 검증을 정적 통과로 대체하지 않는다. 상세 정본은 `docs/common/explanation/architecture/2026-12-03-popup-standardization.md`다.
+
 - BMS의 업무 페이지 외곽은 기존 Workspace/DataWorkspace/Settings recipe가 소유하며, 공용 recipe의 폭·여백·표면·검색 필드·팝업 크기를 앱에서 재정의하지 않는다. `scripts/qa/bms-body-contracts.json`에 route/보기별 필수 본문과 소유 파일을 등록하고 `verify:bms-template`로 검사한다. 독립 그리드는 fill, 보조 이력은 content/bounded를 구분한다. 월별 입력·차수·문서 본문 데이터와 처리는 BMS에 유지하며 원본 인쇄 예외는 기존 source-fidelity 계약을 따른다. 정적 검사와 표시용 fixture를 실제 저장·재조회 및 사용성 통과로 확대하지 않는다.
-- Admin의 페이지 폭·외곽 여백·구역 표면은 공용 recipe가 소유한다. 화면에서 `className/contentClassName/style/contentWidth/frameWidth`와 JSX spread로 프레임·구역·목록 recipe를 재정의하지 않는다. 카드형 목록의 조건·빈 상태·건수·페이지 이동은 `SsooWorkspaceCollection`, 표형 목록은 `SsooDataGrid`, 구역/접힘 패널은 `SsooWorkspaceSection`/`SsooWorkspaceDisclosure`를 소비한다. `verify:admin-template`가 루트·Admin 개별/Docker build와 frame/preflight/push 검사에서 이 경계를 검사하며, 필드 배치·데이터·권한·변경 처리는 화면이 소유한다. 정적 검사 통과를 실제 화면 사용성 전수 통과로 해석하지 않는다. 검색 조건은 `SsooWorkspaceFilters`/`SsooWorkspaceFilterField` 또는 선언형 filters, 보기 전환은 page index, 후보 선택은 `SsooWorkspacePicker`, 업무 팝업은 `SsooWorkspaceDialogContent`의 목적별 크기를 사용한다. 검색 필드의 개별 width와 원자 팝업의 폭·높이·스크롤 재정의를 추가하지 않는다. 헤더 compact와 본문 높이를 결합하지 않는다. 독립 목록은 DataWorkspace 또는 Section workspace/Results, 카드 목록은 Collection workspace가 남은 높이와 스크롤을 소유한다. 빈 결과·소량 결과·창 높이 변경에서 목록 하단과 페이지 이동 접근성을 검증한다.
+- Admin의 페이지 폭·외곽 여백·구역 표면은 공용 recipe가 소유한다. 화면에서 `className/contentClassName/style/contentWidth/frameWidth`와 JSX spread로 프레임·구역·목록 recipe를 재정의하지 않는다. 카드형 목록의 조건·빈 상태·건수·페이지 이동은 `SsooWorkspaceCollection`, 표형 목록은 `SsooDataGrid`, 구역/접힘 패널은 `SsooWorkspaceSection`/`SsooWorkspaceDisclosure`를 소비한다. `verify:admin-template`가 루트·Admin 개별/Docker build와 frame/preflight/push 검사에서 이 경계를 검사하며, 필드의 업무 의미·데이터·권한·변경 처리는 화면이 소유하고 열/span·컨트롤 표현은 공용 조립이 소유한다. 정적 검사 통과를 실제 화면 사용성 전수 통과로 해석하지 않는다. 검색 조건은 `SsooWorkspaceFilters`/`SsooWorkspaceFilterField` 또는 선언형 filters, 보기 전환은 page index, 후보 선택은 `SsooWorkspacePicker`, 업무 팝업은 `SsooWorkspaceDialogContent`의 목적별 크기를 사용한다. 검색 필드의 개별 width와 원자 팝업의 폭·높이·스크롤 재정의를 추가하지 않는다. 헤더 compact와 본문 높이를 결합하지 않는다. 독립 목록은 DataWorkspace 또는 Section workspace/Results, 카드 목록은 Collection workspace가 남은 높이와 스크롤을 소유한다. 빈 결과·소량 결과·창 높이 변경에서 목록 하단과 페이지 이동 접근성을 검증한다.
 - Admin 본문 경계·높이·스크롤은 목록의 `workspace`, 폼의 `SsooWorkspaceSection layout="scroll"`이 소유한다. Collection의 viewport를 명시하고, 보기 전환 wrapper도 공용 Section으로 높이를 전달한다. `scripts/qa/admin-body-contracts.json`에 메뉴와 보기를 등록하며 필수 본문 부재는 실패로 처리한다. overview/search 예외는 사유를 기록하고, 폼 내부 스크롤 전후 외곽 고정과 빈 목록·낮은 창에서 하단 접근을 실제 브라우저로 검증한다.
 - `@ssoo/web-ui`는 기본 UI primitive의 variant, size, typography, radius, focus ring, control height를 소유합니다.
 - 원자 UI inventory 정본은 `packages/web-ui/primitive-inventory.json`입니다. inventory에 등록된 모든 원자는 `platform` 상태여야 하며, `@ssoo/web-ui`만 구현할 수 있습니다.
@@ -77,7 +81,7 @@ apps/web/dms ──→ packages/types, packages/web-auth, packages/web-shell, pa
 - 각 웹 앱의 `components/ui/*`는 앱별 Button/Badge/Card/Input/Table/Dialog/Select 등 primitive recipe를 새로 정의하지 않습니다.
 - `apps/web`, `packages/web-shell`, `packages/web-auth`의 TSX surface는 원시 `button/input/textarea/select/table/thead/tbody/tfoot/tr/th/td`를 직접 렌더링하지 않고 `@ssoo/web-ui` primitive 또는 앱 thin adapter를 소비합니다.
 - `@ssoo/web-ui`의 `Input`은 목적 중립 원자입니다. 검색·필터·lookup 입력은 `@ssoo/web-shell`의 `SsooSearchInput`으로 `id/name/ariaLabel/intent`를 선언하고, query state·URL·API·선택 로직은 화면 소유로 유지합니다. 로그인·재설정·비밀번호 변경·관리 대상 사용자·비자격증명 secret은 각 목적에 맞는 `name/id/autocomplete`와 `data-ssoo-input-intent`를 명시합니다.
-- header/sidebar/독립 검색 페이지처럼 구조상 검색 시설인 표면만 고유 이름의 `role="search"` landmark를 사용합니다. 화면 내부 조건·lookup마다 form/landmark를 추가하거나 기존 submit/DOM 경계를 바꾸지 않습니다. 이 계약과 49개 입력 inventory는 `pnpm run verify:input-intent`가 build/preflight/push guard/PR validation에서 검사합니다.
+- header/sidebar/독립 검색 페이지처럼 구조상 검색 시설인 표면만 고유 이름의 `role="search"` landmark를 사용합니다. 화면 내부 조건·lookup마다 form/landmark를 추가하거나 기존 submit/DOM 경계를 바꾸지 않습니다. 이 계약과 43개 입력 inventory는 `pnpm run verify:input-intent`가 build/preflight/push guard/PR validation에서 검사합니다.
 - 입력 의도 회귀 계약의 앱 범위는 Admin/BMS/PMS/DMS/SNS 고정 5앱이며 앱 선택·제외 분기를 두지 않습니다. 비의도 autofill 차단은 `admin` 같은 값의 내용이나 앱 이름을 판별하지 않고, 앱 소유값과의 불일치·브라우저 native autofill 상태·최근 실제 입력 의도만으로 결정합니다.
 - 정적 intrinsic 태그에 `role=button/tab/checkbox/...`, `onClick+tabIndex`, `onClick+onKeyDown`을 붙여 interactive primitive처럼 쓰는 pseudo-control은 금지합니다.
 - `@ssoo/web-ui` 원자 컴포넌트 사용처의 `className`에는 배치/간격 같은 문맥 override만 허용합니다. Button/Input/NativeSelect/SelectTrigger/Textarea/Checkbox의 색상, 높이, radius, border, typography, focus recipe를 다시 조합하면 `pnpm run verify:ui-consumption`에서 실패합니다.
@@ -243,6 +247,8 @@ modules/
 | 2026-02-06 | 초기 버전 - copilot-instructions.md에서 레포 특화 내용 분리 |
 
 ## 플랫폼 배포 검증
+
+- 별도 로컬 컨테이너 교체도 정상 검증·recovery enrollment 후 `storage:docker:record-release <receipt.json>`으로 현재·직전 7서비스를 등록한다. 이미 런타임 잠금을 소유하면 같은 잠금 안에서 `node scripts/storage/docker-job.mjs local record-release <receipt.json>`을 호출한다. 등록 자체는 삭제하지 않으며 만료 정리는 명시 등록한 데이터 없는 웹 롤백만 재검증한다. 상세는 `docs/common/guides/storage-maintenance.md`를 따른다.
 
 - Docker 공간 관리는 `scripts/storage/policy.json`과 `docs/common/guides/storage-maintenance.md`를 따른다. 로컬·CI 빌드/배포는 공통 잠금과 필수 정리를 거치고 현재 정상 배포 + 이전 정상 배포 3개 및 복구 대상을 보호한다. Windows C: 반환은 별도 유휴 예약 작업이며 실제 C: 전후 bytes로 검증한다. `pnpm run verify:storage`는 preflight/push-guard/CI에서 정리 경로 누락과 보존·실패 처리를 검증한다.
 

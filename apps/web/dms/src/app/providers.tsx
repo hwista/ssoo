@@ -1,7 +1,6 @@
 'use client';
 
 import { ReactNode, useState, type CSSProperties } from 'react';
-import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SharedAuthStateSync, SharedPlatformAccessBoundary } from '@ssoo/web-auth';
 import { SSOO_SHELL_METRICS } from '@ssoo/web-shell';
@@ -10,9 +9,9 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FloatingAssistant } from '@/components/common/assistant';
 import { DocumentAccessRequestDialogHost } from '@/features/access';
 import { AssistantSessionSync } from '@/components/common/assistant/session/AssistantSessionSync';
-import { LOGIN_PATH } from '@/lib/constants/routes';
+import { useFloatingAssistantVisibility } from '@/hooks/useFloatingAssistantVisibility';
 import { useDmsUserScopeQueryCacheReset } from '@/lib/user-scope';
-import { useAccessStore, useAuthStore } from '@/stores';
+import { useAuthStore } from '@/stores';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -64,12 +63,7 @@ function getQueryClient() {
 export function Providers({ children }: ProvidersProps) {
   const [queryClient] = useState(() => getQueryClient());
   useDmsUserScopeQueryCacheReset(queryClient);
-  const pathname = usePathname();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const hasHydrated = useAuthStore((state) => state._hasHydrated);
-  const accessSnapshot = useAccessStore((state) => state.snapshot);
-  const showAuthenticatedUi = pathname !== LOGIN_PATH && hasHydrated && isAuthenticated;
-  const showAssistantUi = showAuthenticatedUi && accessSnapshot?.features.canUseAssistant === true;
+  const { pathname, showAssistantUi } = useFloatingAssistantVisibility();
 
   return (
     <QueryClientProvider client={queryClient}>

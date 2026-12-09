@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@ssoo/web-ui';
+import { Button, DropdownMenuItem } from '@ssoo/web-ui';
 
 export interface AssistantSessionHistoryItem {
   id: string;
@@ -17,6 +17,7 @@ interface AssistantSessionHistoryListProps {
   onSelect: (item: AssistantSessionHistoryItem) => void;
   emptyText?: string;
   variant?: 'panel' | 'compact';
+  menu?: boolean;
 }
 
 export function AssistantSessionHistoryList({
@@ -25,6 +26,7 @@ export function AssistantSessionHistoryList({
   onSelect,
   emptyText = '이전 대화 세션이 없습니다.',
   variant = 'panel',
+  menu = false,
 }: AssistantSessionHistoryListProps) {
   const STEP = 5;
   const [visibleCount, setVisibleCount] = useState(STEP);
@@ -53,9 +55,10 @@ export function AssistantSessionHistoryList({
               : 'hover:bg-ssoo-content-bg/60'
           }`}
         >
+          <HistoryItem menu={menu} onSelect={() => onSelect(item)}>
           <Button variant="plain" size="plain"
             type="button"
-            onClick={() => onSelect(item)}
+            onClick={menu ? undefined : () => onSelect(item)}
             className="min-w-0 flex-1 rounded-md px-1 py-1 text-left"
             title={item.title}
           >
@@ -64,17 +67,24 @@ export function AssistantSessionHistoryList({
               {new Date(item.updatedAt).toLocaleString('ko-KR', { hour12: false })}
             </p>
           </Button>
+          </HistoryItem>
         </div>
       ))}
       {hasMore && (
+        <HistoryItem menu={menu} onSelect={event => { event.preventDefault(); setVisibleCount(prev => Math.min(prev + STEP, items.length)); }}>
         <Button variant="plain" size="plain"
           type="button"
-          onClick={() => setVisibleCount((prev) => Math.min(prev + STEP, items.length))}
+          onClick={menu ? undefined : () => setVisibleCount((prev) => Math.min(prev + STEP, items.length))}
           className="w-full rounded-md border border-ssoo-content-border bg-card px-2 py-1.5 text-caption text-ssoo-primary transition-colors hover:bg-ssoo-content-bg"
         >
           more (+{Math.min(STEP, items.length - visibleCount)})
         </Button>
+        </HistoryItem>
       )}
     </div>
   );
+}
+
+function HistoryItem({ menu, onSelect, children }: {menu: boolean; onSelect: (event: Event) => void; children: React.ReactNode}) {
+  return menu ? <DropdownMenuItem asChild onSelect={onSelect}>{children}</DropdownMenuItem> : <>{children}</>;
 }

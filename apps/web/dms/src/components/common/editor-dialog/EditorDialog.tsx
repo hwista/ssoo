@@ -1,13 +1,12 @@
 'use client';
 
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogForm, type SsooWorkspaceDialogSize } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import {
   Dialog,
-  DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
@@ -21,6 +20,10 @@ export interface EditorDialogProps {
   onConfirm: () => void;
   isValid?: boolean;
   children: React.ReactNode;
+  size?: SsooWorkspaceDialogSize;
+  bodyLayout?: React.ComponentProps<typeof SsooWorkspaceDialogBody>['layout'];
+  /** A nested preview temporarily owns interaction while this dialog stays mounted. */
+  inactive?: boolean;
 }
 
 export function EditorDialog({
@@ -33,28 +36,33 @@ export function EditorDialog({
   onConfirm,
   isValid = true,
   children,
+  size,
+  bodyLayout = 'flow',
+  inactive = false,
 }: EditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg h-[480px] flex flex-col">
-        <DialogHeader>
+      <SsooWorkspaceDialogContent size={size} aria-hidden={inactive || undefined} inert={inactive || undefined}>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+        </SsooWorkspaceDialogHeader>
 
-        <div className="flex flex-col flex-1 min-h-0 gap-3">
+        <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); if (isValid) onConfirm(); }}>
+        <SsooWorkspaceDialogBody layout={bodyLayout}>
           {children}
-        </div>
+        </SsooWorkspaceDialogBody>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <SsooWorkspaceDialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {cancelLabel}
           </Button>
-          <Button onClick={onConfirm} disabled={!isValid}>
+          <Button type="submit" disabled={!isValid}>
             {confirmLabel}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogForm>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }

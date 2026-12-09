@@ -5776,10 +5776,6 @@
       "CreateOrganizationDto": {
         "type": "object",
         "properties": {
-          "orgCode": {
-            "type": "string",
-            "example": "PLATFORM-DEV"
-          },
           "orgName": {
             "type": "string",
             "example": "플랫폼개발팀"
@@ -5788,10 +5784,9 @@
             "type": "string",
             "enum": [
               "company",
-              "division",
-              "department",
-              "team",
-              "external"
+              "headquarters",
+              "business_unit",
+              "team"
             ]
           },
           "scope": {
@@ -5800,10 +5795,8 @@
               "internal",
               "external"
             ],
-            "default": "internal"
-          },
-          "levelType": {
-            "type": "string"
+            "default": "internal",
+            "description": "조직 범위. 명시한 범위와 상위 조직의 범위는 같아야 합니다. 생략하면 상위 조직의 범위를 따르며, 부모도 없으면 내부입니다."
           },
           "parentOrgId": {
             "type": "object",
@@ -5814,7 +5807,6 @@
           }
         },
         "required": [
-          "orgCode",
           "orgName",
           "orgType"
         ]
@@ -5829,10 +5821,9 @@
             "type": "string",
             "enum": [
               "company",
-              "division",
-              "department",
-              "team",
-              "external"
+              "headquarters",
+              "business_unit",
+              "team"
             ]
           },
           "scope": {
@@ -5840,10 +5831,8 @@
             "enum": [
               "internal",
               "external"
-            ]
-          },
-          "levelType": {
-            "type": "string"
+            ],
+            "description": "조직 범위. 상위 조직이 있으면 같은 범위만 허용합니다. 생략하면 기존 부모 상속을 유지하며, 변경된 범위는 하위 조직에도 적용됩니다."
           },
           "parentOrgId": {
             "type": "object",

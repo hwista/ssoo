@@ -51,7 +51,7 @@ export function toBusinessPlanGridDraft(row: BmsBusinessPlanRow, baseYear: numbe
     region: row.region,
     businessName: row.businessName,
     wbsCode: row.wbsCode ?? '',
-    amounts: amounts.map((value) => String(Number(value) / unit)),
+    amounts: amounts.map((value) => formatBusinessPlanWon(Number(value), unit)),
   };
 }
 
@@ -70,16 +70,44 @@ export function parseBusinessPlanAmount(value: string, unit = 1): number | null 
   if (!Number.isFinite(parsed)) {
     return null;
   }
-  const amount = Math.round(((isParenthesized || isTriangleNegative) ? -Math.abs(parsed) : parsed) * unit);
+  const digits = Math.log10(unit);
+  const decimal = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(normalized);
+  if (!Number.isInteger(digits) || digits < 0 || !Number.isSafeInteger(unit) || !decimal || !(decimal[2] || decimal[3])) {
+    // Preserve the existing Number-compatible nondecimal notation and other units.
+    const amount = Math.round(((isParenthesized || isTriangleNegative) ? -Math.abs(parsed) : parsed) * unit);
+    return Number.isSafeInteger(amount) ? amount : null;
+  }
+  const coefficient = `${decimal[2]}${decimal[3] ?? ''}`.replace(/^0+/, '') || '0';
+  if (coefficient === '0') return 0;
+  const negative = isParenthesized || isTriangleNegative || decimal[1] === '-';
+  const scale = Number(decimal[4] ?? 0) - (decimal[3]?.length ?? 0) + digits;
+  const integerLength = coefficient.length + scale;
+  if (integerLength > 16) return null;
+  if (integerLength < 0) return 0;
+  const integer = scale >= 0 ? `${coefficient}${'0'.repeat(scale)}` : coefficient.slice(0, Math.max(0, integerLength)) || '0';
+  const fraction = scale >= 0 ? '' : coefficient.slice(Math.max(0, integerLength));
+  // Math.round ties go toward +Infinity, including negative half-won inputs.
+  const roundUp = fraction.length > 0 && (fraction[0] > '5' || (fraction[0] === '5' && (!negative || /[1-9]/.test(fraction.slice(1)))));
+  const magnitude = BigInt(integer) + (roundUp ? BigInt(1) : BigInt(0));
+  const amount = Number(negative ? -magnitude : magnitude);
   return Number.isSafeInteger(amount) ? amount : null;
 }
 
-/** Display totals use the same integer-KRW precision as the existing save parser. */
+/** Integer won to an exact power-of-ten display string, without floating-point division. */
+export function formatBusinessPlanWon(value: number | bigint, unit = 1): string {
+  const digits = Math.log10(unit);
+  if (!Number.isInteger(digits) || digits < 0 || !Number.isSafeInteger(unit)) return String(Number(value) / unit);
+  const amount = typeof value === 'bigint' ? value : BigInt(Math.round(value));
+  const absolute = amount < BigInt(0) ? -amount : amount;
+  const divisor = BigInt(unit);
+  const fraction = digits ? (absolute % divisor).toString().padStart(digits, '0').replace(/0+$/, '') : '';
+  return `${amount < BigInt(0) ? '-' : ''}${absolute / divisor}${fraction ? `.${fraction}` : ''}`;
+}
+
+/** Display totals and save parsing share the same exact integer-won precision. */
 export function formatBusinessPlanAmountTotal(values: readonly string[], unit = 1): string {
-  const totalWon = values.reduce((sum, value) => sum + (parseBusinessPlanAmount(value, unit) ?? 0), 0);
-  if (unit === 1) return String(totalWon);
-  const fractionalDigits = Math.log10(unit);
-  return (totalWon / unit).toFixed(fractionalDigits).replace(/0+$/, '').replace(/\.$/, '');
+  const totalWon = values.reduce((sum, value) => sum + BigInt(parseBusinessPlanAmount(value, unit) ?? 0), BigInt(0));
+  return formatBusinessPlanWon(totalWon, unit);
 }
 
 export function applyBusinessPlanGridPaste(
@@ -104,7 +132,7 @@ export function applyBusinessPlanGridPaste(
         invalidCells.push(`${startRowIndex + rowOffset + 1}행 ${targetCell + 1}열`);
         return;
       }
-      target.amounts[targetCell] = String(parsed / unit);
+      target.amounts[targetCell] = formatBusinessPlanWon(parsed, unit);
     });
   });
   return { drafts: next, invalidCells };

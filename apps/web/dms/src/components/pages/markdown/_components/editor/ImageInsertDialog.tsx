@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooField } from '@ssoo/web-shell';
+
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import * as React from 'react';
 import Image from 'next/image';
@@ -113,10 +115,7 @@ export function ImageInsertDialog({ open, onConfirm, onCancel }: ImageInsertDial
       {/* 탭 콘텐츠 영역 */}
       <div className="flex-1 min-h-0">
         {activeTab === 'url' && (
-          <div className="flex flex-col gap-2">
-            <label className="text-label-md text-ssoo-primary" htmlFor="image-url-input">
-              이미지 URL
-            </label>
+          <SsooField label="이미지 URL" htmlFor="image-url-input" span="full">
             <Input
               id="image-url-input"
               type="text"
@@ -127,12 +126,12 @@ export function ImageInsertDialog({ open, onConfirm, onCancel }: ImageInsertDial
               className="h-control-h rounded-md border border-ssoo-content-border px-3 text-body-sm outline-none focus:border-ssoo-primary"
               autoFocus
             />
-          </div>
+          </SsooField>
         )}
 
         {activeTab === 'upload' && (
           <div className="flex flex-col gap-3">
-            <div
+            <Button variant="plain" size="plain" type="button" aria-label="업로드할 이미지 선택"
               onClick={() => {
                 armProtectedAppLifecycleCheckSkip();
                 fileInputRef.current?.click();
@@ -161,7 +160,7 @@ export function ImageInsertDialog({ open, onConfirm, onCancel }: ImageInsertDial
                   {(selectedFile.size / 1024).toFixed(1)} KB
                 </p>
               )}
-            </div>
+            </Button>
             <Input
               ref={fileInputRef}
               type="file"

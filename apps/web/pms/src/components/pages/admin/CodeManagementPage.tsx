@@ -1,12 +1,27 @@
 'use client';
-import { SsooField, useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceResults } from '@ssoo/web-shell';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogForm,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceResults,
+  SsooErrorNotice,
+  getSsooErrorMessage,
+  SsooWorkspaceDialogContent,
+  SsooWorkspacePage,
+  SsooWorkspaceFilters,
+  SsooWorkspaceFilterField,
+  SsooGridActions,
+} from '@ssoo/web-shell';
 
 
-import { SsooErrorNotice, getSsooErrorMessage, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 
 import { Badge, NativeSelect } from '@ssoo/web-ui';
 
-import { SsooGridActions } from '@ssoo/web-shell';
 
 import { DataGrid } from '@/components/common/datagrid';
 
@@ -20,13 +35,7 @@ import { PMS_CODE_MANAGEMENT_PATH } from '@/lib/constants/routes';
 import { canManagePmsCodeGroup, getCodeOwnerDestination, getPmsCodeGroup, getPmsCodeManagementPath } from '@/lib/navigation/code-management';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { LoadingState, ErrorState } from '@/components/common/StateDisplay';
 import {
@@ -406,89 +415,84 @@ export function CodeManagementPage() {
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={open => { if (!open) closeEditor(); }}>
         <SsooWorkspaceDialogContent size="form">
-          <DialogHeader>
+          <SsooWorkspaceDialogHeader>
             <DialogTitle>{formMode === 'create' ? '코드 추가' : '코드 수정'}</DialogTitle>
             <DialogDescription>
               {formMode === 'create' ? '새로운 코드를 추가합니다.' : '코드 정보를 수정합니다.'}
             </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={event => { event.preventDefault(); handleSubmit(); }}>
-          <fieldset disabled={busy} className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <SsooField label="코드 그룹">
-                <Input
-                  value={formData.codeGroup}
-                  onChange={(e) => updateField('codeGroup', e.target.value)}
-                  disabled
-                  placeholder="CODE_GROUP"
-                />
-              </SsooField>
-              <SsooField label="코드 값" required>
-                <Input
-                  value={formData.codeValue}
-                  onChange={(e) => updateField('codeValue', e.target.value)}
-                  disabled={formMode === 'edit'}
-                  placeholder="code_value"
-                />
-              </SsooField>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <SsooField label="한국어명" required>
-                <Input
-                  value={formData.displayNameKo}
-                  onChange={(e) => updateField('displayNameKo', e.target.value)}
-                  placeholder="표시 이름"
-                />
-              </SsooField>
-              <SsooField label="영어명">
-                <Input
-                  value={formData.displayNameEn}
-                  onChange={(e) => updateField('displayNameEn', e.target.value)}
-                  placeholder="Display Name"
-                />
-              </SsooField>
-            </div>
-
-            <SsooField label="상위 코드">
-              <Input
-                value={formData.parentCode}
-                onChange={(e) => updateField('parentCode', e.target.value)}
-                placeholder="parent_code (선택)"
-              />
-              </SsooField>
-
-            <SsooField label="설명">
-              <Input
-                value={formData.description}
-                onChange={(e) => updateField('description', e.target.value)}
-                placeholder="코드 설명 (선택)"
-              />
-              </SsooField>
-
-            <SsooField label="정렬 순서">
-              <Input
-                type="number"
-                value={formData.sortOrder}
-                onChange={(e) => updateField('sortOrder', parseInt(e.target.value) || 0)}
-              />
-              </SsooField>
-          </fieldset>
-
-          {(createMutation.isError || updateMutation.isError) && <SsooErrorNotice error={createMutation.error ?? updateMutation.error} message={`${formMode === 'create' ? '코드를 추가하지 못했습니다.' : '코드를 저장하지 못했습니다.'} ${getSsooErrorMessage(createMutation.error ?? updateMutation.error)}`} />}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={closeEditor}>
-              취소
-            </Button>
-            <Button
-              type="submit"
-              disabled={!editable || createMutation.isPending || updateMutation.isPending}
-            >
-              {createMutation.isPending || updateMutation.isPending ? '처리 중...' : formMode === 'create' ? '추가' : '저장'}
-            </Button>
-          </DialogFooter>
-          </form>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); handleSubmit(); }}>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={busy} className="min-w-0 py-4">
+                <SsooFormGrid>
+                  <SsooField label="코드 그룹">
+                    <Input
+                      value={formData.codeGroup}
+                      onChange={(e) => updateField('codeGroup', e.target.value)}
+                      disabled
+                      placeholder="CODE_GROUP"
+                    />
+                  </SsooField>
+                  <SsooField label="코드 값" required>
+                    <Input
+                      value={formData.codeValue}
+                      onChange={(e) => updateField('codeValue', e.target.value)}
+                      disabled={formMode === 'edit'}
+                      placeholder="code_value"
+                    />
+                  </SsooField>
+                  <SsooField label="한국어명" required>
+                    <Input
+                      value={formData.displayNameKo}
+                      onChange={(e) => updateField('displayNameKo', e.target.value)}
+                      placeholder="표시 이름"
+                    />
+                  </SsooField>
+                  <SsooField label="영어명">
+                    <Input
+                      value={formData.displayNameEn}
+                      onChange={(e) => updateField('displayNameEn', e.target.value)}
+                      placeholder="Display Name"
+                    />
+                  </SsooField>
+                  <SsooField label="상위 코드">
+                    <Input
+                      value={formData.parentCode}
+                      onChange={(e) => updateField('parentCode', e.target.value)}
+                      placeholder="parent_code (선택)"
+                    />
+                  </SsooField>
+                  <SsooField label="설명">
+                    <Input
+                      value={formData.description}
+                      onChange={(e) => updateField('description', e.target.value)}
+                      placeholder="코드 설명 (선택)"
+                    />
+                  </SsooField>
+                  <SsooField label="정렬 순서">
+                    <Input
+                      type="number"
+                      value={formData.sortOrder}
+                      onChange={(e) => updateField('sortOrder', parseInt(e.target.value) || 0)}
+                    />
+                  </SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {(createMutation.isError || updateMutation.isError) && <SsooErrorNotice error={createMutation.error ?? updateMutation.error} message={`${formMode === 'create' ? '코드를 추가하지 못했습니다.' : '코드를 저장하지 못했습니다.'} ${getSsooErrorMessage(createMutation.error ?? updateMutation.error)}`} />}
+            </>}>
+              <Button type="button" variant="outline" onClick={closeEditor}>
+                취소
+              </Button>
+              <Button
+                type="submit"
+                disabled={!editable || createMutation.isPending || updateMutation.isPending}
+              >
+                {createMutation.isPending || updateMutation.isPending ? '처리 중...' : formMode === 'create' ? '추가' : '저장'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogForm>
         </SsooWorkspaceDialogContent>
       </Dialog>
       {exit.dialog}

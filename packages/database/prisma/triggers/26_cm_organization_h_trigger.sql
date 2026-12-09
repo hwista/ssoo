@@ -28,12 +28,12 @@ BEGIN
 
   INSERT INTO common.cm_organization_h (
     org_id, history_seq, event_type, event_at,
-    org_code, org_name, org_type, org_class, scope, level_type, parent_org_id,
+    org_code, source_code, org_name, org_type, org_class, scope, level_type, parent_org_id,
     is_active, memo, created_by, created_at, updated_by, updated_at,
     last_source, last_activity, transaction_id
   ) VALUES (
     v_record.org_id, v_history_seq, v_event_type, NOW(),
-    v_record.org_code, v_record.org_name, v_record.org_type, v_record.org_class, v_record.scope, v_record.level_type, v_record.parent_org_id,
+    v_record.org_code, v_record.source_code, v_record.org_name, v_record.org_type, v_record.org_class, v_record.scope, v_record.level_type, v_record.parent_org_id,
     v_record.is_active, v_record.memo, v_record.created_by, v_record.created_at, v_record.updated_by, v_record.updated_at,
     v_record.last_source, v_record.last_activity, v_record.transaction_id
   );

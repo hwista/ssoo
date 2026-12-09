@@ -40,6 +40,10 @@ function Convert-ToWslPath([string]$File) {
     if ($File -notmatch '^C:\\' -or $File.Contains('"')) { throw 'Maintenance files must be on C: without quotes' }
     return '/mnt/c/' + $File.Substring(3).Replace('\', '/')
 }
+function Invoke-FilesystemTrim([string]$Distro) {
+    # wsl --exec does not load a login shell; root's sbin PATH is not guaranteed.
+    Invoke-Native $script:Wsl @('-d', $Distro, '-u', 'root', '--exec', '/usr/sbin/fstrim', '/') | Out-Null
+}
 function Restore-Runtime($Recovery) {
     # Bind mounts must be available before Docker restores their containers.
     foreach ($distro in @($Recovery.distros)) {
@@ -152,7 +156,7 @@ try {
     Write-Json $marker @{ startedAt = $recovery.startedAt }
     try {
         foreach ($distro in $distros) {
-            if ($distro -notlike 'docker-desktop*') { Invoke-Native $script:Wsl @('-d', $distro, '-u', 'root', '--exec', 'fstrim', '/') | Out-Null }
+            if ($distro -notlike 'docker-desktop*') { Invoke-FilesystemTrim $distro }
         }
         if ([SsooStorageNative]::IdleSeconds() -lt 3600) { $report.status = 'deferred-user-active'; return }
         if ($dockerRunning) {
@@ -162,13 +166,14 @@ try {
         Invoke-Native $script:Wsl @('--shutdown') | Out-Null
         if (@(Get-RunningDistros).Count) { throw 'WSL restarted during maintenance; refusing compaction' }
         foreach ($disk in $config.disks) { [SsooStorageNative]::Compact($disk) }
-        Write-Json $completionFile @{ completedAt = (Get-Date).ToString('o') }
-        $report.status = 'compacted'
     } finally {
         Restore-Runtime $recovery
         Remove-Item -LiteralPath $recoveryFile -Force
         Remove-Item -LiteralPath $marker -Force
     }
+    # A failed restoration must remain retryable, even when compaction succeeded.
+    Write-Json $completionFile @{ completedAt = (Get-Date).ToString('o') }
+    $report.status = 'compacted'
 } catch {
     $report.status = 'failed'
     $report.error = $_.Exception.Message

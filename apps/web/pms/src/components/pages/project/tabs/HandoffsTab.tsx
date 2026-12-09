@@ -1,7 +1,9 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { projectHandoffKeys } from '@/hooks/queries/useProjects';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, SsooFormRegion, SsooField, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { SsooWorkspaceSection } from '@ssoo/web-shell';
 import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
 import { useBusinessOrganizations } from '@/hooks/queries/useBusinessOrganizations';
@@ -426,6 +428,15 @@ function BmsHandoffCandidatePanel({
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <SsooWorkspacePicker
           label="BMS 계약 인계 후보 목록"
+          columns={[
+            { id: 'contract-name', header: '계약명', accessorFn: candidate => candidate.contractName, minSize: 180, flex: 1, enableHiding: false },
+            { id: 'contract-code', header: '계약 코드', accessorFn: candidate => candidate.contractCode, minSize: 140 },
+            { id: 'customer', header: '고객', accessorFn: candidate => candidate.customerName, minSize: 150 },
+            { id: 'contract-state', header: '계약 상태', accessorFn: candidate => BMS_CONTRACT_STATUS_LABELS[candidate.status] ?? candidate.status, minSize: 120 },
+            { id: 'wbs', header: 'WBS', accessorFn: candidate => candidate.wbsCode || 'WBS 미지정', minSize: 140 },
+            { id: 'revenue', header: '계약 금액', accessorFn: candidate => formatPmsAmount(candidate.revenueTotal, 'KRW'), minSize: 150 },
+            { id: 'readiness', header: '인계 준비', minSize: 220, wrapText: true, meta: { mobileSpan: 'full' }, cell: ({ row: { original: candidate } }) => <><CandidateStatusBadge candidate={candidate} /> {candidate.blockedReasons.join(' · ')}</> },
+          ]}
           items={candidates}
           itemKey={(candidate) => candidate.contractId}
           selectedKey={selectedContractId}
@@ -796,16 +807,14 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
 
         {isCreating && (
           <fieldset disabled={createHandoff.isPending} className="mb-4 rounded-lg border bg-muted p-3">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">인계 유형</p>
-                <Select
+              <SsooFormGrid>
+                <SsooField label="인계 유형">{controlProps => (<Select
                   value={formData.handoffTypeCode}
                   onValueChange={(value: ProjectHandoffTypeCode) =>
                     setFormData((prev) => ({ ...prev, handoffTypeCode: value }))
                   }
                 >
-                  <SelectTrigger aria-label="인계 유형">
+                  <SelectTrigger {...controlProps} aria-label="인계 유형">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -815,17 +824,14 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">목표 단계</p>
-                <Select
+                </Select>)}</SsooField>
+                <SsooField label="목표 단계">{controlProps => (<Select
                   value={formData.toPhaseCode}
                   onValueChange={(value: ProjectPhase) =>
                     setFormData((prev) => ({ ...prev, toPhaseCode: value }))
                   }
                 >
-                  <SelectTrigger aria-label="목표 단계">
+                  <SelectTrigger {...controlProps} aria-label="목표 단계">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -835,38 +841,23 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">대상 담당자</p>
-                <Select
-                  value={formData.toUserId}
-                  onValueChange={handleTargetUserChange}
-                >
-                  <SelectTrigger aria-label="대상 담당자">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE_VALUE}>미지정</SelectItem>
-                    {existingSelectedTargetItem && (
-                      <SelectItem value={existingSelectedTargetItem}>프로젝트 멤버 외 사용자</SelectItem>
-                    )}
-                    {resolvedMemberOptions.map((member) => (
-                      <SelectItem key={member.value} value={member.value}>
-                        {member.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">배정 역할</p>
-                <Select
+                </Select>)}</SsooField>
+                <PmsEntityPicker changeOnly label="대상 담당자" scopeKey={`project:${projectId}:handoff-target`}
+                  value={formData.toUserId} clearValue={NONE_VALUE}
+                  selectedLabel={existingSelectedTargetItem ? '프로젝트 멤버 외 사용자' : undefined}
+                  options={resolvedMemberOptions}
+                  disabled={createHandoff.isPending || !canEditProject} loading={projectMembersQuery.isFetching}
+                  error={projectMembersQuery.isError ? projectMembersQuery.error : undefined}
+                  onRetry={() => { void projectMembersQuery.refetch(); }}
+                  onChange={handleTargetUserChange} />
+                <SsooField label="배정 역할" hint={<p className="text-xs text-muted-foreground">
+                  {selectedRoleDescription}
+                </p>}>{controlProps => (<Select
                   value={roleSelectValue}
                   onValueChange={handleRoleCodeChange}
                   disabled={roleSelectDisabled}
                 >
-                  <SelectTrigger aria-label="배정 역할">
+                  <SelectTrigger {...controlProps} aria-label="배정 역할">
                     <SelectValue placeholder={isLoadingRoleCodes ? '역할 조회 중...' : '역할 선택'} />
                   </SelectTrigger>
                   <SelectContent>
@@ -880,37 +871,27 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {selectedRoleDescription}
-                </p>
-              </div>
-              <div className="space-y-1.5 md:col-span-4">
-                <p className="text-xs text-muted-foreground">
-                  {selectedTargetDescription}
-                </p>
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground">인계 조건</p>
-                <Textarea
+                </Select>)}</SsooField>
+                <SsooFormRegion>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedTargetDescription}
+                  </p>
+                </SsooFormRegion>
+                <SsooField label="인계 조건" span="full"><Textarea
                   aria-label="인계 조건"
                   rows={2}
                   value={formData.conditionNote}
                   onChange={(event) =>
                     setFormData((prev) => ({ ...prev, conditionNote: event.target.value }))
                   }
-                />
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground">메모</p>
-                <Textarea
+                /></SsooField>
+                <SsooField label="메모" span="full"><Textarea
                   aria-label="인계 메모"
                   rows={2}
                   value={formData.memo}
                   onChange={(event) => setFormData((prev) => ({ ...prev, memo: event.target.value }))}
-                />
-              </div>
-            </div>
+                /></SsooField>
+              </SsooFormGrid>
             {createHandoff.isError && <SsooErrorNotice error={createHandoff.error} />}
             <div className="mt-3 flex justify-end">
               <Button

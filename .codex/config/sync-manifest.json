@@ -54,8 +54,8 @@
       "id": "project-input-intent-inventory",
       "source": ".github/instructions/project.instructions.md",
       "target": ".codex/instructions/project.instructions.md",
-      "sourcePattern": "49개 입력 inventory",
-      "targetPattern": "49개 입력 inventory",
+      "sourcePattern": "43개 입력 inventory",
+      "targetPattern": "43개 입력 inventory",
       "severity": "error"
     },
     {
@@ -168,6 +168,70 @@
       "target": ".codex/instructions/project.instructions.md",
       "sourcePattern": "verify:admin-template",
       "targetPattern": "verify:admin-template",
+      "severity": "error"
+    },
+    {
+      "id": "popup-template-boundary",
+      "source": ".github/instructions/project.instructions.md",
+      "target": ".codex/instructions/project.instructions.md",
+      "sourcePattern": "팝업 공용 구조 계약",
+      "targetPattern": "팝업 공용 구조 계약",
+      "severity": "error"
+    },
+    {
+      "id": "hierarchical-data-context-codex",
+      "source": ".github/copilot-instructions.md",
+      "target": ".codex/instructions/codex-instructions.md",
+      "sourcePattern": "상위 범위 → 하위 대상 데이터 연계",
+      "targetPattern": "상위 범위 → 하위 대상 데이터 연계",
+      "severity": "error"
+    },
+    {
+      "id": "hierarchical-data-context-claude",
+      "source": ".github/copilot-instructions.md",
+      "target": "CLAUDE.md",
+      "sourcePattern": "상위 범위 → 하위 대상 데이터 연계",
+      "targetPattern": "상위 범위 → 하위 대상 데이터 연계",
+      "severity": "error"
+    },
+    {
+      "id": "form-layout-contract-codex",
+      "source": ".github/copilot-instructions.md",
+      "target": ".codex/instructions/codex-instructions.md",
+      "sourcePattern": "## 폼·조회·선택 표현의 공용 계약",
+      "targetPattern": "## 폼·조회·선택 표현의 공용 계약",
+      "severity": "error"
+    },
+    {
+      "id": "form-layout-contract-claude",
+      "source": ".github/copilot-instructions.md",
+      "target": "CLAUDE.md",
+      "sourcePattern": "## 폼·조회·선택 표현의 공용 계약",
+      "targetPattern": "## 폼·조회·선택 표현의 공용 계약",
+      "severity": "error"
+    },
+    {
+      "id": "local-release-retention-codex",
+      "source": ".github/instructions/project.instructions.md",
+      "target": ".codex/instructions/project.instructions.md",
+      "sourcePattern": "storage:docker:record-release <receipt.json>",
+      "targetPattern": "storage:docker:record-release <receipt.json>",
+      "severity": "error"
+    },
+    {
+      "id": "local-release-retention-claude",
+      "source": ".github/instructions/project.instructions.md",
+      "target": "CLAUDE.md",
+      "sourcePattern": "storage:docker:record-release <receipt.json>",
+      "targetPattern": "storage:docker:record-release <receipt.json>",
+      "severity": "error"
+    },
+    {
+      "id": "project-form-layout-contract",
+      "source": ".github/instructions/project.instructions.md",
+      "target": ".codex/instructions/project.instructions.md",
+      "sourcePattern": "2026-12-04-form-layout-standardization.md",
+      "targetPattern": "2026-12-04-form-layout-standardization.md",
       "severity": "error"
     }
   ]

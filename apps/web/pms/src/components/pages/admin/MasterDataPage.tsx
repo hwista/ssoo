@@ -1,17 +1,32 @@
 'use client';
-import { SsooField, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, useSsooWorkspaceView, SsooWorkspaceResults, SsooViewTabs } from '@ssoo/web-shell';
+import { useQueryClient } from '@tanstack/react-query';
+import { PmsMasterPicker } from '@/components/common/PmsMasterPicker';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  useSsooWorkspaceConfirm,
+  useSsooWorkspaceView,
+  SsooWorkspaceResults,
+  SsooViewTabs,
+  SsooWorkspacePage,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  SsooGridActions,
+  SsooSearchInput,
+} from '@ssoo/web-shell';
 
-import { SsooWorkspacePage } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
-import { useCustomerOptions } from '@/hooks/queries/useCustomers';
-import { usePlantSiteOptions, useSystemCatalogOptions, useSystemInstanceOptions } from '@/hooks/queries/usePmsMaster';
 
 import { Badge, type BadgeProps } from '@ssoo/web-ui';
 
 import { DataGrid, type DataGridProps } from '@/components/common/datagrid';
 
-import { SsooErrorNotice, SsooGridActions } from '@ssoo/web-shell';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Database,
@@ -31,13 +46,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -47,7 +56,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { SsooSearchInput } from '@ssoo/web-shell';
 import { LoadingState, ErrorState } from '@/components/common/StateDisplay';
 import {
   useCreatePmsMasterImportProfile,
@@ -87,7 +95,6 @@ import type {
   UpdateSystemIntegrationRequest,
 } from '@/lib/api/endpoints/master';
 import { formatPmsShortDateTime } from '@/lib/pms-format';
-import { formatCustomerLookupCaption } from '@/lib/project-display';
 import { toast } from '@/lib/toast';
 import { useConfirmStore } from '@/stores/confirm.store';
 import { getCurrentUserScopeId, registerUserScopedReset } from '@/lib/user-scope';
@@ -160,12 +167,6 @@ interface MasterFormData {
   memo: string;
 }
 
-interface SelectOption {
-  disabled?: boolean;
-  value: string;
-  label: string;
-  caption?: string | null;
-}
 
 const MASTER_TABS: MasterTabConfig[] = [
   { key: 'sites', label: '플랜트/사이트', icon: Factory, countKey: 'sites' },
@@ -337,6 +338,7 @@ const IMPORT_TEMPLATE_SAMPLE_ROWS: Record<ImportEntityKey, Record<string, string
 };
 
 export function MasterDataPage() {
+  const queryClient = useQueryClient();
   const { confirm } = useConfirmStore();
   const { confirm: confirmProfileDelete, dialog: profileDeleteDialog } = useSsooWorkspaceConfirm();
   const [activeTab, setActiveTab] = useSsooWorkspaceView<MasterTab>('view', 'sites', MASTER_TABS.map(tab => tab.key), { preservesDraft: true });
@@ -377,7 +379,6 @@ export function MasterDataPage() {
     search: search || undefined,
     includeInactive,
   }), [page, pageSize, search, includeInactive]);
-  const optionFilters = useMemo(() => ({ page: 1, pageSize: 100, includeInactive: true }), []);
 
   const summaryQuery = usePmsMasterSummary();
   const siteQuery = usePlantSites(filters, activeTab === 'sites');
@@ -385,10 +386,6 @@ export function MasterDataPage() {
   const instanceQuery = useSystemInstances(filters, activeTab === 'instances');
   const integrationQuery = useSystemIntegrations(filters, activeTab === 'integrations');
 
-  const customerOptionQuery = useCustomerOptions();
-  const siteOptionQuery = usePlantSiteOptions(optionFilters);
-  const catalogOptionQuery = useSystemCatalogOptions(optionFilters);
-  const instanceOptionQuery = useSystemInstanceOptions(optionFilters);
   const importProfileQuery = usePmsMasterImportProfiles(
     { entityType: importEntity },
     importDialogOpen && importSource === 'file',
@@ -508,41 +505,6 @@ export function MasterDataPage() {
     confirmation: { title: '반입 입력 바꾸기', description: '현재 파일 또는 매핑 설정을 선택한 내용으로 바꿀까요?', confirmLabel: '바꾸기', cancelLabel: '취소', destructive: true },
   });
 
-  const customerOptions = useMemo<SelectOption[]>(() => (
-    customerOptionQuery.data?.data?.items ?? []
-  ).map((item) => ({
-    value: item.id,
-    label: item.customerName,
-    caption: formatCustomerLookupCaption(item),
-  })), [customerOptionQuery.data]);
-
-  const siteOptions = useMemo<SelectOption[]>(() => (
-    siteOptionQuery.data?.data?.items ?? []
-  ).map((item) => ({
-    value: item.siteId,
-    label: item.siteName + (item.isActive ? '' : ' (비활성)'),
-    disabled: !item.isActive,
-    caption: item.siteCode,
-  })), [siteOptionQuery.data]);
-
-  const catalogOptions = useMemo<SelectOption[]>(() => (
-    catalogOptionQuery.data?.data?.items ?? []
-  ).map((item) => ({
-    value: item.systemCatalogId,
-    label: item.catalogName + (item.isActive ? '' : ' (비활성)'),
-    disabled: !item.isActive,
-    caption: item.catalogCode,
-  })), [catalogOptionQuery.data]);
-
-  const instanceOptions = useMemo<SelectOption[]>(() => (
-    instanceOptionQuery.data?.data?.items ?? []
-  ).map((item) => ({
-    value: item.systemInstanceId,
-    label: item.instanceName + (item.isActive ? '' : ' (비활성)'),
-    disabled: !item.isActive,
-    caption: item.instanceCode,
-  })), [instanceOptionQuery.data]);
-
   const handleSearch = useCallback(() => {
     setSearch(searchInput.trim());
     setPage(1);
@@ -560,24 +522,18 @@ export function MasterDataPage() {
   }, [setActiveTab]);
 
   const handleRefresh = useCallback(() => {
+    void queryClient.invalidateQueries({ predicate: query => query.queryKey[0] === 'pms-master' && query.queryKey.some(key => key === 'picker-selection' || key === 'picker-results') });
     void summaryQuery.refetch();
     if (activeTab === 'sites') void siteQuery.refetch();
     if (activeTab === 'catalogs') void catalogQuery.refetch();
     if (activeTab === 'instances') void instanceQuery.refetch();
     if (activeTab === 'integrations') void integrationQuery.refetch();
-    void customerOptionQuery.refetch();
-    void siteOptionQuery.refetch();
-    void catalogOptionQuery.refetch();
-    void instanceOptionQuery.refetch();
   }, [
     activeTab,
-    catalogOptionQuery,
+    queryClient,
     catalogQuery,
-    customerOptionQuery,
-    instanceOptionQuery,
     instanceQuery,
     integrationQuery,
-    siteOptionQuery,
     siteQuery,
     summaryQuery,
   ]);
@@ -1410,37 +1366,30 @@ export function MasterDataPage() {
 
 
 
-      {[customerOptionQuery, siteOptionQuery, catalogOptionQuery, instanceOptionQuery].some(query => query.isError) && <SsooErrorNotice>연결할 기준정보 목록을 확인하지 못했습니다.
-        <Button variant="outline" size="sm" onClick={() => Promise.all([customerOptionQuery.refetch(), siteOptionQuery.refetch(), catalogOptionQuery.refetch(), instanceOptionQuery.refetch()])}>선택 목록 다시 조회</Button>
-      </SsooErrorNotice>}
       <Dialog open={dialogOpen} onOpenChange={open => { if (!open) closeEditor(); }}>
         <SsooWorkspaceDialogContent size="workspace">
-          <DialogHeader>
+          <SsooWorkspaceDialogHeader>
             <DialogTitle>{formMode === 'create' ? `${formLabel} 추가` : `${formLabel} 수정`}</DialogTitle>
             <DialogDescription>
               {formMode === 'create' ? '새 기준정보를 등록합니다.' : '기준정보 속성을 수정합니다.'}
             </DialogDescription>
-          </DialogHeader>
-
-          {formError && (
-            <SsooErrorNotice className="px-3 py-2" error={formError} />
-          )}
-
-          <fieldset disabled={isMutating}>
-          <MasterFormFields
-            tab={formTab}
-            mode={formMode}
-            editingId={editingId}
-            formData={formData}
-            customerOptions={customerOptions}
-            siteOptions={siteOptions}
-            catalogOptions={catalogOptions}
-            instanceOptions={instanceOptions}
-            onChange={updateField}
-          />
-          </fieldset>
-
-          <DialogFooter>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
+            <fieldset disabled={isMutating}>
+              <MasterFormFields disabled={isMutating}
+                tab={formTab}
+                mode={formMode}
+                editingId={editingId}
+                formData={formData}
+                onChange={updateField}
+              />
+            </fieldset>
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={<>
+            {formError && (
+              <SsooErrorNotice className="px-3 py-2" error={formError} />
+            )}
+          </>}>
             <Button variant="outline" onClick={closeEditor}>
               취소
             </Button>
@@ -1450,119 +1399,121 @@ export function MasterDataPage() {
             >
               {isMutating ? '처리 중...' : formMode === 'create' ? '추가' : '저장'}
             </Button>
-          </DialogFooter>
+          </SsooWorkspaceDialogFooter>
         </SsooWorkspaceDialogContent>
       </Dialog>
 
       <Dialog open={importDialogOpen} onOpenChange={open => { if (!open) closeImport(); }}>
         <SsooWorkspaceDialogContent size="workspace">
-          <DialogHeader>
+          <SsooWorkspaceDialogHeader>
             <DialogTitle>기준정보 반입</DialogTitle>
             <DialogDescription>
               플랜트/사이트, 시스템 종류, 시스템 인스턴스, 인터페이스 기준정보를 검증 후 반영합니다.
             </DialogDescription>
-          </DialogHeader>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
+            <fieldset disabled={importBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={importSource === 'json' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleSelectImportSource('json')}
+                >
+                  JSON 입력
+                </Button>
+                <Button
+                  type="button"
+                  variant={importSource === 'file' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleSelectImportSource('file')}
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  CSV/TSV 파일
+                </Button>
+              </div>
 
-          {importError && (
-            <SsooErrorNotice className="px-3 py-2" error={importError} />
-          )}
-          {importSource === 'file' && (importProfileQuery.isError || importProfileQuery.data?.success === false || importProfileMissing) && (
-            <SsooErrorNotice error={importProfileQuery.error}
-              message={importProfileMissing ? '선택한 공유 매핑이 목록에 없습니다. 입력은 유지됩니다. 목록을 다시 확인하거나 다른 매핑을 선택해 주세요.' : '공유 매핑 목록을 불러오지 못했습니다.'}
-              actions={[{ label: '공유 매핑 다시 조회', onClick: () => importProfileQuery.refetch() }]} />
-          )}
-          {importSource === 'file' && !importProfileMissing && !importProfileQuery.isError && importProfileHistoryQuery.isError && (
-            <SsooErrorNotice error={importProfileHistoryQuery.error} message="공유 매핑 이력을 불러오지 못했습니다."
-              actions={[{ label: '이력 다시 조회', onClick: () => importProfileHistoryQuery.refetch() }]} />
-          )}
+              {importSource === 'json' ? (
+                <Textarea
+                  aria-label="기준정보 JSON"
+                  className="min-h-64 font-mono text-xs"
+                  placeholder={IMPORT_PLACEHOLDER}
+                  value={importText}
+                  onChange={(event) => {
+                    setImportText(event.target.value);
+                    setImportResult(null);
+                  }}
+                />
+              ) : (
+                <ImportFileMappingPanel
+                  entity={importEntity}
+                  file={importFile}
+                  mapping={importColumnMapping}
+                  hasSavedMapping={hasSavedImportMapping}
+                  sharedProfiles={serverImportProfiles}
+                  selectedSharedProfileId={selectedImportProfileId}
+                  sharedProfileName={importProfileName}
+                  sharedProfileIsDefault={importProfileIsDefault}
+                  sharedProfileHistory={importProfileHistory}
+                  selectedSharedProfileHistorySeq={selectedImportProfileHistorySeq}
+                  isSharedProfileHistoryLoading={importProfileHistoryQuery.isFetching}
+                  sharedProfileHistoryError={importProfileHistoryQuery.error}
+                  onRefreshSharedProfileHistory={() => { if (!importBusy) void importProfileHistoryQuery.refetch(); }}
+                  sharedProfileError={importProfileQuery.error ?? (importProfileQuery.data?.success === false ? new Error(importProfileQuery.data.message || '공유 매핑을 불러오지 못했습니다.') : undefined)}
+                  isSharedProfileMutating={isImportProfileMutating || !importProfileReady || importProfileMissing}
+                  isSharedProfileRefreshing={importProfileQuery.isFetching}
+                  onRefreshSharedProfiles={() => { if (!importBusy) void importProfileQuery.refetch(); }}
+                  onEntityChange={entity => { if (entity !== importEntity) void importReplace.requestExit(() => handleSelectImportEntity(entity)); }}
+                  onFileChange={handleImportFileChange}
+                  onMappingChange={handleImportMappingChange}
+                  onSharedProfileChange={id => id === selectedImportProfileId ? true : importReplace.requestExit(() => handleSelectSharedImportProfile(id))}
+                  onSharedProfileNameChange={setImportProfileName}
+                  onSharedProfileDefaultChange={setImportProfileIsDefault}
+                  onSharedProfileHistoryChange={setSelectedImportProfileHistorySeq}
+                  onDownloadTemplate={handleDownloadImportTemplate}
+                  onSaveMapping={handleSaveImportMappingProfile}
+                  onLoadSavedMapping={() => { void importReplace.requestExit(handleLoadImportMappingProfile); }}
+                  onClearSavedMapping={handleClearImportMappingProfile}
+                  onSaveSharedMapping={handleSaveSharedImportMappingProfile}
+                  onLoadSharedMapping={() => { void importReplace.requestExit(handleLoadSharedImportMappingProfile); }}
+                  onRestoreSharedProfileHistory={handleRestoreSharedImportMappingProfileHistory}
+                  onDeleteSharedMapping={handleDeleteSharedImportMappingProfile}
+                />
+              )}
 
-          <fieldset disabled={importBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant={importSource === 'json' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSelectImportSource('json')}
-              >
-                JSON 입력
-              </Button>
-              <Button
-                type="button"
-                variant={importSource === 'file' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSelectImportSource('file')}
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-                CSV/TSV 파일
-              </Button>
-            </div>
-
-            {importSource === 'json' ? (
-              <Textarea
-                aria-label="기준정보 JSON"
-                className="min-h-64 font-mono text-xs"
-                placeholder={IMPORT_PLACEHOLDER}
-                value={importText}
-                onChange={(event) => {
-                  setImportText(event.target.value);
-                  setImportResult(null);
-                }}
-              />
-            ) : (
-              <ImportFileMappingPanel
-                entity={importEntity}
-                file={importFile}
-                mapping={importColumnMapping}
-                hasSavedMapping={hasSavedImportMapping}
-                sharedProfiles={serverImportProfiles}
-                selectedSharedProfileId={selectedImportProfileId}
-                sharedProfileName={importProfileName}
-                sharedProfileIsDefault={importProfileIsDefault}
-                sharedProfileHistory={importProfileHistory}
-                selectedSharedProfileHistorySeq={selectedImportProfileHistorySeq}
-                isSharedProfileHistoryLoading={importProfileHistoryQuery.isFetching || importProfileHistoryQuery.isError}
-                isSharedProfileMutating={isImportProfileMutating || !importProfileReady || importProfileMissing}
-                isSharedProfileRefreshing={importProfileQuery.isFetching}
-                onRefreshSharedProfiles={() => { if (!importBusy) void importProfileQuery.refetch(); }}
-                onEntityChange={entity => { if (entity !== importEntity) void importReplace.requestExit(() => handleSelectImportEntity(entity)); }}
-                onFileChange={handleImportFileChange}
-                onMappingChange={handleImportMappingChange}
-                onSharedProfileChange={id => { if (id !== selectedImportProfileId) void importReplace.requestExit(() => handleSelectSharedImportProfile(id)); }}
-                onSharedProfileNameChange={setImportProfileName}
-                onSharedProfileDefaultChange={setImportProfileIsDefault}
-                onSharedProfileHistoryChange={setSelectedImportProfileHistorySeq}
-                onDownloadTemplate={handleDownloadImportTemplate}
-                onSaveMapping={handleSaveImportMappingProfile}
-                onLoadSavedMapping={() => { void importReplace.requestExit(handleLoadImportMappingProfile); }}
-                onClearSavedMapping={handleClearImportMappingProfile}
-                onSaveSharedMapping={handleSaveSharedImportMappingProfile}
-                onLoadSharedMapping={() => { void importReplace.requestExit(handleLoadSharedImportMappingProfile); }}
-                onRestoreSharedProfileHistory={handleRestoreSharedImportMappingProfileHistory}
-                onDeleteSharedMapping={handleDeleteSharedImportMappingProfile}
-              />
+              <div className="flex flex-wrap items-center gap-5 text-sm">
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={importUpdateExisting}
+                    onCheckedChange={(checked) => setImportUpdateExisting(checked === true)}
+                  />
+                  <span>기존 코드 갱신</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <Checkbox
+                    checked={importReactivateExisting}
+                    onCheckedChange={(checked) => setImportReactivateExisting(checked === true)}
+                  />
+                  <span>비활성 행 재활성화</span>
+                </label>
+              </div>
+            </fieldset>
+            {importResult && <ImportResultPanel result={importResult} />}
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={<>
+            {importError && (
+              <SsooErrorNotice className="px-3 py-2" error={importError} />
             )}
-
-            <div className="flex flex-wrap items-center gap-5 text-sm">
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={importUpdateExisting}
-                  onCheckedChange={(checked) => setImportUpdateExisting(checked === true)}
-                />
-                <span>기존 코드 갱신</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={importReactivateExisting}
-                  onCheckedChange={(checked) => setImportReactivateExisting(checked === true)}
-                />
-                <span>비활성 행 재활성화</span>
-              </label>
-            </div>
-          </fieldset>
-
-          {importResult && <ImportResultPanel result={importResult} />}
-
-          <DialogFooter>
+            {importSource === 'file' && (importProfileQuery.isError || importProfileQuery.data?.success === false || importProfileMissing) && (
+              <SsooErrorNotice error={importProfileQuery.error}
+                message={importProfileMissing ? '선택한 공유 매핑이 목록에 없습니다. 입력은 유지됩니다. 목록을 다시 확인하거나 다른 매핑을 선택해 주세요.' : '공유 매핑 목록을 불러오지 못했습니다.'}
+                actions={[{ label: '공유 매핑 다시 조회', onClick: () => importProfileQuery.refetch() }]} />
+            )}
+            {importSource === 'file' && !importProfileMissing && !importProfileQuery.isError && importProfileHistoryQuery.isError && (
+              <SsooErrorNotice error={importProfileHistoryQuery.error} message="공유 매핑 이력을 불러오지 못했습니다."
+                actions={[{ label: '이력 다시 조회', onClick: () => importProfileHistoryQuery.refetch() }]} />
+            )}
+          </>}>
             <Button variant="outline" onClick={closeImport}>
               닫기
             </Button>
@@ -1579,7 +1530,7 @@ export function MasterDataPage() {
             >
               {importMasterMutation.isPending ? '적용 중...' : '적용'}
             </Button>
-          </DialogFooter>
+          </SsooWorkspaceDialogFooter>
         </SsooWorkspaceDialogContent>
       </Dialog>
       {editorExit.dialog}{importExit.dialog}{importReplace.dialog}{profileDeleteDialog}
@@ -1650,6 +1601,9 @@ function ImportFileMappingPanel({
   sharedProfileHistory,
   selectedSharedProfileHistorySeq,
   isSharedProfileHistoryLoading,
+  sharedProfileHistoryError,
+  onRefreshSharedProfileHistory,
+  sharedProfileError,
   isSharedProfileMutating,
   isSharedProfileRefreshing,
   onRefreshSharedProfiles,
@@ -1680,13 +1634,16 @@ function ImportFileMappingPanel({
   sharedProfileHistory: PmsMasterImportProfileHistory[];
   selectedSharedProfileHistorySeq: string;
   isSharedProfileHistoryLoading: boolean;
+  sharedProfileHistoryError: unknown;
+  onRefreshSharedProfileHistory: () => void;
+  sharedProfileError: unknown;
   isSharedProfileMutating: boolean;
   isSharedProfileRefreshing: boolean;
   onRefreshSharedProfiles: () => void;
   onEntityChange: (entity: ImportEntityKey) => void;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   onMappingChange: (field: string, header: string) => void;
-  onSharedProfileChange: (profileId: string) => void;
+  onSharedProfileChange: (profileId: string) => boolean | void | Promise<boolean | void>;
   onSharedProfileNameChange: (profileName: string) => void;
   onSharedProfileDefaultChange: (checked: boolean) => void;
   onSharedProfileHistoryChange: (historySeq: string) => void;
@@ -1736,21 +1693,9 @@ function ImportFileMappingPanel({
       </div>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border px-3 py-3 lg:grid-cols-[220px_minmax(220px,1fr)_150px_auto]">
-        <SsooField label="공유 매핑">{controlProps => (
-          <Select value={selectedSharedProfileId} onValueChange={onSharedProfileChange}>
-            <SelectTrigger {...controlProps}>
-              <SelectValue placeholder="선택 안 함" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE_VALUE}>선택 안 함</SelectItem>
-              {sharedProfiles.map((profile) => (
-                <SelectItem key={profile.profileId} value={profile.profileId}>
-                  {profile.profileName}{profile.isDefault ? ' · 기본' : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}</SsooField>
+        <PmsEntityPicker label="공유 매핑" scopeKey={`master-import:${entity}:profile`} value={selectedSharedProfileId} clearValue={NONE_VALUE}
+          options={sharedProfiles.map(profile => ({ value: profile.profileId, label: profile.profileName, caption: profile.isDefault ? '기본' : undefined }))}
+          disabled={isSharedProfileMutating} loading={isSharedProfileRefreshing} error={sharedProfileError} onRetry={onRefreshSharedProfiles} onChange={onSharedProfileChange} />
         <SsooField label="공유 매핑명">
           <Input
             value={sharedProfileName}
@@ -1805,25 +1750,9 @@ function ImportFileMappingPanel({
 
       {selectedSharedProfileId !== NONE_VALUE && (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded border px-3 py-3 lg:grid-cols-[minmax(240px,1fr)_auto]">
-          <SsooField label="공유 매핑 이력">{controlProps => (
-            <Select
-              value={selectedSharedProfileHistorySeq}
-              onValueChange={onSharedProfileHistoryChange}
-              disabled={isSharedProfileHistoryLoading || sharedProfileHistory.length === 0}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue placeholder={isSharedProfileHistoryLoading ? '이력 불러오는 중' : '이력 선택'} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>이력 선택 안 함</SelectItem>
-                {sharedProfileHistory.map((history) => (
-                  <SelectItem key={history.historySeq} value={history.historySeq}>
-                    {formatImportProfileHistoryLabel(history)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}</SsooField>
+          <PmsEntityPicker label="공유 매핑 이력" scopeKey={`master-import:${entity}:${selectedSharedProfileId}:history`} value={selectedSharedProfileHistorySeq} clearValue={NONE_VALUE}
+            options={sharedProfileHistory.map(history => ({ value: history.historySeq, label: formatImportProfileHistoryLabel(history) }))}
+            disabled={isSharedProfileMutating} loading={isSharedProfileHistoryLoading} error={sharedProfileHistoryError} onRetry={onRefreshSharedProfileHistory} onChange={onSharedProfileHistoryChange} />
           <div className="flex items-end">
             <Button
               type="button"
@@ -1833,6 +1762,7 @@ function ImportFileMappingPanel({
               disabled={
                 selectedSharedProfileHistorySeq === NONE_VALUE ||
                 isSharedProfileHistoryLoading ||
+                Boolean(sharedProfileHistoryError) ||
                 isSharedProfileMutating
               }
             >
@@ -2480,116 +2410,84 @@ function SystemIntegrationTable({
 }
 
 function MasterFormFields({
+  disabled,
   tab,
   mode,
   editingId,
   formData,
-  customerOptions,
-  siteOptions,
-  catalogOptions,
-  instanceOptions,
   onChange,
 }: {
+  disabled: boolean;
   tab: MasterTab;
   mode: FormMode;
   editingId: string | null;
   formData: MasterFormData;
-  customerOptions: SelectOption[];
-  siteOptions: SelectOption[];
-  catalogOptions: SelectOption[];
-  instanceOptions: SelectOption[];
   onChange: <K extends keyof MasterFormData>(field: K, value: MasterFormData[K]) => void;
 }) {
   if (tab === 'sites') {
     return (
-      <div className="grid gap-4 py-4">
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="사이트 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
-          <TextField label="사이트명" required value={formData.name} onChange={(value) => onChange('name', value)} />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <SelectField label="고객사" value={formData.customerId} options={customerOptions} onChange={(value) => onChange('customerId', value)} />
-          <TextField label="사이트 유형" value={formData.siteTypeCode} placeholder="plant, office, data-center" onChange={(value) => onChange('siteTypeCode', value)} />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="지역 코드" value={formData.regionCode} placeholder="KR, US, EU" onChange={(value) => onChange('regionCode', value)} />
-          <TextField label="타임존" value={formData.timezone} placeholder="Asia/Seoul" onChange={(value) => onChange('timezone', value)} />
-        </div>
-        <TextField label="주소" value={formData.address} onChange={(value) => onChange('address', value)} />
+      <SsooFormGrid>
+        <TextField label="사이트 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
+        <TextField label="사이트명" required value={formData.name} onChange={(value) => onChange('name', value)} />
+        <PmsMasterPicker label="고객사" kind="customers" scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:customerId`} value={formData.customerId} disabled={disabled} onChange={value => onChange('customerId', value)} />
+        <TextField label="사이트 유형" value={formData.siteTypeCode} placeholder="plant, office, data-center" onChange={(value) => onChange('siteTypeCode', value)} />
+        <TextField label="지역 코드" value={formData.regionCode} placeholder="KR, US, EU" onChange={(value) => onChange('regionCode', value)} />
+        <TextField label="타임존" value={formData.timezone} placeholder="Asia/Seoul" onChange={(value) => onChange('timezone', value)} />
+        <TextField span="full" label="주소" value={formData.address} onChange={(value) => onChange('address', value)} />
         <TextField label="운영 담당" value={formData.operationOwnerName} onChange={(value) => onChange('operationOwnerName', value)} />
-        <TextField label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
-      </div>
+        <TextField span="full" label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
+      </SsooFormGrid>
     );
   }
 
   if (tab === 'catalogs') {
-    const parentOptions = editingId
-      ? catalogOptions.filter((option) => option.value !== editingId)
-      : catalogOptions;
     return (
-      <div className="grid gap-4 py-4">
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="시스템 종류 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
-          <TextField label="시스템 종류명" required value={formData.name} onChange={(value) => onChange('name', value)} />
-        </div>
-        <SelectField label="상위 시스템 종류" value={formData.parentSystemCatalogId} options={parentOptions} onChange={(value) => onChange('parentSystemCatalogId', value)} />
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="분류" value={formData.categoryCode} placeholder="ERP, MES, SCM" onChange={(value) => onChange('categoryCode', value)} />
-          <TextField label="벤더" value={formData.vendorName} onChange={(value) => onChange('vendorName', value)} />
-        </div>
-        <TextField label="설명" value={formData.description} onChange={(value) => onChange('description', value)} />
-        <TextField label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
-      </div>
+      <SsooFormGrid>
+        <TextField label="시스템 종류 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
+        <TextField label="시스템 종류명" required value={formData.name} onChange={(value) => onChange('name', value)} />
+        <PmsMasterPicker label="상위 시스템 종류" kind="catalogs" scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:parentSystemCatalogId`} value={formData.parentSystemCatalogId} disabled={disabled} excludeId={mode === 'edit' ? editingId : null} onChange={value => onChange('parentSystemCatalogId', value)} />
+        <TextField label="분류" value={formData.categoryCode} placeholder="ERP, MES, SCM" onChange={(value) => onChange('categoryCode', value)} />
+        <TextField label="벤더" value={formData.vendorName} onChange={(value) => onChange('vendorName', value)} />
+        <TextField span="full" label="설명" value={formData.description} onChange={(value) => onChange('description', value)} />
+        <TextField span="full" label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
+      </SsooFormGrid>
     );
   }
 
   if (tab === 'instances') {
     return (
-      <div className="grid gap-4 py-4">
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="인스턴스 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
-          <TextField label="인스턴스명" required value={formData.name} onChange={(value) => onChange('name', value)} />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <SelectField label="고객사" value={formData.customerId} options={customerOptions} onChange={(value) => onChange('customerId', value)} />
-          <SelectField label="플랜트/사이트" value={formData.siteId} options={siteOptions} onChange={(value) => onChange('siteId', value)} />
-        </div>
-        <SelectField label="시스템 종류" value={formData.systemCatalogId} options={catalogOptions} onChange={(value) => onChange('systemCatalogId', value)} />
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="환경" value={formData.environmentCode} placeholder="prod, dev, stage" onChange={(value) => onChange('environmentCode', value)} />
-          <TextField label="수명주기 상태" value={formData.lifecycleStatusCode} placeholder="active" onChange={(value) => onChange('lifecycleStatusCode', value)} />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <TextField label="운영 담당 유형" value={formData.operationOwnerTypeCode} placeholder="internal, vendor" onChange={(value) => onChange('operationOwnerTypeCode', value)} />
-          <TextField label="운영 담당" value={formData.operationOwnerName} onChange={(value) => onChange('operationOwnerName', value)} />
-        </div>
-        <TextField label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
-      </div>
+      <SsooFormGrid>
+        <TextField label="인스턴스 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
+        <TextField label="인스턴스명" required value={formData.name} onChange={(value) => onChange('name', value)} />
+        <PmsMasterPicker label="고객사" kind="customers" scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:customerId`} value={formData.customerId} disabled={disabled} onChange={value => onChange('customerId', value)} />
+        <PmsMasterPicker label="플랜트/사이트" kind="sites" scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:siteId`} value={formData.siteId} disabled={disabled} onChange={value => onChange('siteId', value)} />
+        <PmsMasterPicker label="시스템 종류" kind="catalogs" scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:systemCatalogId`} value={formData.systemCatalogId} disabled={disabled} onChange={value => onChange('systemCatalogId', value)} />
+        <TextField label="환경" value={formData.environmentCode} placeholder="prod, dev, stage" onChange={(value) => onChange('environmentCode', value)} />
+        <TextField label="수명주기 상태" value={formData.lifecycleStatusCode} placeholder="active" onChange={(value) => onChange('lifecycleStatusCode', value)} />
+        <TextField label="운영 담당 유형" value={formData.operationOwnerTypeCode} placeholder="internal, vendor" onChange={(value) => onChange('operationOwnerTypeCode', value)} />
+        <TextField label="운영 담당" value={formData.operationOwnerName} onChange={(value) => onChange('operationOwnerName', value)} />
+        <TextField span="full" label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
+      </SsooFormGrid>
     );
   }
 
   return (
-    <div className="grid gap-4 py-4">
-      <div className="grid grid-cols-2 gap-4">
-        <TextField label="인터페이스 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
-        <TextField label="인터페이스명" required value={formData.name} onChange={(value) => onChange('name', value)} />
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <SelectField label="출발 시스템" required value={formData.sourceSystemInstanceId} options={instanceOptions} onChange={(value) => onChange('sourceSystemInstanceId', value)} />
-        <SelectField label="도착 시스템" required value={formData.targetSystemInstanceId} options={instanceOptions} onChange={(value) => onChange('targetSystemInstanceId', value)} />
-      </div>
-      <div className="grid grid-cols-3 gap-4">
-        <TextField label="방향" value={formData.directionCode} placeholder="outbound, inbound" onChange={(value) => onChange('directionCode', value)} />
-        <TextField label="방식" value={formData.interfaceTypeCode} placeholder="API, EDI, batch" onChange={(value) => onChange('interfaceTypeCode', value)} />
-        <TextField label="상태" value={formData.statusCode} placeholder="active" onChange={(value) => onChange('statusCode', value)} />
-      </div>
-      <TextField label="설명" value={formData.description} onChange={(value) => onChange('description', value)} />
-      <TextField label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
-    </div>
+    <SsooFormGrid>
+      <TextField label="인터페이스 코드" required value={formData.code} disabled={mode === 'edit'} onChange={(value) => onChange('code', value)} />
+      <TextField label="인터페이스명" required value={formData.name} onChange={(value) => onChange('name', value)} />
+      <PmsMasterPicker label="출발 시스템" kind="instances" required scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:sourceSystemInstanceId`} value={formData.sourceSystemInstanceId} disabled={disabled} onChange={value => onChange('sourceSystemInstanceId', value)} />
+      <PmsMasterPicker label="도착 시스템" kind="instances" required scopeKey={`master:${tab}:${mode}:${editingId ?? 'new'}:targetSystemInstanceId`} value={formData.targetSystemInstanceId} disabled={disabled} onChange={value => onChange('targetSystemInstanceId', value)} />
+      <TextField label="방향" value={formData.directionCode} placeholder="outbound, inbound" onChange={(value) => onChange('directionCode', value)} />
+      <TextField label="방식" value={formData.interfaceTypeCode} placeholder="API, EDI, batch" onChange={(value) => onChange('interfaceTypeCode', value)} />
+      <TextField label="상태" value={formData.statusCode} placeholder="active" onChange={(value) => onChange('statusCode', value)} />
+      <TextField span="full" label="설명" value={formData.description} onChange={(value) => onChange('description', value)} />
+      <TextField span="full" label="메모" value={formData.memo} onChange={(value) => onChange('memo', value)} />
+    </SsooFormGrid>
   );
 }
 
 function TextField({
+  span,
   label,
   value,
   onChange,
@@ -2603,9 +2501,10 @@ function TextField({
   required?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  span?: 1 | 2 | 3 | 'full';
 }) {
   return (
-    <SsooField label={label} required={required}>
+    <SsooField label={label} required={required} span={span}>
       <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -2616,41 +2515,6 @@ function TextField({
   );
 }
 
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-  required,
-}: {
-  label: string;
-  value: string;
-  options: SelectOption[];
-  onChange: (value: string) => void;
-  required?: boolean;
-}) {
-  const hasCurrentValue = Boolean(value) && !options.some((option) => option.value === value);
-
-  return (
-    <SsooField label={label} required={required} group
-      error={options.find(option => option.value === value)?.disabled ? '연결 대상이 비활성입니다. 사용 중인 대상으로 변경하거나 해당 기준정보의 전체 목록에서 재활성화한 후 저장하세요.' : undefined}>
-      {controlProps => <Select value={value || NONE_VALUE} onValueChange={(nextValue) => onChange(nextValue === NONE_VALUE ? '' : nextValue)}>
-        <SelectTrigger {...controlProps}>
-          <SelectValue placeholder="선택 안 함" />
-        </SelectTrigger>
-        <SelectContent>
-          {!required && <SelectItem value={NONE_VALUE}>선택 안 함</SelectItem>}
-          {hasCurrentValue && <SelectItem value={value}>{value}</SelectItem>}
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}{option.caption ? ` · ${option.caption}` : ''}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>}
-    </SsooField>
-  );
-}
 
 function RowActions({
   active,

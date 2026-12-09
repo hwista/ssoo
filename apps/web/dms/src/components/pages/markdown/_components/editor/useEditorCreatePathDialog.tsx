@@ -44,6 +44,15 @@ export function useEditorCreatePathDialog(currentFilePath?: string | null) {
   // 업로드 대기 중인 이미지 (blob URL → File)
   const pendingImagesRef = React.useRef<PendingImageMap>(new Map());
 
+  React.useEffect(() => () => {
+    saveLocationResolverRef.current?.(null);
+    imageResolverRef.current?.(null);
+    linkResolverRef.current?.(null);
+    saveLocationResolverRef.current = null;
+    imageResolverRef.current = null;
+    linkResolverRef.current = null;
+  }, []);
+
   const requestSaveLocation = React.useCallback((params: {
     suggestedTitle?: string;
     suggestedDirectory?: string;
@@ -52,6 +61,7 @@ export function useEditorCreatePathDialog(currentFilePath?: string | null) {
     contentType?: 'document' | 'template';
   }) => {
     return new Promise<CreatePathResult | null>((resolve) => {
+      saveLocationResolverRef.current?.(null);
       saveLocationResolverRef.current = resolve;
       setSaveLocationState({
         open: true,
@@ -80,6 +90,7 @@ export function useEditorCreatePathDialog(currentFilePath?: string | null) {
 
   const requestImageUrl = React.useCallback(() => {
     return new Promise<string | null>((resolve) => {
+      imageResolverRef.current?.(null);
       imageResolverRef.current = resolve;
       setImageDialogOpen(true);
     });
@@ -87,6 +98,7 @@ export function useEditorCreatePathDialog(currentFilePath?: string | null) {
 
   const requestLinkUrl = React.useCallback(() => {
     return new Promise<string | null>((resolve) => {
+      linkResolverRef.current?.(null);
       linkResolverRef.current = resolve;
       setLinkDialogOpen(true);
     });

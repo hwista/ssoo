@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion, SsooEntityPickerField } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter, SsooWorkspaceDialogForm as DialogForm } from '@ssoo/web-shell';
 import { SsooField, SsooSearchableSelect, useSsooUnsavedChanges, useSsooWorkspaceConfirm } from '@ssoo/web-shell';
 import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
@@ -11,12 +13,13 @@ import { getAdminTabOptions } from '@/components/layout/navigation';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
 
 import { OperationHistoryButton } from '../access/OperationHistoryButton';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { SsooGridText, SsooGridActions, SsooErrorNotice, SsooDataWorkspaceToolbar, SsooDataGrid, type SsooDataGridColumnDef, SsooDataWorkspacePage, type SsooWorkspacePageProps } from '@ssoo/web-shell';
-import { Button, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import type { CommonPermissionTarget, ManagedCommonPermission } from '@ssoo/types/common';
 import { useCommonPermissions, useChangeCommonPermission } from '@/hooks/queries/useCommonPermissions';
 import { usePermissionCatalog } from '@/hooks/queries/useAccessOps';
+import { CompleteTargetPicker } from '../access/CompleteTargetPicker';
 import { useUserList } from '@/hooks/queries/useUsers';
 import { useOrganizationList } from '@/hooks/queries/useOrganizations';
 import { toIsoInput, toLocalInput } from '../access/ParticipationTargets';
@@ -38,7 +41,14 @@ export function CommonPermissionsPanel({ kind, fixedTargetId, onNavigate, showHe
   const mutation = useChangeCommonPermission(kind);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [targetId, setTargetId] = useState('');
+  const [targetValidationError, setTargetValidationError] = useState<string>();
+  const targetTrigger = useRef<HTMLButtonElement>(null);
   const [permissionCode, setPermissionCode] = useState('');
+  const [permissionPickerOpen, setPermissionPickerOpen] = useState(false);
+  const [permissionSearch, setPermissionSearch] = useState('');
+  const [permissionQuery, setPermissionQuery] = useState('');
+  const [permissionError, setPermissionError] = useState<string>();
+  const permissionTrigger = useRef<HTMLButtonElement>(null);
   const [effect, setEffect] = useState<'grant' | 'revoke'>('grant');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -62,13 +72,20 @@ export function CommonPermissionsPanel({ kind, fixedTargetId, onNavigate, showHe
 
   const open = (value: Editor) => {
     setEditorBaseline(JSON.stringify({ targetId: value.row?.targetId ?? targetFilter, permissionCode: value.row?.permissionCode ?? '', effect: value.row?.effect ?? 'grant', from: toLocalInput(value.row?.effectiveFrom ?? null), to: toLocalInput(value.row?.effectiveTo ?? null), reason: '' }));
+    setTargetValidationError(undefined); setPermissionError(undefined); setPermissionPickerOpen(false);
     mutation.reset(); setNotice(''); setEditor(value); setTargetId(value.row?.targetId ?? targetFilter);
     setPermissionCode(value.row?.permissionCode ?? ''); setEffect(value.row?.effect ?? 'grant');
     setFrom(toLocalInput(value.row?.effectiveFrom ?? null)); setTo(toLocalInput(value.row?.effectiveTo ?? null)); setReason('');
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!editor || !reason.trim() || dateIssue) return;
+    if (!editor || mutation.isPending || !reason.trim() || dateIssue) return;
+    if (editor.mode !== 'revoke' && !targetId) {
+      setTargetValidationError('대상을 선택해 주세요.');
+      targetTrigger.current?.focus();
+      return;
+    }
+    if (editor.mode !== 'revoke' && !permissionCode) { setPermissionError('공통 권한을 선택해 주세요.'); permissionTrigger.current?.focus(); return; }
     try {
       if (editor.mode === 'revoke' && editor.row) await mutation.mutateAsync({ mode: 'revoke', id: editor.row.id, value: { reason: reason.trim(), expectedUpdatedAt: editor.row.updatedAt } });
       else {
@@ -119,18 +136,43 @@ export function CommonPermissionsPanel({ kind, fixedTargetId, onNavigate, showHe
         <SsooDataWorkspaceToolbar {...toolbar} />{feedback}
         <div className="min-w-0"><SsooDataGrid {...table} /></div>
       </SsooWorkspaceSection>}
-    <Dialog open={!!editor} onOpenChange={value => { if (!value) void closeEditor(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>{title} {editor?.mode === 'revoke' ? '회수' : '편집'}</DialogTitle><DialogDescription>{kind === 'organization' ? '선택한 조직의 유효 구성원에게 직접 적용하며 상위·하위 조직으로 상속하지 않습니다.' : editor?.mode === 'revoke' ? '차단 예외를 회수하면 다른 경로의 허용 권한이 다시 적용될 수 있습니다.' : '같은 기능에 허용과 차단이 겹치면 차단이 우선합니다.'}</DialogDescription></DialogHeader>
-      <form onSubmit={submit} className="space-y-3">
-        {editor?.mode !== 'revoke' ? <><SsooField group required label="대상"><SsooSearchableSelect label="대상" required value={targetId} disabled={!!fixedTargetId || !!editor?.row || mutation.isPending} onChange={setTargetId} options={editor?.row && !targets.some(item => item.id === targetId) ? [...targetOptions, { value: targetId, label: editor.row.targetName }] : targetOptions} /></SsooField>
-          <SsooField required label="공통 권한"><NativeSelect required value={permissionCode} disabled={!!editor?.row || mutation.isPending} onChange={event => setPermissionCode(event.target.value)}><option value="">권한 선택</option>{editor?.row && !permissions.some(item => item.permissionCode === permissionCode) ? <option value={permissionCode}>{editor.row.permissionName} (중지)</option> : null}{permissions.map(item => <option key={item.permissionCode} value={item.permissionCode}>{item.permissionName} · {item.permissionCode}</option>)}</NativeSelect></SsooField>
+    <Dialog open={!!editor} onOpenChange={value => { if (!value) void closeEditor(); }}><SsooWorkspaceDialogContent size="detail">
+      <DialogHeader><DialogTitle>{title} {editor?.mode === 'revoke' ? '회수' : '편집'}</DialogTitle><DialogDescription>{kind === 'organization' ? '선택한 조직의 유효 구성원에게 직접 적용하며 상위·하위 조직으로 상속하지 않습니다.' : editor?.mode === 'revoke' ? '차단 예외를 회수하면 다른 경로의 허용 권한이 다시 적용될 수 있습니다.' : '같은 기능에 허용과 차단이 겹치면 차단이 우선합니다.'}</DialogDescription></DialogHeader>
+
+      <DialogForm onSubmit={submit}><DialogBody><SsooFormGrid>
+        {editor?.mode !== 'revoke' ? <><CompleteTargetPicker label="대상" scopeKey={`${gridUserId}:${kind}:${editor?.mode}:${editor?.row?.id ?? 'new'}`} required value={targetId} validationError={targetValidationError} triggerRef={targetTrigger}
+          disabled={!!fixedTargetId || !!editor?.row || mutation.isPending} onChange={value => { setTargetId(value); setTargetValidationError(undefined); }}
+          options={targets.map(item => ({ id: item.id, title: item.name, status: item.active ? '활성' : '중지' }))}
+          fallback={editor?.row?.targetName} loading={kind === 'organization' ? organizations.isFetching : users.isFetching}
+          error={targetError} onRetry={() => kind === 'organization' ? organizations.refetch() : users.refetch()} />
+          <SsooEntityPickerField label="공통 권한" required allowClearWhenRequired emptyText="권한 선택" error={permissionError} triggerRef={permissionTrigger}
+            scopeKey={`common-permission:${gridUserId ?? ''}:${kind}:${editor?.mode ?? ''}:${editor?.row?.id ?? 'new'}:${!!editor}`}
+            disabled={!editor || !!editor.row || mutation.isPending}
+            open={!!editor && permissionPickerOpen} onOpenChange={value => { setPermissionPickerOpen(value); if (value) { setPermissionSearch(''); setPermissionQuery(''); } }}
+            selection={permissionCode ? { key: permissionCode, title: permissions.find(item => item.permissionCode === permissionCode)?.permissionName ?? `${editor?.row?.permissionName ?? '이전 선택 권한'} (중지)` } : null}
+            query={permissionSearch} onQueryChange={setPermissionSearch} onSearch={setPermissionQuery} placeholder="권한 이름 또는 코드"
+            onSelect={permission => {
+              if (!editor || editor.row || mutation.isPending || !permissions.some(item => item.permissionCode === permission.permissionCode)) return false;
+              if (permission.permissionCode === permissionCode) return;
+              setPermissionCode(permission.permissionCode); setPermissionError(undefined);
+            }}
+            onClear={() => { setPermissionCode(''); setPermissionError(undefined); }}
+            picker={{
+              items: permissions.filter(item => `${item.permissionName} ${item.permissionCode}`.toLocaleLowerCase().includes(permissionQuery.toLocaleLowerCase())),
+              itemKey: item => item.permissionCode, columnLabels: { title: '공통 권한', detail: '권한 코드' },
+              describe: permission => ({ title: permission.permissionName, detail: permission.permissionCode, selectLabel: `${permission.permissionName} 선택` }),
+              loading: catalog.isFetching, error: catalog.error, errorActions: [{ label: '공통 권한 다시 조회', onClick: () => catalog.refetch() }],
+              empty: { message: '검색 조건에 맞는 공통 권한이 없습니다.' },
+            }}
+          />
           {kind === 'user' ? <SsooField label="예외 효과"><NativeSelect value={effect} disabled={mutation.isPending} onChange={event => setEffect(event.target.value as typeof effect)}><option value="grant">허용</option><option value="revoke">차단</option></NativeSelect></SsooField> : <SsooField label="적용 시작"><Input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} disabled={mutation.isPending} /></SsooField>}
           <SsooField label="적용 종료 (비워 두면 제한 없음)"><Input type="datetime-local" value={to} onChange={event => setTo(event.target.value)} disabled={mutation.isPending} /></SsooField>
-        </> : <p className="text-sm">{editor.row?.targetName} · {editor.row?.permissionName} · {editor.row?.effect === 'grant' ? '허용' : '차단'} 기록을 회수합니다.</p>}
-        <SsooField required label="변경 사유"><Textarea required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} disabled={mutation.isPending} /></SsooField>
-        {dateIssue ? <SsooErrorNotice message={dateIssue} /> : null}
-        {mutation.isError ? <SsooErrorNotice error={mutation.error} /> : null}
-        <DialogFooter><Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => { void closeEditor(); }}>취소</Button><Button type="submit" disabled={mutation.isPending || !!dateIssue || !targetId || !permissionCode || !reason.trim()}>{mutation.isPending ? '처리 중...' : editor?.mode === 'revoke' ? '회수 실행' : '저장'}</Button></DialogFooter>
-      </form>
+        </> : <SsooFormRegion><p className="text-sm">{editor.row?.targetName} · {editor.row?.permissionName} · {editor.row?.effect === 'grant' ? '허용' : '차단'} 기록을 회수합니다.</p></SsooFormRegion>}<SsooField span="full" required label="변경 사유"><Textarea required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} disabled={mutation.isPending} /></SsooField>{dateIssue ? <SsooFormRegion><SsooErrorNotice message={dateIssue} /></SsooFormRegion> : null}
+      </SsooFormGrid></DialogBody>
+        <DialogFooter feedback={mutation.isError ? <SsooErrorNotice error={mutation.error} /> : null}><Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => { void closeEditor(); }}>취소</Button><Button type="submit" disabled={mutation.isPending || !!dateIssue || !permissionCode || !reason.trim()}>{mutation.isPending ? '처리 중...' : editor?.mode === 'revoke' ? '회수 실행' : '저장'}</Button>
+        </DialogFooter>
+      </DialogForm>
+
     </SsooWorkspaceDialogContent></Dialog>{discardDialog}
   </>;
 }

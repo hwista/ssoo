@@ -87,7 +87,7 @@ function renderBmsPage(tab: BmsTabItem, active = true) {
     return <CostPlanPreviewWorkspaceMdiPage path={tab.path} active={active} />;
   }
 
-  if (pathname === '/operations/access') return <SsooWorkspacePage title="BMS 역할·권한"><SharedApplicationAccess application="bms" /></SsooWorkspacePage>;
+  if (pathname === '/operations/access') return <SsooWorkspacePage title="BMS 역할·권한" scrollBody><SharedApplicationAccess application="bms" /></SsooWorkspacePage>;
 
   if (pathname === '/operations') {
     return <OperationsPreviewWorkspaceMdiPage path={tab.path} />;

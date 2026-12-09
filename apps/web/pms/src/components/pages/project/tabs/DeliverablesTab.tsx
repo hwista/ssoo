@@ -1,26 +1,37 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import { useAuthStore } from '@/stores/auth.store';
+import type { CloseoutApprovalFailureHandler } from './CloseoutApprovalRoutePanel';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooErrorNotice,
+  SsooWorkspaceDialogContent,
+} from '@ssoo/web-shell';
 import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { deliverableKeys } from '@/hooks/queries/useProjects';
-import { SsooField, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useId, useRef } from 'react';
-import { SsooWorkspaceSection } from '@ssoo/web-shell';
 
 import { DeliverableRecordEditor } from './CloseoutRecordEditors';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useTabValue } from '@/hooks/useTabValue';
 import { useTabStore } from '@/stores';
 import { projectReturnParams } from '@/lib/project-navigation';
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
 
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
 
 import { Badge, type BadgeProps } from '@ssoo/web-ui';
 
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { FileOutput, Plus, Settings2, Trash2, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -33,13 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
   useProjectAccess,
   useProjectMemberRecords,
@@ -100,6 +105,7 @@ const INITIAL_FORM = {
 
 const TEMPLATE_DIALOG_DEFAULT = '__default__';
 type TemplateApplyMode = 'append' | 'replace';
+type TemplateFeedbackOwner = { projectId: number; statusCode: string; userId: string | null };
 
 
 interface Props {
@@ -218,9 +224,22 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
   const eventLookup = new Map(events.map((event) => [String(event.eventId), event] as const));
   const canManageDeliverables = !projectAccessQuery.isError && (accessResponse?.data?.features.canManageDeliverables ?? false);
 
+  const currentUserId = useAuthStore(state => state.user?.userId ?? null);
   const templateReplaceId = useId();
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [showTemplateDialog, setShowTemplateDialogState] = useState(false);
+  const templateFeedbackOwner = useRef<TemplateFeedbackOwner | null>(null);
+  const [templateFailure, setTemplateFailure] = useState<{ owner: TemplateFeedbackOwner; error: unknown; description: string } | null>(null);
+  const setShowTemplateDialog = useCallback((open: boolean) => {
+    templateFeedbackOwner.current = open ? { projectId, statusCode, userId: currentUserId } : null;
+    setTemplateFailure(null);
+    setShowTemplateDialogState(open);
+  }, [projectId, statusCode, currentUserId]);
+  if (showTemplateDialog && (!templateFeedbackOwner.current || templateFeedbackOwner.current.projectId !== projectId
+    || templateFeedbackOwner.current.statusCode !== statusCode || templateFeedbackOwner.current.userId !== currentUserId)) {
+    templateFeedbackOwner.current = { projectId, statusCode, userId: currentUserId };
+  }
+  useEffect(() => () => { templateFeedbackOwner.current = null; }, []);
   const [selectedTemplateCode, setSelectedTemplateCode] = useTabValue(`selectedTemplateCode.deliverables.${statusCode}`, TEMPLATE_DIALOG_DEFAULT);
   const [templateApplyMode, setTemplateApplyMode] = useState<TemplateApplyMode>('append');
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -249,8 +268,9 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
     error instanceof Error && error.message ? error.message : fallback
   );
 
-  const handleApplyTemplate = async (groupCode?: string, applyMode: TemplateApplyMode = 'append') => {
+  const handleApplyTemplate = async (groupCode?: string, applyMode: TemplateApplyMode = 'append', feedbackOwner: TemplateFeedbackOwner | null = null) => {
     if (applying.current || applyTemplate.isPending || !canManageDeliverables) return;
+    if (feedbackOwner && templateFeedbackOwner.current === feedbackOwner) setTemplateFailure(null);
     applying.current = true;
     try {
       const result = await applyTemplate.mutateAsync({
@@ -270,9 +290,12 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
       });
       setShowTemplateDialog(false);
     } catch (error) {
-      toast.error('산출물 템플릿을 적용하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
+      const description = getErrorMessage(error, '잠시 후 다시 시도해주세요.');
+      if (feedbackOwner && templateFeedbackOwner.current === feedbackOwner) {
+        setTemplateFailure({ owner: feedbackOwner, error, description });
+      } else {
+        toast.error('산출물 템플릿을 적용하지 못했습니다.', { description });
+      }
     } finally { applying.current = false; }
   };
 
@@ -344,7 +367,7 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
     });
   };
 
-  const handleSaveApprovalRoute = async (item: DeliverableItem, approverUserIds: string[]) => {
+  const handleSaveApprovalRoute = async (item: DeliverableItem, approverUserIds: string[], onFailure?: CloseoutApprovalFailureHandler) => {
     try {
       await replaceApprovalRoute.mutateAsync({
         projectId,
@@ -360,9 +383,8 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
       toast.success('산출물 승인선을 저장했습니다.');
       return true;
     } catch (error) {
-      toast.error('산출물 승인선을 저장하지 못했습니다.', {
-        description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'),
-      });
+      const failure = { title: '산출물 승인선을 저장하지 못했습니다.', description: getErrorMessage(error, '잠시 후 다시 시도해주세요.'), error };
+      if (!onFailure?.(failure)) toast.error(failure.title, { description: failure.description });
       return false;
     }
   };
@@ -372,6 +394,7 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
     approvalStepId: string,
     approvalStatusCode: 'approved' | 'rejected' | 'skipped',
     memo?: string,
+    onFailure?: CloseoutApprovalFailureHandler,
   ) => {
     try {
       await decideApprovalStep.mutateAsync({
@@ -384,9 +407,8 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
       toast.success(approvalStatusCode === 'approved' ? '산출물을 승인했습니다.' : '산출물을 반려했습니다.');
       return true;
     } catch (error) {
-      toast.error('산출물 승인 상태를 변경하지 못했습니다.', {
-        description: getErrorMessage(error, '지정 승인자만 처리할 수 있습니다.'),
-      });
+      const failure = { title: '산출물 승인 상태를 변경하지 못했습니다.', description: getErrorMessage(error, '지정 승인자만 처리할 수 있습니다.'), error };
+      if (!onFailure?.(failure)) toast.error(failure.title, { description: failure.description });
       return false;
     }
   };
@@ -398,8 +420,8 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
     disabled: !canManageDeliverables || projectDeliverablesQuery.isError || projectMembersQuery.isError,
     decisionDisabled: projectAccessQuery.isError || projectDeliverablesQuery.isError || projectMembersQuery.isError || !accessResponse?.data?.features.canViewProject,
     isSaving: replaceApprovalRoute.isPending, isDeciding: decideApprovalStep.isPending,
-    onSave: approverUserIds => handleSaveApprovalRoute(d, approverUserIds),
-    onDecide: (stepId, status, memo) => handleDecideApprovalStep(d, stepId, status, memo),
+    onSave: (approverUserIds, onFailure) => handleSaveApprovalRoute(d, approverUserIds, onFailure),
+    onDecide: (stepId, status, memo, onFailure) => handleDecideApprovalStep(d, stepId, status, memo, onFailure),
   })));
 
   return (
@@ -624,122 +646,107 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
       )}</SsooWorkspaceSection>
 
       <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
-        <SsooWorkspaceDialogContent size="detail">
-          <DialogHeader>
-            <DialogTitle>산출물 추가</DialogTitle>
-            <DialogDescription>프로젝트에 새 산출물을 등록합니다.</DialogDescription>
-          </DialogHeader>
-
-          <fieldset disabled={upsertDeliverable.isPending} className="space-y-4 py-2">
-            <SsooField label="산출물 선택">{controlProps => (<Select value={availableDeliverables.some(item => item.deliverableCode === formData.deliverableCode) ? formData.deliverableCode : ''} onValueChange={deliverableCode => setFormData({ ...formData, deliverableCode })}>
-                <SelectTrigger {...controlProps}><SelectValue placeholder="산출물 이름으로 선택" /></SelectTrigger>
-                <SelectContent>{availableDeliverables.map(item => <SelectItem key={item.deliverableCode} value={item.deliverableCode}>{item.deliverableName} · {item.deliverableCode}</SelectItem>)}</SelectContent>
-              </Select>)}</SsooField>
-            <SsooField label="산출물 코드 (직접 입력)" required><Input
-                placeholder="예: DLV-001"
-                value={formData.deliverableCode}
-                onChange={(e) => setFormData({ ...formData, deliverableCode: e.target.value })}
-              /></SsooField>
-
-            <SsooField label="제출 상태">{controlProps => (<Select
-                value={formData.submissionStatusCode}
-                onValueChange={(value) => setFormData({ ...formData, submissionStatusCode: value })}
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>산출물 추가</DialogTitle>
+              <DialogDescription>프로젝트에 새 산출물을 등록합니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={upsertDeliverable.isPending} className="min-w-0 py-2">
+                <SsooFormGrid>
+                  <PmsEntityPicker label="산출물" loading={deliverableTemplateGroupsQuery.isFetching} error={deliverableTemplateGroupsQuery.error} onRetry={() => { void deliverableTemplateGroupsQuery.refetch(); }} clearable={false} scopeKey={`project:${projectId}:${statusCode}:deliverable`} value={formData.deliverableCode}
+                    options={availableDeliverables.map(item => ({ value: item.deliverableCode, label: item.deliverableName, caption: item.deliverableCode }))} disabled={upsertDeliverable.isPending}
+                    onChange={deliverableCode => setFormData({ ...formData, deliverableCode })} />
+                  <SsooField label="산출물 코드 (직접 입력)" required><Input
+                    placeholder="예: DLV-001"
+                    value={formData.deliverableCode}
+                    onChange={(e) => setFormData({ ...formData, deliverableCode: e.target.value })}
+                  /></SsooField>
+                  <SsooField label="제출 상태">{controlProps => (<Select
+                    value={formData.submissionStatusCode}
+                    onValueChange={(value) => setFormData({ ...formData, submissionStatusCode: value })}
+                  >
+                    <SelectTrigger {...controlProps}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VISIBLE_SUBMISSION_STATUS_CODES.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {SUBMISSION_STATUS_LABELS[code]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <PmsEntityPicker label="연결 이벤트" loading={projectEventsQuery.isFetching} error={projectEventsQuery.error} onRetry={() => { void projectEventsQuery.refetch(); }} scopeKey={`project:${projectId}:DeliverablesTab.tsx:event`} value={formData.eventId} clearValue="none"
+                    options={events.map(row => ({ value: String(row.eventId), label: row.eventName }))} disabled={upsertDeliverable.isPending}
+                    onChange={value => setFormData({ ...formData, eventId: value })} />
+                  <SsooField span="full" label="메모 (선택)"><Textarea
+                    placeholder="산출물에 대한 메모"
+                    rows={3}
+                    value={formData.memo}
+                    onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
+                  /></SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {upsertDeliverable.isError && <SsooErrorNotice error={upsertDeliverable.error} />}
+            </>}>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={closeCreate}
               >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {VISIBLE_SUBMISSION_STATUS_CODES.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {SUBMISSION_STATUS_LABELS[code]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-
-            <SsooField label="연결 이벤트">{controlProps => (<Select
-                value={formData.eventId}
-                onValueChange={(value) => setFormData({ ...formData, eventId: value })}
+                취소
+              </Button>
+              <Button
+                className="w-full sm:w-auto"
+                onClick={handleCreate}
+                disabled={!formData.deliverableCode.trim() || upsertDeliverable.isPending || !canManageDeliverables}
               >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">미연결</SelectItem>
-                  {events.map((event) => (
-                    <SelectItem key={String(event.eventId)} value={String(event.eventId)}>
-                      {event.eventName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-
-            <SsooField label="메모 (선택)"><Textarea
-                placeholder="산출물에 대한 메모"
-                rows={3}
-                value={formData.memo}
-                onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
-              /></SsooField>
-          </fieldset>
-
-          {upsertDeliverable.isError && <SsooErrorNotice error={upsertDeliverable.error} />}
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={closeCreate}
-            >
-              취소
-            </Button>
-            <Button
-              className="w-full sm:w-auto"
-              onClick={handleCreate}
-              disabled={!formData.deliverableCode.trim() || upsertDeliverable.isPending || !canManageDeliverables}
-            >
-              {upsertDeliverable.isPending ? '등록 중...' : '등록'}
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+                {upsertDeliverable.isPending ? '등록 중...' : '등록'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
 
       <Dialog open={showTemplateDialog} onOpenChange={open => { if (!applyTemplate.isPending) setShowTemplateDialog(open); }}>
-        <SsooWorkspaceDialogContent size="detail">
-          <DialogHeader>
-            <DialogTitle>산출물 템플릿</DialogTitle>
-            <DialogDescription>현재 단계에 적용할 템플릿을 선택합니다. 현재 목록으로 새 템플릿을 작성할 수도 있습니다.</DialogDescription>
-          </DialogHeader>
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>산출물 템플릿</DialogTitle>
+              <DialogDescription>현재 단계에 적용할 템플릿을 선택합니다. 현재 목록으로 새 템플릿을 작성할 수도 있습니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <div className="space-y-5 py-2">
+                <div className="space-y-3 rounded-md border p-3">
+                  <PmsEntityPicker label="적용 템플릿" loading={deliverableTemplateGroupsQuery.isFetching} error={deliverableTemplateGroupsQuery.error} onRetry={() => { void deliverableTemplateGroupsQuery.refetch(); }} scopeKey={`project:${projectId}:${statusCode}:DeliverablesTab.tsx:template`} value={selectedTemplateCode} clearable={false}
+                    options={[{ value: TEMPLATE_DIALOG_DEFAULT, label: '상태 기본 템플릿' }, ...templateGroups.map(group => ({ value: group.groupCode, label: group.groupName, caption: `${group.items.length}개` }))]}
+                    disabled={applyTemplate.isPending} onChange={setSelectedTemplateCode} />
+                  <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2">
+                    <Checkbox
+                      id={templateReplaceId}
+                      checked={templateApplyMode === 'replace'}
+                      onCheckedChange={(checked) => setTemplateApplyMode(checked === true ? 'replace' : 'append')}
+                    />
+                    <label htmlFor={templateReplaceId} className="text-sm font-medium">
+                      기존 산출물 교체
+                    </label>
+                  </div>
 
-          <div className="space-y-5 py-2">
-            <div className="space-y-3 rounded-md border p-3">
-              <SsooField label="적용 템플릿">{controlProps => (<Select value={selectedTemplateCode} onValueChange={setSelectedTemplateCode}>
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={TEMPLATE_DIALOG_DEFAULT}>상태 기본 템플릿</SelectItem>
-                    {templateGroups.map((group) => (
-                      <SelectItem key={group.groupCode} value={group.groupCode}>
-                        {group.groupName} ({group.items.length})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2">
-                <Checkbox
-                  id={templateReplaceId}
-                  checked={templateApplyMode === 'replace'}
-                  onCheckedChange={(checked) => setTemplateApplyMode(checked === true ? 'replace' : 'append')}
-                />
-                <label htmlFor={templateReplaceId} className="text-sm font-medium">
-                  기존 산출물 교체
-                </label>
+                </div>
+
+
               </div>
+            </SsooWorkspaceDialogBody>
+
+            <SsooWorkspaceDialogFooter feedback={templateFailure && templateFailure.owner === templateFeedbackOwner.current ? <SsooErrorNotice error={templateFailure.error} message={<span>산출물 템플릿을 적용하지 못했습니다.</span>}><p>{templateFailure.description}</p></SsooErrorNotice> : null} leading={<Button variant="outline" onClick={handleOpenTemplateDraft} disabled={deliverables.length === 0}>현재 목록으로 템플릿 작성 열기</Button>}>
               <Button
                 className="w-full sm:w-auto"
                 onClick={() =>
                   handleApplyTemplate(
                     selectedTemplateCode === TEMPLATE_DIALOG_DEFAULT ? undefined : selectedTemplateCode,
                     templateApplyMode,
+                    templateFeedbackOwner.current,
                   )
                 }
                 disabled={applyTemplate.isPending}
@@ -747,11 +754,8 @@ export function DeliverablesTab({ projectId, statusCode, targetItemCode }: Props
                 <Wand2 className="h-4 w-4" />
                 {applyTemplate.isPending ? '적용 중...' : '선택 템플릿 적용'}
               </Button>
-            </div>
-
-            <Button variant="outline" onClick={handleOpenTemplateDraft} disabled={deliverables.length === 0}>현재 목록으로 템플릿 작성 열기</Button>
-          </div>
-        </SsooWorkspaceDialogContent>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
     </>
     </QueryReadState>

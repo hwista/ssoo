@@ -3,10 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Share2 } from 'lucide-react';
-import { SsooErrorNotice, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooField, SsooFormGrid, SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 import {
-  Button, Dialog, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, DialogTrigger, Input,
+  Button, Dialog, DialogDescription,
+  DialogTitle, DialogTrigger, Input,
 } from '@ssoo/web-ui';
 
 export function SharePostButton({ postId, disabled = false }: { postId: string; disabled?: boolean }) {
@@ -46,7 +46,7 @@ export function SharePostButton({ postId, disabled = false }: { postId: string; 
       await navigator.clipboard.writeText(url);
       if (attempt.current === current) setStatus('링크를 복사했습니다.');
     } catch {
-      if (attempt.current === current) setError('자동으로 복사하지 못했습니다. 아래 링크를 직접 복사해 주세요.');
+      if (attempt.current === current) setError('자동으로 복사하지 못했습니다. 표시된 링크를 직접 복사해 주세요.');
     } finally {
       if (attempt.current === current) setCopying(false);
     }
@@ -60,20 +60,22 @@ export function SharePostButton({ postId, disabled = false }: { postId: string; 
         </Button>
       </DialogTrigger>
       <SsooWorkspaceDialogContent>
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>게시물 공유</DialogTitle>
           <DialogDescription>링크를 받은 사람도 로그인과 게시물 열람 권한이 필요합니다.</DialogDescription>
-        </DialogHeader>
-        <p role="status" aria-live="polite" className="text-body-sm">{status}</p>
-        {error && <SsooErrorNotice message={error} />}
-        <div className="space-y-1">
-          <label htmlFor={id} className="text-body-sm">게시물 링크</label>
-          <Input id={id} value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
-        </div>
-        <DialogFooter className="gap-2">
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <SsooFormGrid><SsooField label="게시물 링크" htmlFor={id} span="full">
+            <Input id={id} value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
+          </SsooField></SsooFormGrid>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={status || error ? <>
+            <p role="status" aria-live="polite" className="text-body-sm">{status}</p>
+            {error && <SsooErrorNotice message={error} />}
+          </> : null}>
           <Button variant="outline" onClick={() => changeOpen(false)}>닫기</Button>
           <Button disabled={copying || disabled} onClick={() => void copy()}>{copying ? '복사 중...' : '링크 복사'}</Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog>
   );

@@ -1,5 +1,6 @@
 'use client';
-import { SsooProgramLink, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
+import { SsooProgramLink, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooEntityPickerField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent, SsooWorkspaceDisclosure, SsooWorkspaceSection } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -7,7 +8,7 @@ import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
 import { programPath } from './program-context';
 import { useState } from 'react';
 import type { CommonOperationEvent, CommonOperationHistoryFilter } from '@ssoo/types/common';
-import { type ButtonProps, Dialog, DialogHeader, DialogTitle, DialogDescription, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
+import { type ButtonProps, Dialog, DialogTitle, DialogDescription, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { SsooGridText, SsooErrorNotice, SsooDataWorkspacePage, SsooDataWorkspaceToolbar, SsooDataGrid, type SsooDataGridColumnDef, type SsooWorkspacePageProps } from '@ssoo/web-shell';
 import { useOperationHistory, useOperationHistoryDetail } from '@/hooks/queries/useOperationHistory';
 import { useUserList } from '@/hooks/queries/useUsers';
@@ -24,6 +25,32 @@ const programPaths: Record<string, string> = { membership: '/memberships', 'serv
 const eventLabels: Record<string, string> = { C: '생성', I: '생성', U: '변경', D: '삭제' };
 const resultLabels: Record<string, string> = { deleted: '삭제됨', active: '활성', inactive: '비활성', pending: '대기', approved: '승인', rejected: '반려', cancelled: '취소', expired: '만료', suspended: '중지', locked: '잠금', revoked: '회수', consumed: '사용 완료', sent: '전달 완료', failed: '실패', C: '생성', I: '생성', U: '변경', D: '삭제' };
 const date = (value: string) => new Date(value).toLocaleString('ko-KR');
+
+type HistoryFilterChoice = { id: string; title: string; detail: string };
+
+function HistoryEntityFilter({ label, emptyText, scopeKey, value, items, disabled, loading, error, onRetry, onChange }: {
+  label: string; emptyText: string; scopeKey: string; value?: string; items: HistoryFilterChoice[];
+  disabled: boolean; loading: boolean; error: unknown; onRetry: () => void; onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const current = items.find(item => item.id === value);
+  return <SsooEntityPickerField layout="filter" label={label} emptyText={emptyText} scopeKey={scopeKey}
+    open={open} onOpenChange={next => { setOpen(next); if (next) { setSearch(''); setQuery(''); } }} disabled={disabled}
+    selection={value ? { key: value, title: current ? `${current.title} · ${current.detail}` : '현재 대상 · 이름 확인 필요' } : null}
+    query={search} onQueryChange={setSearch} onSearch={setQuery}
+    onSelect={item => { if (disabled || !items.some(current => current.id === item.id)) return false; if (item.id === value) return; onChange(item.id); }}
+    onClear={() => { onChange(''); }}
+    picker={{
+      items: items.filter(item => `${item.title} ${item.detail}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+      itemKey: item => item.id, columnLabels: { title: label, detail: label === '대상 조직' ? '조직 코드' : '로그인 ID' },
+      describe: item => ({ title: item.title, detail: item.detail, selectLabel: `${item.title} 선택` }),
+      loading, error, errorActions: [{ label: '대상 다시 조회', onClick: onRetry }],
+      empty: { message: '검색 조건에 맞는 대상이 없습니다.' },
+    }}
+  />;
+}
 
 export function OperationHistoryPanel({ initialFilter, onNavigate, standalone = false, index }: { initialFilter: CommonOperationHistoryFilter; onNavigate: () => void; standalone?: boolean; index?: SsooWorkspacePageProps['index'] }) {
   const gridUserId = useAuthStore((state) => state.user?.userId);
@@ -73,9 +100,21 @@ export function OperationHistoryPanel({ initialFilter, onNavigate, standalone = 
   const filters = <SsooWorkspaceFilters onSubmit={event => { event.preventDefault(); setSelected(null); setFilter({ ...draftFilter, from: from ? new Date(from).toISOString() : undefined, to: to ? new Date(to).toISOString() : undefined, page: 1, asOf: undefined }); }}>
     {!initialFilter.category && <SsooWorkspaceFilterField label="기록 범위"><NativeSelect aria-label="이력 기록 범위" value={draftFilter.scope ?? 'all'} onChange={event => change('scope', event.target.value)}><option value="business">업무 변경</option><option value="all">전체 기록 (세션·자동 갱신 포함)</option></NativeSelect></SsooWorkspaceFilterField>}
       <SsooWorkspaceFilterField label="이력 분류"><NativeSelect value={draftFilter.category ?? ''} disabled={!!initialFilter.category} onChange={event => change('category', event.target.value)}><option value="">전체 분류</option>{history.data?.categories.map(category => <option key={category.id} value={category.id}>{category.label}</option>)}</NativeSelect></SsooWorkspaceFilterField>
-      <SsooWorkspaceFilterField label="대상 사용자"><NativeSelect value={draftFilter.userId ?? ''} disabled={!!initialFilter.userId || users.isError} onChange={event => change('userId', event.target.value)}><option value="">전체 사용자</option>{users.data?.data.map(user => <option key={user.id} value={user.id}>{user.userName} · {user.loginId}</option>)}</NativeSelect></SsooWorkspaceFilterField>
-      <SsooWorkspaceFilterField label="대상 조직"><NativeSelect value={draftFilter.organizationId ?? ''} disabled={!!initialFilter.organizationId || organizations.isError} onChange={event => change('organizationId', event.target.value)}><option value="">전체 조직</option>{organizations.data?.data?.map(org => <option key={org.orgId} value={org.orgId}>{org.orgName} · {org.orgCode}</option>)}</NativeSelect></SsooWorkspaceFilterField>
-      <SsooWorkspaceFilterField label="처리 운영자"><NativeSelect value={draftFilter.operatorUserId ?? ''} disabled={users.isError} onChange={event => change('operatorUserId', event.target.value)}><option value="">전체 운영자</option>{users.data?.data.map(user => <option key={user.id} value={user.id}>{user.userName} · {user.loginId}</option>)}</NativeSelect></SsooWorkspaceFilterField>
+      <HistoryEntityFilter key={`subject-user:${gridUserId ?? ''}:${initialFilter.userId ?? ''}`} label="대상 사용자" emptyText="전체 사용자"
+        scopeKey={`history-subject-user:${gridUserId ?? ''}:${initialFilter.userId ?? ''}`} value={draftFilter.userId}
+        items={(users.data?.data ?? []).map(user => ({ id: user.id, title: user.userName, detail: user.loginId }))}
+        disabled={!!initialFilter.userId || users.isError} loading={users.isFetching} error={users.error}
+        onRetry={() => { void users.refetch(); }} onChange={value => change('userId', value)} />
+      <HistoryEntityFilter key={`organization:${gridUserId ?? ''}:${initialFilter.organizationId ?? ''}`} label="대상 조직" emptyText="전체 조직"
+        scopeKey={`history-organization:${gridUserId ?? ''}:${initialFilter.organizationId ?? ''}`} value={draftFilter.organizationId}
+        items={(organizations.data?.data ?? []).map(org => ({ id: org.orgId, title: org.orgName, detail: org.orgCode }))}
+        disabled={!!initialFilter.organizationId || organizations.isError} loading={organizations.isFetching} error={organizations.error}
+        onRetry={() => { void organizations.refetch(); }} onChange={value => change('organizationId', value)} />
+      <HistoryEntityFilter key={`operator:${gridUserId ?? ''}`} label="처리 운영자" emptyText="전체 운영자"
+        scopeKey={`history-operator:${gridUserId ?? ''}`} value={draftFilter.operatorUserId}
+        items={(users.data?.data ?? []).map(user => ({ id: user.id, title: user.userName, detail: user.loginId }))}
+        disabled={users.isError} loading={users.isFetching} error={users.error}
+        onRetry={() => { void users.refetch(); }} onChange={value => change('operatorUserId', value)} />
       <SsooWorkspaceFilterField label="처리 결과"><NativeSelect value={draftFilter.result ?? ''} onChange={event => change('result', event.target.value)}><option value="">전체 결과</option>{Object.entries(resultLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</NativeSelect></SsooWorkspaceFilterField>
       <SsooWorkspaceFilterField label="조회 시작"><Input type="datetime-local" value={from} onChange={event => setFrom(event.target.value)} /></SsooWorkspaceFilterField><SsooWorkspaceFilterField label="조회 종료 (미포함)"><Input type="datetime-local" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></SsooWorkspaceFilterField>
       <Button type="submit" variant="outline" disabled={history.isFetching}>조건 적용</Button><Button type="button" variant="outline" disabled={history.isFetching} onClick={() => { setSelected(null); if (!filter.asOf && filter.page === 1) void history.refetch(); else setFilter(current => ({ ...current, asOf: undefined, page: 1 })); }}>이력 새로고침</Button>
@@ -115,11 +154,11 @@ export function OperationHistoryPanel({ initialFilter, onNavigate, standalone = 
   };
   const detailContent = selected ? <section className="space-y-3" aria-label="선택한 이력 상세"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{selected.categoryLabel} #{selected.subjectId} · {date(selected.eventAt)}</h3><SsooProgramLink href={relatedTarget} external={bmsCode} onNavigate={openRelatedProgram}>{bmsCode ? 'BMS 업무 코드 관리' : getAdminTabOptions(programPaths[selected.category] ?? selected.programPath).title} 열기</SsooProgramLink></div>
 
-      {detail.error ? <SsooErrorNotice error={detail.error} actions={[{ label: '상세 다시 조회', onClick: () => detail.refetch() }]} /> : detail.isPending ? <p role="status">변경 내용을 불러오고 있습니다…</p> : detail.data ? <>
+      {!detail.error && (detail.isPending ? <p role="status">변경 내용을 불러오고 있습니다…</p> : detail.data ? <>
         <p className="text-sm">{detail.data.previous ? '직전 기록과 비교합니다. 변경된 항목은 ‘변경’으로 표시됩니다.' : '이전 기록이 없는 최초 이력입니다.'}</p>
         <Button variant="outline" size="sm" aria-pressed={changedOnly} onClick={() => setChangedOnly(value => !value)}>{changedOnly ? '전체 항목 보기' : '변경 항목만 보기'}</Button>
         <div className="overflow-x-auto"><Table className="min-w-[560px]"><TableHeader><TableRow><TableHead>항목</TableHead><TableHead>이전 값</TableHead><TableHead>현재 값</TableHead></TableRow></TableHeader><TableBody>{Object.keys(detail.data.current.details).filter(key => !changedOnly || !detail.data?.previous || detail.data.changedFields.includes(key)).map(key => <TableRow key={key}><TableCell>{fieldLabels[key] ?? key}{detail.data!.changedFields.includes(key) ? <span className="ml-2 text-xs font-semibold">변경</span> : null}</TableCell><TableCell className="max-w-80 whitespace-pre-wrap break-words">{value(key, detail.data!.previous?.details[key])}</TableCell><TableCell className="max-w-80 whitespace-pre-wrap break-words">{value(key, detail.data!.current.details[key])}</TableCell></TableRow>)}</TableBody></Table></div>
-      </> : null}
+      </> : null)}
       <SsooWorkspaceDisclosure summary="처리·출처·연결 정보"><p className="break-all text-xs text-muted-foreground">처리: {selected.activity ?? '기록 없음'} · 출처: {selected.source ?? '기록 없음'} · 연결 번호: {selected.transactionId ?? '기록 없음'}</p></SsooWorkspaceDisclosure>
     </section> : null;
   const table = { gridId: "admin.history", preferenceScope: gridUserId, selectionScopeKey: JSON.stringify(filter), getRowId: (row: CommonOperationEvent) => row.id, enableColumnFilters: false, columns, data: history.data?.items ?? [], fitViewport: true, heightMode: 'bounded' as const, density: 'comfortable' as const, mobileSummaryColumns: ['time', 'subject', 'result', 'actions'], loading: history.isPending, error: history.error,
@@ -130,7 +169,16 @@ export function OperationHistoryPanel({ initialFilter, onNavigate, standalone = 
   const toolbar = { filterSummary: [filter.category ? history.data?.categories.find(item => item.id === filter.category)?.label : filter.scope === 'business' ? '업무 변경' : '전체 기록', filter.userId ? `사용자: ${userName(filter.userId)}` : '', filter.from || filter.to ? '기간 지정' : '전체 기간'].filter(Boolean).join(' · '), filterSlot: filters };
   return <>{standalone ? <SsooDataWorkspacePage compact title="공통 변경 이력" description="기간·대상·처리자별 변경 사유와 전후 값을 확인하고 원본 관리 화면으로 이동합니다." breadcrumbItems={getAdminBreadcrumb('/operation-history')} viewTabs={index} toolbar={toolbar} statusSlot={information} table={{ ...table, heightMode: 'fill' }} />
     : <SsooWorkspaceSection  aria-label="공통 운영 이력 조회"><SsooDataWorkspaceToolbar {...toolbar} />{information}<div className="min-w-0"><SsooDataGrid {...table} /></div></SsooWorkspaceSection>}
-    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null); }}><SsooWorkspaceDialogContent size="workspace"><DialogHeader><DialogTitle>변경 상세</DialogTitle><DialogDescription>선택한 이력의 이전 값과 현재 값을 비교합니다.</DialogDescription></DialogHeader>{detailContent}</SsooWorkspaceDialogContent></Dialog>
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null); }}><SsooWorkspaceDialogContent size="workspace">
+      <DialogHeader><DialogTitle>변경 상세</DialogTitle><DialogDescription>선택한 이력의 이전 값과 현재 값을 비교합니다.</DialogDescription></DialogHeader>
+
+      <DialogBody>
+        {detailContent}
+      </DialogBody>
+      <DialogFooter feedback={selected && detail.error ? <SsooErrorNotice error={detail.error} actions={[{ label: '상세 다시 조회', onClick: () => detail.refetch() }]} /> : null}><Button type="button" variant="outline" onClick={() => setSelected(null)}>닫기</Button>
+      </DialogFooter>
+
+    </SsooWorkspaceDialogContent></Dialog>
   </>;
 
 }

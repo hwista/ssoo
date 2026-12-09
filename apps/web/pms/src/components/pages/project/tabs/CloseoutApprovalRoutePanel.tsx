@@ -1,29 +1,26 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooWorkspaceDialogContent,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooErrorNotice,
+  SsooGridActions,
+} from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent, SsooField, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores';
 
-import { SsooErrorNotice, SsooGridActions } from '@ssoo/web-shell';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Route, Trash2, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge, type BadgeProps } from '@ssoo/web-ui';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type {
   CloseoutApprovalDecisionStatusCode,
   ProjectCloseoutApprovalStep,
@@ -49,6 +46,9 @@ interface ApprovalRouteMemberOption {
   label: string;
 }
 
+export interface CloseoutApprovalFailure { title: string; description: string; error: unknown }
+export type CloseoutApprovalFailureHandler = (failure: CloseoutApprovalFailure) => boolean;
+
 interface CloseoutApprovalRouteSource {
   recordKey: string;
   grid?: boolean;
@@ -60,8 +60,8 @@ interface CloseoutApprovalRouteSource {
   decisionDisabled?: boolean;
   isSaving?: boolean;
   isDeciding?: boolean;
-  onSave: (approverUserIds: string[]) => Promise<boolean>;
-  onDecide: (approvalStepId: string, approvalStatusCode: CloseoutApprovalDecisionStatusCode, memo?: string) => Promise<boolean>;
+  onSave: (approverUserIds: string[], onFailure?: CloseoutApprovalFailureHandler) => Promise<boolean>;
+  onDecide: (approvalStepId: string, approvalStatusCode: CloseoutApprovalDecisionStatusCode, memo?: string, onFailure?: CloseoutApprovalFailureHandler) => Promise<boolean>;
 }
 
 interface CloseoutApprovalRoutePanelProps extends CloseoutApprovalRouteSource {
@@ -221,6 +221,26 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
   const [approverUserIds, setApproverUserIds] = useState(baseline);
   const [saveFailed, setSaveFailed] = useState(false);
   const [decisionFailed, setDecisionFailed] = useState(false);
+  const [saveFailure, setSaveFailure] = useState<CloseoutApprovalFailure | null>(null);
+  const [decisionFailure, setDecisionFailure] = useState<CloseoutApprovalFailure | null>(null);
+  const feedbackMounted = useRef(true);
+  const feedbackOwner = useRef({ userId: currentUserId, recordKey: current?.recordKey ?? null });
+  if (feedbackOwner.current.userId !== currentUserId || feedbackOwner.current.recordKey !== (current?.recordKey ?? null)) {
+    feedbackOwner.current = { userId: currentUserId, recordKey: current?.recordKey ?? null };
+  }
+  const feedbackOpen = useRef(true);
+  const saveFailureOwner = useRef<typeof feedbackOwner.current | null>(null);
+  const decisionFailureOwner = useRef<typeof feedbackOwner.current | null>(null);
+  useEffect(() => {
+    feedbackMounted.current = true;
+    return () => { feedbackMounted.current = false; };
+  }, []);
+  const ownsFailure = (owner: typeof feedbackOwner.current) => feedbackMounted.current && feedbackOpen.current && feedbackOwner.current === owner;
+  const acceptFailure = (kind: 'save' | 'decision', owner: typeof feedbackOwner.current): CloseoutApprovalFailureHandler => failure => {
+    if (!ownsFailure(owner)) return false;
+    if (kind === 'save') setSaveFailure(failure); else setDecisionFailure(failure);
+    return true;
+  };
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const isSaving = pending || Boolean(current?.isSaving);
@@ -231,7 +251,7 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
   const busy = isSaving || isDeciding;
   useSsooUnsavedChanges(dirty, busy);
   const exit = useSsooEditorExit({ scopeKey: showDialog || rejectedStep ? initial.recordKey : null, dirty, busy });
-  const finish = () => { setShowDialog(false); setRejectedStep(null); onClosed(); };
+  const finish = () => { feedbackOpen.current = false; setShowDialog(false); setRejectedStep(null); onClosed(); };
   const close = () => { void exit.requestExit(finish); };
   const updateApprover = (index: number, value: string) => setApproverUserIds(ids => ids.map((id, i) => i === index ? value : id));
   const addStep = () => setApproverUserIds(ids => [...ids, '']);
@@ -243,10 +263,12 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
     const source = read();
     if (!source || source.disabled || source.isSaving || source.isDeciding || !canSave || inFlight.current) return;
     const available = buildMemberOptions(source.members);
-    if (approverUserIds.some(id => !available.some(option => option.value === id))) { setSaveFailed(true); return; }
-    inFlight.current = true; setPending(true); setSaveFailed(false);
-    try { if (await source.onSave(approverUserIds)) finish(); else setSaveFailed(true); }
-    catch { setSaveFailed(true); }
+    if (approverUserIds.some(id => !available.some(option => option.value === id))) { saveFailureOwner.current = feedbackOwner.current; setSaveFailure(null); setSaveFailed(true); return; }
+    inFlight.current = true; setPending(true); setSaveFailed(false); setSaveFailure(null);
+    const owner = feedbackOwner.current;
+    saveFailureOwner.current = owner;
+    try { if (await source.onSave(approverUserIds, acceptFailure('save', owner))) finish(); else if (ownsFailure(owner)) setSaveFailed(true); }
+    catch { if (ownsFailure(owner)) setSaveFailed(true); }
     finally { inFlight.current = false; setPending(false); }
   };
   const reject = async () => {
@@ -254,47 +276,44 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
     if (!source || source.decisionDisabled || source.isSaving || source.isDeciding || !rejectedStep || !decisionMemo.trim() || inFlight.current) return;
     const member = buildMemberOptions(source.members).some(option => option.value === String(currentUserId));
     const step = source.steps.find(item => String(item.approvalStepId) === rejectedStep);
-    if (!member || !step?.isActive || step.approvalStatusCode !== 'pending' || String(step.approverUserId) !== String(currentUserId)) { setDecisionFailed(true); return; }
-    inFlight.current = true; setPending(true); setDecisionFailed(false);
-    try { if (await source.onDecide(rejectedStep, 'rejected', decisionMemo.trim())) finish(); else setDecisionFailed(true); }
-    catch { setDecisionFailed(true); }
+    if (!member || !step?.isActive || step.approvalStatusCode !== 'pending' || String(step.approverUserId) !== String(currentUserId)) { decisionFailureOwner.current = feedbackOwner.current; setDecisionFailure(null); setDecisionFailed(true); return; }
+    inFlight.current = true; setPending(true); setDecisionFailed(false); setDecisionFailure(null);
+    const owner = feedbackOwner.current;
+    decisionFailureOwner.current = owner;
+    try { if (await source.onDecide(rejectedStep, 'rejected', decisionMemo.trim(), acceptFailure('decision', owner))) finish(); else if (ownsFailure(owner)) setDecisionFailed(true); }
+    catch { if (ownsFailure(owner)) setDecisionFailed(true); }
     finally { inFlight.current = false; setPending(false); }
   };
   const returnFocus = () => Array.from(document.querySelectorAll<HTMLElement>('[data-pms-approval-trigger]'))
     .find(element => element.dataset.pmsApprovalTrigger === `${initial.recordKey}:${stepId ?? 'route'}` && element.getClientRects().length && !element.matches(':disabled')) ?? null;
   return <>
       <Dialog open={Boolean(rejectedStep)} onOpenChange={open => { if (!open) close(); }}>
-        <SsooWorkspaceDialogContent size="form" returnFocus={returnFocus}><DialogHeader><DialogTitle>{targetLabel ?? title} 반려</DialogTitle><DialogDescription>제출자가 보완할 내용을 남겨 주세요.</DialogDescription></DialogHeader>
+      <SsooWorkspaceDialogContent size="form" returnFocus={returnFocus}>
+        <SsooWorkspaceDialogHeader><DialogTitle>{targetLabel ?? title} 반려</DialogTitle><DialogDescription>제출자가 보완할 내용을 남겨 주세요.</DialogDescription></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
           <SsooField label="반려 사유" required><Textarea disabled={busy} value={decisionMemo} onChange={event => setDecisionMemo(event.target.value)} /></SsooField>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
           {decisionDisabled && <SsooErrorNotice compact>승인 대상 또는 권한이 변경되었습니다. 입력은 유지됩니다.</SsooErrorNotice>}
-          {decisionFailed && <SsooErrorNotice>반려 결과를 저장하지 못했습니다. 입력은 유지됩니다. 다시 시도해 주세요.</SsooErrorNotice>}
-          <DialogFooter><Button variant="outline" onClick={close}>취소</Button><Button disabled={!decisionMemo.trim() || isDeciding || decisionDisabled || !isCurrentMember} onClick={reject}>반려 저장</Button></DialogFooter>
-        </SsooWorkspaceDialogContent>
+          {decisionFailed && decisionFailureOwner.current === feedbackOwner.current && <SsooErrorNotice error={decisionFailure?.error} message={decisionFailure ? <span>{decisionFailure.title}</span> : '반려 결과를 저장하지 못했습니다. 입력은 유지됩니다. 다시 시도해 주세요.'}>{decisionFailure && <p>{decisionFailure.description}</p>}</SsooErrorNotice>}
+        </>}><Button variant="outline" onClick={close}>취소</Button><Button disabled={!decisionMemo.trim() || isDeciding || decisionDisabled || !isCurrentMember} onClick={reject}>반려 저장</Button></SsooWorkspaceDialogFooter>
+      </SsooWorkspaceDialogContent>
       </Dialog>
       <Dialog open={showDialog} onOpenChange={open => { if (!open) close(); }}>
-        <SsooWorkspaceDialogContent size="form" returnFocus={returnFocus}>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>
-              {targetLabel ? `${targetLabel} · ` : ''}현재 프로젝트 멤버를 순서대로 지정합니다.
-            </DialogDescription>
-          </DialogHeader>
+      <SsooWorkspaceDialogContent size="form" returnFocus={returnFocus}>
+        <SsooWorkspaceDialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>
+            {targetLabel ? `${targetLabel} · ` : ''}현재 프로젝트 멤버를 순서대로 지정합니다.
+          </DialogDescription>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
           <fieldset disabled={busy} className="space-y-3">
             {approverUserIds.map((approverUserId, index) => (
               <div key={`${index}-${approverUserId}`} className="flex items-center gap-2">
                 <div className="w-14 text-xs font-medium text-muted-foreground">{index + 1}단계</div>
-                <Select value={approverUserId} onValueChange={(value) => updateApprover(index, value)}>
-                  <SelectTrigger className="h-9 flex-1" aria-label={`${index + 1}단계 승인자`}>
-                    <SelectValue placeholder="승인자 선택" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {memberOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PmsEntityPicker label={`${index + 1}단계 승인자`} scopeKey={`${initial.recordKey}:approver:${index}`} value={approverUserId}
+                  options={memberOptions} disabled={busy || disabled} clearable={false} onChange={value => updateApprover(index, value)} />
                 <Button
                   variant="ghost"
                   size="sm"
@@ -318,18 +337,20 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
               승인 단계 추가
             </Button>
           </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
           {hasUnavailableApprover && <SsooErrorNotice as="p" compact>참여가 끝난 승인자가 있습니다. 현재 멤버를 다시 선택해 주세요.</SsooErrorNotice>}
           {disabled && <SsooErrorNotice as="p" compact>승인선 편집 권한을 확인할 수 없습니다. 선택 내용은 유지됩니다.</SsooErrorNotice>}
-          {saveFailed && <SsooErrorNotice as="p" compact>승인선을 저장하지 못했습니다. 선택은 유지됩니다. 권한과 참여 기간을 확인하고 다시 시도해 주세요.</SsooErrorNotice>}
-          <DialogFooter>
-            <Button variant="outline" onClick={close}>
-              취소
-            </Button>
-            <Button onClick={saveRoute} disabled={disabled || !canSave || busy}>
-              저장
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+          {saveFailed && saveFailureOwner.current === feedbackOwner.current && <SsooErrorNotice error={saveFailure?.error} message={saveFailure ? <span>{saveFailure.title}</span> : '승인선을 저장하지 못했습니다. 선택은 유지됩니다. 권한과 참여 기간을 확인하고 다시 시도해 주세요.'}>{saveFailure && <p>{saveFailure.description}</p>}</SsooErrorNotice>}
+        </>}>
+          <Button variant="outline" onClick={close}>
+            취소
+          </Button>
+          <Button onClick={saveRoute} disabled={disabled || !canSave || busy}>
+            저장
+          </Button>
+        </SsooWorkspaceDialogFooter>
+      </SsooWorkspaceDialogContent>
       </Dialog>
     {exit.dialog}
   </>;

@@ -1,7 +1,13 @@
 'use client';
+import {
+  SsooWorkspaceDialogHeader as DialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooDataGrid,
+  SsooWorkspaceDisclosure,
+  SsooWorkspaceDialogContent,
+} from '@ssoo/web-shell';
 import { useEffect, useState } from 'react';
-import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle } from '@ssoo/web-ui';
-import { SsooDataGrid, SsooWorkspaceDisclosure, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { Button, Dialog, DialogDescription, DialogTitle } from '@ssoo/web-ui';
 import { createSharedAxiosApiClient } from './axios-api-client';
 import { getCommonSearchApiBaseUrl } from './search-routing';
 
@@ -25,6 +31,9 @@ export function ApplicationAccessHistory({ application,kind,id,label='변경 이
   if (embedded) return <SsooWorkspaceDisclosure summary={label} open={open} onToggle={event => setOpen(event.currentTarget.open)}>{open ? table : null}</SsooWorkspaceDisclosure>;
   return <><Button variant="outline" onClick={()=>{setPage(1);setData(null);setOpen(true);}}>{label}</Button>
     <Dialog open={open} onOpenChange={setOpen}><SsooWorkspaceDialogContent size="workspace"><DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>변경 시점의 기록과 처리자·사유를 확인합니다.</DialogDescription></DialogHeader>
+      <SsooWorkspaceDialogBody>
       {table}
+
+      </SsooWorkspaceDialogBody>
     </SsooWorkspaceDialogContent></Dialog></>;
 }

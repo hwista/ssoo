@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { SsooWorkspaceResults } from '@ssoo/web-shell';
 import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
@@ -8,7 +10,6 @@ import { getAdminTabOptions } from '@/components/layout/navigation';
 import { ProgramContext } from '../access/ProgramContext';
 import { programPath } from '../access/program-context';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
-
 
 import { SsooDataWorkspaceToolbar, SsooField, SsooProgramLink, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooGridText, SsooGridActions, SsooErrorNotice, showSsooErrorAlert } from '@ssoo/web-shell';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
@@ -35,13 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
   useUserList,
   useCreateUser,
@@ -589,7 +584,7 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
       )}
 
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) void closeEditor(); }}>
-        <SsooWorkspaceDialogContent>
+        <SsooWorkspaceDialogContent size="detail">
           <DialogHeader>
             <DialogTitle>{editingUser ? '사용자 수정' : '사용자 추가'}</DialogTitle>
             <DialogDescription>
@@ -597,182 +592,184 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
             </DialogDescription>
           </DialogHeader>
 
-          <fieldset disabled={isSaving} className="grid gap-4 py-2" data-ssoo-credential-region="managed-user">
-            {/* Login ID */}
-            <SsooField label="로그인 ID" required htmlFor="managed-user-login-id" error={formErrors.loginId}>
-              <Input
-                id="managed-user-login-id"
-                name="managed-user-login-id"
-                autoComplete="off"
-                data-ssoo-input-intent="managed-credential-username"
-                data-form-type="other"
-                data-1p-ignore="true"
-                data-lpignore="true"
-                data-bwignore="true"
-                value={form.loginId}
-                onChange={(e) => updateField('loginId', e.target.value)}
-                disabled={!!editingUser}
-                placeholder="로그인 ID"
-              />
-
-            </SsooField>
-
-            {/* Password */}
-            <SsooField label="비밀번호" required={!editingUser} htmlFor="managed-user-new-password" error={formErrors.password} hint={editingUser ? "변경할 때만 입력" : "8~100자, 영문·숫자·특수문자 포함"}>
-              <Input
-                id="managed-user-new-password"
-                name="managed-user-new-password"
-                type="password"
-                autoComplete="new-password"
-                data-ssoo-input-intent="managed-credential-new-password"
-                value={form.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                placeholder={editingUser ? '변경하지 않으려면 비워두세요' : '비밀번호 (8자 이상)'}
-              />
-
-            </SsooField>
-
-            {/* Name row */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <SsooField label="이름" required htmlFor="admin-user-userName" error={formErrors.userName}>
-                <Input id="admin-user-userName"
-                  value={form.userName}
-                  onChange={(e) => updateField('userName', e.target.value)}
-                  placeholder="이름"
-                />
-
-              </SsooField>
-              <SsooField label="표시명" htmlFor="admin-user-displayName">
-                <Input id="admin-user-displayName"
-                  value={form.displayName}
-                  onChange={(e) => updateField('displayName', e.target.value)}
-                  placeholder="표시명"
-                />
-              </SsooField>
-            </div>
-
-            {/* Email + Phone */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <SsooField label="이메일" required htmlFor="managed-user-email" error={formErrors.email}>
+          <DialogBody>
+            <fieldset disabled={isSaving} className="grid gap-4 py-2" data-ssoo-credential-region="managed-user"><SsooFormGrid>
+              {/* Login ID */}
+              <SsooField label="로그인 ID" required htmlFor="managed-user-login-id" error={formErrors.loginId}>
                 <Input
-                  id="managed-user-email"
-                  name="managed-user-email"
-                  type="email"
+                  id="managed-user-login-id"
+                  name="managed-user-login-id"
                   autoComplete="off"
-                  data-ssoo-input-intent="managed-credential-email"
+                  data-ssoo-input-intent="managed-credential-username"
                   data-form-type="other"
                   data-1p-ignore="true"
                   data-lpignore="true"
                   data-bwignore="true"
-                  value={form.email}
-                  onChange={(e) => updateField('email', e.target.value)}
-                  placeholder="이메일"
+                  value={form.loginId}
+                  onChange={(e) => updateField('loginId', e.target.value)}
+                  disabled={!!editingUser}
+                  placeholder="로그인 ID"
                 />
 
               </SsooField>
-              <SsooField label="전화번호" htmlFor="admin-user-phone">
-                <Input id="admin-user-phone"
-                  value={form.phone}
-                  onChange={(e) => updateField('phone', e.target.value)}
-                  placeholder="010-1234-5678"
-                />
-              </SsooField>
-            </div>
 
-            {/* Role + Department + Position */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <SsooField label="역할">
-                <Select value={form.roleCode} onValueChange={(v) => updateField('roleCode', v)}>
-                  <SelectTrigger aria-label="역할">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ROLE_OPTIONS.map((r) => (
-                      <SelectItem key={r.value} value={r.value}>
-                        {r.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </SsooField>
-              <SsooField label="인사 부서 코드 (선택)" htmlFor="admin-user-departmentCode">
-                <Input id="admin-user-departmentCode"
-                  value={form.departmentCode}
-                  onChange={(e) => updateField('departmentCode', e.target.value)}
-                  placeholder="부서 코드"
-                /><p className="text-xs text-muted-foreground">인사 참고 정보입니다. 실제 소속은 본인 신청과 관리자 승인으로 정해집니다.</p>
-              </SsooField>
-              <SsooField label="직급" htmlFor="admin-user-positionCode">
-                <Input id="admin-user-positionCode"
-                  value={form.positionCode}
-                  onChange={(e) => updateField('positionCode', e.target.value)}
-                  placeholder="직급 코드"
+              {/* Password */}
+              <SsooField label="비밀번호" required={!editingUser} htmlFor="managed-user-new-password" error={formErrors.password} hint={editingUser ? "변경할 때만 입력" : "8~100자, 영문·숫자·특수문자 포함"}>
+                <Input
+                  id="managed-user-new-password"
+                  name="managed-user-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  data-ssoo-input-intent="managed-credential-new-password"
+                  value={form.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  placeholder={editingUser ? '변경하지 않으려면 비워두세요' : '비밀번호 (8자 이상)'}
                 />
-              </SsooField>
-            </div>
 
-            {/* Primary Affiliation + Employee Number */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <SsooField label="인사 소속 구분">
-                <Select
-                  value={form.primaryAffiliationType || EMPTY_SELECT_VALUE}
-                  onValueChange={(v) =>
-                    updateField('primaryAffiliationType', v === EMPTY_SELECT_VALUE ? '' : v)
-                  }
-                >
-                  <SelectTrigger aria-label="인사 소속 구분">
-                    <SelectValue placeholder="인사 소속 구분 선택" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
-                    {PRIMARY_AFFILIATION_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </SsooField>
-              <SsooField label="사번" htmlFor="admin-user-employeeNumber">
-                <Input id="admin-user-employeeNumber"
-                  value={form.employeeNumber}
-                  onChange={(e) => updateField('employeeNumber', e.target.value)}
-                  placeholder="사번"
-                />
-              </SsooField>
-            </div>
 
-            {/* Company + Customer ID */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <SsooField label="외부 회사명" htmlFor="admin-user-companyName">
-                <Input id="admin-user-companyName"
-                  value={form.companyName}
-                  onChange={(e) => updateField('companyName', e.target.value)}
-                  placeholder="외부 회사명"
-                />
-              </SsooField>
-              <SsooField label="고객사 ID" htmlFor="admin-user-customerId">
-                <Input id="admin-user-customerId"
-                  value={form.customerId}
-                  onChange={(e) => updateField('customerId', e.target.value)}
-                  placeholder="고객사 ID"
-                />
-              </SsooField>
-            </div>
-          </fieldset>
+              {/* Name row */}
+              <>
+                <SsooField label="이름" required htmlFor="admin-user-userName" error={formErrors.userName}>
+                  <Input id="admin-user-userName"
+                    value={form.userName}
+                    onChange={(e) => updateField('userName', e.target.value)}
+                    placeholder="이름"
+                  />
 
-          {submitError && (
+                </SsooField>
+                <SsooField label="표시명" htmlFor="admin-user-displayName">
+                  <Input id="admin-user-displayName"
+                    value={form.displayName}
+                    onChange={(e) => updateField('displayName', e.target.value)}
+                    placeholder="표시명"
+                  />
+                </SsooField>
+              </>
+
+              {/* Email + Phone */}
+              <>
+                <SsooField label="이메일" required htmlFor="managed-user-email" error={formErrors.email}>
+                  <Input
+                    id="managed-user-email"
+                    name="managed-user-email"
+                    type="email"
+                    autoComplete="off"
+                    data-ssoo-input-intent="managed-credential-email"
+                    data-form-type="other"
+                    data-1p-ignore="true"
+                    data-lpignore="true"
+                    data-bwignore="true"
+                    value={form.email}
+                    onChange={(e) => updateField('email', e.target.value)}
+                    placeholder="이메일"
+                  />
+
+                </SsooField>
+                <SsooField label="전화번호" htmlFor="admin-user-phone">
+                  <Input id="admin-user-phone"
+                    value={form.phone}
+                    onChange={(e) => updateField('phone', e.target.value)}
+                    placeholder="010-1234-5678"
+                  />
+                </SsooField>
+              </>
+
+              {/* Role + Department + Position */}
+              <>
+                <SsooField label="역할">
+                  <Select value={form.roleCode} onValueChange={(v) => updateField('roleCode', v)}>
+                    <SelectTrigger aria-label="역할">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </SsooField>
+                <SsooField label="인사 부서 코드 (선택)" htmlFor="admin-user-departmentCode" hint="인사 참고 정보입니다. 실제 소속은 본인 신청과 관리자 승인으로 정해집니다.">
+                  <Input id="admin-user-departmentCode"
+                    value={form.departmentCode}
+                    onChange={(e) => updateField('departmentCode', e.target.value)}
+                    placeholder="부서 코드"
+                  />
+                </SsooField>
+                <SsooField label="직급" htmlFor="admin-user-positionCode">
+                  <Input id="admin-user-positionCode"
+                    value={form.positionCode}
+                    onChange={(e) => updateField('positionCode', e.target.value)}
+                    placeholder="직급 코드"
+                  />
+                </SsooField>
+              </>
+
+              {/* Primary Affiliation + Employee Number */}
+              <>
+                <SsooField label="인사 소속 구분">
+                  <Select
+                    value={form.primaryAffiliationType || EMPTY_SELECT_VALUE}
+                    onValueChange={(v) =>
+                      updateField('primaryAffiliationType', v === EMPTY_SELECT_VALUE ? '' : v)
+                    }
+                  >
+                    <SelectTrigger aria-label="인사 소속 구분">
+                      <SelectValue placeholder="인사 소속 구분 선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={EMPTY_SELECT_VALUE}>선택 안함</SelectItem>
+                      {PRIMARY_AFFILIATION_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </SsooField>
+                <SsooField label="사번" htmlFor="admin-user-employeeNumber">
+                  <Input id="admin-user-employeeNumber"
+                    value={form.employeeNumber}
+                    onChange={(e) => updateField('employeeNumber', e.target.value)}
+                    placeholder="사번"
+                  />
+                </SsooField>
+              </>
+
+              {/* Company + Customer ID */}
+              <>
+                <SsooField label="외부 회사명" htmlFor="admin-user-companyName">
+                  <Input id="admin-user-companyName"
+                    value={form.companyName}
+                    onChange={(e) => updateField('companyName', e.target.value)}
+                    placeholder="외부 회사명"
+                  />
+                </SsooField>
+                <SsooField label="고객사 ID" htmlFor="admin-user-customerId">
+                  <Input id="admin-user-customerId"
+                    value={form.customerId}
+                    onChange={(e) => updateField('customerId', e.target.value)}
+                    placeholder="고객사 ID"
+                  />
+                </SsooField>
+              </>
+            </SsooFormGrid></fieldset>
+
+          </DialogBody>
+          <DialogFooter feedback={submitError && (
             <SsooErrorNotice as="p" compact className="px-1" error={submitError} />
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" disabled={isSaving} onClick={() => { void closeEditor(); }}>
+          )}>
+            <Button type="button" variant="outline" disabled={isSaving} onClick={() => { void closeEditor(); }}>
               취소
             </Button>
-            <Button onClick={handleSubmit} disabled={blocked}>
+            <Button type="button" onClick={handleSubmit} disabled={blocked}>
               {isSaving ? '저장 중...' : editingUser ? '수정' : '등록'}
             </Button>
+
           </DialogFooter>
+
         </SsooWorkspaceDialogContent>
       </Dialog>
 
@@ -789,124 +786,119 @@ export function UserManagementPage({ path, mode = 'users' }: UserManagementPageP
             </DialogDescription>
           </DialogHeader>
 
-          {accountQuery.isFetching ? (
-            <div className="rounded-lg border p-6 text-sm text-muted-foreground">계정 상태를 확인하는 중...</div>
-          ) : accountQuery.isError || !accountQuery.data?.data ? (
-            <SsooErrorNotice className="p-4" actions={[{ label: '계정 상태 다시 조회', onClick: () => void accountQuery.refetch() }]}>
-              계정 상태 조회에 실패했습니다.
-            </SsooErrorNotice>
-          ) : (() => {
-            const account = accountQuery.data.data;
-            return (
-              <div className="space-y-4 py-2">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <SsooWorkspaceSection as="div" surface="panel">
-                    <p className="text-xs text-muted-foreground">계정 상태</p>
-                    <p className="mt-1 text-sm font-medium">{ACCOUNT_STATUS_LABELS[account.authAccount?.accountStatusCode ?? 'missing'] ?? account.authAccount?.accountStatusCode}</p>
-                  </SsooWorkspaceSection>
-                  <SsooWorkspaceSection as="div" surface="panel">
-                    <p className="text-xs text-muted-foreground">로그인 잠금</p>
-                    <p className="mt-1 text-sm font-medium">
-                      {account.authAccount?.lockedUntil ? `~ ${formatDateTime(account.authAccount.lockedUntil)}` : '잠금 없음'}
-                    </p>
-                  </SsooWorkspaceSection>
-                  <SsooWorkspaceSection as="div" surface="panel">
-                    <p className="text-xs text-muted-foreground">활성 세션</p>
-                    <p className="mt-1 text-sm font-medium">{account.sessionSummary.active}개</p>
+          <DialogBody>
+            {accountQuery.isFetching ? (
+              <div className="rounded-lg border p-6 text-sm text-muted-foreground">계정 상태를 확인하는 중...</div>
+            ) : accountQuery.isError || !accountQuery.data?.data ? null : (() => {
+              const account = accountQuery.data.data;
+              return (
+                <div className="space-y-4 py-2">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <SsooWorkspaceSection as="div" surface="panel">
+                      <p className="text-xs text-muted-foreground">계정 상태</p>
+                      <p className="mt-1 text-sm font-medium">{ACCOUNT_STATUS_LABELS[account.authAccount?.accountStatusCode ?? 'missing'] ?? account.authAccount?.accountStatusCode}</p>
+                    </SsooWorkspaceSection>
+                    <SsooWorkspaceSection as="div" surface="panel">
+                      <p className="text-xs text-muted-foreground">로그인 잠금</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {account.authAccount?.lockedUntil ? `~ ${formatDateTime(account.authAccount.lockedUntil)}` : '잠금 없음'}
+                      </p>
+                    </SsooWorkspaceSection>
+                    <SsooWorkspaceSection as="div" surface="panel">
+                      <p className="text-xs text-muted-foreground">활성 세션</p>
+                      <p className="mt-1 text-sm font-medium">{account.sessionSummary.active}개</p>
+                    </SsooWorkspaceSection>
+                  </div>
+
+                  <SsooWorkspaceSection surface="panel">
+                    <div>
+                      <h3 className="text-sm font-semibold">최근 세션</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">최근 최대 50건 · 활성 세션 수는 전체 기준이며 토큰 원문은 노출하지 않습니다.</p>
+                    </div>
+                    <div className="divide-y">
+                      {account.sessions.length === 0 ? (
+                        <p className="p-4 text-sm text-muted-foreground">기록된 세션이 없습니다.</p>
+                      ) : account.sessions.map((session) => (
+                        <div key={session.sessionId} className="grid gap-1 px-4 py-3 text-xs sm:grid-cols-[120px_1fr_auto]">
+                          <span className="font-medium">{session.issuedApp}</span>
+                          <span className="truncate text-muted-foreground" title={session.userAgent ?? undefined}>
+                            {session.userAgent ?? 'user-agent 없음'}
+                          </span>
+                          <span className={session.active ? 'text-ssoo-success' : 'text-muted-foreground'}>
+                            {session.active ? '활성' : session.revokedAt ? `회수 · ${SESSION_REVOKE_REASON_LABELS[session.revokeReason ?? ''] ?? session.revokeReason ?? '-'}` : '만료'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </SsooWorkspaceSection>
                 </div>
+              );
+            })()}
+          </DialogBody>
+          <DialogFooter feedback={(!accountQuery.isFetching && (accountQuery.isError || !accountQuery.data?.data || (accountQuery.data?.data && (operationsMessage || operationsError)))) ? <>{!accountQuery.isFetching && (accountQuery.isError || !accountQuery.data?.data) ? <SsooErrorNotice className="p-4" actions={[{ label: '계정 상태 다시 조회', onClick: () => void accountQuery.refetch() }]}>
+            계정 상태 조회에 실패했습니다.
+          </SsooErrorNotice> : null}{!accountQuery.isFetching && !accountQuery.isError && accountQuery.data?.data ? <>{operationsMessage && (
+            <p className="rounded-lg border border-ssoo-success/30 bg-ssoo-success-bg p-3 text-sm text-ssoo-success">
+              {operationsMessage}
+            </p>
+          )}{operationsError && (
+            <SsooErrorNotice as="p" compact className="p-3" error={operationsError} />
+          )}</> : null}</> : null}>{!accountQuery.isFetching && !accountQuery.isError && accountQuery.data?.data ? (() => {
+            const account = accountQuery.data.data; return <><Button type="button"
+              variant="outline"
+              onClick={async () => {
+                if (!operationsUser || !await confirmDiscard({ title: '전체 강제 로그아웃', description: '이 사용자의 모든 활성 세션을 회수합니다.', confirmLabel: '세션 회수', destructive: true })) return;
+                setOperationsError(null);
+                setOperationsMessage(null);
+                try {
+                  const result = await revokeSessionsMutation.mutateAsync(operationsUser.id);
+                  setOperationsMessage(`${result.data?.revokedCount ?? 0}개 세션을 회수했습니다.`);
+                } catch (error) {
+                  setOperationsError(error instanceof Error ? error.message : '세션 회수에 실패했습니다.');
+                }
+              }}
+              disabled={operationsBusy || account.sessionSummary.active === 0}
+            >
+              <LogOut className="mr-1 h-4 w-4" />
+              전체 강제 로그아웃
+            </Button><Button type="button"
+              variant="outline"
+              onClick={async () => {
+                if (!operationsUser) return;
+                setOperationsError(null);
+                setOperationsMessage(null);
+                try {
+                  await unlockMutation.mutateAsync(operationsUser.id);
+                  setOperationsMessage('로그인 실패 횟수와 잠금을 초기화했습니다.');
+                } catch (error) {
+                  setOperationsError(error instanceof Error ? error.message : '잠금 해제에 실패했습니다.');
+                }
+              }}
+              disabled={operationsBusy || (!account.authAccount?.lockedUntil && !account.authAccount?.loginFailCount)}
+            >
+                <LockOpen className="mr-1 h-4 w-4" />
+                잠금 해제
+              </Button><Button type="button"
+                variant="outline"
+                onClick={async () => {
+                  if (!operationsUser || !await confirmDiscard({ title: '비밀번호 재설정 요청', description: `${account.email}로 비밀번호 재설정 절차를 시작합니다.`, confirmLabel: '재설정 요청' })) return;
+                  setOperationsError(null);
+                  setOperationsMessage(null);
+                  try {
+                    await passwordResetMutation.mutateAsync(operationsUser.id);
+                    setOperationsMessage('비밀번호 재설정 요청을 접수했습니다. 인증 메일 운영에서 전달 상태를 확인하세요.');
+                  } catch (error) {
+                    setOperationsError(error instanceof Error ? error.message : '재설정 요청에 실패했습니다.');
+                  }
+                }}
+                disabled={operationsBusy}
+              >
+                <KeyRound className="mr-1 h-4 w-4" />
+                재설정 메일 요청
+              </Button><OperationHistoryButton filter={{ userId: account.userId }} label="사용자 변경 이력" onNavigate={() => setOperationsUser(null)} /></>;
+          })() : null}<Button type="button" variant="outline" disabled={operationsBusy} onClick={() => setOperationsUser(null)}>닫기</Button>
+          </DialogFooter>
 
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={async () => {
-                      if (!operationsUser || !await confirmDiscard({ title: '전체 강제 로그아웃', description: '이 사용자의 모든 활성 세션을 회수합니다.', confirmLabel: '세션 회수', destructive: true })) return;
-                      setOperationsError(null);
-                      setOperationsMessage(null);
-                      try {
-                        const result = await revokeSessionsMutation.mutateAsync(operationsUser.id);
-                        setOperationsMessage(`${result.data?.revokedCount ?? 0}개 세션을 회수했습니다.`);
-                      } catch (error) {
-                        setOperationsError(error instanceof Error ? error.message : '세션 회수에 실패했습니다.');
-                      }
-                    }}
-                    disabled={operationsBusy || account.sessionSummary.active === 0}
-                  >
-                    <LogOut className="mr-1 h-4 w-4" />
-                    전체 강제 로그아웃
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={async () => {
-                      if (!operationsUser) return;
-                      setOperationsError(null);
-                      setOperationsMessage(null);
-                      try {
-                        await unlockMutation.mutateAsync(operationsUser.id);
-                        setOperationsMessage('로그인 실패 횟수와 잠금을 초기화했습니다.');
-                      } catch (error) {
-                        setOperationsError(error instanceof Error ? error.message : '잠금 해제에 실패했습니다.');
-                      }
-                    }}
-                    disabled={operationsBusy || (!account.authAccount?.lockedUntil && !account.authAccount?.loginFailCount)}
-                  >
-                    <LockOpen className="mr-1 h-4 w-4" />
-                    잠금 해제
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={async () => {
-                      if (!operationsUser || !await confirmDiscard({ title: '비밀번호 재설정 요청', description: `${account.email}로 비밀번호 재설정 절차를 시작합니다.`, confirmLabel: '재설정 요청' })) return;
-                      setOperationsError(null);
-                      setOperationsMessage(null);
-                      try {
-                        await passwordResetMutation.mutateAsync(operationsUser.id);
-                        setOperationsMessage('비밀번호 재설정 요청을 접수했습니다. 인증 메일 운영에서 전달 상태를 확인하세요.');
-                      } catch (error) {
-                        setOperationsError(error instanceof Error ? error.message : '재설정 요청에 실패했습니다.');
-                      }
-                    }}
-                    disabled={operationsBusy}
-                  >
-                    <KeyRound className="mr-1 h-4 w-4" />
-                    재설정 메일 요청
-                  </Button>
-                  <OperationHistoryButton filter={{ userId: account.userId }} label="사용자 변경 이력" onNavigate={() => setOperationsUser(null)} />
-                </div>
-
-                {operationsMessage && (
-                  <p className="rounded-lg border border-ssoo-success/30 bg-ssoo-success-bg p-3 text-sm text-ssoo-success">
-                    {operationsMessage}
-                  </p>
-                )}
-                {operationsError && (
-                  <SsooErrorNotice as="p" compact className="p-3" error={operationsError} />
-                )}
-
-                <SsooWorkspaceSection surface="panel">
-                  <div>
-                    <h3 className="text-sm font-semibold">최근 세션</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">최근 최대 50건 · 활성 세션 수는 전체 기준이며 토큰 원문은 노출하지 않습니다.</p>
-                  </div>
-                  <div className="divide-y">
-                    {account.sessions.length === 0 ? (
-                      <p className="p-4 text-sm text-muted-foreground">기록된 세션이 없습니다.</p>
-                    ) : account.sessions.map((session) => (
-                      <div key={session.sessionId} className="grid gap-1 px-4 py-3 text-xs sm:grid-cols-[120px_1fr_auto]">
-                        <span className="font-medium">{session.issuedApp}</span>
-                        <span className="truncate text-muted-foreground" title={session.userAgent ?? undefined}>
-                          {session.userAgent ?? 'user-agent 없음'}
-                        </span>
-                        <span className={session.active ? 'text-ssoo-success' : 'text-muted-foreground'}>
-                          {session.active ? '활성' : session.revokedAt ? `회수 · ${SESSION_REVOKE_REASON_LABELS[session.revokeReason ?? ''] ?? session.revokeReason ?? '-'}` : '만료'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </SsooWorkspaceSection>
-              </div>
-            );
-          })()}
         </SsooWorkspaceDialogContent>
       </Dialog>
     </>

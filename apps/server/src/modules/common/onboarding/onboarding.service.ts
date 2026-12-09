@@ -1,3 +1,4 @@
+import { resolveOrganizationScope } from '../access/organization-hierarchy.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@ssoo/database';
 import type { OnboardingTransaction } from './platform-admission.service.js';
@@ -160,9 +161,10 @@ export class OnboardingService {
             if (await tx.organization.count({ where: { isActive: true, parentOrgId: request.parentOrgId, orgName: { equals: request.organizationName!, mode: 'insensitive' } } })) {
               throw new ConflictException('같은 상위 조직에 동일한 이름의 조직이 있습니다. 기존 조직 소속 신청을 이용해 주세요.');
             }
+            const scope = await resolveOrganizationScope(tx, request.parentOrgId);
             const organization = await tx.organization.create({ data: {
-              orgCode: `ONBOARDING-${request.id}`, orgName: request.organizationName!, orgType: 'internal',
-              orgClass: 'permanent', scope: 'internal', parentOrgId: request.parentOrgId,
+              orgName: request.organizationName!, orgType: request.parentOrgId ? 'team' : 'company',
+              orgClass: 'permanent', scope, parentOrgId: request.parentOrgId,
               createdBy: userId, ...audit(userId, `onboarding.approve.${id}`),
             } });
             orgId = organization.orgId; resolvedOrgId = orgId;

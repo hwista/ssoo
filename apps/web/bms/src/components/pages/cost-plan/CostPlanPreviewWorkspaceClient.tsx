@@ -1,6 +1,8 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 
-import { useSsooEditorExit, useSsooEditorDraft, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooGridText, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
+import { useSsooWorkspaceConfirm, useSsooEditorExit, useSsooEditorDraft, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooGridText, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
 import { useRouter } from 'next/navigation';
 
@@ -28,7 +30,7 @@ import type {
 } from '@ssoo/types/bms';
 import { Badge, Button, Checkbox, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
-import { BusinessOrganizationFilter, BusinessOrganizationField, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
+import { BusinessOrganizationFilter, BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -824,16 +826,28 @@ export function CostPlanPreviewWorkspaceClient({
     }
   }, [beginCostOperation, accessToken, canEditSourceWorkspace, amsSourceScopeMatches, amsVendorScopeMatches, amsVendorEditor, isSavingAmsSource, currentData.summary.activeFilters.ownerOrganizationId, amsSourceVendorName, currentData.summary.year, runAmsSourceRequest]);
 
+  const { confirm: confirmAmsVendorDelete, dialog: amsVendorDeleteConfirmation } = useSsooWorkspaceConfirm();
+  const amsDeleteOwner = useMemo(() => ({ costOwner, active }), [costOwner, active]);
+  const amsDeleteAdmission = useRef({ owner: amsDeleteOwner, allowed: false, year: currentData.summary.year, vendors: currentData.amsSourceWorkspace.vendors, request: runAmsSourceRequest });
+  amsDeleteAdmission.current = { owner: amsDeleteOwner, allowed: Boolean(accessToken && canEditSourceWorkspace && amsSourceScopeMatches && amsVendorScopeMatches && !mutationBusy),
+    year: currentData.summary.year, vendors: currentData.amsSourceWorkspace.vendors, request: runAmsSourceRequest };
   const deleteAmsSourceVendor = useCallback(async (vendorId: string, vendorName: string) => {
-    if (!accessToken || !canEditSourceWorkspace || !amsSourceScopeMatches || !amsVendorScopeMatches || isSavingAmsSource) return;
-    if (!window.confirm(`"${vendorName}"을 삭제하시겠습니까?\n연관된 외부원가도 모두 삭제됩니다.`)) return;
+    const before = amsDeleteAdmission.current;
+    const target = before.vendors.find(vendor => vendor.id === vendorId);
+    if (!previewMounted.current || before.owner.costOwner !== costOwner || !before.owner.active || !before.allowed
+      || !target || target.vendorName !== vendorName) return;
+    if (!await confirmAmsVendorDelete({ title: '공급업체를 삭제할까요?', description: `"${vendorName}"을 삭제하시겠습니까?\n연관된 외부원가도 모두 삭제됩니다.`, confirmLabel: '공급업체 삭제', destructive: true })) return;
+    const current = amsDeleteAdmission.current;
+    const currentTarget = current.vendors.find(vendor => vendor.id === vendorId);
+    if (!previewMounted.current || current.owner !== before.owner || !current.owner.active || !current.allowed
+      || current.year !== before.year || !currentTarget || currentTarget.updatedAt !== target.updatedAt || currentTarget.vendorName !== target.vendorName) return;
     const operation = beginCostOperation();
     if (!operation) return;
     setIsSavingAmsSource(true);
     setAmsSourceNotice(null);
     setAmsSourceError(null);
     try {
-      await runAmsSourceRequest(`/api/bms/cost-plan/ams/source/vendors/${encodeURIComponent(vendorId)}?year=${currentData.summary.year}`, { method: 'DELETE' }, operation.ownsCompletion, true);
+      await current.request(`/api/bms/cost-plan/ams/source/vendors/${encodeURIComponent(vendorId)}?year=${current.year}`, { method: 'DELETE' }, operation.ownsCompletion, true);
       if (!operation.ownsCompletion()) return;
       setAmsSourceNotice('삭제되었습니다.');
     } catch (error) {
@@ -845,7 +859,7 @@ export function CostPlanPreviewWorkspaceClient({
         operation.finish();
       }
     }
-  }, [beginCostOperation, accessToken, canEditSourceWorkspace, amsSourceScopeMatches, amsVendorScopeMatches, isSavingAmsSource, currentData.summary.year, runAmsSourceRequest]);
+  }, [beginCostOperation, confirmAmsVendorDelete, costOwner]);
 
   const toggleAmsSourceVendorWbs = useCallback(async (vendorId: string, wbsCode: string, checked: boolean) => {
     if (!accessToken || !canEditSourceWorkspace || !amsSourceScopeMatches || !amsVendorScopeMatches || isSavingAmsSource) return;
@@ -1306,6 +1320,8 @@ export function CostPlanPreviewWorkspaceClient({
   }, [loadAccountingPaymentPreview]);
 
   const submitSourceConditions = (form: HTMLFormElement) => {
+    if (!isBmsDivisionFormReady(form)) return;
+    const submittedDivision = new FormData(form).get('ownerOrganizationId');
     const params = new URLSearchParams();
     new FormData(form).forEach((value, key) => { if (typeof value === 'string') params.set(key, value); });
     for (const key of ['businessType', 'industryLine', 'region', 'search', 'sourceSurface'] as const) {
@@ -1316,7 +1332,7 @@ export function CostPlanPreviewWorkspaceClient({
       if (mutationBusy) void requestExit(() => undefined); else void loadPreview();
       return;
     }
-    void requestExit(() => { internalSourceEditor.reset(); amsSourceEditor.reset(); amsVendorEditor.reset(); internalDetailEditor.reset(); amsMappingEditor.reset(); amsDetailEditor.reset(); router.push(`/cost-plan?${params}`); });
+    void requestExit(() => { if (!form.isConnected || !isBmsDivisionFormReady(form) || new FormData(form).get('ownerOrganizationId') !== submittedDivision) return; internalSourceEditor.reset(); amsSourceEditor.reset(); amsVendorEditor.reset(); internalDetailEditor.reset(); amsMappingEditor.reset(); amsDetailEditor.reset(); router.push(`/cost-plan?${params}`); });
   };
   const amsOrphanNotice = amsSourceOrphanRows.length > 0 ? <SsooErrorNotice error={`업체·WBS 연결이 없어진 ${amsSourceOrphanRows.length}개 행의 입력을 보존하고 있습니다. 공급업체 관리에서 연결을 복구한 뒤 다시 조회하거나 해당 입력만 폐기해 주세요.`} actions={[
     { label: '연결 다시 조회', onClick: () => void loadPreview(), disabled: mutationBusy },
@@ -1391,7 +1407,7 @@ export function CostPlanPreviewWorkspaceClient({
               sourceCompatible
             />
           </section>
-      {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}</SsooWorkspacePage>
+      {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}{amsVendorDeleteConfirmation}</SsooWorkspacePage>
     );
   }
 
@@ -1421,7 +1437,7 @@ export function CostPlanPreviewWorkspaceClient({
               sourceCompatible
             />
           </section>
-      {internalScopeNotice}{amsScopeNotice}{amsOrphanNotice}{internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}</SsooWorkspacePage>
+      {internalScopeNotice}{amsScopeNotice}{amsOrphanNotice}{internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}{amsVendorDeleteConfirmation}</SsooWorkspacePage>
     );
   }
 
@@ -1457,7 +1473,7 @@ export function CostPlanPreviewWorkspaceClient({
               sourceCompatible
             />
           </section>
-      {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}</SsooWorkspacePage>
+      {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}{amsVendorDeleteConfirmation}</SsooWorkspacePage>
     );
   }
 
@@ -1686,7 +1702,7 @@ export function CostPlanPreviewWorkspaceClient({
           </div>
       </SsooWorkspaceSection>
 
-    {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}</SsooWorkspacePage>
+    {internalDetailExit.dialog}{amsMappingExit.dialog}{amsDetailExit.dialog}{exitConfirmation}{amsVendorDeleteConfirmation}</SsooWorkspacePage>
   );
 }
 
@@ -1713,10 +1729,9 @@ function SourceCostYearForm({
     <form action="/cost-plan" onSubmit={event => { event.preventDefault(); onSubmit(event.currentTarget); }}><SsooWorkspaceFilters>
       <BusinessOrganizationFilter value={ownerOrganizationId} onOptionsChange={onOptionsChange} />
       <Input type="hidden" name="sourceSurface" value={sourceSurface} />
-      <div className="w-[160px]">
-        <label htmlFor={id} className="mb-1 block text-sm text-muted-foreground">{label}</label>
+      <SsooWorkspaceFilterField label={label} htmlFor={id}>
         <NativeSelect id={id} name="year" defaultValue={String(year)}>{yearOptions.map((option) => <option key={option} value={option}>{option}년</option>)}</NativeSelect>
-      </div>
+      </SsooWorkspaceFilterField>
       <Button type="submit" variant="outline">조회</Button>
     </SsooWorkspaceFilters></form>
   );
@@ -1958,12 +1973,10 @@ function InternalMonthlyInputPanel({
     <div className="border-b p-4" id={sectionId} tabIndex={sectionId ? -1 : undefined} aria-label={sectionId ? '내부원가 월별' : undefined}>
       <h2 className="mb-3 text-sm font-semibold text-foreground">내부원가 월별</h2>
       {contextNotice}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <label className="min-w-0 flex-[1_1_260px] text-sm font-medium text-muted-foreground">
-          내부원가 입력 기준
-          <NativeSelect
+      <SsooFormGrid columns={2}>
+        <SsooField label="내부원가 입력 기준"><NativeSelect
             value={selectedRowKey}
-            className="mt-1"
+
             disabled={rows.length === 0 || isSaving}
             onChange={(event) => onSelectRow(event.target.value)}
           >
@@ -1974,31 +1987,31 @@ function InternalMonthlyInputPanel({
               </option>
             ))}
           </NativeSelect>
-        </label>
-        <div className="grid w-full min-w-0 grid-cols-2 gap-2 text-xs text-muted-foreground xl:max-w-[420px] xl:grid-cols-4">
+        </SsooField>
+        <SsooFormRegion><div className="grid w-full min-w-0 grid-cols-2 gap-2 text-xs text-muted-foreground xl:max-w-[420px] xl:grid-cols-4">
           <InputMetric label="계획" value={formatWon(planInputTotal)} />
           <InputMetric label="실적" value={formatWon(actualInputTotal)} />
           <InputMetric label="Gap" value={formatWon(gapTotal)} tone={gapTotal < 0 ? 'danger' : 'info'} />
           <InputMetric label="상태" value={selectedRow ? internalInputStatusLabels[selectedRow.internalCostInputStatus] : '-'} tone={isConfirmed ? 'info' : undefined} />
-        </div>
-        <Button type="button" onClick={onSave} disabled={!canWrite || !selectedRow || isConfirmed || isSaving || isWorkflowBusy}>
+        </div></SsooFormRegion>
+        <SsooFormRegion><Button type="button" onClick={onSave} disabled={!canWrite || !selectedRow || isConfirmed || isSaving || isWorkflowBusy}>
           <Save className="mr-2 h-4 w-4" />
           {isSaving ? '저장 중' : '내부원가 월별 저장'}
-        </Button>
+        </Button></SsooFormRegion>
         {selectedRow?.internalCostInputId ? (
           isConfirmed ? (
-            <Button variant="outline" type="button" onClick={onReopen} disabled={!canConfirm || isSaving || isWorkflowBusy}>
+            <SsooFormRegion><Button variant="outline" type="button" onClick={onReopen} disabled={!canConfirm || isSaving || isWorkflowBusy}>
               <RotateCcw className="mr-2 h-4 w-4" />
               {isWorkflowBusy ? '처리 중' : '확정 해제'}
-            </Button>
+            </Button></SsooFormRegion>
           ) : (
-            <Button variant="outline" type="button" onClick={onConfirm} disabled={!canConfirm || isSaving || isWorkflowBusy}>
+            <SsooFormRegion><Button variant="outline" type="button" onClick={onConfirm} disabled={!canConfirm || isSaving || isWorkflowBusy}>
               <CheckCircle2 className="mr-2 h-4 w-4" />
               {isWorkflowBusy ? '처리 중' : '내부원가 확정'}
-            </Button>
+            </Button></SsooFormRegion>
           )
         ) : null}
-      </div>
+      </SsooFormGrid>
 
       {notice ? <div className="mt-3 text-sm text-ssoo-info">{notice}</div> : null}
       {error ? (
@@ -2012,30 +2025,26 @@ function InternalMonthlyInputPanel({
         {monthlyPlanAmounts.map((planAmount, index) => (
           <div key={index} className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] items-end gap-2">
             <div className="pb-2 text-sm font-semibold text-foreground">{index + 1}월</div>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              계획 (원)
-              <Input
+            <SsooField label="계획 (원)"><Input
                 aria-label={`내부원가 ${year}년 ${index + 1}월 계획 (원)`}
                 type="number"
                 min={0}
                 value={planAmount}
-                className="mt-1"
+
                 disabled={!canWrite || !selectedRow || isConfirmed || isSaving || isWorkflowBusy}
                 onChange={(event) => onChangePlan(index, event.target.value)}
               />
-            </label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              실적 (원)
-              <Input
+            </SsooField>
+            <SsooField label="실적 (원)"><Input
                 aria-label={`내부원가 ${year}년 ${index + 1}월 실적 (원)`}
                 type="number"
                 min={0}
                 value={monthlyActualAmounts[index] ?? 0}
-                className="mt-1"
+
                 disabled={!canWrite || !selectedRow || isConfirmed || isSaving || isWorkflowBusy}
                 onChange={(event) => onChangeActual(index, event.target.value)}
               />
-            </label>
+            </SsooField>
           </div>
         ))}
       </div>
@@ -2329,12 +2338,10 @@ function AmsVendorMappingPanel({
     <div className="border-b p-4" id={sectionId} tabIndex={sectionId ? -1 : undefined} aria-label={sectionId ? 'AMS 업체 매핑' : undefined}>
       <h2 className="mb-3 text-sm font-semibold text-foreground">AMS 업체 매핑</h2>
       {contextNotice}
-      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
-        <label className="min-w-0 text-sm font-medium text-muted-foreground">
-          AMS 매핑 기준
-          <NativeSelect
+      <SsooFormGrid columns={2}>
+        <SsooField label="AMS 매핑 기준"><NativeSelect
             value={selectedRowKey}
-            className="mt-1"
+
             disabled={rows.length === 0 || isSaving}
             onChange={(event) => onSelectRow(event.target.value)}
           >
@@ -2345,36 +2352,32 @@ function AmsVendorMappingPanel({
               </option>
             ))}
           </NativeSelect>
-        </label>
-        <label className="min-w-0 text-sm font-medium text-muted-foreground">
-          업체명
-          <Input
+        </SsooField>
+        <SsooField label="업체명"><Input
             value={vendorName}
-            className="mt-1"
+
             maxLength={200}
             disabled={!canWrite || !selectedRow || isSaving}
             onChange={(event) => onChangeVendorName(event.target.value)}
           />
-        </label>
-        <label className="min-w-0 text-sm font-medium text-muted-foreground">
-          계약/발주 번호
-          <Input
+        </SsooField>
+        <SsooField label="계약/발주 번호"><Input
             value={vendorContractNo}
-            className="mt-1"
+
             maxLength={120}
             disabled={!canWrite || !selectedRow || isSaving}
             onChange={(event) => onChangeVendorContractNo(event.target.value)}
           />
-        </label>
-        <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+        </SsooField>
+        <SsooFormRegion><div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
           <InputMetric label="매핑" value={selectedRow ? amsMappingLabels[selectedRow.amsMappingStatus] : '-'} />
           <InputMetric label="Ready" value={selectedRow ? amsReadinessLabels[selectedRow.amsReadiness] : '-'} />
-        </div>
-        <Button type="button" onClick={onSave} disabled={!canWrite || !selectedRow || !selectedRow.wbsCode || isSaving}>
+        </div></SsooFormRegion>
+        <SsooFormRegion><Button type="button" onClick={onSave} disabled={!canWrite || !selectedRow || !selectedRow.wbsCode || isSaving}>
           <Save className="mr-2 h-4 w-4" />
           {isSaving ? '저장 중' : 'AMS 업체 매핑 저장'}
-        </Button>
-      </div>
+        </Button></SsooFormRegion>
+      </SsooFormGrid>
 
       {notice ? <div className="mt-3 text-sm text-ssoo-info">{notice}</div> : null}
       {error ? (
@@ -2440,12 +2443,10 @@ function AmsExternalMonthlyInputPanel({
     <div className="border-b p-4" id={sectionId} tabIndex={sectionId ? -1 : undefined} aria-label={sectionId ? '외부원가 월별' : undefined}>
       <h2 className="mb-3 text-sm font-semibold text-foreground">외부원가 월별</h2>
       {contextNotice}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <label className="min-w-0 flex-[1_1_280px] text-sm font-medium text-muted-foreground">
-          AMS 외부원가 입력 기준
-          <NativeSelect
+      <SsooFormGrid columns={2}>
+        <SsooField label="AMS 외부원가 입력 기준"><NativeSelect
             value={selectedRowKey}
-            className="mt-1"
+
             disabled={rows.length === 0 || isSaving || isWorkflowBusy}
             onChange={(event) => onSelectRow(event.target.value)}
           >
@@ -2456,14 +2457,14 @@ function AmsExternalMonthlyInputPanel({
               </option>
             ))}
           </NativeSelect>
-        </label>
-        <div className="grid w-full min-w-0 grid-cols-2 gap-2 text-xs text-muted-foreground xl:max-w-[420px] xl:grid-cols-4">
+        </SsooField>
+        <SsooFormRegion><div className="grid w-full min-w-0 grid-cols-2 gap-2 text-xs text-muted-foreground xl:max-w-[420px] xl:grid-cols-4">
           <InputMetric label="상태" value={selectedRow ? amsExternalInputStatusLabels[selectedRow.amsExternalCostInputStatus] : '-'} tone={isConfirmed ? 'info' : undefined} />
           <InputMetric label="계획" value={formatWon(planInputTotal)} />
           <InputMetric label="실적" value={formatWon(actualInputTotal)} />
           <InputMetric label="Gap" value={formatWon(gapTotal)} tone={gapTotal < 0 ? 'danger' : 'info'} />
-        </div>
-        <div className="flex flex-wrap gap-2">
+        </div></SsooFormRegion>
+        <SsooFormRegion><div className="flex flex-wrap gap-2">
           {selectedRow?.amsExternalCostInputId ? (
             isConfirmed ? (
               <Button type="button" variant="outline" onClick={onReopen} disabled={!canConfirm || isSaving || isWorkflowBusy}>
@@ -2481,8 +2482,8 @@ function AmsExternalMonthlyInputPanel({
             <Save className="mr-2 h-4 w-4" />
             {isSaving ? '저장 중' : 'AMS 외부원가 월별 저장'}
           </Button>
-        </div>
-      </div>
+        </div></SsooFormRegion>
+      </SsooFormGrid>
 
       {notice ? <div className="mt-3 text-sm text-ssoo-info">{notice}</div> : null}
       {error ? (
@@ -2496,30 +2497,26 @@ function AmsExternalMonthlyInputPanel({
         {monthlyPlanAmounts.map((planAmount, index) => (
           <div key={index} className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] items-end gap-2">
             <div className="pb-2 text-sm font-semibold text-foreground">{index + 1}월</div>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              계획 (원)
-              <Input
+            <SsooField label="계획 (원)"><Input
                 aria-label={`AMS 외부원가 ${year}년 ${index + 1}월 계획 (원)`}
                 type="number"
                 min={0}
                 value={planAmount}
-                className="mt-1"
+
                 disabled={!canWrite || !selectedRow || isSaving || isWorkflowBusy || isConfirmed}
                 onChange={(event) => onChangePlan(index, event.target.value)}
               />
-            </label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              실적 (원)
-              <Input
+            </SsooField>
+            <SsooField label="실적 (원)"><Input
                 aria-label={`AMS 외부원가 ${year}년 ${index + 1}월 실적 (원)`}
                 type="number"
                 min={0}
                 value={monthlyActualAmounts[index] ?? 0}
-                className="mt-1"
+
                 disabled={!canWrite || !selectedRow || isSaving || isWorkflowBusy || isConfirmed}
                 onChange={(event) => onChangeActual(index, event.target.value)}
               />
-            </label>
+            </SsooField>
           </div>
         ))}
       </div>

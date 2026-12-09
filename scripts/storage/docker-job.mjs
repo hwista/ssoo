@@ -7,10 +7,11 @@ import { spawnSync } from 'node:child_process';
 import { policy } from './retention.mjs';
 import { mountedWindowsFreeBytes } from './windows-mounted.mjs';
 import { deploymentContainer } from './deployment-container.mjs';
+import { prepareLocalRelease, cleanupLocalRollback } from './local-release.mjs';
 
 const [profile, operation, ...extra] = process.argv.slice(2);
-if (!['local', 'local-test', 'production'].includes(profile) || !['build', 'up', 'cleanup', 'status'].includes(operation)) {
-  throw new Error('Usage: docker-job.sh local|local-test|production build|up|cleanup|status [compose arguments]');
+if (!['local', 'local-test', 'production'].includes(profile) || !['build', 'up', 'cleanup', 'status', 'record-release'].includes(operation)) {
+  throw new Error('Usage: docker-job.sh local|local-test|production build|up|cleanup|status|record-release [compose arguments or receipt.json]');
 }
 process.umask(0o077);
 function run(command, args, inherit = false) {
@@ -42,7 +43,18 @@ function containers() {
   const ids = docker('ps', '-aq').split('\n').filter(Boolean);
   return ids.length ? JSON.parse(docker('inspect', ...ids)) : [];
 }
-function snapshot(required) {
+function remember(images, metadata = {}) {
+  const id = hash(JSON.stringify(images)).slice(0, 24);
+  const previous = history.find(r => r.id === id);
+  for (const [service, image] of Object.entries(images)) docker('image', 'tag', image, `${prefix}${service}:${id}`);
+  const merge = (key, identity) => [...new Map([...(previous?.[key] || []), ...(metadata[key] || [])].map(item => [item[identity], item])).values()];
+  const record = { ...previous, ...metadata, id, images, checkedAt: new Date().toISOString(),
+    rollbackContainers: merge('rollbackContainers', 'id'), aliases: merge('aliases', 'tag') };
+  history = [record, ...history.filter(r => r.id !== id)];
+  save();
+  return id;
+}
+function currentImages(required) {
   const all = containers().filter((c) => c.Config.Labels?.['com.docker.compose.project'] === config.name);
   const images = {};
   for (const service of services) {
@@ -50,19 +62,36 @@ function snapshot(required) {
     const healthy = service === 'db-init' ? c?.State.Status === 'exited' && c.State.ExitCode === 0 : c?.State.Running && c.State.Health?.Status === 'healthy';
     if (!healthy) {
       if (required) throw new Error(`Deployment not verified: ${service} is not healthy/completed`);
-      return;
+      return null;
     }
     images[service] = c.Image;
   }
-  const id = hash(JSON.stringify(images)).slice(0, 24);
-  for (const [service, image] of Object.entries(images)) docker('image', 'tag', image, `${prefix}${service}:${id}`);
-  history = [{ id, images, checkedAt: new Date().toISOString() }, ...history.filter((r) => r.id !== id)];
-  save();
+  return images;
 }
-function cleanup() {
-  const used = new Set(containers().map((c) => c.Image));
+function snapshot(required) {
+  const images = currentImages(required);
+  if (!images) return false;
+  remember(images);
+  return true;
+}
+function cleanup(allowRollbackRemoval) {
   const retained = history.slice(0, policy.previousSuccessfulReleases + 1);
   const retainedImages = new Set(retained.flatMap((r) => Object.values(r.images)));
+  const retired = history.slice(retained.length);
+  if (retired.some(record => record.rollbackContainers?.length)) {
+    if (!allowRollbackRemoval) throw new Error('Unverified current runtime; rollback cleanup deferred');
+    if (hash(JSON.stringify(currentImages(true))).slice(0, 24) !== retained[0]?.id) throw new Error('Current deployment changed; rollback cleanup deferred');
+  }
+  for (const record of retired) {
+    if (!/^[a-f0-9]{24}$/.test(record.id)) throw new Error('Invalid local history identity');
+    // Persist evidence before any removal; retry checks exact IDs and tolerates already removed artifacts.
+    fs.mkdirSync(path.join(stateDir, 'retired'), { recursive: true });
+    const archive = path.join(stateDir, 'retired', `${record.id}.json`);
+    if (!fs.existsSync(archive)) fs.writeFileSync(archive, JSON.stringify(record, null, 2));
+    if (record.rollbackContainers?.length && !allowRollbackRemoval) throw new Error('Unverified current runtime; rollback cleanup deferred');
+    cleanupLocalRollback(record, { docker, containers, protectedImages: retainedImages });
+  }
+  const used = new Set(containers().map((c) => c.Image));
   for (const record of history.slice(retained.length)) {
     if (!/^[a-f0-9]{24}$/.test(record.id)) throw new Error('Invalid local history identity');
     for (const [service, image] of Object.entries(record.images)) {
@@ -104,17 +133,27 @@ const report = { startedAt: new Date().toISOString(), profile, operation, scope,
 let failure;
 try {
   report.before = docker('system', 'df');
-  if (operation !== 'status') {
-    snapshot(false);
-    cleanup();
+  if (operation === 'record-release') {
+    if (extra.length !== 1) throw new Error('record-release requires exactly one verified receipt.json');
+    const receipt = JSON.parse(fs.readFileSync(extra[0], 'utf8'));
+    const prepared = prepareLocalRelease({ receipt, config, engine, profile, root: process.cwd(), containers: containers(), docker });
+    report.previousRelease = remember(prepared.previousImages, {
+      rollbackContainers: prepared.rollbackContainers, aliases: prepared.aliases, receiptHash: prepared.receiptHash,
+    });
+    report.currentRelease = remember(prepared.currentImages, { receiptHash: prepared.receiptHash });
+    report.deployment = 'verified';
+    // Registration is non-destructive. The existing managed cleanup owns expiry after this commit point.
+  } else if (operation !== 'status') {
+    let verified = snapshot(false);
+    cleanup(verified);
     capacity();
     if (operation === 'build') run('docker', [...compose, 'build', ...extra], true);
     if (operation === 'up') {
       run('docker', [...compose, 'up', '-d', ...(extra.includes('--no-build') ? [] : ['--build']), '--wait', '--wait-timeout', '300', ...extra], true);
-      snapshot(true);
+      verified = snapshot(true);
       report.deployment = 'verified';
     }
-    cleanup();
+    cleanup(verified);
     capacity();
   }
   report.status = 'passed';

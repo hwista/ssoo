@@ -1,4 +1,7 @@
+import * as XLSX from 'xlsx';
+import { createPlanImportTemplate } from './business-plan-xlsx.js';
 import type {
+  BmsBusinessPlan,
   BmsContractPerformanceResponse,
   BmsContract,
   BmsOpportunity,
@@ -1316,5 +1319,128 @@ describe('BusinessPlanService', () => {
     });
     expect(transactionCalls).toHaveLength(1);
     expect(writer.$executeRaw.calls).toHaveLength(4); // Period lock plus the three plan lines.
+  });
+});
+
+
+describe('BusinessPlanService standard XLSX transaction admission', () => {
+  // This is a transaction-callback unit harness, not PostgreSQL rollback/lock evidence.
+  function harness(options: { wrongDivision?: boolean; beforeCount?: number; lockedCount?: number; lockedConfirmed?: boolean; lockedOldVersion?: boolean; failInsert?: number; revokeAfterWrite?: boolean; readbackFails?: boolean; cancellation?: boolean } = {}) {
+    const events: string[] = [];
+    const inserted: unknown[][] = [];
+    let inTransaction = false;
+    let committed = false;
+    let stored = options.beforeCount ?? 0;
+    const ledger = { id: 123n, code: 'BP-TEST', ownerOrganizationId: 4n, baseYear: 2026, isLatest: true, confirmed: false };
+    const query = async (sql: TemplateStringsArray) => {
+      const text = sql.join(' ');
+      if (text.includes('count(*)')) { events.push(inTransaction ? 'empty-locked' : 'empty-before'); return [{ count: BigInt(inTransaction ? options.lockedCount ?? stored : stored) }]; }
+      if (text.includes('FOR UPDATE')) { events.push('row-lock'); return [{ id: 123n }]; }
+      events.push(inTransaction ? 'current-plan' : 'before-plan');
+      return [{ ...ledger, ...(inTransaction ? { confirmed: Boolean(options.lockedConfirmed), isLatest: !options.lockedOldVersion } : {}) }];
+    };
+    const writer = {
+      $queryRaw: query,
+      $executeRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
+        const text = sql.join(' ');
+        if (text.includes('pg_advisory_xact_lock')) { events.push('period-lock'); return 1; }
+        if (text.includes('insert into bms.bms_business_plan_line_d')) {
+          events.push('insert'); inserted.push(values);
+          if (options.failInsert === inserted.length) throw new Error('unit insert failure');
+          return 1;
+        }
+        if (text.includes('update bms.bms_business_plan_m')) { events.push('totals'); return 1; }
+        return 0;
+      },
+    };
+    const db = { ...writer, client: { ...writer, $transaction: async (callback: (tx: typeof writer) => Promise<unknown>) => {
+      events.push('begin'); inTransaction = true;
+      try { const value = await callback(writer); events.push('commit'); committed = true; stored = inserted.length; return value; }
+      catch (error) { events.push('rollback'); throw error; }
+      finally { inTransaction = false; }
+    } } };
+    const access = {
+      actorForUser: async () => ({ userId: '7', loginId: 'unit-test' }),
+      assertOrganizationCapability: async (_actor: unknown, capability: string, organization: bigint) => {
+        expect(capability).toBe('canWriteBusinessPlan'); expect(organization).toBe(4n);
+        if (options.revokeAfterWrite && inserted.length) throw new Error('unit permission revoked');
+      },
+      myDivision: async () => { events.push(inTransaction ? 'division-fresh' : 'division-before'); return [{ id: options.wrongDivision ? '9' : '4', name: '자체 사업부' }]; },
+    };
+    const service = new BusinessPlanService({} as OpportunityService, {} as ContractService, db as unknown as DatabaseService, access as unknown as BmsAccessService);
+    const accepted = { id: '123', code: 'BP-TEST', ownerOrganizationId: '4', baseYear: 2026, rows: [] } as unknown as BmsBusinessPlan;
+    service.getPlan = async (id, organization, reader) => {
+      expect(id).toBe('123'); expect(organization).toBe(4n); expect(reader).toBe(writer);
+      events.push('readback');
+      if (options.readbackFails) throw new Error('unit readback failure');
+      return accepted;
+    };
+    const book = XLSX.read(createPlanImportTemplate({ planId: '123', organizationId: '4', baseYear: 2026 }), { type: 'buffer' });
+    XLSX.utils.sheet_add_aoa(book.Sheets['사업계획'], [['SI', '제조', '담당', '국내', '행1', '', '', ...Array.from({ length: 28 }, (_, i) => i + 1)]], { origin: 'A2' });
+    if (options.cancellation) {
+      XLSX.utils.sheet_add_aoa(book.Sheets['사업계획'], [['SI', '제조', '담당', '국내', '상쇄 행', '', '', ...Array(28).fill(0)]], { origin: 'A2' });
+      book.Sheets['사업계획'].H2.v = Number.MAX_SAFE_INTEGER;
+      book.Sheets['사업계획'].J2.v = 2;
+      book.Sheets['사업계획'].L2.v = -Number.MAX_SAFE_INTEGER;
+    }
+    const file = { originalname: 'plan.xlsx', buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) as Buffer };
+    return { service, file, events, inserted, accepted, isCommitted: () => committed };
+  }
+
+  it('reads the exact external-cost total after large annual values cancel', async () => {
+    const ledger = { id: 123n, code: 'BP-TEST', ownerOrganizationId: 4n, planName: '정확 합계', baseYear: 2026, versionNo: 1, statusCode: 'draft', confirmed: false, confirmedAt: null, businessTypeFilter: null, industryLineFilter: null, regionFilter: 'all', searchFilter: null, pipelineAmountTotal: 0n, contractPlanAmountTotal: 0n, contractActualAmountTotal: 0n, planCandidateAmountTotal: 0n, actualGapAmountTotal: 0n, rowCount: 1, memo: null, updatedAt: new Date('2026-12-07T00:00:00Z') };
+    const lines = [BigInt(Number.MAX_SAFE_INTEGER), 2n, -BigInt(Number.MAX_SAFE_INTEGER)].map((amount, index) => ({ businessPlanId: 123n, id: BigInt(index + 1), lineCode: `line${index}`, rowCode: 'row1', targetYear: 2026 + index, businessType: 'SI', industryLine: 'IT', ownerName: '담당', regionCode: 'domestic', businessName: '계획', wbsCode: '', pipelineAmount: 0n, contractPlanAmount: 0n, contractActualAmount: 0n, planCandidateAmount: 0n, planExternalCostAmount: amount, planMonthlyRevenueAmounts: null, planMonthlyExternalCostAmounts: null, actualGapAmount: 0n, sortOrder: 1 }));
+    const db = { $queryRaw: async (sql: TemplateStringsArray) => sql.join(' ').includes('from bms.bms_business_plan_line_d') ? lines : [ledger] };
+    const { service } = createService(db as unknown as DatabaseService);
+    const result = await service.getPlan('123', 4n);
+    expect(result.planExternalCostAmountTotal).toBe(2);
+    expect(result.planMarginAmountTotal).toBe(-2);
+  });
+  it('validates without starting a write transaction', async () => {
+    const h = harness();
+    expect(await h.service.validatePlanImport('123', h.file, 7n)).toMatchObject({ planId: '123', rowCount: 1 });
+    expect(h.events).not.toContain('begin'); expect(h.inserted).toHaveLength(0);
+  });
+  it('writes exact annual won and preserves all original monthly won after cancellation', async () => {
+    const h = harness({ cancellation: true });
+    await h.service.importPlanRows('123', h.file, 7n);
+    expect(h.inserted[0][10]).toBe(2n);
+    expect(JSON.parse(String(h.inserted[0][12]))).toEqual([Number.MAX_SAFE_INTEGER, 2, -Number.MAX_SAFE_INTEGER, ...Array(9).fill(0)]);
+    expect(h.isCommitted()).toBe(true);
+  });
+  it('locks and rechecks before writing, uses one audit transaction, and reads the result before commit', async () => {
+    const h = harness();
+    expect(await h.service.importPlanRows('123', h.file, 7n)).toBe(h.accepted);
+    expect(h.events.indexOf('period-lock')).toBeLessThan(h.events.indexOf('empty-locked'));
+    expect(h.events.indexOf('row-lock')).toBeLessThan(h.events.indexOf('empty-locked'));
+    expect(h.events.indexOf('empty-locked')).toBeLessThan(h.events.indexOf('insert'));
+    expect(h.events.lastIndexOf('division-fresh')).toBeGreaterThan(h.events.indexOf('totals'));
+    expect(h.events.indexOf('readback')).toBeLessThan(h.events.indexOf('commit'));
+    expect(h.inserted).toHaveLength(3);
+    expect(new Set(h.inserted.map(values => values[values.length - 1])).size).toBe(1);
+    expect(h.inserted.map(values => values[3])).toEqual([2026, 2027, 2028]);
+    expect(h.isCommitted()).toBe(true);
+    await expect(h.service.importPlanRows('123', h.file, 7n)).rejects.toThrow('빈 사업계획');
+    expect(h.inserted).toHaveLength(3);
+  });
+  it.each([
+    ['another division', { wrongDivision: true }, '사업부'],
+    ['already populated', { beforeCount: 1 }, '빈 사업계획'],
+    ['concurrent insert after first check', { lockedCount: 1 }, '빈 사업계획'],
+    ['confirmation while waiting', { lockedConfirmed: true }, '확정'],
+    ['new version while waiting', { lockedOldVersion: true }, '최신'],
+  ] as const)('rejects %s with no row writes', async (_name, options, message) => {
+    const h = harness(options);
+    await expect(h.service.importPlanRows('123', h.file, 7n)).rejects.toThrow(message);
+    expect(h.inserted).toHaveLength(0); expect(h.isCommitted()).toBe(false);
+  });
+  it.each([
+    ['second annual row failure', { failInsert: 2 }, 'unit insert failure'],
+    ['revoked permission before commit', { revokeAfterWrite: true }, 'unit permission revoked'],
+    ['result read failure', { readbackFails: true }, 'unit readback failure'],
+  ] as const)('propagates %s out of the transaction without commit', async (_name, options, message) => {
+    const h = harness(options);
+    await expect(h.service.importPlanRows('123', h.file, 7n)).rejects.toThrow(message);
+    expect(h.events).toContain('rollback'); expect(h.events).not.toContain('commit');
   });
 });

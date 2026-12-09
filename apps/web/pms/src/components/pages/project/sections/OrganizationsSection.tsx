@@ -1,12 +1,13 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { projectOrgKeys } from '@/hooks/queries/useProjects';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooField, SsooFormGrid, SsooFormRegion, SsooErrorNotice } from '@ssoo/web-shell';
 import { ProjectRecordEditDialog } from '../RecordEditDialog';
 import { useUpdateProjectOrgNote } from '@/hooks/queries/useProjects';
 import { useEffect, useRef, useState } from 'react';
-import { SsooField, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { Building2, Link2, Plus, X } from 'lucide-react';
 import {
   useCreateProjectOrg,
@@ -187,69 +188,43 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
 
       {accessQuery.isError && <SsooErrorNotice>편집 권한을 확인하지 못했습니다. <Button size="sm" variant="outline" onClick={() => accessQuery.refetch()}>권한 다시 확인</Button></SsooErrorNotice>}
       {canEditProject ? (
-        <fieldset disabled={busy} className="mb-4 rounded-md border border-dashed bg-card p-3">
-          {isOrganizationLookupError && <SsooErrorNotice>선택할 조직을 불러오지 못했습니다. <Button variant="outline" size="sm" onClick={() => refetchOrganizationLookup()}>조직 다시 조회</Button></SsooErrorNotice>}
-          <div className="grid gap-3 sm:grid-cols-[140px,minmax(180px,1fr),minmax(220px,1.25fr),auto]">
+        <fieldset disabled={busy} className="min-w-0 mb-4 rounded-md border border-dashed bg-card p-3">
+          <SsooFormGrid>
+            {isOrganizationLookupError && <SsooFormRegion>{<SsooErrorNotice>선택할 조직을 불러오지 못했습니다. <Button variant="outline" size="sm" onClick={() => refetchOrganizationLookup()}>조직 다시 조회</Button></SsooErrorNotice>}</SsooFormRegion>}
             <SsooField label="역할" required>{controlProps => (<Select
-                value={roleCode}
-                onValueChange={(value: Extract<ProjectOrgRoleCode, 'supplier' | 'partner'>) =>
-                  setRoleCode(value)
-                }
-              >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXPLICIT_ROLE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">조직 검색</label>
-              <SsooSearchInput
-                id="pms-project-organization-lookup-input"
-                name="pms-project-organization-lookup-query"
-                ariaLabel="프로젝트 연결 조직 검색"
-                intent="entity-lookup"
-                placeholder="조직명 또는 코드"
-                value={organizationSearch}
-                onChange={(event) => setOrganizationSearch(event.target.value)}
-              />
-            </div>
-            <SsooField label="연결 조직" required>{controlProps => (<Select
-                value={selectedOrganizationId}
-                onValueChange={value => { const item = organizationOptions.find(item => String(item.organizationId) === value); if (item) { setSelectedOrganizationId(value); setSelectedLabel(`${item.organizationName} · ${item.organizationCode}`); } }}
-                disabled={busy || isOrganizationLookupFetching || isOrganizationLookupLoading || (organizationOptions.length === 0 && !selectedOrganizationId)}
-              >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue
-                    placeholder={
-                      isOrganizationLookupLoading ? '조회 중...' : '공용 조직 선택'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {selectedOrganizationId && !selectedOrganization && <SelectItem value={selectedOrganizationId} disabled>{selectedLabel} · 다시 확인 필요</SelectItem>}
-                  {organizationOptions.length === 0 ? (
-                    <SelectItem value="__empty" disabled>
-                      조회 결과 없음
-                    </SelectItem>
-                  ) : (
-                    organizationOptions.map((organization) => (
-                      <SelectItem
-                        key={organization.organizationId}
-                        value={organization.organizationId}
-                      >
-                        {organization.organizationName} · {organization.organizationCode}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>)}</SsooField>
-            <div className="flex flex-wrap items-end gap-2">
+              value={roleCode}
+              onValueChange={(value: Extract<ProjectOrgRoleCode, 'supplier' | 'partner'>) =>
+                setRoleCode(value)
+              }
+            >
+              <SelectTrigger {...controlProps}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXPLICIT_ROLE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>)}</SsooField>
+            <SsooField label="조직 검색"><SsooSearchInput
+              id="pms-project-organization-lookup-input"
+              name="pms-project-organization-lookup-query"
+              ariaLabel="프로젝트 연결 조직 검색"
+              intent="entity-lookup"
+              placeholder="조직명 또는 코드"
+              value={organizationSearch}
+              onChange={(event) => setOrganizationSearch(event.target.value)}
+            /></SsooField>
+            <PmsEntityPicker changeOnly label="연결 조직" required scopeKey={`project:${projectId}:organization`}
+              value={selectedOrganizationId} selectedLabel={selectedLabel}
+              options={organizationOptions.map(item => ({ value: String(item.organizationId), label: item.organizationName, caption: item.organizationCode }))}
+              disabled={busy || !canEditProject} loading={isOrganizationLookupFetching || isOrganizationLookupLoading}
+              error={isOrganizationLookupError ? '선택할 조직을 불러오지 못했습니다.' : undefined}
+              onRetry={() => { void refetchOrganizationLookup(); }}
+              onChange={value => { const item = organizationOptions.find(item => String(item.organizationId) === value); if (!item) return false; setSelectedOrganizationId(value); setSelectedLabel(`${item.organizationName} · ${item.organizationCode}`); }} />
+            <SsooFormRegion><div className="flex flex-wrap items-end gap-2">
               <Button
                 size="sm"
                 className="w-full sm:w-auto"
@@ -260,10 +235,8 @@ export function OrganizationsSection({ projectId }: OrganizationsSectionProps) {
                 조직 연결
               </Button>
               <Button variant="ghost" size="sm" disabled={busy || !selectedOrganizationId} onClick={() => setSelectedOrganizationId('')}>선택 취소</Button>
-
-            </div>
-          </div>
-
+            </div></SsooFormRegion>
+          </SsooFormGrid>
         </fieldset>
       ) : null}
 

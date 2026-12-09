@@ -62,11 +62,25 @@ DMS 회수 후 표시 지연 보완은 공용 그리드와 별도 계약이다. 
 
 ## Changelog
 
+- 2026-12-07: 모바일 카드의 정역 키보드 이동·가상 행 경계와 필터 컨테이너/form 폭 회귀 소스를 추가했다. 아래 격리 검증 절차를 사용하며 실제 앱 인수와 분리한다.
+
 - 2026-11-13: 셀 표현25개·높이 안정성10개·보조 패널 최소 높이를 추가해 기존 기능 회귀는87개가 되었다. 앱별 조회 fixture/동선 및 영향표 대장을 함께 관리한다.
 
 - 2026-11-12: 새 공용 기능과 독립 리뷰 회귀를 추가했다. 총 86개 공용 검사는 앱별 실제 업무 검증과 별도로 판정한다.
 
 - 2026-11-10: 기존 공용 AG Grid 브라우저 회귀 소스 5개를 승격하고 실행별 증거 디렉터리와 재실행 절차를 명시했다.
+
+## 설정 필드의 전체 열 구역 격리 회귀
+
+`node scripts/qa/platform-grid/settings-span-build.cjs output/playwright/<새-run-id>`로 실제 공용 SettingsFields/Field/Region과 현재 CSS를 묶는다. 전용 playwright-cli 세션에서 `settings-span-test.js`에 같은 `{runDir}`를 전달한다. 숫자 필드의 라벨·컨트롤 정렬, 긴 메모·출처의 전체 열, 짧은 설정 폭과 좁은·낮은 창의 마지막 컨트롤 도달을 검사한다. 요청은 `settings-span.invalid`에서만 가로채며 실제 앱 로그인·업무 저장을 수행하지 않는다. full-page 원본은 낮은 창의 최초 화면을 증명하지 않으므로 스크롤·좌표·hit-test 결과와 구분한다. 결과를 저장하고 자기 CLI 세션을 닫는다.
+
+## 카드 키보드와 필터 컨테이너 격리 회귀
+
+`mobile-focus-fixture.tsx`, `collection-filter-fixture.tsx`, `filter-form-fixture.tsx`를 현재 lockfile의 esbuild로 각각 새 `runDir`의 `fixture.js`, `collection-fixture.js`, `form-fixture.js`로 번들한다. CSS는 현재 `packages/web-shell/src/styles/ssoo-global.css`, web-ui Tailwind preset과 공용 소스·세 fixture를 content로 사용해 `fixture.css`로 생성한다. 이전 배포 CSS만 쓰면 새 헤더 숨김·필터 폭 규칙이 빠질 수 있다.
+
+전용 playwright-cli 세션을 `about:blank`에서 열고 `mobile-focus-open.js`에 `{runDir}`를 전달한다. 이어 `mobile-focus-test.js`, `mobile-focus-resize-test.js`, `collection-filter-test.js`, `filter-form-test.js`를 같은 인자로 실행한다. 모든 문서는 그 세션의 `grid-qa.invalid` 요청 가로채기로 제공하고 UTF-8 charset을 명시한다. 실제 앱 로그인·업무 요청·서버 변경은 하지 않는다. Collection/form 검사는 fixture route를 바꾸므로 Grid 검사를 먼저 수행하고 마지막에 자기 세션만 닫는다.
+
+카드의 Tab/Shift+Tab 진입·내부 컨트롤·40개 가상 행 경계·표 밖 복귀, native 입력/체크박스/summary와 행 Enter 동작, Radix 팝업 및 PC 표↔카드 전환을 판정한다. Collection은 단일/다중 필드·작업 버튼·좁은 부모를 조합해 폭과 넘침을 확인한다. 공용 form은 소유 action·currentTarget·숨긴 값·FormData·준비 전 차단·native GET query를 보존하는지 확인한다. 각 runner의 `failure`, `checks[].pass`, `errors`를 직접 읽고 준비 실패 원본도 보존한다. 이 격리 결과를 실제 앱의 권한·업무 저장 또는 전체 사용성 통과로 합산하지 않는다.
 
 ## 셀 내부 표현 회귀
 
@@ -130,3 +144,232 @@ playwright-cli -s=gridstandard-admin run-code --filename output/playwright/admin
 부모에게서 넘어온 최신 권한/콜백이 행에 반영됐는지 실제 활성 버튼을 확인하며, 별도 공용 `live-context-test.js`가 권한 부여/회수와 콜백 교체를 검사한다. screenshots와 fixture를 실제 저장/승인 성공 또는 첫 프레임 전체 사용성 보장으로 확대하지 않는다. 기존 실행 증거를 덮어쓰지 말고 새 실행 디렉터리에 기록한다.
 
 마지막 owner 보완 검수는 builder가 생성하는 `owner-actual-{1440,390}.js`(빈 실제 작업공간)와 `owner-fixture-{1440,390}.js`(작업공간·이전 차수·자동분할) 8건이다. 새 증거 디렉터리에 실행 로그를 `*-final.log`로 저장한 뒤 `crm-summarize-results.cjs <전수 증거 디렉터리> final <owner 증거 디렉터리>`로 합산한다. 원래94건 로그는 보존하고 같은 경로/폭/증거유형8건만 최신 결과로 대체하며 누락/중복 follow-up은 실패한다. 모바일 목록은2행/이전 차수3행에서 실제 Table 높이를 따르는지 검사하고, 선택한 상세의 수정 입력을 연 뒤 저장하지 않고 취소한다. `check-pinning.js`와 `check-ams-paint.js`는 기본 배치 전환 및 고정 식별자의 실제 화면 재확인용 별도 보조 검사다.
+
+
+## 숨김 scrollbar·필터 작업 정렬 추가 회귀
+
+`prepare-control-regressions.cjs <new-run-dir>`는 실제 공용 소스를 번들하고 현재 Tailwind CSS 및 독립 CLI 실행 파일 6개를 만든다. 기존 `filter-form-fixture.tsx`와 `collection-filter-fixture.tsx`를 그대로 소비한다. `mobile-focus-fixture.tsx`는 `?regression=decorative-scroll`일 때만 재마운트·가로 넘침 조절 및 실제 helper 노출을 추가한다. query 없는 기존 검수 화면은 유지한다. 새 `filter-action-fixture.tsx`는 direct/slot/중첩 Fragment와 hint/error/pending 조합만 담당한다.
+
+준비기는 설치된 저장소 esbuild만 사용하며 설치·Next·Docker·API·브라우저 실행을 하지 않는다. `@ssoo/web-ui`는 `src/index.ts`로 alias하여 fixture Button과 동일 모듈을 소비하고, 번들별 metafile에서 dist 혼입 및 Button source 단일성을 확인한다. 과거 격리 조건처럼 grid 번들은 development/React.StrictMode, 필터 3번들은 production으로 만든다. StrictMode의 실제 effect 호출 횟수는 계측하지 않았으며 helper의 명시 setup/cleanup 재실행과 구분한다. CSS는 공용 원본·preset·실제 fixture를 content로 새로 생성한다. `--emit-only`는 번들/CSS를 만들지 않고 runner 구문·경로 점검용 파일만 생성한다. 빈 `runDir`를 요구하며 과거 증거를 덮어쓰지 않는다.
+
+```bash
+node scripts/qa/platform-grid/prepare-control-regressions.cjs output/playwright/control-regressions-NEW
+playwright-cli -s=control-regressions-NEW open about:blank --config /path/to/local-korean-browser-config.json
+playwright-cli -s=control-regressions-NEW run-code --filename output/playwright/control-regressions-NEW/filter-action.js
+playwright-cli -s=control-regressions-NEW run-code --filename output/playwright/control-regressions-NEW/filter-contracts.js
+playwright-cli -s=control-regressions-NEW run-code --filename output/playwright/control-regressions-NEW/decorative-keyboard.js
+playwright-cli -s=control-regressions-NEW run-code --filename output/playwright/control-regressions-NEW/decorative-helper.js
+playwright-cli -s=control-regressions-NEW run-code --filename output/playwright/control-regressions-NEW/decorative-wheel.js
+playwright-cli -s=control-regressions-NEW close
+```
+
+브라우저 config/실행 바이너리는 각 환경에서 지정한다. 설치된 한글 폰트를 연결하고 안정 원본을 직접 읽는다. 개인 홈·CLI 캐시 경로·고정 세션·특정 과거 output 경로를 실행소스에 내장하지 않는다. 각 runner는 원래 CLI 페이지를 건드리지 않고 새 context를 만들며, 서비스워커를 차단하고 `grid-qa.invalid`의 정확한 합성 GET만 응답한다. 실제 앱/API·인증·업무 요청은 허용하지 않는다. 결과/원실패/로그를 새 `runDir`에 저장하고 `source.json`과 연결한다. 결과별 오류 배열을 보존하며 오류를 지워 통과시키지 않는다. finally에서 about:blank/finite pending/context 종료를 기록하고 새 context의 console/runtime/request 실패가 있으면 통과하지 않는다.
+
+- `filter-action.js`: 16조건×1440×1000/390×844/390×600의 기하144 + direct/slot/Fragment Enter·원click·FormData·pending6. 긴 라벨·줄바꿈·280px 조건·wide/dategroup을 포함한다.
+- `filter-contracts.js`: 기존 form의 hidden 소유값·준비 guard·native GET6과 collection 두 배치의 reset/범위4. 전체 기존 collection 회귀를 반복하거나 대체하지 않는다.
+- `decorative-keyboard.js`: 실제 두 scrollbar tabindex, 3행→실제 외부 버튼/역방향, 재마운트·resize12. BODY 도착만으로 성공하지 않는다.
+- `decorative-helper.js`: 실제 helper의 독립 DOM6. nested grid 제외·원래 null/0 복구·새 owner 값 보존·setup/cleanup 재실행이다. 중첩 SsooDataGrid 전체 기능 또는 개발모드 StrictMode effect 실행 횟수를 증명하지 않는다.
+- `decorative-wheel.js`: desktop 양축 넘침·수직 wheel2 + 수평 wheel·모바일40행 가상화/마지막행 경계5. 실제 가로넘침 전제를 먼저 검증한다.
+- `decorative-pointer-diagnostic.js`는 **선택적 진단**이다. 같은 격리 조건에서 tabindex -1/null의 native pointer 이동·hit·복원을 기록한다. `isolationPassed`나 속성 복원 성공을 pointer 성공으로 해석하지 않는다. 과거 실행에서 두 상태 모두 이동0이었으므로 pointer 미검증 한계를 유지한다. 자동 pass 회귀 분모에 합산하지 않는다.
+
+이관 시에는 AST/경로/SHA만 점검했으며 이관된 runner를 새로 브라우저 실행한 것으로 주장하지 않는다. 기존 기능·시각 증거는 원 output에 보존한다. 실제 앱 배포·권한·API/로그인 검수는 이 소스 fixture 인수와 별도다.
+
+
+### EntityPicker bounded height allocation
+
+The optional `picker-height.js` runner emitted by `prepare-control-regressions.cjs`
+uses `picker-height-fixture.tsx` and the actual EntityPicker, Dialog and DataGrid.
+It covers basic and nested dialogs at 1440×1000, 390×844 and 390×600;
+empty→24 and short results; current selection; asynchronous page-20/total-24
+results and page-two four rows; dynamic description/footer error/trailing action;
+wheel, resize return and three settled height samples. This is synthetic owner
+data, not business eligibility or an original SNS defect reproduction.
+
+Use the same dedicated CLI and emitted runner procedure above; `runDir` owns
+bundles, CSS, captures and reports. No fixed output/personal CLI path is embedded.
+The source fixture combines the two historical owners with `scenario=transitions`
+for dynamic behavior. The historical checks were 98 basic (product r2) and 48
+transitions (r3); promotion itself was static/bundle checked without a browser rerun.
+Original before/transitional evidence remains under its run directory.
+
+Known historical Radix description warnings (12 basic / 3 transition) are **not
+suppressed**. `functionalPassed` describes geometry/action checks. The existing
+shared runner still fails strict `isolationPassed`/final `passed` if console
+warnings remain, and includes their complete observation array. Do not call this
+console-clean from historical geometry results alone.
+
+
+The picker-height regression also rejects **scrolling data rows with unused dialog
+capacity**: settled row demand (`scrollHeight - clientHeight > 4 CSS px`) and
+unused computed dialog maximum (`maxHeight - height > 4 CSS px`) must not coexist.
+Empty/short results without scroll demand may remain compact; a low viewport at
+its maximum may still scroll to preserve a complete minimum card. The 4px slack
+covers integer/fractional measurement rounding and the existing 1px update / 2px
+stability thresholds, not font size. Missing geometry fails closed.
+
+The same source predicate is read-evaluated against the preserved after geometry
+and the original SNS initial/settled 205px viewport defect. These are additional
+saved-geometry checks, **not** new browser execution or additions to the original
+98/48 browser totals. Prior source and evidence remain frozen in the r1 snapshot.
+
+
+The description-contract follow-up uses the same unfiltered strict monitor. The
+outer fixture explicitly omits a description reference when none exists, and
+`noDescription` passes `undefined` to the actual EntityPicker. A narrow 19-check
+PC/mobile run on product r6 verified the real linked description text, trigger
+controls, nested cancel/outer close focus, absent-description behavior and one
+capacity sample with no console/runtime/request errors. The earlier r4 19-check
+run is preserved separately; r5 preparation stopped on source drift before bundling.
+The historical 146 geometry/action checks were not rerun. The canonical combined
+runner now includes this description contract, but that entire combined runner
+has not been executed again. Historical 15 warnings remain in their original logs.
+
+
+A separate `?form` fixture preserves canonical Content → Header + Form →
+Body(picker)/Footer ownership. Its 26-check source-level follow-up on product r6
+covered PC24 rows, long footer reallocation, two-row compaction, 390×844/390×600
+and PC return, three-time stable measurements, footer focus/reach, native required
+validation, exactly one owner submission per Enter/click, ancestor submit isolation
+and close focus. It used only synthetic GETs and the same unfiltered strict monitor.
+The low screenshot exposes the footer actions while the long feedback itself
+scrolls; it does not claim the entire body/tail/feedback is simultaneously visible.
+This function is included in the future combined runner; the full combined runner
+was not rerun during promotion. The original 146, description19 and form26 remain
+separate evidence groups. No new file or application handler is introduced.
+
+A separate six-check low-height continuation uses real mouse wheels in the body
+padding lane and feedback lane, checks the tail button's clip and actual focus,
+reaches the feedback text end and retains the footer action. No direct scrollTop
+assignment substitutes for user input. This Form fixture uses a two-column table
+at 390px; it is not a mobile-card exhaustive verification. The 26 form checks and
+6 scroll checks stay separate, with fresh synthetic contexts and strict monitors.
+
+### Desktop measured first-row minimum
+
+`row-minimum.js` uses `row-minimum-fixture.tsx` / `row-minimum-test.js` with the
+same synthetic setup and unfiltered strict monitor. The fixture retains the
+DMS-style `overflow-x-auto` wrapper (1066px maximum content width), actual
+SsooDataGrid/SsooGridText/actions, automatic wrapped row heights and a cancel
+button. It changes no application row height or container height; only the fill
+control has an explicit 440px allocation.
+
+The after gate requires the measured first current-page row plus header to fit
+inside the grid viewport in content/bounded modes, including after cancel focus,
+empty/short/replaced rows and real column resizing. A 12-row page fixture compares
+page-one short rows and page-two long rows. Returning to page one proves the
+current first-row identity and complete display, not viewport shrinkage: the
+observed viewport stayed 130px while the row changed 89→50px. Separate single-row
+short data compacted to 91px. Mobile-card and fill samples are narrow unchanged
+controls, not their complete regression suites.
+
+An extreme content row is created by actual wrapping text, not a fixed row height.
+Its measured row can exceed the content-mode 800px preference; the test requires
+real outer wheel movement and cancel-button focus/reach. This proves sequential
+access, not simultaneous visibility of the entire row on a low viewport.
+
+Historical before evidence remains separate: full-width initial preparation did
+not reproduce clipping; matching the DMS content width with two rows reproduced
+125px viewport versus 41px header + 89px row. The original DMS observation used
+one 82px row and a 99px viewport. Do not equate these numeric scenarios. An extra
+single-row before bundle was prepared but not executed. The new after run had
+25 checks, no console/runtime/request errors and complete context cleanup. This
+is source-component QA, not runtime DMS workflow or permission verification.
+
+### Automatic pin recovery
+
+`grid-pinning.js` uses the actual `SsooDataGrid`, Grid Tools and public AG Grid
+callbacks. Run the existing preparation command with a fresh run directory.
+The fixture covers repeated PC–390–PC transitions, insufficient desktop width,
+explicit no-pin while automatically unpinned, saved views/defaults, user-only
+preference scope, API/program/schema replacement and the short-content control.
+No application login/API or business writes are used. Synthetic request isolation
+and strict console/runtime checks remain enabled.
+
+The promoted driver combines two independently executed groups (24 + 6 checks);
+the combined 30-check runner has not been re-executed. Original bundles and results
+are preserved under `output/playwright/grid-pinning-recovery-20261208`.
+Width, sort, visibility, filter and row selection comparisons are by column ID.
+Column order reset was also reproduced with the frozen pre-fix source and remains
+an existing limitation; this suite does not claim order preservation. Actual
+`viewportSizeFeature` events prove automatic unpinning; no private Grid API is used.
+The callback viewport width was 304px, equal to `.ag-grid-viewport.clientWidth`.
+A legacy-selector width assertion failure and the first order-sensitive after
+failure are retained separately from the final passing groups.
+
+### Mobile row reset ordering
+
+`mobile-row-reset.js` runs the actual Grid at PC1440×1000/390×844, two roundtrips,
+density change, virtual row70 entry and a fresh mobile mount. It compares actual
+card/AG row rectangles and preserves a local input draft/focus across resize.
+The frozen-before fixture measured181px matching rows; it did **not** reproduce
+the runtime240→133 stale-height observation. After10 is a narrow regression
+comparison, not proof that the original application's symptom is resolved.
+The prepare selector timeout and earlier emitted-driver syntax error remain in
+the output evidence. Public `getGridApi` targets the actual `.ag-root-wrapper`.
+
+Density correction: the original row-reset fixture button changed only the
+initial-density prop, so its historical density claim is withdrawn. The canonical
+driver now uses the actual Grid Tools `행 간격` select and asserts the internal
+`data-grid-density`. A separate comfortable→compact real-UI check is linked in
+the follow-up evidence; the original full before/after runs are not repeated.
+
+A separate long-content condition renders the real text on PC first, then switches
+to390: actual card381/AG row381, next row begins at the first row bottom, and the
+first primary button is hit-testable and invokes its owner once. Fresh-mobile5
+and transition5 runs are separate evidence; only the latter is the reset-order
+regression. This remains an isolated fixture, not the actual Admin overlap fix.
+
+### Secondary Grid layout and scroll ownership
+
+`second-grid.js` uses real primary/nested `SsooDataGrid`, Button and anchor
+controls, a controlled detail owner and a236px small host (closed Grid body166px; the open footer uses normal flow and reduces the allocated body). The two executed groups are basic37 and nested10;
+the promoted combined47 runner is emitted/AST-checked, not a repeated run.
+The frozen-before6 checks are observation procedures: the opened panel covered
+focused primary Button/anchor centers on both1100×700 and390×600. Closing restored
+their hit targets. A first incomplete-CSS preparation is excluded and retained.
+
+After coverage includes native Tab/ShiftTab from an explicitly focused starting
+button, independent center hit-test and actual click, default66%/explicit420px/80%
+height with360px minimum, fill/content/bounded, resize/close/reopen, selected
+identity change, long first and larger second row, actual wheel chaining into the
+owner body, nested Grid's own scroll end (historical r2 used contain; final canonical supplementary lanes use auto as described below).
+The inner/outer end paths use real wheel coordinates; no scrollTop assignment or
+private AG API substitutes for those checks. Native scrollbar dragging is not a
+separate proven denominator. Outer body scrollTop0 on close does not imply reset
+of the primary/nested Grid's own retained scroll position. Complete main+detail
+content is not simultaneously visible in a166px body; sequential access is tested.
+
+When preparing an historical source overlay, include its exact source text in
+Tailwind raw content as well as esbuild input. Scanning only current source can
+omit classes removed by an in-progress change and invalidates the before layout.
+
+Final footer correction evidence is separate: r3 first12 basic checks passed
+before a deliberately undersized236px host with pagination+selection left only
+18px body and failed full40px button containment. Preserve that whole-false15
+result as an explicit host/chrome-capacity limit. The same footer assembly at
+344px host keeps closed166/open126 body and passes7 edge/restore checks.
+The actual `SsooDataWorkspaceContent` minimum is also exercised with PMS request
+props (comfortable/no selection/no sorting/filter; server pagination; content
+detail Grid) under a100px outer flex constraint: its own result minimum remains
+256px desktop/320px mobile. Those14 checks use actual layout components, but no
+PMS page/auth/API and synthetic columns/data. Native scrollbar pointer dragging
+remains outside the proven denominator. The combined promoted driver includes
+these groups but is only AST/emit checked; historical groups retain their exact
+source/bundle and are not silently relabeled as a final whole-suite execution.
+
+Final same-pointer chaining revision: only a Grid inside the canonical second
+panel→owning Grid body→parent Grid boundary uses `overscroll-behavior-y:auto`.
+The dedicated six-check group holds the pointer at the nested viewport center
+through its end, verifies subsequent wheel movement reaches the owning body,
+and reverses at the identical pointer back to nested/outer start. The measured
+parent Grid outside that supplementary boundary retains `contain` when closed.
+This is a narrow supplementary-lane contract; unrelated popup coverage is source
+review only. Historical r2 contain observations and47 checks remain preserved,
+not rewritten as r4 results. The new combined canonical runner is AST/emit-only;
+only the six-check follow-up was freshly executed.
+
+### Mobile row model-height event contract
+
+The mobile-row-height-event suite reuses the actual mobile-row-reset fixture with opt-in ?height-events. Its controls hide/unmount only the fixture. A fixture-local RowNode wrapper records synthetic setRowHeight calls and other writes, restored in finally. The exact contract is model === Math.max(48, Math.ceil(cardRect.height)); DOM row geometry and animation are separate observations.
+
+This injection does not reproduce the historical DMS8783 cause. Before settled181 receives synthetic240 and stays mismatched. After covers recovery, equal estimated values, batched events, hidden zero geometry, desktop ownership, remount/virtual rows, unmounted node, and real long text. Original batch-per-evaluate and transitional virtual-DOM failures remain in output. Exact virtual-node geometry is a separate one-condition run; the combined promoted driver has not been browser-repeated. No actual app/API is used.

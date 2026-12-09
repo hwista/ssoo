@@ -1,6 +1,6 @@
 'use client';
 
-import { useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
+import { useSsooWorkspaceConfirm, useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
 import { useRouter } from 'next/navigation';
 
@@ -18,6 +18,7 @@ import type {
 } from '@ssoo/types/bms';
 import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
+import { BusinessPlanImport } from './BusinessPlanImport';
 import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
 import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
 import { BusinessOrganizationFilter, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
@@ -33,6 +34,7 @@ import {
   applyBusinessPlanGridPaste,
   createEmptyBusinessPlanGridDraft,
   formatBusinessPlanAmountTotal,
+  formatBusinessPlanWon,
   toBusinessPlanGridDraft,
   toBusinessPlanRowRequest,
   type BusinessPlanGridDraft,
@@ -388,6 +390,7 @@ export function BusinessPlanPreviewWorkspaceClient({
   if (query.mode === 'source-compatible') {
     return (
         <BusinessPlanLedgerPanel
+            active={active}
             key={plansApiHref}
             workspaceId={workspaceId}
             canWrite={canWriteBusinessPlan}
@@ -446,6 +449,7 @@ export function BusinessPlanPreviewWorkspaceClient({
   };
   return (
     <BusinessPlanLedgerPanel
+            active={active}
           workspaceId={workspaceId}
           canWrite={canWriteBusinessPlan}
           canConfirm={canConfirmBusinessPlan}
@@ -498,10 +502,10 @@ export function BusinessPlanPreviewWorkspaceClient({
           </Button>
         </div>
         <SsooWorkspaceDisclosure open={!isMobileViewport} summary={'조회 조건 · ' + ([`${query.baseYear}년`, query.businessType || '전체 사업', query.industryLine || '전체 계열', query.search].filter(Boolean).join(' · '))}>
-          <form action="/business-plan" onSubmit={(event) => {
+          <SsooWorkspaceFilters action="/business-plan" onSubmit={(event) => {
             const organization = event.currentTarget.elements.namedItem('ownerOrganizationId');
-            if (!organizationOptionsReady || !(organization instanceof HTMLSelectElement) || organization.disabled) event.preventDefault();
-          }}><SsooWorkspaceFilters>
+            if (!organizationOptionsReady || !(organization instanceof HTMLInputElement) || organization.disabled) event.preventDefault();
+          }}>
             <BusinessOrganizationFilter value={query.ownerOrganizationId} onOptionsChange={setOrganizationOptions} />
             <SsooWorkspaceFilterField label="기준년도"><NativeSelect name="baseYear" defaultValue={String(query.baseYear)} >
                 {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
@@ -522,7 +526,7 @@ export function BusinessPlanPreviewWorkspaceClient({
               <Search className="mr-2 h-4 w-4" />
               조회
             </Button>
-          </SsooWorkspaceFilters></form>
+          </SsooWorkspaceFilters>
         </SsooWorkspaceDisclosure>
 
           {loadError ? (
@@ -583,6 +587,7 @@ interface BusinessPlanWorkspacePresentation {
 
 function BusinessPlanLedgerPanel({
   workspaceId,
+  active,
   canWrite,
   canConfirm,
   canDelete,
@@ -609,6 +614,7 @@ function BusinessPlanLedgerPanel({
   renderWorkspace,
 }: {
   workspaceId?: string;
+  active: boolean;
   canWrite: boolean;
   canConfirm: boolean;
   canDelete: boolean;
@@ -635,6 +641,10 @@ function BusinessPlanLedgerPanel({
   renderWorkspace?: (presentation: BusinessPlanWorkspacePresentation) => ReactNode;
 }) {
   const router = useRouter();
+  const { confirm: confirmPlanAction, dialog: planActionConfirmation } = useSsooWorkspaceConfirm();
+  const confirmationPending = useRef(false);
+  const authenticated = Boolean(accessToken);
+  const confirmationOwner = useMemo(() => ({ selectionScope, active, authenticated }), [selectionScope, active, authenticated]);
   const [organizationOptions, setOrganizationOptions] = useState<BmsBusinessOrganizationOptionsSnapshot | null>(null);
   const organizationOptionsReady = Boolean(accessToken && organizationOptions?.authorizationKey === accessToken && organizationOptions.status === 'ready');
   const latestOrganizationReady = useRef(organizationOptionsReady);
@@ -702,7 +712,7 @@ function BusinessPlanLedgerPanel({
   }, { title: '변경을 버리고 다시 조회할까요?', description: '현재 차수의 저장하지 않은 입력을 버리고 저장된 내용을 다시 불러옵니다.', confirmLabel: '변경 버리고 조회', cancelLabel: '계속 입력', destructive: true });
   const submitConditions = (form: HTMLFormElement) => {
     const organization = form.elements.namedItem('ownerOrganizationId');
-    if (!latestOrganizationReady.current || !(organization instanceof HTMLSelectElement) || organization.disabled) return;
+    if (!latestOrganizationReady.current || !(organization instanceof HTMLInputElement) || organization.disabled) return;
     const submittedOrganization = organization.value;
     const params = new URLSearchParams();
     new FormData(form).forEach((value, key) => { if (typeof value === 'string') params.set(key, value); });
@@ -726,6 +736,8 @@ function BusinessPlanLedgerPanel({
 
   const latestPermissions = useRef({ canWrite, canConfirm, canDelete, locked, accessToken });
   latestPermissions.current = { canWrite, canConfirm, canDelete, locked, accessToken };
+  const currentPlanAdmission = useRef({ owner: confirmationOwner, plans, latestPlan, selectedPlan, requestedPlan, dirty: gridState.dirty, canConfirm, canDelete, locked });
+  currentPlanAdmission.current = { owner: confirmationOwner, plans, latestPlan, selectedPlan, requestedPlan, dirty: gridState.dirty, canConfirm, canDelete, locked };
 
   const runVersionMutation = async (method: 'POST' | 'DELETE', href: string) => {
     if (requestedPlan) return;
@@ -768,13 +780,35 @@ function BusinessPlanLedgerPanel({
     }
   };
 
-  const changeWorkflow = (plan: BmsBusinessPlan, action: 'confirm' | 'reopen') => {
-    if (locked || requestedPlan) return;
-    if (gridState.dirty) { setLocalError('변경 내용을 먼저 저장해 주세요.'); return; }
-    if (!window.confirm(action === 'confirm' ? '사업계획을 확정하시겠습니까?' : '확정을 해제하시겠습니까?')) return;
-    if (!latestPermissions.current.canConfirm || latestPermissions.current.locked) return;
-    if (action === 'confirm') onConfirm(plan); else onReopen(plan);
+  const latestPlanActions = useRef({ runVersionMutation, onConfirm, onReopen });
+  latestPlanActions.current = { runVersionMutation, onConfirm, onReopen };
+  const confirmPlanMutation = async (plan: BmsBusinessPlan, action: 'confirm' | 'reopen' | 'delete') => {
+    const before = currentPlanAdmission.current;
+    const context = selectionContext.current;
+    if (!context.mounted || !before.owner.active || !before.owner.authenticated || before.locked || before.requestedPlan || confirmationPending.current) return;
+    if (before.dirty) { setLocalError('변경 내용을 먼저 저장해 주세요.'); return; }
+    const generation = context.generation;
+    confirmationPending.current = true;
+    try {
+      if (!await confirmPlanAction({
+        title: action === 'delete' ? '최신 차수를 삭제할까요?' : action === 'confirm' ? '사업계획을 확정할까요?' : '사업계획 확정을 해제할까요?',
+        description: action === 'delete' ? `${plan.baseYear}년 ${plan.version}차의 모든 행을 삭제하시겠습니까?` : action === 'confirm' ? '사업계획을 확정하시겠습니까?' : '확정을 해제하시겠습니까?',
+        confirmLabel: action === 'delete' ? '최신 차수 삭제' : action === 'confirm' ? '사업계획 확정' : '확정 해제', destructive: action === 'delete',
+      })) return;
+      const current = currentPlanAdmission.current;
+      const target = current.plans.find(item => item.id === plan.id);
+      if (!selectionContext.current.mounted || current.owner !== before.owner || !current.owner.active || !selectionContext.current.accessToken
+        || selectionContext.current.generation !== generation || current.locked || current.requestedPlan || current.dirty
+        || !target || target.version !== plan.version || target.confirmed !== plan.confirmed || target.updatedAt !== plan.updatedAt
+        || current.latestPlan?.id !== target.id || current.selectedPlan?.id !== before.selectedPlan?.id
+        || (action === 'delete' ? !current.canDelete || target.confirmed : !current.canConfirm)
+        || (action === 'confirm' && target.rows.length === 0)) return;
+      if (action === 'delete') await latestPlanActions.current.runVersionMutation('DELETE', `/api/bms/business-plan/plans/${encodeURIComponent(target.id)}`);
+      else if (action === 'confirm') latestPlanActions.current.onConfirm(target);
+      else latestPlanActions.current.onReopen(target);
+    } finally { confirmationPending.current = false; }
   };
+  const changeWorkflow = (plan: BmsBusinessPlan, action: 'confirm' | 'reopen') => { void confirmPlanMutation(plan, action); };
   const selectPlan = (id: string) => {
     if (locked) return;
     if (!plans.some(plan => plan.id === id)) return;
@@ -865,25 +899,23 @@ function BusinessPlanLedgerPanel({
     </>;
     const sourceBody = (
       <section className="mt-6">
-        {exitConfirmation}
+        {exitConfirmation}{planActionConfirmation}
         <div id={renderWorkspace ? `${workspaceId}-ledger` : undefined} tabIndex={renderWorkspace ? -1 : undefined} aria-label={renderWorkspace ? '조회·차수 관리' : undefined} className="flex flex-wrap items-end justify-between gap-3">
           {renderWorkspace ? <h2 className="w-full text-sm font-semibold">조회·차수 관리</h2> : null}
-          <form action="/business-plan" onSubmit={(event) => { event.preventDefault(); if (!locked && organizationOptionsReady) submitConditions(event.currentTarget); }}><SsooWorkspaceFilters>
+          <SsooWorkspaceFilters action="/business-plan" onSubmit={(event) => { event.preventDefault(); if (!locked && organizationOptionsReady) submitConditions(event.currentTarget); }}>
             <BusinessOrganizationFilter value={ownerOrganizationId} onOptionsChange={setOrganizationOptions} />
             <Input type="hidden" name="mode" value="source-compatible" />
-            <div className="w-[160px]">
-              <label htmlFor="bp-year" className="mb-1 block text-sm text-muted-foreground">사업년도 *</label>
+            <SsooWorkspaceFilterField label="사업년도 *" htmlFor="bp-year">
               <NativeSelect id="bp-year" name="baseYear" disabled={locked || !organizationOptionsReady} defaultValue={String(baseYear)} onChange={(event) => event.currentTarget.form?.requestSubmit()}>{yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}</NativeSelect>
-            </div>
-            <div className="w-[140px]">
-              <label htmlFor="bp-version" className="mb-1 block text-sm text-muted-foreground">차수</label>
+            </SsooWorkspaceFilterField>
+            <SsooWorkspaceFilterField label="차수" htmlFor="bp-version">
               <NativeSelect id="bp-version" value={requestedPlan?.id ?? selectedPlan?.id ?? ''} disabled={locked} onChange={(event) => selectPlan(event.target.value)}>
                 {pendingOption}
                 {plans.length === 0 && !requestedPlan ? <option value="">차수 없음</option> : plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.version}차 {plan.confirmed ? '✓' : ''}</option>)}
               </NativeSelect>
-            </div>
+            </SsooWorkspaceFilterField>
             <Button type="submit" variant="outline" disabled={locked || !organizationOptionsReady}>조회</Button>
-          </SsooWorkspaceFilters></form>
+          </SsooWorkspaceFilters>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" type="button" onClick={onCarryForward} disabled={!canCarryForward}>전년도 확정 계획 이월</Button>
             <Button variant="outline" type="button" disabled={!selectedIsLatest || !latestPlan?.rows.length || !canWrite || locked || Boolean(requestedPlan)} onClick={() => latestPlan ? void runVersionMutation('POST', `/api/bms/business-plan/plans/${encodeURIComponent(latestPlan.id)}/versions`) : undefined}>+ 차수 추가</Button>
@@ -892,11 +924,7 @@ function BusinessPlanLedgerPanel({
                 variant="outline"
                 type="button"
                 disabled={!selectedIsLatest || !canDelete || locked || Boolean(requestedPlan)}
-                onClick={() => {
-                  if (window.confirm(`${latestPlan.baseYear}년 ${latestPlan.version}차의 모든 행을 삭제하시겠습니까?`)) {
-                    void runVersionMutation('DELETE', `/api/bms/business-plan/plans/${encodeURIComponent(latestPlan.id)}`);
-                  }
-                }}
+                onClick={() => void confirmPlanMutation(latestPlan, 'delete')}
               >
                 최신 차수 삭제
               </Button>
@@ -908,7 +936,7 @@ function BusinessPlanLedgerPanel({
         {!renderWorkspace ? <>{sourceState}{workspaceFeedback}</> : null}
         {isLoading ? <div className="mt-4 text-sm text-ssoo-info">사업계획 차수를 불러오는 중입니다.</div> : null}
         {!isLoading && !error && Boolean(planData) && !selectedPlan && !requestedPlan ? <div data-bms-empty="business-plan" className="mt-4 rounded-md border bg-card px-4 py-5 text-sm text-muted-foreground">저장된 차수가 없습니다. 최초 차수를 생성하거나 전년도 확정 계획을 이월하세요.</div> : null}
-        {selectedPlan ? <div className="mt-5 overflow-hidden rounded-xl border bg-card"><BusinessPlanSourceGrid key={`${selectedPlan.id}:${gridGeneration}`} plan={selectedPlan} presentationKey={`${selectedPlan.id}:${gridGeneration}`} externalFormId={renderWorkspace ? gridFormId : undefined} sectionId={renderWorkspace ? `${workspaceId}-rows` : undefined} editable={selectedEditable} canWriteWbs={canWrite} locked={isLoading || Boolean(error) || versionBusy || Boolean(busyPlanId)} onStateChange={setGridState} accessToken={accessToken} onReload={onReload} sourceCompatible /></div> : null}
+        {selectedPlan ? <div className="mt-5 overflow-hidden rounded-xl border bg-card"><BusinessPlanSourceGrid active={active} selectionScope={selectionScope} key={`${selectedPlan.id}:${gridGeneration}`} plan={selectedPlan} presentationKey={`${selectedPlan.id}:${gridGeneration}`} externalFormId={renderWorkspace ? gridFormId : undefined} sectionId={renderWorkspace ? `${workspaceId}-rows` : undefined} editable={selectedEditable} canWriteWbs={canWrite} locked={isLoading || Boolean(error) || versionBusy || Boolean(busyPlanId)} onStateChange={setGridState} accessToken={accessToken} onReload={onReload} sourceCompatible /></div> : null}
       </section>
     );
     return renderWorkspace ? renderWorkspace({ body: sourceBody, selector: null, actions: sourceActions, feedback: workspaceFeedback, selectedPlan, selectedIsLatest, pendingLabel: requestedPlan ? requestedPlanLabel : null, dirty: currentGrid?.dirty ?? false,
@@ -919,7 +947,7 @@ function BusinessPlanLedgerPanel({
 
   const body = (
     <SsooWorkspaceSection surface="panel" >
-      {exitConfirmation}
+      {exitConfirmation}{planActionConfirmation}
       <div id={renderWorkspace ? `${workspaceId}-ledger` : undefined} tabIndex={renderWorkspace ? -1 : undefined} aria-label={renderWorkspace ? '차수 관리' : undefined} className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold text-foreground">{renderWorkspace ? '차수 관리' : '사업계획 차수 원장'}</h2>
@@ -954,11 +982,7 @@ function BusinessPlanLedgerPanel({
               size="sm"
               type="button"
               disabled={!selectedIsLatest || !canDelete || locked || Boolean(requestedPlan)}
-              onClick={() => {
-                if (window.confirm(`${latestPlan.baseYear}년 ${latestPlan.version}차의 모든 행을 삭제하시겠습니까?`)) {
-                  void runVersionMutation('DELETE', `/api/bms/business-plan/plans/${encodeURIComponent(latestPlan.id)}`);
-                }
-              }}
+              onClick={() => void confirmPlanMutation(latestPlan, 'delete')}
             >
               <Trash2 className="mr-2 h-4 w-4" />
               최신 차수 삭제
@@ -1040,6 +1064,8 @@ function BusinessPlanLedgerPanel({
 
       {selectedPlan ? (
         <BusinessPlanSourceGrid
+          active={active}
+          selectionScope={selectionScope}
           key={`${selectedPlan.id}:${gridGeneration}`}
           plan={selectedPlan}
           presentationKey={`${selectedPlan.id}:${gridGeneration}`}
@@ -1060,6 +1086,8 @@ function BusinessPlanLedgerPanel({
 
 function BusinessPlanSourceGrid({
   plan,
+  active,
+  selectionScope,
   presentationKey,
   externalFormId,
   sectionId,
@@ -1072,6 +1100,8 @@ function BusinessPlanSourceGrid({
   sourceCompatible = false,
 }: {
   plan: BmsBusinessPlan;
+  active: boolean;
+  selectionScope: object;
   presentationKey: string;
   externalFormId?: string;
   sectionId?: string;
@@ -1092,7 +1122,9 @@ function BusinessPlanSourceGrid({
   const dirty = JSON.stringify(drafts) !== draftBaseline;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
-  const [busy, setBusy] = useState(false);
+  const [rowBusy, setBusy] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const busy = rowBusy || importBusy;
   const [gridError, setGridError] = useState<string | null>(null);
   const [gridNotice, setGridNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -1109,6 +1141,16 @@ function BusinessPlanSourceGrid({
   useSsooUnsavedChanges(dirty, busy);
   useEffect(() => { onStateChange({ ownerKey: presentationKey, busy, dirty, rowCount: drafts.length, error: gridError, notice: gridNotice }); }, [presentationKey, busy, dirty, drafts.length, gridError, gridNotice, onStateChange]);
   const inputLocked = !editable || busy || locked;
+  const userId = useAuthStore(state => state.user?.userId);
+  const authenticated = Boolean(accessToken);
+  const gridOwner = useMemo(() => ({ selectionScope, planId: plan.id, presentationKey, userId, authenticated, active, unit }),
+    [selectionScope, plan.id, presentationKey, userId, authenticated, active, unit]);
+  const gridMounted = useRef(false);
+  const deleteOperation = useRef<object | null>(null);
+  useEffect(() => { gridMounted.current = true; return () => { gridMounted.current = false; deleteOperation.current = null; }; }, []);
+  const { confirm: confirmGridAction, dialog: gridActionConfirmation } = useSsooWorkspaceConfirm();
+  const currentGridAdmission = useRef({ owner: gridOwner, accessToken, inputLocked, dirty, drafts, onReload });
+  currentGridAdmission.current = { owner: gridOwner, accessToken, inputLocked, dirty, drafts, onReload };
 
   const updateDraft = <K extends keyof BusinessPlanGridDraft>(index: number, key: K, value: BusinessPlanGridDraft[K]) => {
     setDrafts((current) => current.map((draft, draftIndex) => (
@@ -1146,29 +1188,37 @@ function BusinessPlanSourceGrid({
   };
 
   const deleteRow = async (index: number) => {
-    const draft = drafts[index];
-    if (!draft || inputLocked || !accessToken) return;
+    const before = currentGridAdmission.current;
+    const draft = before.drafts[index];
+    if (!draft || before.inputLocked || !before.accessToken || !before.owner.active || deleteOperation.current) return;
     if (!draft.rowCode) {
-      setDrafts((current) => current.filter((_, currentIndex) => currentIndex !== index));
+      setDrafts(current => current.filter(item => item !== draft));
       return;
     }
-    if (dirty) { setGridError('변경 내용을 먼저 저장한 뒤 저장된 행을 삭제해 주세요.'); return; }
-    if (!window.confirm(`${index + 1}행 '${draft.businessName}'을 삭제하시겠습니까?`)) return;
+    if (before.dirty) { setGridError('변경 내용을 먼저 저장한 뒤 저장된 행을 삭제해 주세요.'); return; }
+    if (!await confirmGridAction({ title: '사업계획 행을 삭제할까요?', description: `${index + 1}행 '${draft.businessName}'을 삭제하시겠습니까?`, confirmLabel: '행 삭제', destructive: true })) return;
+    const current = currentGridAdmission.current;
+    if (!gridMounted.current || current.owner !== before.owner || !current.owner.active || !current.accessToken || current.inputLocked || current.dirty
+      || deleteOperation.current || current.drafts !== before.drafts || !current.drafts.some(item => item.rowCode === draft.rowCode)) return;
+    const operation = {};
+    deleteOperation.current = operation;
+    const owns = () => gridMounted.current && currentGridAdmission.current.owner === before.owner && deleteOperation.current === operation;
     setBusy(true);
     setGridError(null);
     try {
       const response = await fetch(
-        `/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/rows/${encodeURIComponent(draft.rowCode)}`,
-        { method: 'DELETE', cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } },
+        `/api/bms/business-plan/plans/${encodeURIComponent(before.owner.planId)}/rows/${encodeURIComponent(draft.rowCode)}`,
+        { method: 'DELETE', cache: 'no-store', headers: { Authorization: `Bearer ${current.accessToken}` } },
       );
       const payload = await response.json().catch(() => null) as BackendSuccessResponse<unknown> | BackendErrorResponse | null;
+      if (!owns()) return;
       if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       setGridNotice('사업계획 행을 삭제했습니다.');
-      await onReload();
+      await currentGridAdmission.current.onReload();
     } catch (deleteError) {
-      setGridError(deleteError instanceof Error ? deleteError.message : '사업계획 행 삭제에 실패했습니다.');
+      if (owns()) setGridError(deleteError instanceof Error ? deleteError.message : '사업계획 행 삭제에 실패했습니다.');
     } finally {
-      setBusy(false);
+      if (gridMounted.current && deleteOperation.current === operation) { deleteOperation.current = null; setBusy(false); }
     }
   };
 
@@ -1204,6 +1254,16 @@ function BusinessPlanSourceGrid({
     }
   };
 
+  const importControl = <BusinessPlanImport plan={plan} owner={gridOwner} active={active} accessToken={accessToken}
+    disabled={!editable || locked || rowBusy} hasLocalRows={dirty || drafts.length > 0} draftDirty={dirty}
+    onBusyChange={setImportBusy} onReload={onReload} onAccept={(acceptedPlan) => {
+      const current = currentGridAdmission.current;
+      if (!gridMounted.current || current.owner !== gridOwner || current.dirty || current.drafts.length || acceptedPlan.id !== current.owner.planId) return false;
+      const accepted = acceptedPlan.rows.map(row => toBusinessPlanGridDraft(row, acceptedPlan.baseYear, unit));
+      setDrafts(accepted); setDraftBaseline(JSON.stringify(accepted));
+      return true;
+    }} />;
+
   const periodLabels = [
     ...Array.from({ length: 12 }, (_, index) => `${index + 1}월`),
     `${plan.baseYear + 1}년`,
@@ -1214,19 +1274,26 @@ function BusinessPlanSourceGrid({
     const monthlyLabels = Array.from({ length: 12 }, (_, index) => `${index + 1}월`);
     return (
       <div id={sectionId} tabIndex={sectionId ? -1 : undefined} aria-label={sectionId ? '사업계획 행 입력' : undefined}>
+        {gridActionConfirmation}
         {externalFormId ? <form id={externalFormId} onSubmit={(event) => { event.preventDefault(); void saveRows(); }} /> : null}
         {sectionId ? <h2 className="px-4 py-3 text-sm font-semibold">사업계획 행 입력</h2> : null}
+        {importControl}
         {commonCodes.error ? <SsooErrorNotice error={commonCodes.error} actions={[{ label: '공통코드 다시 조회', onClick: commonCodes.reload }]} /> : null}
         {!externalFormId && gridError ? <SsooErrorNotice className="px-4 py-2" error={gridError} /> : null}
         {!externalFormId && gridNotice ? <div className="border-b bg-ssoo-success-bg px-4 py-2 text-sm text-ssoo-success">{gridNotice}</div> : null}
         {editable ? (
           <div className="flex flex-wrap justify-end gap-2 border-b px-4 py-3">
-            <BusinessPlanCarryContracts baseYear={plan.baseYear} ownerOrganizationId={plan.ownerOrganizationId} accessToken={accessToken} disabled={inputLocked} onApply={(candidates) => {
-              if (drafts.some((draft) => draft.carriedContractId) && !window.confirm('아직 저장하지 않은 기존 이월 행을 바꾸시겠습니까?')) return false;
+            <BusinessPlanCarryContracts baseYear={plan.baseYear} ownerOrganizationId={plan.ownerOrganizationId} ownerScope={gridOwner} accessToken={accessToken} disabled={inputLocked || !active} onApply={async (candidates) => {
+              const before = currentGridAdmission.current;
+              if (!gridMounted.current || before.inputLocked || !before.owner.active || !before.accessToken) return false;
+              if (before.drafts.some(draft => draft.carriedContractId) && !await confirmGridAction({ title: '기존 이월 행을 바꿀까요?', description: '아직 저장하지 않은 기존 이월 행을 바꾸시겠습니까?', confirmLabel: '이월 행 교체' })) return false;
+              const current = currentGridAdmission.current;
+              if (!gridMounted.current || current.owner !== before.owner || !current.owner.active || !current.accessToken
+                || current.inputLocked || current.drafts !== before.drafts) return false;
               const imported = candidates.map(({ row, contractId }) => ({
                 ...createEmptyBusinessPlanGridDraft(), ...row, carriedContractId: contractId,
                 wbsCode: row.wbsCode ?? '',
-                amounts: [...row.monthlyRevenueAmounts.flatMap((value, index) => [value, row.monthlyExternalCostAmounts[index] ?? 0]), row.nextYearRevenueAmount, row.nextYearExternalCostAmount, row.followingYearRevenueAmount, row.followingYearExternalCostAmount].map((value) => String(value / unit)),
+                amounts: [...row.monthlyRevenueAmounts.flatMap((value, index) => [value, row.monthlyExternalCostAmounts[index] ?? 0]), row.nextYearRevenueAmount, row.nextYearExternalCostAmount, row.followingYearRevenueAmount, row.followingYearExternalCostAmount].map((value) => formatBusinessPlanWon(value, unit)),
               }));
               setDrafts((current) => [...current.filter((draft) => !draft.carriedContractId), ...imported]);
               setGridNotice(`${imported.length}개 이월 행을 추가했습니다. 저장해 주세요.`);
@@ -1302,6 +1369,7 @@ function BusinessPlanSourceGrid({
 
   return (
     <div className="border-t">
+      {gridActionConfirmation}
       {externalFormId ? <form id={externalFormId} onSubmit={(event) => { event.preventDefault(); void saveRows(); }} /> : null}
       <div id={sectionId} tabIndex={sectionId ? -1 : undefined} aria-label={sectionId ? '사업계획 행 입력' : undefined} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
@@ -1325,6 +1393,7 @@ function BusinessPlanSourceGrid({
           ) : null}
         </div>
       </div>
+      {importControl}
       {!externalFormId ? <>
       {gridError ? <SsooErrorNotice className="px-4 py-2" error={gridError} /> : null}
       {gridNotice ? <div className="border-t bg-ssoo-success-bg px-4 py-2 text-sm text-ssoo-success">{gridNotice}</div> : null}

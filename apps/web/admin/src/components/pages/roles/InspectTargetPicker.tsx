@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ApplicationPermissionCatalog } from '@ssoo/types/common';
 import { SharedAccessChoice } from '@ssoo/web-auth';
-import { SsooErrorNotice, SsooField, SsooSettingsFields } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooField, SsooFormGrid } from '@ssoo/web-shell';
 import { NativeSelect } from '@ssoo/web-ui';
 import { apiClient } from '@/lib/api/client';
 
@@ -18,10 +18,10 @@ export function InspectTargetPicker({ type, id, onChange }: { type: string; id: 
   const firstType = objectTypes[0]?.type ?? '';
   useEffect(() => { setSelectedType(firstType); }, [app, firstType]);
   return <div className="space-y-3">
-    <SsooSettingsFields>
+    <SsooFormGrid>
       <SsooField label="자료 소유 앱"><NativeSelect value={app} onChange={event => { setApp(event.target.value as typeof app); setSelectedType(''); onChange('', ''); }}><option value="pms">PMS · 프로젝트</option><option value="bms">BMS · 고객·영업</option></NativeSelect></SsooField>
       <SsooField label="찾을 자료 유형"><NativeSelect value={selectedType} disabled={catalog.isFetching} onChange={event => { setSelectedType(event.target.value); onChange('', ''); }}>{objectTypes.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}</NativeSelect></SsooField>
-    </SsooSettingsFields>
+    </SsooFormGrid>
     {catalog.error && <SsooErrorNotice error={catalog.error} actions={[{ label: '자료 유형 다시 조회', onClick: () => catalog.refetch() }]} />}
     {selectedType && <SharedAccessChoice key={`${app}:${selectedType}`} label="진단할 자료" selected={type === selectedType ? id : ''}
       endpoint={`/access/applications/${app}/objects?type=${encodeURIComponent(selectedType)}`} onSelect={id => onChange(selectedType, id)} />}

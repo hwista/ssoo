@@ -1,16 +1,20 @@
 'use client';
-
-import { usePathname, useRouter } from 'next/navigation';
 import {
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogForm,
+  SsooWorkspaceDialogFooter,
   SsooAppHeader,
   SsooSearchInput,
   SsooWorkspaceDialogContent,
   getSsooGlobalSearchQueryFromPath,
   useSsooGlobalHeaderSearch,
 } from '@ssoo/web-shell';
+
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@ssoo/web-ui';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Menu, Plus, X } from 'lucide-react';
 import { GLOBAL_SEARCH_PATH } from '@/lib/constants/routes';
 import { useTabStore } from '@/stores';
@@ -145,14 +149,16 @@ export function Header({
         userMenuSlot={({ dropdownWidth }) => <UserMenu dropdownWidth={dropdownWidth} />}
       />
       <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
-        <SsooWorkspaceDialogContent size="form">
-          <DialogHeader><DialogTitle>통합 검색</DialogTitle><DialogDescription>프로젝트·작업·이슈와 접근 가능한 앱의 정보를 검색합니다.</DialogDescription></DialogHeader>
-          <form onSubmit={event => { event.preventDefault(); void globalHeaderSearch.openSearch(); }} className="space-y-4">
-            <SsooSearchInput id="pms-mobile-global-search" name="pms-mobile-global-search-query" ariaLabel="통합 검색" intent="global-search"
-              value={globalHeaderSearch.query} onChange={event => setQuery(event.target.value)} placeholder="검색어" />
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setMobileSearchOpen(false)}>취소</Button><Button type="submit">검색</Button></DialogFooter>
-          </form>
-        </SsooWorkspaceDialogContent>
+          <SsooWorkspaceDialogContent size="form">
+            <SsooWorkspaceDialogHeader><DialogTitle>통합 검색</DialogTitle><DialogDescription>프로젝트·작업·이슈와 접근 가능한 앱의 정보를 검색합니다.</DialogDescription></SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogForm onSubmit={event => { event.preventDefault(); void globalHeaderSearch.openSearch(); }}>
+              <SsooWorkspaceDialogBody>
+                <SsooSearchInput id="pms-mobile-global-search" name="pms-mobile-global-search-query" ariaLabel="통합 검색" intent="global-search"
+                  value={globalHeaderSearch.query} onChange={event => setQuery(event.target.value)} placeholder="검색어" />
+              </SsooWorkspaceDialogBody>
+              <SsooWorkspaceDialogFooter><Button type="button" variant="outline" onClick={() => setMobileSearchOpen(false)}>취소</Button><Button type="submit">검색</Button></SsooWorkspaceDialogFooter>
+            </SsooWorkspaceDialogForm>
+          </SsooWorkspaceDialogContent>
       </Dialog></>
     );
   }

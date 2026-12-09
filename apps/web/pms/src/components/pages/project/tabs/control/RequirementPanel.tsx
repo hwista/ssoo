@@ -1,14 +1,21 @@
 'use client';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { requirementKeys } from '@/hooks/queries/useProjects';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef } from 'react';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { RequirementRecordEditor } from './RecordEditors';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { NativeSelect } from '@ssoo/web-ui';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
@@ -21,7 +28,7 @@ import type { ProjectRequirementItem } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { TargetItemNotice } from '../../TargetItemNotice';
@@ -220,70 +227,73 @@ export function RequirementPanel({ projectId, canManage }: { projectId: number; 
       </PanelFrame>
     <Dialog open={showRequirementDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>요구사항 등록</DialogTitle>
           <DialogDescription>프로젝트 요구사항을 등록합니다.</DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createRequirement.isPending} className="space-y-4 py-2">
-          <SsooField label="요구사항 코드" required><Input
-            placeholder="예: REQ-001"
-            value={requirementForm.requirementCode}
-            onChange={(event) =>
-              setRequirementForm({ ...requirementForm, requirementCode: event.target.value })
-            }
-          /></SsooField>
-          <SsooField label="요구사항 제목" required><Input
-            placeholder="요구사항 제목"
-            value={requirementForm.requirementTitle}
-            onChange={(event) =>
-              setRequirementForm({ ...requirementForm, requirementTitle: event.target.value })
-            }
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SsooField label="상태">{controlProps => (<Select
-              value={requirementForm.statusCode}
-              onValueChange={(value) => setRequirementForm({ ...requirementForm, statusCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(REQUIREMENT_STATUS_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="우선순위">{controlProps => (<Select
-              value={requirementForm.priorityCode}
-              onValueChange={(value) =>
-                setRequirementForm({ ...requirementForm, priorityCode: value })
-              }
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="설명"><Textarea
-            placeholder="요구사항 설명"
-            rows={3}
-            value={requirementForm.description}
-            onChange={(event) =>
-              setRequirementForm({ ...requirementForm, description: event.target.value })
-            }
-          /></SsooField>
-        </fieldset>
-        {createRequirement.isError && <SsooErrorNotice error={createRequirement.error} />}
-        <DialogFooter>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createRequirement.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="요구사항 코드" required><Input
+                placeholder="예: REQ-001"
+                value={requirementForm.requirementCode}
+                onChange={(event) =>
+                  setRequirementForm({ ...requirementForm, requirementCode: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="요구사항 제목" required><Input
+                placeholder="요구사항 제목"
+                value={requirementForm.requirementTitle}
+                onChange={(event) =>
+                  setRequirementForm({ ...requirementForm, requirementTitle: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="상태">{controlProps => (<Select
+                value={requirementForm.statusCode}
+                onValueChange={(value) => setRequirementForm({ ...requirementForm, statusCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(REQUIREMENT_STATUS_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="우선순위">{controlProps => (<Select
+                value={requirementForm.priorityCode}
+                onValueChange={(value) =>
+                  setRequirementForm({ ...requirementForm, priorityCode: value })
+                }
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField span="full" label="설명"><Textarea
+                placeholder="요구사항 설명"
+                rows={3}
+                value={requirementForm.description}
+                onChange={(event) =>
+                  setRequirementForm({ ...requirementForm, description: event.target.value })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createRequirement.isError && <SsooErrorNotice error={createRequirement.error} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -302,7 +312,7 @@ export function RequirementPanel({ projectId, canManage }: { projectId: number; 
           >
             {createRequirement.isPending ? '등록 중...' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{createExit.dialog}{deletion.dialog}</>);
 }

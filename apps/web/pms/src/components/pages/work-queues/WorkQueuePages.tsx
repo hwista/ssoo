@@ -201,7 +201,6 @@ export function MyProjectsPage({ program, onSelectProject }: { program?: Project
       <SsooWorkspaceDisclosure aria-label="프로젝트 조회 조건" open={conditionsOpen} onToggle={event => setConditionsOpen(event.currentTarget.open)}
         summary={`조회 조건 · ${scope === 'mine' ? '내 담당·참여' : '열람 가능한 전체'} · ${{ active: '진행 대상', completed: '단계 종료 기록', all: '전체 기록' }[recordStatus]} · ${STATUS_LABELS[statusCode as ProjectStatusCode] ?? '전체 단계'} · ${{ board: '보드', list: '목록', timeline: '타임라인' }[view]}`}>
       <SsooWorkspaceFilters label="프로젝트 조건 설정">
-        <div className="grid w-full min-w-0 grid-cols-2 items-end gap-3 sm:contents">
         <SsooWorkspaceFilterField label="조회 범위">
           <NativeSelect aria-label="프로젝트 조회 범위" value={scope} onChange={event => { setScope(event.target.value as typeof scope); setPage(1); }}>
             <option value="mine">내 담당·참여</option><option value="accessible">열람 가능한 전체</option>
@@ -218,7 +217,6 @@ export function MyProjectsPage({ program, onSelectProject }: { program?: Project
             <option value="board">보드</option><option value="list">목록</option><option value="timeline">타임라인</option>
           </NativeSelect>
         </SsooWorkspaceFilterField>
-        </div>
       </SsooWorkspaceFilters>
       </SsooWorkspaceDisclosure>
       {settings.isError && <SsooErrorNotice as="p" compact>저장된 보기를 확인하지 못해 기본 보기를 표시합니다. <Button variant="outline" size="sm" onClick={() => settings.refetch()}>다시 확인</Button></SsooErrorNotice>}

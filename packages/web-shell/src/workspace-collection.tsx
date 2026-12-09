@@ -36,7 +36,7 @@ export function SsooWorkspaceCollection<T>({
   return <SsooWorkspaceSection layout={viewport === 'workspace' ? 'workspace' : 'flow'} title={title} description={description} aria-label={label}>
     <div className={cn("min-w-0 overflow-hidden rounded-lg border border-ssoo-content-border bg-card", viewport === 'workspace' && [SSOO_WORKSPACE_RESULT_HEIGHT, "flex flex-col"])} data-ssoo-collection data-ssoo-collection-viewport={viewport} aria-busy={loading}>
       {filters || actions ? <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b border-ssoo-content-border p-4" data-ssoo-collection-controls>
-        {filters ? <div className="flex min-w-0 flex-wrap items-end gap-4">{filters}</div> : null}
+        {filters ? <div className="flex min-w-0 grow basis-48 flex-wrap items-end gap-4">{filters}</div> : null}
         {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div> : null}
       <div className={viewport === 'workspace' ? "min-h-0 flex-1 overflow-y-auto" : undefined} data-ssoo-collection-body>

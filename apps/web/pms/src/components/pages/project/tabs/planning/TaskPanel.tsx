@@ -1,11 +1,22 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  getSsooErrorMessage,
+} from '@ssoo/web-shell';
 import { useConfirmStore } from '@/stores';
 import styles from '../../ProjectRecords.module.css';
 import { useTaskNumberDrafts } from '@/hooks/useTaskNumberDrafts';
-import { useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceSection } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { useTabValue } from '@/hooks/useTabValue';
 import { useOpenTabWithConfirm } from '@/hooks/useOpenTabWithConfirm';
 import { TaskRecordEditor } from './RecordEditors';
@@ -14,14 +25,13 @@ import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
 import { useProjectWorkNavigation } from '@/hooks/useProjectWorkNavigation';
 import { QueryReadState } from '@/components/pages/project/QueryReadState';
-import { SsooErrorNotice, getSsooErrorMessage } from '@ssoo/web-shell';
 import { usePmsSettings } from '@/hooks/queries/usePmsSettings';
 import { TaskAssigneeSelect } from '../TaskAssigneeSelect';
 import { useRef, useState } from 'react';
 import { ListTodo, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProjectAccess, useProjectWbs, useProjectTasks, useProjectTaskEffortLogs, useCreateTask, useUpdateTask, useDeleteTask } from '@/hooks/queries/useProjects';
 import type { TaskItem, CreateTaskRequest, UpdateTaskRequest } from '@/lib/api/endpoints/projects';
@@ -291,41 +301,30 @@ export function TaskPanel({ projectId }: { projectId: number }) {
 
   </>
     <Dialog open={showAddDialog} onOpenChange={next => { if (!next) closeCreate(); }}>
-      <SsooWorkspaceDialogContent size="form">
-        <DialogHeader>
+      <SsooWorkspaceDialogContent size="detail">
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>작업 추가</DialogTitle>
           <DialogDescription>프로젝트에 새 작업을 추가합니다.</DialogDescription>
-        </DialogHeader>
-
-        <fieldset disabled={createTask.isPending} className="space-y-4 py-2">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SsooField label="WBS 연결" group>{controlProps => (<Select value={formData.wbsId} onValueChange={(value) => setFormData({ ...formData, wbsId: value })}>
-                <SelectTrigger {...controlProps}><SelectValue placeholder="미지정" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_WBS_VALUE}>미지정</SelectItem>
-                  {wbsItems.map((wbs) => (
-                    <SelectItem key={String(wbs.id)} value={String(wbs.id)}>
-                      {wbs.wbsCode} · {wbs.wbsName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-            <SsooField label="작업 코드" required htmlFor={`pms-task-code-${projectId}`}><Input
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createTask.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <PmsEntityPicker label="WBS 연결" loading={projectWbsQuery.isFetching} error={projectWbsQuery.error} onRetry={() => { void projectWbsQuery.refetch(); }} scopeKey={`project:${projectId}:wbsId:create`} value={formData.wbsId}
+                options={wbsItems.map(row => ({ value: String(row.id), label: row.wbsName, caption: row.wbsCode }))} clearValue={NO_WBS_VALUE} disabled={createTask.isPending}
+                onChange={value => setFormData({ ...formData, wbsId: value })} />
+              <SsooField label="작업 코드" required htmlFor={`pms-task-code-${projectId}`}><Input
                 id={`pms-task-code-${projectId}`}
                 placeholder="예: TASK-001"
                 value={formData.taskCode}
                 onChange={(e) => setFormData({ ...formData, taskCode: e.target.value })}
               /></SsooField>
-            <SsooField label="작업명" required htmlFor={`pms-task-name-${projectId}`}><Input
+              <SsooField label="작업명" required htmlFor={`pms-task-name-${projectId}`}><Input
                 id={`pms-task-name-${projectId}`}
                 placeholder="작업명 입력"
                 value={formData.taskName}
                 onChange={(e) => setFormData({ ...formData, taskName: e.target.value })}
               /></SsooField>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SsooField label="유형" group>{controlProps => (<Select value={formData.taskTypeCode} onValueChange={(v) => setFormData({ ...formData, taskTypeCode: v })}>
+              <SsooField label="유형" group>{controlProps => (<Select value={formData.taskTypeCode} onValueChange={(v) => setFormData({ ...formData, taskTypeCode: v })}>
                 <SelectTrigger {...controlProps}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {TASK_TYPE_OPTIONS.map((o) => (
@@ -333,7 +332,7 @@ export function TaskPanel({ projectId }: { projectId: number }) {
                   ))}
                 </SelectContent>
               </Select>)}</SsooField>
-            <SsooField label="상태" group>{controlProps => (<Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
+              <SsooField label="상태" group>{controlProps => (<Select value={formData.statusCode} onValueChange={(v) => setFormData({ ...formData, statusCode: v })}>
                 <SelectTrigger {...controlProps}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map((o) => (
@@ -341,7 +340,7 @@ export function TaskPanel({ projectId }: { projectId: number }) {
                   ))}
                 </SelectContent>
               </Select>)}</SsooField>
-            <SsooField label="우선순위" group>{controlProps => (<Select value={formData.priorityCode} onValueChange={(v) => setFormData({ ...formData, priorityCode: v })}>
+              <SsooField label="우선순위" group>{controlProps => (<Select value={formData.priorityCode} onValueChange={(v) => setFormData({ ...formData, priorityCode: v })}>
                 <SelectTrigger {...controlProps}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {PRIORITY_OPTIONS.map((o) => (
@@ -349,41 +348,37 @@ export function TaskPanel({ projectId }: { projectId: number }) {
                   ))}
                 </SelectContent>
               </Select>)}</SsooField>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SsooField label="진척률"><Input
+              <SsooField label="진척률"><Input
                 type="number"
                 min={0}
                 max={100}
                 value={formData.progressRate}
                 onChange={(e) => setFormData({ ...formData, progressRate: Math.min(100, Math.max(0, Number(e.target.value))) })}
               /></SsooField>
-            <SsooField label="시작일"><Input
+              <SsooField label="시작일"><Input
                 type="date"
                 value={formData.plannedStartAt}
                 onChange={(e) => setFormData({ ...formData, plannedStartAt: e.target.value })}
               /></SsooField>
-            <SsooField label="종료일"><Input
+              <SsooField label="종료일"><Input
                 type="date"
                 value={formData.plannedEndAt}
                 onChange={(e) => setFormData({ ...formData, plannedEndAt: e.target.value })}
               /></SsooField>
-            <SsooField label="예상 공수"><Input
+              <SsooField label="예상 공수"><Input
                 type="number"
                 min={0}
                 step={0.5}
                 value={formData.estimatedHours}
                 onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
               /></SsooField>
-          </div>
-        </fieldset>
-
-        <div className="space-y-2"><span className="text-sm font-medium">담당자</span>
-          <TaskAssigneeSelect disabled={createTask.isPending} projectId={String(projectId)} value={formData.assigneeUserId} onChange={(assigneeUserId) => setFormData({ ...formData, assigneeUserId })} />
-        </div>
-        {createTask.isError && <SsooErrorNotice as="p" compact error={createTask.error} message={`작업을 등록하지 못했습니다. ${getSsooErrorMessage(createTask.error)}`} />}
-        <DialogFooter>
+              <TaskAssigneeSelect variant="picker" disabled={createTask.isPending} projectId={String(projectId)} value={formData.assigneeUserId} onChange={(assigneeUserId) => setFormData({ ...formData, assigneeUserId })} />
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createTask.isError && <SsooErrorNotice as="p" compact error={createTask.error} message={`작업을 등록하지 못했습니다. ${getSsooErrorMessage(createTask.error)}`} />}
+        </>}>
           <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">취소</Button>
           <Button
             onClick={handleCreate}
@@ -392,7 +387,7 @@ export function TaskPanel({ projectId }: { projectId: number }) {
           >
             {createTask.isPending ? '저장 중...' : '저장'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></QueryReadState>{createExit.dialog}</>);
 }

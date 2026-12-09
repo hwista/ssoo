@@ -581,7 +581,7 @@ export function SettingsPage() {
       compactMode={isCompactMode}
     >
       {isRuntimeSection && <RuntimeReadinessSurface readiness={runtime?.readiness ?? null} compact={currentSection.id === 'ingest-runtime'} />}
-      {currentSection.id === 'ingest-runtime' && <IngestOperationsSurface />}
+      {currentSection.id === 'ingest-runtime' && <IngestOperationsSurface isActive={isActiveSettingsTab} tabPath={tabPath} />}
       {runtimePathSurface}
       {currentSection.id === 'git' && <GitObservabilitySurface git={runtime?.git ?? null} />}
 

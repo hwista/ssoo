@@ -1,10 +1,33 @@
 'use client';
-import { SsooField, SsooViewTabs, useSsooWorkspaceView, useSsooWorkspaceQueryValue, useSsooWorkspaceQueryUpdate } from '@ssoo/web-shell';
+import {
+  SsooWorkspaceDialogHeader as DialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter as DialogFooter,
+  SsooField,
+  SsooFormGrid,
+  SsooFormRegion,
+  SsooReadonlyField,
+  SsooEntityPickerField,
+  SsooWorkspaceDisclosure,
+  SsooViewTabs,
+  useSsooWorkspaceView,
+  useSsooWorkspaceQueryValue,
+  useSsooWorkspaceQueryUpdate,
+  useSsooUnsavedChanges,
+  useSsooWorkspaceConfirm,
+  SsooDataGrid,
+  SsooErrorNotice,
+  SsooSearchInput,
+  SsooWorkspaceDialogContent,
+  SsooWorkspaceFilterField,
+  SsooWorkspaceFilters,
+  SsooWorkspacePicker,
+  SsooWorkspaceSection,
+} from '@ssoo/web-shell';
 
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AccessScope, AccessSubjectOption, ApplicationAccessAssignment, ApplicationAccessRole, ApplicationPermissionCatalog } from '@ssoo/types/common';
-import { Badge, Button, Checkbox, Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
-import { useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooDataGrid, SsooErrorNotice, SsooSearchInput, SsooWorkspaceDialogContent, SsooWorkspaceFilterField, SsooWorkspaceFilters, SsooWorkspacePicker, SsooWorkspaceSection } from '@ssoo/web-shell';
+import { Badge, Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { createSharedAxiosApiClient } from './axios-api-client';
 import { getCommonSearchApiBaseUrl } from './search-routing';
 import { ApplicationAccessHistory } from './application-access-history';
@@ -42,6 +65,9 @@ export function SharedAccessChoice({ label, endpoint, selected, onSelect, disabl
   label: string; endpoint: string; selected: string; onSelect: (id: string) => void; disabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState(!selected);
+  const [chosen, setChosen] = useState<{ endpoint: string; item: AccessSubjectOption } | null>(null);
+  const opener = useRef<HTMLElement>(null);
   const [items, setItems] = useState<AccessSubjectOption[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
@@ -57,11 +83,20 @@ export function SharedAccessChoice({ label, endpoint, selected, onSelect, disabl
     }, 150);
     return () => { current = false; clearTimeout(timer); };
   }, [endpoint, query, retry]);
-  return <SsooWorkspacePicker<AccessSubjectOption> collapseAfterSelect viewport="choices" label={label} items={items} itemKey={item => item.id}
-    selectedKey={selected} onSelect={item => onSelect(item.id)} disabled={disabled} loading={loading} error={error}
+  const currentChoice = items.find(item => item.id === selected)
+    ?? (chosen?.endpoint === endpoint && chosen.item.id === selected ? chosen.item : null);
+  return <>
+    <SsooReadonlyField label={label} value={selected ? currentChoice?.label ?? (loading ? '이름 확인 중…' : '이름 확인 필요') : null}
+      hint={!expanded && error ? <SsooErrorNotice as="span" error={error} actions={[{ label: '다시 조회', onClick: () => setRetry(value => value + 1) }]} /> : undefined} />
+    <SsooFormRegion><SsooWorkspaceDisclosure layout="inline" summary={`${label} 찾기`} open={expanded} disabled={disabled}
+      summaryRef={opener} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <SsooWorkspacePicker<AccessSubjectOption> viewport="choices" label={label} columnLabels={{ title: label }} items={items} itemKey={item => item.id}
+    selectedKey={selected} onSelect={item => { onSelect(item.id); setChosen({ endpoint, item }); setExpanded(false); requestAnimationFrame(() => opener.current?.focus()); }} disabled={disabled} loading={loading} error={error}
     errorActions={[{ label: "다시 조회", onClick: () => setRetry(value => value + 1) }]} empty={{ message: "조건에 맞는 대상이 없습니다." }}
     filters={<SsooWorkspaceFilterField label={`${label} 검색`}><SsooSearchInput id={`platform-access-${label}-input`} name={`platform-access-${label}-query`} ariaLabel={`${label} 검색`} intent="entity-lookup" value={query} onChange={event => setQuery(event.target.value)} /></SsooWorkspaceFilterField>}
-    describe={item => ({ title: item.label, selectLabel: `${item.label} 선택` })} />;
+    describe={item => ({ title: item.label, selectLabel: `${item.label} 선택` })} />
+    </SsooWorkspaceDisclosure></SsooFormRegion>
+  </>;
 }
 
 /** One management surface for all applications; application changes data and authorization only. */
@@ -87,6 +122,10 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
   const [assignmentStatus, setAssignmentStatus] = useState('current');
   const [assignments, setAssignments] = useState<ApplicationAccessAssignment[]>([]);
   const [roleId, setRoleId] = useState('');
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const [roleQuery, setRoleQuery] = useState('');
+  const [assignmentRolePickerOpen, setAssignmentRolePickerOpen] = useState(false);
+  const [assignmentRoleQuery, setAssignmentRoleQuery] = useState('');
   const [codes, setCodes] = useState<string[]>([]);
   const [baseCodes, setBaseCodes] = useState<string[]>([]);
   const [roleRevision, setRoleRevision] = useState('');
@@ -113,10 +152,42 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
   useSsooUnsavedChanges(roleDirty || childDirty || createDirty || assignmentDirty, saving || childSaving);
   useEffect(() => {
     initializedRole.current = null; loadedApplication.current = null;
+    setRolePickerOpen(false); setRoleQuery(''); setAssignmentRolePickerOpen(false); setAssignmentRoleQuery('');
     setRoleId(''); setCodes([]); setBaseCodes([]); setReason(''); setMessage(''); setRoles([]); setCatalog(null); setAssignments([]);
     setCreateOpen(false); setNewRole({ code: '', name: '', reason: '' });
     setAssignmentOpen(false); setEditing(null); setDraft(emptyAssignment()); setAssignmentBaseline(JSON.stringify(emptyAssignment()));
   }, [application]);
+  const allowedApplicationKey = allowedApplications.join('|');
+  const roleChoiceOwner = useMemo(() => ({ application, view, roleId, codes, reason, loading, saving, roles, rolePickerOpen, assignmentOpen, editing, assignmentRolePickerOpen, draft, catalog, allowed: allowedApplicationKey }),
+    [application, view, roleId, codes, reason, loading, saving, roles, rolePickerOpen, assignmentOpen, editing, assignmentRolePickerOpen, draft, catalog, allowedApplicationKey]);
+  const currentRoleChoiceOwner = useRef<typeof roleChoiceOwner | null>(roleChoiceOwner);
+  currentRoleChoiceOwner.current = roleChoiceOwner;
+  useEffect(() => () => { currentRoleChoiceOwner.current = null; }, []);
+  useEffect(() => { setRolePickerOpen(false); setRoleQuery(''); }, [view]);
+  useEffect(() => { setAssignmentRolePickerOpen(false); setAssignmentRoleQuery(''); }, [assignmentOpen, editing]);
+  const chooseEditingRole = async (candidate: ApplicationAccessRole) => {
+    const owner = roleChoiceOwner;
+    if (currentRoleChoiceOwner.current !== owner || !owner.rolePickerOpen || owner.view !== 'roles' || owner.loading || owner.saving || !allowedApplications.includes(owner.application)) return false;
+    if (loadedApplication.current !== owner.application) return false;
+    const role = owner.roles.find(item => item.id === candidate.id && item.active);
+    if (!role) return false;
+    if (role.id === owner.roleId) return true;
+    if (roleDirty && !await confirm('저장하지 않은 변경을 버리고 다른 역할을 선택할까요?')) return false;
+    if (currentRoleChoiceOwner.current !== owner || loadedApplication.current !== owner.application) return false;
+    selectRole(role); initializedRole.current = `${owner.application}:${role.id}`; updateQuery({ roleId: role.id });
+    return true;
+  };
+  const chooseAssignmentRole = (candidate: ApplicationAccessRole | null) => {
+    const owner = roleChoiceOwner;
+    if (currentRoleChoiceOwner.current !== owner || !owner.assignmentOpen || owner.editing || !owner.assignmentRolePickerOpen || owner.loading || owner.saving || loadedApplication.current !== owner.application || !allowedApplications.includes(owner.application)) return false;
+    const role = candidate ? owner.roles.find(item => item.id === candidate.id && item.active) : null;
+    if (candidate && !role) return false;
+    if ((role?.id ?? '') === owner.draft.roleId) return true;
+    const type = role?.scopeType.startsWith('object:') ? role.scopeType.slice(7) : null;
+    setDraft(current => ({ ...current, roleId: role?.id ?? '', scopeKind: type ? 'object' : 'application', objectType: type ?? owner.catalog?.objectTypes[0]?.type ?? '', objectId: '', organizationId: '' }));
+    return true;
+  };
+  const matchesRole = (role: ApplicationAccessRole, query: string) => `${role.name} ${role.code}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const openCreateRole = async () => {
     if (roleDirty && !await confirm({ title: '다른 역할 등록', description: '현재 역할의 저장하지 않은 기능 변경과 사유를 버리고 새 역할을 등록할까요?', confirmLabel: '변경 버리고 역할 등록', cancelLabel: '계속 편집', destructive: true })) return;
     setCodes(baseCodes); setReason(''); setError(null); setNewRole({ code: '', name: '', reason: '' }); setCreateOpen(true);
@@ -231,7 +302,12 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
     {message ? <p role="status">{message}</p> : null}
     {view === 'assignments' && !loading && !error && !roles.some(role => role.active) ? <p role="status" className="text-sm">부여할 활성 앱 역할이 없습니다. 역할 등록 후 대상과 범위를 지정하세요.</p> : null}
     {view === 'menus' ? <SharedApplicationNavigationManagement key={application} application={application} onDirtyChange={setChildDirty} onBusyChange={setChildSaving} /> : view === 'menu-roles' ? <SharedApplicationMenuRoles key={application} application={application} onCreateRole={() => { void openCreateRole(); }} onDirtyChange={setChildDirty} onBusyChange={setChildSaving} /> : view === 'roles' ? <SsooWorkspaceSection layout="scroll" aria-label="공통 역할 편집">
-      <SsooWorkspaceFilterField label="편집할 역할"><NativeSelect value={roleId} disabled={loading || saving} onChange={async event => { const role = roles.find(item => item.id === event.target.value); if (role && (!roleDirty || await confirm('저장하지 않은 변경을 버리고 다른 역할을 선택할까요?'))) { selectRole(role); initializedRole.current = `${application}:${role.id}`; updateQuery({ roleId: role.id }); } }}><option value="">역할 선택</option>{roles.map(role => <option key={role.id} value={role.id} disabled={!role.active}>{role.name}</option>)}</NativeSelect></SsooWorkspaceFilterField>
+      <SsooEntityPickerField<ApplicationAccessRole> label="편집할 역할" layout="filter" scopeKey={`${application}:editing-role`}
+        open={rolePickerOpen} onOpenChange={value => { setRolePickerOpen(value); if (value) setRoleQuery(''); }} query={roleQuery} onQueryChange={setRoleQuery} onSearch={setRoleQuery}
+        disabled={loading || saving} selection={roleId ? { key: roleId, title: selectedRole?.name ?? '이름 확인 필요' } : null} onSelect={chooseEditingRole}
+        picker={{ items: roles.filter(role => matchesRole(role, roleQuery)), itemKey: role => role.id, loading,
+          columnLabels: { title: '역할', detail: '역할 코드', status: '운영 상태' }, empty: { message: '조건에 맞는 역할이 없습니다.' },
+          describe: role => ({ title: role.name, detail: role.code, status: role.active ? '활성' : '비활성', disabled: !role.active, selectLabel: `${role.name} 선택` }) }} />
       {loading ? <p role="status">권한 정보를 불러오는 중…</p> : roleId && !selectedRole ? <p role="status">요청한 역할 #{roleId}을 이 앱에서 찾을 수 없습니다. 다른 역할을 선택하거나 이력으로 돌아가 확인하세요.</p> : !roles.length ? <p>등록된 앱 역할이 없습니다. 역할을 등록한 뒤 기능과 적용 범위를 지정하세요.</p> : !selectedRole ? <p>편집할 역할을 선택하세요.</p> : <>
         {!selectedRole.active ? <p role="status">비활성 역할입니다. 기능 연결과 이력을 조회할 수 있으며 변경할 수 없습니다.</p> : null}
         <p>{selectedRole.name} · 등록된 직접 할당 {selectedRole.assignmentCount}건</p>
@@ -251,15 +327,27 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
 
     </div>
     <Dialog open={createOpen} onOpenChange={open => { if (!open) void closeCreateRole(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>역할 등록</DialogTitle><DialogDescription>{APP_LABELS[application]}에서 사용할 역할을 등록합니다.</DialogDescription></DialogHeader>
+      <SsooWorkspaceDialogBody>
+      <SsooFormGrid>
       <SsooField label="역할 이름" required><Input disabled={saving} name="access-role-name" value={newRole.name} onChange={event => setNewRole(current => ({ ...current, name: event.target.value }))} maxLength={120} /></SsooField>
-      <SsooField label="역할 코드" required><Input disabled={saving} name="access-role-code" value={newRole.code} onChange={event => setNewRole(current => ({ ...current, code: event.target.value }))} maxLength={80} /><span className="text-xs text-muted-foreground">영문 소문자로 시작하며 숫자·점·밑줄·하이픈을 사용할 수 있습니다.</span></SsooField>
-      <SsooField label="등록 사유" required><Textarea disabled={saving} value={newRole.reason} onChange={event => setNewRole(current => ({ ...current, reason: event.target.value }))} maxLength={2000} /></SsooField>
-      {error ? <SsooErrorNotice error={error} /> : null}<DialogFooter><Button variant="outline" disabled={saving} onClick={() => { void closeCreateRole(); }}>취소</Button><Button disabled={saving || !newRole.name.trim() || !newRole.code.trim() || !newRole.reason.trim()} onClick={() => void createRole()}>역할 등록</Button></DialogFooter>
+      <SsooField label="역할 코드" required hint="영문 소문자로 시작하며 숫자·점·밑줄·하이픈을 사용할 수 있습니다."><Input disabled={saving} name="access-role-code" value={newRole.code} onChange={event => setNewRole(current => ({ ...current, code: event.target.value }))} maxLength={80} /></SsooField>
+      <SsooField label="등록 사유" required span="full"><Textarea disabled={saving} value={newRole.reason} onChange={event => setNewRole(current => ({ ...current, reason: event.target.value }))} maxLength={2000} /></SsooField>
+      </SsooFormGrid>
+      </SsooWorkspaceDialogBody>
+      <DialogFooter feedback={<>{error ? <SsooErrorNotice error={error} /> : null}</>}><Button variant="outline" disabled={saving} onClick={() => { void closeCreateRole(); }}>취소</Button><Button disabled={saving || !newRole.name.trim() || !newRole.code.trim() || !newRole.reason.trim()} onClick={() => void createRole()}>역할 등록</Button></DialogFooter>
     </SsooWorkspaceDialogContent></Dialog>
     <Dialog open={assignmentOpen} onOpenChange={async open => { if (!saving && (open || !assignmentDirty || await confirm('저장하지 않은 할당 입력을 닫을까요?'))) setAssignmentOpen(open); }}><SsooWorkspaceDialogContent size="detail"><DialogHeader><DialogTitle>{editing ? '역할 할당 관리' : '역할 부여'}</DialogTitle><DialogDescription>{editing ? `${editing.principalName} · ${editing.roleName} · ${editing.scopeName}` : '역할을 받을 대상과 적용할 업무 범위를 선택하세요.'}</DialogDescription></DialogHeader>
-      {editing && <ApplicationAccessHistory embedded application={application} kind="assignment" id={editing.id} />}
+      <SsooWorkspaceDialogBody>
+      <SsooFormGrid>
+      {editing && <SsooFormRegion><ApplicationAccessHistory embedded application={application} kind="assignment" id={editing.id} /></SsooFormRegion>}
       {!editing && <>
-        <SsooField label="부여할 역할" required><NativeSelect value={draft.roleId} disabled={saving} onChange={event => { const role = roles.find(item => item.id === event.target.value); const type = role?.scopeType.startsWith('object:') ? role.scopeType.slice(7) : null; setDraft(current => ({ ...current, roleId: event.target.value, scopeKind: type ? 'object' : 'application', objectType: type ?? catalog?.objectTypes[0]?.type ?? '', objectId: '', organizationId: '' })); }}><option value="">역할 선택</option>{roles.filter(role => role.active).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</NativeSelect></SsooField>
+        <SsooEntityPickerField<ApplicationAccessRole> label="부여할 역할" required allowClearWhenRequired scopeKey={`${application}:assignment-role:${assignmentOpen}`}
+          open={assignmentRolePickerOpen} onOpenChange={value => { setAssignmentRolePickerOpen(value); if (value) setAssignmentRoleQuery(''); }} query={assignmentRoleQuery} onQueryChange={setAssignmentRoleQuery} onSearch={setAssignmentRoleQuery}
+          disabled={saving || loading} selection={draft.roleId ? { key: draft.roleId, title: assignmentRole?.name ?? '이름 확인 필요' } : null}
+          onSelect={chooseAssignmentRole} onClear={() => chooseAssignmentRole(null)}
+          picker={{ items: roles.filter(role => role.active && matchesRole(role, assignmentRoleQuery)), itemKey: role => role.id, loading,
+            columnLabels: { title: '역할', detail: '역할 코드' }, empty: { message: '조건에 맞는 활성 역할이 없습니다.' },
+            describe: role => ({ title: role.name, detail: role.code, selectLabel: `${role.name} 선택` }) }} />
         <SsooField label="부여 대상 유형"><NativeSelect disabled={saving} value={draft.principalKind} onChange={event => setDraft(current => ({ ...current, principalKind: event.target.value as 'user' | 'organization', principalId: '' }))}><option value="user">사용자</option><option value="organization">조직 구성원</option></NativeSelect></SsooField>
         <SharedAccessChoice disabled={saving} label="부여 대상" endpoint={`${base}/subjects?kind=${draft.principalKind}`} selected={draft.principalId} onSelect={principalId => setDraft(current => ({ ...current, principalId }))} />
         <SsooField label="적용 범위"><NativeSelect disabled={saving || !!restrictedObjectType} value={draft.scopeKind} onChange={event => setDraft(current => ({ ...current, scopeKind: event.target.value as AssignmentDraft['scopeKind'], organizationId: '', objectId: '' }))}><option value="application">앱 전체</option><option value="organization">특정 조직의 업무</option>{catalog?.objectTypes.length ? <option value="object">특정 업무 대상</option> : null}</NativeSelect></SsooField>
@@ -268,8 +356,10 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
       </>}
       <SsooField label="적용 시작"><Input disabled={saving} name="access-effective-from" type="datetime-local" value={draft.effectiveFrom} onChange={event => setDraft(current => ({ ...current, effectiveFrom: event.target.value }))} /></SsooField>
       <SsooField label="적용 종료"><Input disabled={saving} name="access-effective-to" type="datetime-local" value={draft.effectiveTo} onChange={event => setDraft(current => ({ ...current, effectiveTo: event.target.value }))} /></SsooField>
-      <SsooField label="할당 변경 사유" required><Textarea disabled={saving} value={draft.reason} onChange={event => setDraft(current => ({ ...current, reason: event.target.value }))} maxLength={2000} /></SsooField>
-      {error ? <SsooErrorNotice error={error}>{editing ? <Button variant="outline" disabled={saving} onClick={async () => {
+      <SsooField label="할당 변경 사유" required span="full"><Textarea disabled={saving} value={draft.reason} onChange={event => setDraft(current => ({ ...current, reason: event.target.value }))} maxLength={2000} /></SsooField>
+      </SsooFormGrid>
+      </SsooWorkspaceDialogBody>
+      <DialogFooter feedback={<>{error ? <SsooErrorNotice error={error}>{editing ? <Button variant="outline" disabled={saving} onClick={async () => {
         if (!await confirm('저장하지 않은 할당 입력을 버리고 최신 상태를 조회할까요?')) return;
         setSaving(true);
         try {
@@ -278,7 +368,7 @@ export function SharedApplicationAccess({ application: fixedApplication, prefere
           if (!latest) throw new Error('현재 할당을 찾을 수 없습니다. 목록을 다시 조회해 주세요.');
           setAssignments(next); openAssignment(latest);
         } catch (cause) { setError(cause); } finally { setSaving(false); }
-      }}>최신 할당 조회</Button> : null}</SsooErrorNotice> : null}<DialogFooter><Button variant="outline" disabled={saving} onClick={async () => { if (!assignmentDirty || await confirm('저장하지 않은 할당 입력을 닫을까요?')) setAssignmentOpen(false); }}>취소</Button>{editing?.active ? <Button variant="destructive" disabled={saving || !draft.reason.trim()} onClick={() => void saveAssignment(false)}>할당 회수</Button> : null}<Button disabled={saving || !canSubmitAssignment} onClick={() => void saveAssignment(true)}>{editing ? editing.active ? '기간 변경 저장' : '역할 재부여' : '역할 부여'}</Button></DialogFooter>
+      }}>최신 할당 조회</Button> : null}</SsooErrorNotice> : null}</>}><Button variant="outline" disabled={saving} onClick={async () => { if (!assignmentDirty || await confirm('저장하지 않은 할당 입력을 닫을까요?')) setAssignmentOpen(false); }}>취소</Button>{editing?.active ? <Button variant="destructive" disabled={saving || !draft.reason.trim()} onClick={() => void saveAssignment(false)}>할당 회수</Button> : null}<Button disabled={saving || !canSubmitAssignment} onClick={() => void saveAssignment(true)}>{editing ? editing.active ? '기간 변경 저장' : '역할 재부여' : '역할 부여'}</Button></DialogFooter>
     </SsooWorkspaceDialogContent></Dialog>
   </SsooWorkspaceSection>;
 }

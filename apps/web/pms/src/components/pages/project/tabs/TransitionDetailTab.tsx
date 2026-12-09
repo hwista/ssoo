@@ -1,6 +1,7 @@
 'use client';
 
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { editCalendarDate, savedCalendarDate } from '@/lib/project-record-edit';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 
@@ -157,40 +158,36 @@ export function TransitionDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <FormField group label="운영 담당자">{controlProps => <>
-          <ProjectMemberOwnerSelect controlProps={controlProps} ariaLabel="운영 담당자"
-            projectId={projectId}
-            value={operationOwnerUserId}
-            disabled={!canEditProject}
-            onChange={(userId) =>
-              form.setValue(
-                'operationOwnerUserId',
-                userId ? Number(userId) : undefined,
-                { shouldDirty: true, shouldTouch: true },
-              )
-            }
-          />
-        </>}</FormField>
-        <FormField label="운영 예정일" error={form.formState.errors.operationReservedAt?.message}>
-          <Input aria-label="운영 예정일" type="date" {...form.register('operationReservedAt')} />
-        </FormField>
-        <FormField label="운영 시작일" error={form.formState.errors.operationStartAt?.message}>
-          <Input aria-label="운영 시작일" type="date" {...form.register('operationStartAt')} />
-        </FormField>
-        <FormField label="전환 마감일" error={form.formState.errors.transitionDueAt?.message}>
-          <Input aria-label="전환 마감일" type="date" {...form.register('transitionDueAt')} />
-        </FormField>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="전환 요약" error={form.formState.errors.transitionSummary?.message}>
+      <fieldset disabled={upsertMutation.isPending} className="min-w-0">
+        <SsooFormGrid>
+          <ProjectMemberOwnerSelect changeOnly presentation="picker" scopeKey="operation-owner" ariaLabel="운영 담당자"
+              projectId={projectId}
+              value={operationOwnerUserId}
+              disabled={!canEditProject || upsertMutation.isPending}
+              onChange={(userId) =>
+                form.setValue(
+                  'operationOwnerUserId',
+                  userId ? Number(userId) : undefined,
+                  { shouldDirty: true, shouldTouch: true },
+                )
+              }
+            />
+          <FormField label="운영 예정일" error={form.formState.errors.operationReservedAt?.message}>
+            <Input aria-label="운영 예정일" type="date" {...form.register('operationReservedAt')} />
+          </FormField>
+          <FormField label="운영 시작일" error={form.formState.errors.operationStartAt?.message}>
+            <Input aria-label="운영 시작일" type="date" {...form.register('operationStartAt')} />
+          </FormField>
+          <FormField label="전환 마감일" error={form.formState.errors.transitionDueAt?.message}>
+            <Input aria-label="전환 마감일" type="date" {...form.register('transitionDueAt')} />
+          </FormField>
+          <FormField span="full" label="전환 요약" error={form.formState.errors.transitionSummary?.message}>
             <Textarea aria-label="전환 요약" {...form.register('transitionSummary')} rows={3} />
           </FormField>
-        </div>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모" error={form.formState.errors.memo?.message}>
+          <FormField span="full" label="메모" error={form.formState.errors.memo?.message}>
             <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
-        </div>
+        </SsooFormGrid>
       </fieldset>
     </div>
   );

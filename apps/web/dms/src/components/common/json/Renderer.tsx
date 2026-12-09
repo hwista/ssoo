@@ -1,3 +1,4 @@
+import { SsooFormGrid } from '@ssoo/web-shell';
 import type { JsonFieldDescriptor } from './types';
 import { JsonFieldRow } from './FieldRow';
 
@@ -33,7 +34,7 @@ export function JsonRenderer({
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-ssoo-content-border bg-card divide-y divide-ssoo-content-border">
+    <SsooFormGrid>
       {items.map((item) => (
         <JsonFieldRow
           key={item.key}
@@ -47,6 +48,6 @@ export function JsonRenderer({
           showDescription={showDescription}
         />
       ))}
-    </div>
+    </SsooFormGrid>
   );
 }

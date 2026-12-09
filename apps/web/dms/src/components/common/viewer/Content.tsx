@@ -62,7 +62,7 @@ export function Content({
   const shouldShowSurface = showSurface ?? !isEmbedded;
   const articleRef = React.useRef<HTMLDivElement>(null);
   const { html, diagrams } = useDocumentDiagrams(articleRef, content);
-  useContentClickHandler(articleRef, { onLinkClick, onImageClick, onCheckboxClick });
+  useContentClickHandler(articleRef, { onLinkClick, onImageClick, onCheckboxClick, contentKey: content });
 
   return (
     <div

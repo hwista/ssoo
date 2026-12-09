@@ -35,7 +35,7 @@ function RecoveryAction({ action, primary }: { action: SsooRecoveryAction; prima
   }
   return (
     <div className="flex flex-col gap-2">
-      <Button variant={primary ? 'default' : 'outline'} disabled={pending || action.disabled} onClick={async () => {
+      <Button type="button" variant={primary ? 'default' : 'outline'} disabled={pending || action.disabled} onClick={async () => {
         setPending(true);
         setFailed(false);
         try { await action.onClick(); } catch { setFailed(true); } finally { setPending(false); }
@@ -103,7 +103,7 @@ export interface SsooErrorNoticeProps {
 /** Inline/form errors stay with the user's draft; surrounding submit/cancel controls remain usable. */
 export function SsooErrorNotice({ as: Tag = 'div', message, error, children, actions, id, className, compact = false }: SsooErrorNoticeProps) {
   const retryDelay = useSsooRetryDelay(error);
-  return <Tag id={id} role="alert" data-ssoo-error="notice" className={cn(compact ? 'text-body-sm text-destructive' : 'space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body-sm text-destructive', className)}>
+  return <Tag id={id} role="alert" data-ssoo-error="notice" className={cn(compact ? 'text-body-sm text-destructive' : 'block space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body-sm text-destructive', className)}>
     {typeof message === 'string' ? getSsooErrorMessage(message) : message ?? (error !== undefined ? getSsooErrorMessage(error) : null)}
     {children}
     {retryDelay > 0 ? <span className="block">약 {retryDelay}초 후 다시 시도해 주세요.</span> : null}

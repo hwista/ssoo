@@ -1,10 +1,21 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
+import { useAuthStore } from '@/stores/auth.store';
+import type { ProjectMemberUserLookupItem } from '@/lib/api/endpoints/projects';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceResults,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+  SsooEntityPickerField,
+} from '@ssoo/web-shell';
 import { useId } from 'react';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
-import { SsooWorkspaceResults } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { MemberRecordEditor } from './MemberRecordEditor';
 import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
 import { useTabValue } from '@/hooks/useTabValue';
@@ -17,7 +28,6 @@ import { Badge } from '@ssoo/web-ui';
 
 import { DataGrid } from '@/components/common/datagrid';
 
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useMemo, useRef, useState } from 'react';
 import { Users, Plus, X } from 'lucide-react';
 import {
@@ -32,13 +42,7 @@ import { formatPmsDate } from '@/lib/pms-format';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -47,7 +51,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-import { SsooSearchInput } from '@ssoo/web-shell';
 
 const PROJECT_MEMBER_ROLE_GROUP = 'PROJECT_MEMBER_ROLE';
 
@@ -110,6 +113,11 @@ export function MembersTab({ projectId }: Props) {
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [userSearch, setUserSearch] = useState('');
+  const [userQuery, setUserQuery] = useState('');
+  const [userPickerOpen, setUserPickerOpen] = useState(false);
+  const pickerUserId = useAuthStore(state => state.user?.userId);
+  const selectionOwner = useMemo(() => ({ projectId, userId: pickerUserId }), [projectId, pickerUserId]);
+  const [userSelection, setUserSelection] = useState<{ owner: typeof selectionOwner; user: ProjectMemberUserLookupItem } | null>(null);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [formData, setFormData] = useState(createInitialForm());
   const memberBaseline = useRef(createInitialForm());
@@ -118,14 +126,14 @@ export function MembersTab({ projectId }: Props) {
   const removeMember = useRemoveMember();
   const {
     data: userLookupResponse,
-    isLoading: isLoadingUserLookup,
+    isFetching: isLoadingUserLookup,
     isError: isUserLookupError,
     error: userLookupError,
     refetch: refetchUserLookup,
   } = useProjectMemberUserLookup(
     projectId,
     { search: userSearch, limit: 20 },
-    { enabled: showAddDialog && canManageMembers },
+    { enabled: showAddDialog && userPickerOpen && canManageMembers },
   );
 
   const roleOptions = useMemo<RoleOption[]>(() => {
@@ -151,7 +159,8 @@ export function MembersTab({ projectId }: Props) {
 
   const hasRoleOptions = roleOptions.length > 0;
   const userOptions = userLookupResponse?.data ?? [];
-  const selectedUser = userOptions.find((user) => user.userId === selectedUserId);
+  const selectedUser = userOptions.find((user) => user.userId === selectedUserId)
+    ?? (userSelection?.owner === selectionOwner && userSelection.user.userId === selectedUserId ? userSelection.user : undefined);
   const canOpenAddDialog = canManageMembers && !isLoadingRoleCodes && hasRoleOptions;
   const roleCodeStatusMessage = isRoleCodesError
     ? `역할 코드를 불러오지 못했습니다: ${roleCodesError?.message ?? '알 수 없는 오류'}`
@@ -164,7 +173,7 @@ export function MembersTab({ projectId }: Props) {
   const roleValid = roleOptions.some(option => option.code === formData.roleCode);
   useSsooUnsavedChanges(memberDirty, addMember.isPending || removeMember.isPending || restoreMember.isPending);
   const memberExit = useSsooEditorExit({ scopeKey: showAddDialog ? `member-add:${projectId}` : null, dirty: memberDirty, busy: addMember.isPending });
-  const closeMember = () => { void memberExit.requestExit(() => setShowAddDialog(false)); };
+  const closeMember = () => { void memberExit.requestExit(() => { setUserPickerOpen(false); setShowAddDialog(false); }); };
 
   const handleAdd = async () => {
     if (adding.current || addMember.isPending || !canManageMembers || !selectedUser || isUserLookupError || !roleValid || !allocationValid) {
@@ -183,7 +192,7 @@ export function MembersTab({ projectId }: Props) {
         allocationRate: formData.allocationRate,
       },
     }); } catch { return; } finally { adding.current = false; }
-    setShowAddDialog(false);
+    setShowAddDialog(false); setUserPickerOpen(false);
     setUserSearch('');
     setSelectedUserId('');
     setFormData(createInitialForm(roleOptions[0]?.code ?? ''));
@@ -213,7 +222,7 @@ export function MembersTab({ projectId }: Props) {
               setFormData(memberBaseline.current);
               setUserSearch('');
               setSelectedUserId('');
-              setShowAddDialog(true);
+              setUserPickerOpen(false); setUserQuery(''); setShowAddDialog(true);
             }}
           >
             <Plus className="h-4 w-4" />
@@ -365,160 +374,110 @@ export function MembersTab({ projectId }: Props) {
       </SsooWorkspaceResults>
 
       <Dialog open={showAddDialog} onOpenChange={open => { if (!open) closeMember(); }}>
-        <SsooWorkspaceDialogContent size="form">
-          <DialogHeader>
-            <DialogTitle>멤버 추가</DialogTitle>
-            <DialogDescription>프로젝트에 새 멤버를 배정합니다.</DialogDescription>
-          </DialogHeader>
-
-          <fieldset disabled={addMember.isPending} className="space-y-4 py-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">사용자 검색</label>
-              <SsooSearchInput
-                id="pms-project-member-lookup-input"
-                name="pms-project-member-lookup-query"
-                ariaLabel="프로젝트 멤버 사용자 검색"
-                intent="entity-lookup"
-                placeholder="이름, 로그인 ID, 이메일"
-                value={userSearch}
-                onChange={(e) => {
-                  setUserSearch(e.target.value);
-                  setSelectedUserId('');
-                }}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <SsooField label="추가할 사용자" required>{controlProps => (<Select
-                value={selectedUserId}
-                onValueChange={setSelectedUserId}
-                disabled={isLoadingUserLookup || userOptions.length === 0}
-              >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue
-                    placeholder={isLoadingUserLookup ? '조회 중...' : '사용자 선택'}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {userOptions.length === 0 ? (
-                    <SelectItem value="__empty" disabled>
-                      조회 결과 없음
-                    </SelectItem>
-                  ) : (
-                    userOptions.map((user) => (
-                      <SelectItem key={user.userId} value={user.userId}>
-                        {(user.displayName || user.userName)}
-                        {user.loginId ? ` · ${user.loginId}` : ''}
-                        {user.primaryOrganizationName ? ` · ${user.primaryOrganizationName}` : ''}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>)}</SsooField>
-              {isUserLookupError ? (
-                <SsooErrorNotice className="gap-3 px-3 py-2">
-                  <span>{userLookupError?.message ?? '사용자 목록을 불러오지 못했습니다.'}</span>
-                  <Button variant="outline" size="sm" onClick={() => refetchUserLookup()}>
-                    다시 시도
-                  </Button>
-                </SsooErrorNotice>
-              ) : selectedUser ? (
-                <p className="text-xs text-muted-foreground">
-                  {[selectedUser.email, selectedUser.primaryOrganizationName, selectedUser.departmentCode]
-                    .filter(Boolean)
-                    .join(' · ') || '소속 정보 없음'}
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  활성 공용 사용자 조회 결과에서 프로젝트 멤버를 선택합니다.
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <SsooField label="역할" required>{controlProps => (<Select
-                value={formData.roleCode}
-                onValueChange={(value) => setFormData({ ...formData, roleCode: value })}
-              >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {roleOptions.map((option) => (
-                    <SelectItem key={option.code} value={option.code}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-            </div>
-
-            <div className="space-y-2">
-              <SsooField label="권한 등급" required>{controlProps => (<Select
-                value={formData.accessLevel}
-                onValueChange={(value: MemberAccessLevel) =>
-                  setFormData({ ...formData, accessLevel: value })
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>멤버 추가</DialogTitle>
+              <DialogDescription>프로젝트에 새 멤버를 배정합니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={addMember.isPending} className="min-w-0 py-2">
+                <SsooFormGrid>
+                  <SsooEntityPickerField label="추가할 사용자" required scopeKey={`${pickerUserId}:${projectId}:member-add`}
+                    open={userPickerOpen} onOpenChange={setUserPickerOpen} query={userQuery} onQueryChange={setUserQuery} onSearch={next => { if (next === userSearch) void refetchUserLookup(); else setUserSearch(next); }}
+                    placeholder="이름, 로그인 ID, 이메일" disabled={addMember.isPending || !canManageMembers}
+                    selection={selectedUserId ? {
+                      key: selectedUserId, title: selectedUser?.displayName || selectedUser?.userName || '현재 사용자 확인 필요',
+                      detail: selectedUser ? [selectedUser.email, selectedUser.primaryOrganizationName, selectedUser.departmentCode].filter(Boolean).join(' · ') : selectedUserId
+                    } : null}
+                    hint={<>{!userPickerOpen && isUserLookupError ? <SsooErrorNotice error={userLookupError} actions={[{ label: '사용자 다시 조회', onClick: () => refetchUserLookup(), intent: 'retry' }]} /> : '활성 공용 사용자 조회 결과에서 프로젝트 멤버를 선택합니다.'}</>}
+                    onSelect={user => {
+                      const current = userOptions.find(option => option.userId === user.userId);
+                      if (!current || isLoadingUserLookup || isUserLookupError || addMember.isPending || !canManageMembers) return false;
+                      setUserSelection({ owner: selectionOwner, user: current }); setSelectedUserId(current.userId);
+                    }} picker={{
+                      columnLabels: { title: '사용자', detail: '로그인 ID · 조직 · 이메일' }, items: userOptions, itemKey: user => user.userId,
+                      describe: user => ({ title: user.displayName || user.userName, detail: [user.loginId, user.primaryOrganizationName, user.email].filter(Boolean).join(' · '), selectLabel: `${user.displayName || user.userName} 선택` }),
+                      loading: isLoadingUserLookup, error: isUserLookupError ? userLookupError : undefined,
+                      errorActions: [{ label: '다시 시도', onClick: () => refetchUserLookup(), intent: 'retry' }],
+                      empty: { message: '조회 결과가 없습니다.' }, footer: '검색 결과는 최대 20명입니다. 원하는 사용자가 없으면 검색 조건을 구체화해 주세요.',
+                    }} />
+                  <SsooField label="역할" required>{controlProps => (<Select
+                    value={formData.roleCode}
+                    onValueChange={(value) => setFormData({ ...formData, roleCode: value })}
+                  >
+                    <SelectTrigger {...controlProps}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roleOptions.map((option) => (
+                        <SelectItem key={option.code} value={option.code}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <SsooField label="권한 등급" required>{controlProps => (<Select
+                    value={formData.accessLevel}
+                    onValueChange={(value: MemberAccessLevel) =>
+                      setFormData({ ...formData, accessLevel: value })
+                    }
+                  >
+                    <SelectTrigger {...controlProps}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ACCESS_LEVEL_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <SsooField label="단계 담당" group><div className="flex min-h-control-h items-center gap-2 rounded-md border px-3 py-2">
+                    <Checkbox
+                      id={phaseOwnerId}
+                      checked={formData.isPhaseOwner}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, isPhaseOwner: checked === true })
+                      }
+                    />
+                    <label htmlFor={phaseOwnerId} className="text-sm font-medium">
+                      현재 단계 담당자로 지정
+                    </label>
+                  </div></SsooField>
+                  <SsooField label="투입률 (%)" required error={allocationValid ? undefined : '0부터 100 사이의 투입률을 입력해 주세요.'}><Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={formData.allocationRate}
+                    onChange={(e) =>
+                      setFormData({ ...formData, allocationRate: Number(e.target.value) })
+                    }
+                  /></SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {addMember.isError && <SsooErrorNotice error={addMember.error} />}
+              {!roleValid && formData.roleCode && <SsooErrorNotice error="선택한 역할을 사용할 수 없습니다. 입력을 유지한 채 역할을 다시 선택해 주세요." />}
+            </>}>
+              <Button variant="outline" onClick={closeMember}>
+                취소
+              </Button>
+              <Button
+                onClick={handleAdd}
+                disabled={
+                  !selectedUserId
+                  || !roleValid || !allocationValid || !selectedUser || isUserLookupError
+                  || addMember.isPending
+                  || !canManageMembers
+                  || !hasRoleOptions
                 }
               >
-                <SelectTrigger {...controlProps}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ACCESS_LEVEL_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>)}</SsooField>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-              <Checkbox
-                id={phaseOwnerId}
-                checked={formData.isPhaseOwner}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, isPhaseOwner: checked === true })
-                }
-              />
-              <label htmlFor={phaseOwnerId} className="text-sm font-medium">
-                현재 단계 담당자로 지정
-              </label>
-            </div>
-
-            <div className="space-y-2">
-              <SsooField label="투입률 (%)" required error={allocationValid ? undefined : '0부터 100 사이의 투입률을 입력해 주세요.'}><Input
-                type="number"
-                min={0}
-                max={100}
-                value={formData.allocationRate}
-                onChange={(e) =>
-                  setFormData({ ...formData, allocationRate: Number(e.target.value) })
-                }
-              /></SsooField>
-            </div>
-          </fieldset>
-          {addMember.isError && <SsooErrorNotice error={addMember.error} />}
-          {!roleValid && formData.roleCode && <SsooErrorNotice error="선택한 역할을 사용할 수 없습니다. 입력을 유지한 채 역할을 다시 선택해 주세요." />}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={closeMember}>
-              취소
-            </Button>
-            <Button
-              onClick={handleAdd}
-              disabled={
-                !selectedUserId
-                || !roleValid || !allocationValid || !selectedUser || isUserLookupError
-                || addMember.isPending
-                || !canManageMembers
-                || !hasRoleOptions
-              }
-            >
-              {addMember.isPending ? '추가 중...' : '추가'}
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+                {addMember.isPending ? '추가 중...' : '추가'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
     </>
     </QueryReadState>{memberExit.dialog}</>

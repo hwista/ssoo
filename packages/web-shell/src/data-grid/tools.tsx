@@ -6,9 +6,7 @@ import {
   Button,
   Checkbox,
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
   Input,
   Select,
@@ -17,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ssoo/web-ui";
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from "../workspace-dialog";
 import {
   SSOO_GRID_MAX_COLUMN_WIDTH,
   gridColumnLabel,
@@ -46,6 +45,8 @@ interface GridToolsProps<T> {
   total: number;
   dataScopeLabel?: string;
   onLayoutChanged?: () => void;
+  onPinningIntent?: (ids?: readonly string[]) => void;
+  columnStateForPreferences?: (state: ColumnState[]) => ColumnState[];
 }
 
 const refreshEvents = [
@@ -78,6 +79,8 @@ export function SsooGridTools<T>({
   total,
   dataScopeLabel,
   onLayoutChanged,
+  onPinningIntent,
+  columnStateForPreferences,
 }: GridToolsProps<T>) {
   const [open, setOpen] = React.useState(false);
   const [displayOpen, setDisplayOpen] = React.useState(false);
@@ -136,6 +139,7 @@ export function SsooGridTools<T>({
     const baseline = new Map(
       defaultColumns().map((column) => [column.colId, column]),
     );
+    onPinningIntent?.();
     api.applyColumnState({
       state: view.columns.map((column) => ({
         ...baseline.get(column.colId),
@@ -161,7 +165,7 @@ export function SsooGridTools<T>({
       const old = defaults.current?.api === api ? defaults.current.columns : [];
       const current =
         sanitizeGridView(
-          { columns: api.getColumnState() },
+          { columns: columnStateForPreferences?.(api.getColumnState()) ?? api.getColumnState() },
           ids,
           protectedColumnIds,
         )?.columns ?? [];
@@ -218,6 +222,7 @@ export function SsooGridTools<T>({
   }, [api, key, schema, protectedSchema]);
 
   const reset = () => {
+    onPinningIntent?.();
     applyDefault();
     setViewName("기본 보기");
     setActiveView(null);
@@ -244,7 +249,7 @@ export function SsooGridTools<T>({
       return;
     }
     const view = sanitizeGridView(
-      { columns: api.getColumnState(), density },
+      { columns: columnStateForPreferences?.(api.getColumnState()) ?? api.getColumnState(), density },
       api.getColumns()?.map((column) => column.getColId()) ?? [],
       protectedColumnIds,
     );
@@ -283,6 +288,7 @@ export function SsooGridTools<T>({
     try {
       localStorage.setItem(key, JSON.stringify({ views: next }));
       setViews(next);
+      onPinningIntent?.();
       applyDefault();
       setViewName("기본 보기");
       setActiveView(null);
@@ -510,17 +516,19 @@ export function SsooGridTools<T>({
         </p>
       ) : null}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85dvh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
+        <SsooWorkspaceDialogContent size="workspace">
+          <SsooWorkspaceDialogHeader>
             <DialogTitle>열 설정</DialogTitle>
             <DialogDescription>
               목록의 표시 항목과 배치를 조정합니다.
             </DialogDescription>
-          </DialogHeader>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
           <div className="space-y-3">
             {columns.map((column, index) => {
               const id = column.getColId();
               const label = gridColumnLabel(column);
+              const intendedPin = columnStateForPreferences?.([{ colId: id, pinned: column.getPinned() }])[0]?.pinned ?? column.getPinned();
               return (
                 <div
                   key={id}
@@ -553,13 +561,14 @@ export function SsooGridTools<T>({
                   />
                   <Select
                     value={
-                      column.getPinned() === "right"
+                      intendedPin === "right"
                         ? "right"
-                        : column.getPinned()
+                        : intendedPin
                           ? "left"
                           : "none"
                     }
-                    onValueChange={(value) =>
+                    onValueChange={(value) => {
+                      onPinningIntent?.([id]);
                       api.applyColumnState({
                         state: [
                           {
@@ -570,8 +579,9 @@ export function SsooGridTools<T>({
                                 : (value as "left" | "right"),
                           },
                         ],
-                      })
-                    }
+                      });
+                      refresh();
+                    }}
                   >
                     <SelectTrigger
                       className="w-28"
@@ -646,20 +656,21 @@ export function SsooGridTools<T>({
               </div>
             </div>
           ) : null}
-          {message ? (
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={message ? (
             <p role="status" className="text-caption">
               {message}
             </p>
-          ) : null}
-          <div className="flex justify-between gap-2">
+          ) : null} leading={
             <Button type="button" variant="outline" onClick={reset}>
               열 초기화
             </Button>
+          }>
             <Button type="button" onClick={() => setOpen(false)}>
               닫기
             </Button>
-          </div>
-        </DialogContent>
+          </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogContent>
       </Dialog>
     </div>
   );

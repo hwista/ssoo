@@ -1,6 +1,7 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
 
-import { useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspacePicker, SsooWorkspaceDisclosure, SsooProgramLink, SsooErrorNotice, SsooSearchInput, SsooField, ssooToast } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspacePicker, SsooWorkspaceDisclosure, SsooProgramLink, SsooErrorNotice, SsooEntitySearch, SsooField, ssooToast } from '@ssoo/web-shell';
 
 import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwnerLookup';
 
@@ -23,7 +24,7 @@ import type {
   BmsOpportunityLineCategory,
   BmsOpportunityServiceType,
 } from '@ssoo/types/bms';
-import { Button, Checkbox, Dialog, DialogDescription, DialogHeader, DialogTitle, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@ssoo/web-ui';
+import { Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@ssoo/web-ui';
 import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
 
 interface BackendSuccessResponse<T> {
@@ -477,9 +478,11 @@ export function ContractUpsertPanel({
   const [ownerLookupError, setOwnerLookupError] = useState<string | null>(null);
   const [isOwnerLookupLoading, setIsOwnerLookupLoading] = useState(false);
   const [ownerSearch, setOwnerSearch] = useState('');
+  const [submittedOwnerSearch, setSubmittedOwnerSearch] = useState('');
+  const ownerLookupPending = useRef(false);
   const [ownerReload, setOwnerReload] = useState(0);
   const ownerScope = JSON.stringify([ownerActorId, selected?.id ?? null, mode, editingId]);
-  const ownerLookupKey = JSON.stringify([ownerScope, accessToken, canWrite, ownerSearch, ownerReload]);
+  const ownerLookupKey = JSON.stringify([ownerScope, accessToken, canWrite, submittedOwnerSearch, ownerReload]);
   const [ownerLookupResultKey, setOwnerLookupResultKey] = useState('');
   const ownerLookupBlocked = isOwnerLookupLoading || Boolean(ownerLookupError) || ownerLookupResultKey !== ownerLookupKey;
   const ownerAdmission = useRef({ scope: ownerScope, readOnly: isReadOnly, blocked: ownerLookupBlocked, items: ownerLookupItems, currentId: header.ownerUserId });
@@ -494,17 +497,20 @@ export function ContractUpsertPanel({
       setOwnerLookupItems([]);
       setOwnerLookupResultKey('');
       setOwnerLookupError(null);
+      setIsOwnerLookupLoading(false);
+      ownerLookupPending.current = false;
       return;
     }
 
     const abortController = new AbortController();
+    ownerLookupPending.current = true;
     setIsOwnerLookupLoading(true);
     setOwnerLookupResultKey('');
     setOwnerLookupError(null);
     const ownerLookupPath = selected?.id
       ? `/api/bms/contracts/${encodeURIComponent(selected.id)}/owners/lookup`
       : '/api/bms/contracts/owners/lookup';
-    void fetch(`${ownerLookupPath}?limit=100&search=${encodeURIComponent(ownerSearch)}`, {
+    void fetch(`${ownerLookupPath}?limit=50&search=${encodeURIComponent(submittedOwnerSearch)}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       signal: abortController.signal,
     })
@@ -525,11 +531,19 @@ export function ContractUpsertPanel({
       .finally(() => {
         if (!abortController.signal.aborted) {
           setIsOwnerLookupLoading(false);
+          ownerLookupPending.current = false;
         }
       });
 
-    return () => abortController.abort();
-  }, [accessToken, canWrite, selected?.id, ownerSearch, ownerReload, ownerLookupKey]);
+    return () => { abortController.abort(); ownerLookupPending.current = false; };
+  }, [accessToken, canWrite, selected?.id, submittedOwnerSearch, ownerReload, ownerLookupKey]);
+
+  const searchOwners = (query: string) => {
+    if (!accessToken || !canWrite || isReadOnly || isOwnerLookupLoading || ownerLookupPending.current) return;
+    ownerLookupPending.current = true;
+    setSubmittedOwnerSearch(query.trim());
+    setOwnerReload(value => value + 1);
+  };
 
   const totals = useMemo(() => {
     const revenueSubtotal = revenueLines.reduce((sum, line) => sum + calculateLineAmount(line), 0);
@@ -998,6 +1012,16 @@ export function ContractUpsertPanel({
     if (deletedId) onDeleted(deletedId, deletedName);
   }, [accessToken, actionScope, confirmAction, editingId, header.contractName, isReadOnly, mode, onDeleted, resetCreate, saveOwner, selected?.confirmed, setFormMessage]);
 
+  const ownerPicker = <ContractOwnerPicker
+    label={variant === 'source' ? '영업담당자 *' : '담당 사용자'}
+    header={header} isReadOnly={isReadOnly}
+    ownerLookupItems={ownerLookupItems} ownerLookupError={ownerLookupError}
+    isOwnerLookupLoading={isOwnerLookupLoading || (!ownerLookupError && ownerLookupResultKey !== ownerLookupKey)}
+    ownerScope={ownerScope} ownerSearch={ownerSearch} submittedOwnerSearch={submittedOwnerSearch}
+    onOwnerSearch={setOwnerSearch} onOwnerSearchSubmit={searchOwners}
+    onOwnerReload={() => searchOwners(submittedOwnerSearch)} onOwnerUserIdChange={setOwnerUserId}
+  />;
+
   if (variant === 'source') {
     const productRevenueLines = revenueLines.filter((line) => line.category === 'product');
     const serviceRevenueLines = revenueLines.filter((line) => line.category === 'service');
@@ -1047,20 +1071,8 @@ export function ContractUpsertPanel({
             </div>
           ) : null}
 
-          <BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} />
-          <SourceHeaderFields
-            header={header}
-            isReadOnly={isReadOnly}
-            ownerLookupItems={ownerLookupItems}
-            ownerLookupError={ownerLookupError}
-            isOwnerLookupLoading={isOwnerLookupLoading || (!ownerLookupError && ownerLookupResultKey !== ownerLookupKey)}
-            onChange={setHeaderField}
-            onOwnerUserIdChange={setOwnerUserId}
-            ownerScope={ownerScope}
-            ownerSearch={ownerSearch}
-            onOwnerSearch={setOwnerSearch}
-            onOwnerReload={() => setOwnerReload((value) => value + 1)}
-          />
+          <SsooFormGrid><BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} /></SsooFormGrid>
+          <SourceHeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
 
           <div className="my-6 border-t" />
           <div className="space-y-4">
@@ -1090,10 +1102,15 @@ export function ContractUpsertPanel({
 
           <div className="mt-5"><TotalsPanel totals={totals} billingCount={billingLines.length} /></div>
           <Dialog open={splitOpen} onOpenChange={setSplitOpen}>
-            <SsooWorkspaceDialogContent size="form" >
-              <DialogHeader><DialogTitle>청구계획 자동스플릿</DialogTitle><DialogDescription>분할 조건과 금액을 확인한 후 청구계획에 적용하세요.</DialogDescription></DialogHeader>
-              {formError ? <SsooErrorNotice error={formError} /> : null}
-              <SplitPanel options={splitOptions} preview={splitPreview} isLoading={isPreviewLoading} isReadOnly={isReadOnly} onOptionsChange={setSplitOptions} onPreview={() => void previewSplit()} onApply={applySplitPreview} />
+            <SsooWorkspaceDialogContent size="workspace">
+              <SsooWorkspaceDialogHeader><DialogTitle>청구계획 자동스플릿</DialogTitle><DialogDescription>분할 조건과 금액을 확인한 후 청구계획에 적용하세요.</DialogDescription></SsooWorkspaceDialogHeader>
+              <SsooWorkspaceDialogBody>
+                <SplitPanel options={splitOptions} preview={splitPreview} isLoading={isPreviewLoading} isReadOnly={isReadOnly} onOptionsChange={setSplitOptions} onPreview={() => void previewSplit()} onApply={applySplitPreview} showActions={false} />
+              </SsooWorkspaceDialogBody>
+              <SsooWorkspaceDialogFooter feedback={formError ? <SsooErrorNotice error={formError} /> : null}>
+                <Button type="button" variant="outline" onClick={() => setSplitOpen(false)}>닫기</Button>
+                <SplitActions isLoading={isPreviewLoading} isReadOnly={isReadOnly} canApply={Boolean(splitPreview)} onPreview={() => void previewSplit()} onApply={applySplitPreview} />
+              </SsooWorkspaceDialogFooter>
             </SsooWorkspaceDialogContent>
           </Dialog>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
@@ -1161,17 +1178,8 @@ export function ContractUpsertPanel({
 
       <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} />
-          <HeaderFields
-            header={header}
-            isReadOnly={isReadOnly}
-            ownerLookupItems={ownerLookupItems}
-            ownerLookupError={ownerLookupError}
-            isOwnerLookupLoading={isOwnerLookupLoading || (!ownerLookupError && ownerLookupResultKey !== ownerLookupKey)}
-            onChange={setHeaderField}
-            onOwnerUserIdChange={setOwnerUserId}
-            onOwnerReload={() => setOwnerReload(value => value + 1)}
-          />
+          <SsooFormGrid><BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} /></SsooFormGrid>
+          <HeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
           <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} />
           <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} />
           <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} />
@@ -1194,26 +1202,77 @@ export function ContractUpsertPanel({
   );
 }
 
-function HeaderFields({
-  header,
-  isReadOnly,
-  ownerLookupItems,
-  ownerLookupError,
-  isOwnerLookupLoading,
-  onChange,
-  onOwnerUserIdChange,
-  onOwnerReload,
-}: {
+interface ContractOwnerPickerProps {
+  label: string;
   header: ContractHeaderDraft;
   isReadOnly: boolean;
   ownerLookupItems: BmsOpportunityOwnerLookupItem[];
   ownerLookupError: string | null;
   isOwnerLookupLoading: boolean;
-  onChange: <K extends keyof ContractHeaderDraft>(key: K, value: ContractHeaderDraft[K]) => void;
-  onOwnerUserIdChange: (ownerUserId: string, expectedScope?: string) => boolean;
+  ownerScope: string;
+  ownerSearch: string;
+  submittedOwnerSearch: string;
+  onOwnerSearch: (value: string) => void;
+  onOwnerSearchSubmit: (value: string) => void;
   onOwnerReload: () => void;
-}) {
+  onOwnerUserIdChange: (ownerUserId: string, expectedScope?: string) => boolean;
+}
+
+function ContractOwnerPicker({ label, header, isReadOnly, ownerLookupItems, ownerLookupError, isOwnerLookupLoading, ownerScope, ownerSearch, submittedOwnerSearch, onOwnerSearch, onOwnerSearchSubmit, onOwnerReload, onOwnerUserIdChange }: ContractOwnerPickerProps) {
   const ownerFieldId = useId();
+  const ownerTrigger = useRef<HTMLButtonElement>(null);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const [openedOwnerScope, setOpenedOwnerScope] = useState('');
+  const ownerScopeChanged = openedOwnerScope !== ownerScope;
+  const [pendingOwnerId, setPendingOwnerId] = useState('');
+  const selectedOwner = ownerLookupItems.find(item => item.userId === header.ownerUserId);
+  const missingOwnerState = isOwnerLookupLoading ? '담당자 조회 중' : ownerLookupError ? '담당자 조회 미확인' : '검색 결과 밖';
+  const displayValue = header.ownerUserId
+    ? selectedOwner ? formatOwnerLookupLabel(selectedOwner) : `${header.ownerName || '현재 담당자'} · ${missingOwnerState}`
+    : header.ownerName ? `${header.ownerName} · 사용자 연결 없음` : '연결 안 함';
+  return <>
+    <SsooField label={label} htmlFor={ownerFieldId} group
+      actions={<div className="flex flex-wrap gap-2">
+      <Button ref={ownerTrigger} variant="outline" type="button" disabled={isReadOnly} onClick={() => { setOpenedOwnerScope(ownerScope); setPendingOwnerId(header.ownerUserId); setOwnerOpen(true); onOwnerReload(); }}>담당자 선택</Button>
+      <Button type="button" variant="outline" disabled={isReadOnly || !header.ownerUserId} onClick={() => onOwnerUserIdChange('')}>사용자 연결 해제</Button>
+    </div>}
+      hint={<>
+        {isOwnerLookupLoading ? <span role="status" className="block">담당자를 조회 중입니다.</span> : null}
+        {ownerLookupError ? <SsooErrorNotice as="span" compact error={ownerLookupError} actions={[{ label: '담당자 다시 조회', onClick: onOwnerReload }]} /> : null}
+      </>}>
+      {control => <Input {...control} readOnly value={displayValue} title={displayValue} data-testid="contract-owner-user" />}
+    </SsooField>
+        <Dialog open={ownerOpen} onOpenChange={setOwnerOpen}>
+          <SsooWorkspaceDialogContent size="detail" returnFocus={() => ownerTrigger.current}>
+            <SsooWorkspaceDialogHeader><DialogTitle>계약 영업담당자 선택</DialogTitle><DialogDescription>이름·계정·이메일·부서로 검색하고 선택을 확인하세요.</DialogDescription></SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody layout="picker">
+            <SsooWorkspacePicker columnLabels={{ title: '담당자', detail: '소속·계정·이메일', status: '상태' }}
+              label="계약 영업담당자 후보" items={ownerLookupItems} itemKey={item => item.userId}
+              filters={<SsooEntitySearch label="계약 담당자" query={ownerSearch} onQueryChange={onOwnerSearch} onSearch={onOwnerSearchSubmit} disabled={isReadOnly || ownerScopeChanged || isOwnerLookupLoading} placeholder="이름, 계정, 이메일, 소속" />}
+              footer={<div className="space-y-1 text-sm text-muted-foreground"><p>한 번에 최대 50명까지 조회합니다.</p>{!isOwnerLookupLoading && !ownerLookupError ? <><p>조회 조건: {submittedOwnerSearch || '검색어 없음'}</p>{ownerLookupItems.length === 50 ? <p>조건에 맞는 다른 담당자가 있을 수 있습니다. 계정이나 이메일로 범위를 좁혀 검색하세요.</p> : null}</> : null}</div>}
+              showSelection selectionSummary={pendingOwnerId === header.ownerUserId ? { title: header.ownerName || '담당자', status: !ownerLookupItems.some(item => item.userId === pendingOwnerId) ? '검색 결과 밖' : undefined } : undefined}
+              selectedKey={pendingOwnerId} onSelect={item => { if (!isReadOnly && !ownerScopeChanged && !isOwnerLookupLoading && !ownerLookupError) setPendingOwnerId(item.userId); }}
+              loading={isOwnerLookupLoading} error={ownerLookupError}
+              errorActions={[{ label: '담당자 다시 조회', onClick: onOwnerReload }]}
+              disabled={isReadOnly || ownerScopeChanged || isOwnerLookupLoading || Boolean(ownerLookupError)}
+              empty={{ message: '검색 조건에 맞는 담당자가 없습니다.', description: '이름·계정·이메일·부서 조건을 바꿔 조회해 주세요.' }}
+              describe={item => ({ title: getOwnerLookupDisplayName(item), detail: [item.primaryOrganizationName || item.departmentCode, item.loginId ? `@${item.loginId}` : '', item.email].filter(Boolean).join(' · '), selectLabel: `${formatOwnerLookupLabel(item)} 선택` })}
+            />
+            <Button type="button" variant="outline" disabled={isReadOnly || ownerScopeChanged} onClick={() => setPendingOwnerId('')}>담당자 선택 해제</Button>
+            {header.ownerUserId ? <SsooWorkspaceDisclosure summary="현재 담당자 연결 정보"><p>{header.ownerName || '담당자'} · 사용자 번호 {header.ownerUserId}</p></SsooWorkspaceDisclosure> : null}
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={ownerScopeChanged ? <SsooErrorNotice error="담당자를 선택할 계약이 바뀌었습니다. 선택을 취소하고 대상을 확인해 주세요." /> : null}><Button type="button" variant="outline" onClick={() => setOwnerOpen(false)}>취소</Button><Button type="button" disabled={isReadOnly || ownerScopeChanged || Boolean(pendingOwnerId && pendingOwnerId !== header.ownerUserId && (isOwnerLookupLoading || ownerLookupError || !ownerLookupItems.some((item) => item.userId === pendingOwnerId)))} onClick={() => { if (isReadOnly || ownerScopeChanged) return; if (onOwnerUserIdChange(pendingOwnerId, openedOwnerScope)) setOwnerOpen(false); }}>선택 확인</Button></SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
+        </Dialog>
+  </>;
+}
+
+function HeaderFields({ header, isReadOnly, onChange, ownerPicker }: {
+  header: ContractHeaderDraft;
+  isReadOnly: boolean;
+  onChange: <K extends keyof ContractHeaderDraft>(key: K, value: ContractHeaderDraft[K]) => void;
+  ownerPicker: ReactNode;
+}) {
   const commonCodes = useBmsCommonCodeOptions(['biz_type', 'group_type', 'payment_term']);
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], header.businessType, commonCodes.allOptions.biz_type?.find((item) => item.value === header.businessType)?.label);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], header.industryLine, commonCodes.allOptions.group_type?.find((item) => item.value === header.industryLine)?.label);
@@ -1222,7 +1281,7 @@ function HeaderFields({
     <div className="rounded-md border p-4">
       <h3 className="text-sm font-semibold text-foreground">기본 정보</h3>
       {commonCodes.error ? <SsooErrorNotice className="mt-3" error={commonCodes.error} actions={[{ label: '공통코드 다시 조회', onClick: () => commonCodes.reload() }]} /> : null}
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <SsooFormGrid columns={2}>
         <Field label="고객사명">
           <Input value={header.customerName} disabled={isReadOnly} onChange={(event) => onChange('customerName', event.currentTarget.value)} />
         </Field>
@@ -1232,28 +1291,7 @@ function HeaderFields({
         <Field label="담당자">
           <Input value={header.ownerName} disabled={isReadOnly} onChange={(event) => onChange('ownerName', event.currentTarget.value)} />
         </Field>
-        <SsooField label={<label htmlFor={ownerFieldId}>담당 사용자</label>} htmlFor={ownerFieldId}
-          actions={<Button type="button" variant="outline" disabled={isReadOnly || !header.ownerUserId} onClick={() => onOwnerUserIdChange('')}>사용자 연결 해제</Button>}
-          hint={ownerLookupError ? <SsooErrorNotice as="span" compact error={ownerLookupError} actions={[{ label: '담당자 다시 조회', onClick: onOwnerReload }]} /> : undefined}
-        >
-          <NativeSelect
-            id={ownerFieldId}
-            value={header.ownerUserId}
-            disabled={isReadOnly || isOwnerLookupLoading || Boolean(ownerLookupError)}
-            data-testid="contract-owner-user"
-            onChange={(event) => onOwnerUserIdChange(event.currentTarget.value)}
-          >
-            <option value="">연결 안 함</option>
-            {header.ownerUserId && !ownerLookupItems.some((item) => item.userId === header.ownerUserId) ? (
-              <option value={header.ownerUserId}>{header.ownerName || '현재 담당자'} · 검색 결과 밖</option>
-            ) : null}
-            {ownerLookupItems.map((item) => (
-              <option key={item.userId} value={item.userId}>
-                {formatOwnerLookupLabel(item)}
-              </option>
-            ))}
-          </NativeSelect>
-        </SsooField>
+        {ownerPicker}
         <Field label="고객사 계약 담당자">
           <Input value={header.clientContactName} disabled={isReadOnly} onChange={(event) => onChange('clientContactName', event.currentTarget.value)} />
         </Field>
@@ -1304,89 +1342,33 @@ function HeaderFields({
         <Field label={header.specialDiscountType === 'rate' ? 'Special DC (%)' : 'Special DC 금액'}>
           <Input value={header.specialDiscountValue} disabled={isReadOnly} onChange={(event) => onChange('specialDiscountValue', normalizeNumericText(event.currentTarget.value, header.specialDiscountType === 'rate'))} />
         </Field>
-        <div className="md:col-span-2">
-          <Field label="다음 행동">
+        <SsooField label="다음 행동" span="full">
             <Textarea value={header.nextAction} disabled={isReadOnly} onChange={(event) => onChange('nextAction', event.currentTarget.value)} />
-          </Field>
-        </div>
-      </div>
+        </SsooField>
+      </SsooFormGrid>
     </div>
   );
 }
 
-function SourceHeaderFields({
-  header,
-  isReadOnly,
-  ownerLookupItems,
-  ownerLookupError,
-  isOwnerLookupLoading,
-  onChange,
-  onOwnerUserIdChange,
-  ownerScope,
-  ownerSearch,
-  onOwnerSearch,
-  onOwnerReload,
-}: {
-  ownerScope: string;
-  ownerSearch: string;
-  onOwnerSearch: (value: string) => void;
-  onOwnerReload: () => void;
+function SourceHeaderFields({ header, isReadOnly, onChange, ownerPicker }: {
   header: ContractHeaderDraft;
   isReadOnly: boolean;
-  ownerLookupItems: BmsOpportunityOwnerLookupItem[];
-  ownerLookupError: string | null;
-  isOwnerLookupLoading: boolean;
   onChange: <K extends keyof ContractHeaderDraft>(key: K, value: ContractHeaderDraft[K]) => void;
-  onOwnerUserIdChange: (ownerUserId: string, expectedScope?: string) => boolean;
+  ownerPicker: ReactNode;
 }) {
   const fieldScope = useId();
   const fieldId = (name: string) => `${fieldScope}-${name}`;
-  const [ownerOpen, setOwnerOpen] = useState(false);
-  const [openedOwnerScope, setOpenedOwnerScope] = useState('');
-  const ownerScopeChanged = openedOwnerScope !== ownerScope;
-  const [pendingOwnerId, setPendingOwnerId] = useState('');
   const commonCodes = useBmsCommonCodeOptions(['biz_type', 'group_type', 'payment_term']);
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], header.businessType, commonCodes.allOptions.biz_type?.find((item) => item.value === header.businessType)?.label);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], header.industryLine, commonCodes.allOptions.group_type?.find((item) => item.value === header.industryLine)?.label);
   const paymentOptions = withCurrentCodeOption(commonCodes.options.payment_term ?? [], header.paymentTermCode, commonCodes.allOptions.payment_term?.find((item) => item.value === header.paymentTermCode)?.label);
   return (
-    <div className="space-y-4">
-      {commonCodes.error ? <SsooErrorNotice error={commonCodes.error} actions={[{ label: '공통코드 다시 조회', onClick: () => commonCodes.reload() }]} /> : null}
+    <SsooFormGrid columns={2}>
+      {commonCodes.error ? <SsooFormRegion><SsooErrorNotice error={commonCodes.error} actions={[{ label: '공통코드 다시 조회', onClick: () => commonCodes.reload() }]} /></SsooFormRegion> : null}
       <SourceField label="고객명 *" htmlFor={fieldId('ct-customer')}><Input id={fieldId('ct-customer')} value={header.customerName} placeholder="고객사명 입력" disabled={isReadOnly} onChange={(event) => onChange('customerName', event.currentTarget.value)} /></SourceField>
       <SourceField label="계약명 *" htmlFor={fieldId('ct-name')}><Input id={fieldId('ct-name')} value={header.contractName} placeholder="계약명 입력" disabled={isReadOnly} onChange={(event) => onChange('contractName', event.currentTarget.value)} /></SourceField>
       <SourceField label="고객사 담당자" htmlFor={fieldId('ct-client-contact')}><Input id={fieldId('ct-client-contact')} value={header.clientContactName} placeholder="고객사 담당자명 입력" disabled={isReadOnly} onChange={(event) => onChange('clientContactName', event.currentTarget.value)} /></SourceField>
-      <SourceField label="영업담당자 *" htmlFor={fieldId('ct-owner')}>
-        <div className="flex gap-2">
-          <NativeSelect id={fieldId('ct-owner')} className="min-w-0 flex-1" value={header.ownerUserId} disabled={isReadOnly || isOwnerLookupLoading || Boolean(ownerLookupError)} onChange={(event) => onOwnerUserIdChange(event.currentTarget.value)}>
-            <option value="">{header.ownerName || '담당자를 선택하세요'}</option>
-            {header.ownerUserId && !ownerLookupItems.some((item) => item.userId === header.ownerUserId) ? <option value={header.ownerUserId}>{header.ownerName || '현재 담당자'} · 검색 결과 밖</option> : null}
-            {ownerLookupItems.map((item) => <option key={item.userId} value={item.userId}>{formatOwnerLookupLabel(item)}</option>)}
-          </NativeSelect>
-          <Button variant="outline" type="button" disabled={isReadOnly} onClick={() => { setOpenedOwnerScope(ownerScope); setPendingOwnerId(header.ownerUserId); setOwnerOpen(true); onOwnerReload(); }}>담당자 선택</Button>
-        </div>
-        {ownerLookupError ? <SsooErrorNotice as="span" compact error={ownerLookupError} actions={[{ label: '담당자 다시 조회', onClick: onOwnerReload }]} /> : null}
-        <Dialog open={ownerOpen} onOpenChange={setOwnerOpen}>
-          <SsooWorkspaceDialogContent size="form" >
-            <DialogHeader><DialogTitle>계약 영업담당자 선택</DialogTitle><DialogDescription>이름·계정·이메일·부서로 검색하고 선택을 확인하세요.</DialogDescription></DialogHeader>
-            {ownerScopeChanged ? <SsooErrorNotice error="담당자를 선택할 계약이 바뀌었습니다. 선택을 취소하고 대상을 확인해 주세요." /> : null}
-            <SsooSearchInput id="bms-contract-owner-search" name="bms-contract-owner-query" ariaLabel="계약 담당자 검색" intent="entity-lookup" disabled={isReadOnly || ownerScopeChanged} value={ownerSearch} onChange={(event) => onOwnerSearch(event.target.value)} />
-            <Button type="button" variant="outline" onClick={onOwnerReload} disabled={isReadOnly || ownerScopeChanged || isOwnerLookupLoading}>다시 조회</Button>
-            <SsooWorkspacePicker
-              label="계약 영업담당자 후보" items={ownerLookupItems} itemKey={item => item.userId}
-              selectedKey={pendingOwnerId} onSelect={item => { if (!isReadOnly && !ownerScopeChanged && !isOwnerLookupLoading && !ownerLookupError) setPendingOwnerId(item.userId); }}
-              loading={isOwnerLookupLoading} error={ownerLookupError}
-              errorActions={[{ label: '담당자 다시 조회', onClick: onOwnerReload }]}
-              disabled={isReadOnly || ownerScopeChanged || isOwnerLookupLoading || Boolean(ownerLookupError)}
-              empty={{ message: '검색 조건에 맞는 담당자가 없습니다.', description: '이름·계정·이메일·부서 조건을 바꿔 조회해 주세요.' }}
-              describe={item => ({ title: getOwnerLookupDisplayName(item), detail: [item.primaryOrganizationName || item.departmentCode, item.loginId ? `@${item.loginId}` : '', item.email].filter(Boolean).join(' · '), selectLabel: `${formatOwnerLookupLabel(item)} 선택` })}
-            />
-            {pendingOwnerId === header.ownerUserId && pendingOwnerId && !ownerLookupItems.some(item => item.userId === pendingOwnerId) ? <p>현재 선택: {header.ownerName || '담당자'} · 검색 결과 밖</p> : null}
-            <Button type="button" variant="outline" disabled={isReadOnly || ownerScopeChanged} onClick={() => setPendingOwnerId('')}>담당자 선택 해제</Button>
-            {header.ownerUserId ? <SsooWorkspaceDisclosure summary="현재 담당자 연결 정보"><p>{header.ownerName || '담당자'} · 사용자 번호 {header.ownerUserId}</p></SsooWorkspaceDisclosure> : null}
-            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOwnerOpen(false)}>취소</Button><Button disabled={isReadOnly || ownerScopeChanged || Boolean(pendingOwnerId && pendingOwnerId !== header.ownerUserId && (isOwnerLookupLoading || ownerLookupError || !ownerLookupItems.some((item) => item.userId === pendingOwnerId)))} onClick={() => { if (isReadOnly || ownerScopeChanged) return; if (onOwnerUserIdChange(pendingOwnerId, openedOwnerScope)) setOwnerOpen(false); }}>선택 확인</Button></div>
-          </SsooWorkspaceDialogContent>
-        </Dialog>
-      </SourceField>
+      {ownerPicker}
       <SourceField label="상태" htmlFor={fieldId('ct-status')}>
         <NativeSelect id={fieldId('ct-status')} value={header.status} disabled={isReadOnly} onChange={(event) => onChange('status', event.currentTarget.value as BmsContractStatus)}>
           <option value="review">검토중</option><option value="active">계약중</option><option value="completed">계약완료</option><option value="terminated">해지</option>
@@ -1413,32 +1395,26 @@ function SourceHeaderFields({
           <option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option>
         </NativeSelect>
       </SourceField>
-      <fieldset>
+      <SsooFormRegion><fieldset>
         <legend className="text-sm font-medium text-muted-foreground"><label>계약기간</label></legend>
-        <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-          <Input id={fieldId('ct-start')} aria-label="계약 시작일" type="date" value={header.contractStartDate} disabled={isReadOnly} onChange={(event) => onChange('contractStartDate', event.currentTarget.value)} />
-          <span className="text-center text-muted-foreground">~</span>
-          <Input id={fieldId('ct-end')} aria-label="계약 종료일" type="date" value={header.contractEndDate} disabled={isReadOnly} onChange={(event) => onChange('contractEndDate', event.currentTarget.value)} />
-        </div>
-      </fieldset>
-      <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)]">
+        <SsooFormGrid>
+          <SsooField label="계약 시작일" htmlFor={fieldId('ct-start')}><Input id={fieldId('ct-start')} aria-label="계약 시작일" type="date" value={header.contractStartDate} disabled={isReadOnly} onChange={(event) => onChange('contractStartDate', event.currentTarget.value)} /></SsooField>
+          <SsooField label="계약 종료일" htmlFor={fieldId('ct-end')}><Input id={fieldId('ct-end')} aria-label="계약 종료일" type="date" value={header.contractEndDate} disabled={isReadOnly} onChange={(event) => onChange('contractEndDate', event.currentTarget.value)} /></SsooField>
+        </SsooFormGrid>
+      </fieldset></SsooFormRegion>
+      <SsooFormRegion><SsooFormGrid>
+        <SsooField label="Special DC 유형" htmlFor={fieldId('ct-dc-type')}>
         <NativeSelect id={fieldId('ct-dc-type')} aria-label="Special DC 유형" value={header.specialDiscountType} disabled={isReadOnly} onChange={(event) => onChange('specialDiscountType', event.currentTarget.value as BmsOpportunityDiscountType)}>
           <option value="amount">Special DC 금액</option><option value="rate">Special DC 율</option>
         </NativeSelect>
-        <Input id={fieldId('ct-dc-value')} aria-label={header.specialDiscountType === 'rate' ? 'Special DC 율' : 'Special DC 금액'} value={header.specialDiscountValue} placeholder="0" disabled={isReadOnly} onChange={(event) => onChange('specialDiscountValue', normalizeNumericText(event.currentTarget.value, header.specialDiscountType === 'rate'))} />
-      </div>
-    </div>
+        </SsooField><SsooField label={header.specialDiscountType === 'rate' ? 'Special DC 율' : 'Special DC 금액'} htmlFor={fieldId('ct-dc-value')}>
+        <Input id={fieldId('ct-dc-value')} aria-label={header.specialDiscountType === 'rate' ? 'Special DC 율' : 'Special DC 금액'} value={header.specialDiscountValue} placeholder="0" disabled={isReadOnly} onChange={(event) => onChange('specialDiscountValue', normalizeNumericText(event.currentTarget.value, header.specialDiscountType === 'rate'))} /></SsooField>
+      </SsooFormGrid></SsooFormRegion>
+    </SsooFormGrid>
   );
 }
 
-function SourceField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-muted-foreground">{label}</label>
-      <div className="mt-1">{children}</div>
-    </div>
-  );
-}
+function SourceField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) { return <SsooField group label={<label htmlFor={htmlFor}>{label}</label>} span={label === '영업담당자 *' ? 'full' : 1}>{children}</SsooField>; }
 
 function SourceLineSummary({
   title,
@@ -1459,14 +1435,7 @@ function SourceLineSummary({
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-sm font-medium text-muted-foreground">
-      {label}
-      <div className="mt-1">{children}</div>
-    </label>
-  );
-}
+function Field({ label, children }: { label: string; children: ReactNode }) { return <SsooField label={label}>{children}</SsooField>; }
 
 function RevenueLineEditor({
   lines,
@@ -1752,6 +1721,7 @@ function SplitPanel({
   onOptionsChange,
   onPreview,
   onApply,
+  showActions = true,
 }: {
   options: SplitOptions;
   preview: BmsBillingSplitPreviewResponse | null;
@@ -1760,6 +1730,7 @@ function SplitPanel({
   onOptionsChange: (options: SplitOptions) => void;
   onPreview: () => void;
   onApply: () => void;
+  showActions?: boolean;
 }) {
   return (
     <div className="rounded-md border p-4">
@@ -1787,15 +1758,7 @@ function SplitPanel({
           <Checkbox checked={options.includeLastMonth} disabled={isReadOnly} onCheckedChange={(checked) => onOptionsChange({ ...options, includeLastMonth: checked === true })} />
           종료월 포함
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" type="button" onClick={onPreview} disabled={isLoading || isReadOnly}>
-            <Wand2 className="mr-2 h-4 w-4" />
-            {isLoading ? '계산 중' : '미리보기'}
-          </Button>
-          <Button size="sm" type="button" onClick={onApply} disabled={!preview || isLoading || isReadOnly}>
-            적용
-          </Button>
-        </div>
+        {showActions ? <div className="flex flex-wrap gap-2"><SplitActions isLoading={isLoading} isReadOnly={isReadOnly} canApply={Boolean(preview)} onPreview={onPreview} onApply={onApply} /></div> : null}
       </div>
 
       {preview ? (
@@ -1822,4 +1785,15 @@ function SplitPanel({
       ) : null}
     </div>
   );
+}
+
+function SplitActions({ isLoading, isReadOnly, canApply, onPreview, onApply }: {
+  isLoading: boolean; isReadOnly: boolean; canApply: boolean; onPreview: () => void; onApply: () => void;
+}) {
+  return <>
+    <Button variant="outline" size="sm" type="button" onClick={onPreview} disabled={isLoading || isReadOnly}>
+      <Wand2 className="mr-2 h-4 w-4" />{isLoading ? '계산 중' : '미리보기'}
+    </Button>
+    <Button size="sm" type="button" onClick={onApply} disabled={!canApply || isLoading || isReadOnly}>적용</Button>
+  </>;
 }

@@ -1,7 +1,9 @@
 'use client';
 
+import { SsooField } from '@ssoo/web-shell';
+
 import * as React from 'react';
-import { Send, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button, Textarea } from '@ssoo/web-ui';
 
 export interface CommentInputProps {
@@ -65,8 +67,9 @@ export function CommentInput({ onAdd, replyTo, onCancelReply, disabled = false }
           </Button>
         </div>
       )}
-      <div className="relative">
-        <Textarea
+      <SsooField label={replyTo ? '답글' : '댓글'} span="full" group>
+      {control => <span className="flex flex-col items-start gap-2">
+        <Textarea {...control}
           ref={textareaRef}
           value={inputValue}
           onChange={(event) => setInputValue(event.target.value)}
@@ -74,17 +77,16 @@ export function CommentInput({ onAdd, replyTo, onCancelReply, disabled = false }
           placeholder={replyTo ? `@${replyTo.author}에게 답글...` : '댓글 입력... (Enter 전송)'}
           rows={2}
           disabled={disabled || isSubmitting}
-          className="w-full resize-none rounded border border-ssoo-content-border bg-transparent px-2 py-1.5 pr-8 text-caption text-ssoo-primary focus:border-ssoo-primary focus:outline-none"
+          className="w-full resize-none rounded border border-ssoo-content-border bg-transparent px-2 py-1.5 text-caption text-ssoo-primary focus:border-ssoo-primary focus:outline-none"
         />
-        <Button variant="plain" size="plain"
+        <Button type="button" size="sm"
           onClick={handleSubmit}
           disabled={!inputValue.trim() || disabled || isSubmitting}
-          className="absolute bottom-1.5 right-1.5 p-1 text-ssoo-primary/60 transition-colors hover:text-ssoo-primary disabled:opacity-30"
-          aria-label="댓글 추가"
         >
-          <Send className="h-3.5 w-3.5" />
+          {isSubmitting ? '등록 중' : replyTo ? '답글 등록' : '댓글 등록'}
         </Button>
-      </div>
+      </span>}
+      </SsooField>
     </div>
   );
 }

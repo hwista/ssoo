@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type {
   BmsBusinessPlan,
   BmsBusinessPlanCarryForwardRequest,
@@ -37,6 +37,8 @@ import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.j
 import { DatabaseService } from '../../../database/database.service.js';
 import { ContractService } from '../contract/contract.service.js';
 import { OpportunityService } from '../opportunity/opportunity.service.js';
+
+import { createPlanImportTemplate, parsePlanImport, summarizePlanImport, sumPlanWon, type PlanImportFile, type PlanImportTarget } from './business-plan-xlsx.js';
 
 const BUSINESS_PLAN_PREVIEW_YEAR_COUNT = 3;
 const BMS_BUSINESS_PLAN_PREVIEW_BOUNDARY_NOTICE = 'BMS 사업계획 preview는 영업기회 pipeline과 확정 계약 청구계획/실적을 조합한 계획 후보입니다. 현재 preview를 사업계획 차수 원장으로 저장하고 확정할 수 있습니다.';
@@ -257,8 +259,8 @@ export class BusinessPlanService {
     private readonly bmsAccess?: BmsAccessService,
   ) {}
 
-  async listPlans(query: BmsBusinessPlanListQuery = {}, currentUser?: TokenPayload): Promise<BmsBusinessPlanListResponse> {
-    const db = this.requireDb();
+  async listPlans(query: BmsBusinessPlanListQuery = {}, currentUser?: TokenPayload, reader?: RawBusinessPlanWriter): Promise<BmsBusinessPlanListResponse> {
+    const db = reader ?? this.requireDb();
     const organizationId = currentUser ? await this.bmsAccess!.resolveReadOrganization(currentUser, query.ownerOrganizationId) : query.ownerOrganizationId ? BigInt(query.ownerOrganizationId) : null;
     if (currentUser) await this.bmsAccess!.assertOrganizationCapability(currentUser, 'canReadBusinessPlan', organizationId);
     const normalized = this.normalizeListQuery({ ...query, ownerOrganizationId: organizationId?.toString() });
@@ -737,7 +739,60 @@ export class BusinessPlanService {
     return { plan: await this.getPlan(existing.code, existing.ownerOrganizationId), rowCode };
   }
 
+  async planImportTemplate(id: string, currentUserId: bigint): Promise<Buffer> {
+    const plan = await this.requireImportPlan(id, currentUserId);
+    return createPlanImportTemplate(this.importTarget(plan));
+  }
+
+  async validatePlanImport(id: string, file: PlanImportFile, currentUserId: bigint) {
+    const plan = await this.requireImportPlan(id, currentUserId);
+    const target = this.importTarget(plan);
+    const rows = parsePlanImport(file, target);
+    rows.forEach(row => this.normalizePlanRowInput(row));
+    return summarizePlanImport(rows, target);
+  }
+
+  async importPlanRows(id: string, file: PlanImportFile, currentUserId: bigint): Promise<BmsBusinessPlan> {
+    const plan = await this.requireImportPlan(id, currentUserId);
+    const target = this.importTarget(plan);
+    return this.persistPlanRows(id, parsePlanImport(file, target), currentUserId, target);
+  }
+
+  private importTarget(plan: BmsBusinessPlanLedgerRow): PlanImportTarget {
+    return { planId: plan.id.toString(), organizationId: plan.ownerOrganizationId!.toString(), baseYear: plan.baseYear };
+  }
+
+  private async assertImportDivision(plan: BmsBusinessPlanLedgerRow, currentUserId?: bigint): Promise<void> {
+    if (!this.bmsAccess) throw new ForbiddenException('사업부 확인이 필요합니다.');
+    const actor = await this.bmsAccess.actorForUser(currentUserId);
+    const divisions = await this.bmsAccess.myDivision(actor);
+    if (divisions.length !== 1 || divisions[0].id !== plan.ownerOrganizationId?.toString()) {
+      throw new ForbiddenException('로그인 계정의 사업부 사업계획에만 임포트할 수 있습니다.');
+    }
+    await this.bmsAccess.assertOrganizationCapability(actor, 'canWriteBusinessPlan', plan.ownerOrganizationId);
+  }
+
+  private async assertImportEmpty(plan: BmsBusinessPlanLedgerRow, writer: RawBusinessPlanWriter): Promise<void> {
+    const rows = await writer.$queryRaw<{ count: bigint }[]>`
+      select count(*)::bigint as count from bms.bms_business_plan_line_d where business_plan_id = ${plan.id} and is_active = true
+    `;
+    if (!rows.length || BigInt(rows[0].count) !== 0n) throw new BadRequestException('빈 사업계획에만 임포트할 수 있습니다. 현재 계획을 다시 조회해 주세요.');
+  }
+
+  private async requireImportPlan(id: string, currentUserId: bigint): Promise<BmsBusinessPlanLedgerRow> {
+    const plan = await this.findPlanWriteRow(id, currentUserId);
+    if (!plan) throw new NotFoundException('BMS business plan not found');
+    this.assertPlanEditable(plan);
+    await this.assertImportDivision(plan, currentUserId);
+    await this.assertImportEmpty(plan, this.requireDb().client as unknown as RawBusinessPlanWriter);
+    return plan;
+  }
+
   async savePlanRows(id: string, rows: (BmsBusinessPlanRowUpsertRequest & { rowCode?: string })[], currentUserId?: bigint): Promise<BmsBusinessPlan> {
+    return this.persistPlanRows(id, rows, currentUserId);
+  }
+
+  private async persistPlanRows(id: string, rows: (BmsBusinessPlanRowUpsertRequest & { rowCode?: string })[], currentUserId?: bigint, importTarget?: PlanImportTarget): Promise<BmsBusinessPlan> {
     const db = this.requireDb();
     const existing = await this.findPlanWriteRow(id, currentUserId);
     if (!existing) throw new NotFoundException('BMS business plan not found');
@@ -748,23 +803,33 @@ export class BusinessPlanService {
     const inputs = rows.map((row) => ({ rowCode: row.rowCode ?? `ROW-${randomUUID().toUpperCase()}`, input: this.normalizePlanRowInput(row) }));
     for (const code of codes) await this.assertPlanRowExists(existing.id, code);
     const transactionId = randomUUID();
-    await db.client.$transaction(async (tx) => {
+    const imported = await db.client.$transaction(async (tx) => {
       const writer = tx as unknown as RawBusinessPlanWriter;
       const current = await this.lockPlanWriteRow(writer, existing, currentUserId);
       this.assertPlanEditable(current);
+      if (importTarget) {
+        if (JSON.stringify(this.importTarget(current)) !== JSON.stringify(importTarget)) throw new BadRequestException('임포트 대상이 변경되었습니다.');
+        await this.assertImportDivision(current, currentUserId);
+        await this.assertImportEmpty(current, writer);
+      }
       for (const code of codes) await this.assertPlanRowExists(current.id, code, writer);
       for (const row of inputs) await this.writePlanRow(writer, current, row.rowCode, row.input, currentUserId, transactionId);
       await this.recalculatePlanTotals(writer, existing.id, currentUserId, transactionId, 'row-upsert');
-    });
-    return this.getPlan(existing.code, existing.ownerOrganizationId);
+      if (importTarget) {
+        await this.assertImportDivision(current, currentUserId);
+        return this.getPlan(current.id.toString(), current.ownerOrganizationId, writer);
+      }
+      return undefined;
+    }, importTarget ? { timeout: 60000 } : undefined);
+    return imported ?? this.getPlan(existing.code, existing.ownerOrganizationId);
   }
 
   private async writePlanRow(writer: RawBusinessPlanWriter, existing: BmsBusinessPlanLedgerRow, rowCode: string, input: NormalizedBusinessPlanRowInput, currentUserId: bigint | undefined, transactionId: string): Promise<void> {
     const annualInputs = [
       {
         targetYear: existing.baseYear,
-        revenueAmount: input.monthlyRevenueAmounts.reduce((sum, amount) => sum + amount, 0),
-        externalCostAmount: input.monthlyExternalCostAmounts.reduce((sum, amount) => sum + amount, 0),
+        revenueAmount: sumPlanWon(input.monthlyRevenueAmounts, '월별 매출'),
+        externalCostAmount: sumPlanWon(input.monthlyExternalCostAmounts, '월별 외부원가'),
         monthlyRevenueAmounts: input.monthlyRevenueAmounts,
         monthlyExternalCostAmounts: input.monthlyExternalCostAmounts,
       },
@@ -969,8 +1034,8 @@ export class BusinessPlanService {
     return this.getPlan(existing.code, existing.ownerOrganizationId);
   }
 
-  async getPlan(id: string, organizationId?: bigint | null): Promise<BmsBusinessPlan> {
-    const response = await this.listPlans({ ownerOrganizationId: organizationId?.toString() });
+  async getPlan(id: string, organizationId?: bigint | null, reader?: RawBusinessPlanWriter): Promise<BmsBusinessPlan> {
+    const response = await this.listPlans({ ownerOrganizationId: organizationId?.toString() }, undefined, reader);
     const plan = response.items.find((candidate) => candidate.id === id || candidate.code === id);
     if (!plan) {
       throw new NotFoundException('BMS business plan not found');
@@ -1659,7 +1724,8 @@ export class BusinessPlanService {
     lineRows: BmsBusinessPlanLineLedgerRow[],
   ): BmsBusinessPlan {
     const lines = lineRows.map((line) => this.toBusinessPlanLine(line));
-    const planExternalCostAmountTotal = lines.reduce((sum, line) => sum + line.planExternalCostAmount, 0);
+    const externalCostTotal = lineRows.reduce((sum, line) => sum + BigInt(line.planExternalCostAmount ?? 0), 0n);
+    const planExternalCostAmountTotal = Number(externalCostTotal);
     return {
       id: row.id.toString(),
       ownerOrganizationId: row.ownerOrganizationId?.toString(),
@@ -1682,7 +1748,7 @@ export class BusinessPlanService {
       contractActualAmountTotal: this.toNumber(row.contractActualAmountTotal),
       planCandidateAmountTotal: this.toNumber(row.planCandidateAmountTotal),
       planExternalCostAmountTotal,
-      planMarginAmountTotal: this.toNumber(row.planCandidateAmountTotal) - planExternalCostAmountTotal,
+      planMarginAmountTotal: Number(BigInt(row.planCandidateAmountTotal ?? 0) - externalCostTotal),
       actualGapAmountTotal: this.toNumber(row.actualGapAmountTotal),
       rowCount: row.rowCount,
       lines,
@@ -2713,7 +2779,7 @@ export class BusinessPlanService {
       }
       return Math.round(amount);
     });
-    if (!Number.isSafeInteger(amounts.reduce((sum, amount) => sum + amount, 0))) throw new BadRequestException(`${label} 합계가 안전한 금액 범위를 벗어났습니다.`);
+    sumPlanWon(amounts, label);
     return amounts;
   }
 

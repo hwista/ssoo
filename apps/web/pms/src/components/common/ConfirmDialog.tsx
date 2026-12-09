@@ -1,15 +1,7 @@
 'use client';
+import { SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useConfirmStore } from '@/stores/confirm.store';
 
 /**
@@ -24,22 +16,22 @@ export function ConfirmDialog() {
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && handleCancel()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{options.title}</AlertDialogTitle>
+      <SsooWorkspaceAlertDialogContent>
+        <SsooWorkspaceDialogHeader><AlertDialogTitle>{options.title}</AlertDialogTitle></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
           {options.description && (
             <AlertDialogDescription>{options.description}</AlertDialogDescription>
           )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter>
           <AlertDialogCancel onClick={handleCancel}>
             {options.cancelText ?? '취소'}
           </AlertDialogCancel>
           <AlertDialogAction onClick={handleConfirm}>
             {options.confirmText ?? '확인'}
           </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+        </SsooWorkspaceDialogFooter>
+      </SsooWorkspaceAlertDialogContent>
     </AlertDialog>
   );
 }

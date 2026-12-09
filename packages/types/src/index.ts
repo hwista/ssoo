@@ -576,3 +576,6 @@ export type {
 export type { BmsContractApprovalStatus, BmsContractApproval, BmsContractApprovalSource, BmsContractApprovalWorkspace, BmsContractApprovalCandidates, BmsContractApprovalInbox, BmsContractApprovalRequest, BmsContractApprovalDecision } from './bms/contract-approval.js';
 
 export type { PmsProjectView, PmsUserSettings, PmsTaskAssignee } from './pms/settings';
+
+export { ORGANIZATION_TYPES } from './common/organization';
+export type { OrganizationType, OrganizationScope } from './common/organization';

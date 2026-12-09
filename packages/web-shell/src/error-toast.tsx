@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { toast, Toaster, type ExternalToast } from 'sonner';
-import { Button, Dialog, DialogContent, DialogFooter, DialogTitle } from '@ssoo/web-ui';
+import { Button, Dialog, DialogTitle } from '@ssoo/web-ui';
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from './workspace-dialog';
 import { SsooErrorNotice } from './error-recovery';
 import { getSsooErrorMessage } from './error-model';
 
@@ -70,20 +71,16 @@ function ErrorAcknowledgement({ message, onDismiss }: { message: string; onDismi
   };
 
   return <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) dismiss(); }}>
-    <DialogContent
+    <SsooWorkspaceDialogContent
       aria-describedby={undefined}
-      className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] overflow-y-auto"
       onPointerDownOutside={(event) => event.preventDefault()}
       onOpenAutoFocus={(event) => { event.preventDefault(); confirmRef.current?.focus(); }}
-      onCloseAutoFocus={(event) => {
-        event.preventDefault();
-        if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
-      }}
+      returnFocus={() => returnFocus instanceof HTMLElement ? returnFocus : null}
     >
-      <DialogTitle>오류 안내</DialogTitle>
-      <SsooErrorNotice>{message}</SsooErrorNotice>
-      <DialogFooter><Button ref={confirmRef} type="button" onClick={dismiss}>확인</Button></DialogFooter>
-    </DialogContent>
+      <SsooWorkspaceDialogHeader><DialogTitle>오류 안내</DialogTitle></SsooWorkspaceDialogHeader>
+      <SsooWorkspaceDialogBody><SsooErrorNotice>{message}</SsooErrorNotice></SsooWorkspaceDialogBody>
+      <SsooWorkspaceDialogFooter><Button ref={confirmRef} type="button" onClick={dismiss}>확인</Button></SsooWorkspaceDialogFooter>
+    </SsooWorkspaceDialogContent>
   </Dialog>;
 }
 

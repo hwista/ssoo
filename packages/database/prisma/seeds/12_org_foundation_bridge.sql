@@ -6,13 +6,14 @@
 begin;
 
 insert into common.cm_organization_m (
-  org_code, org_name, org_type, is_active,
+  source_code, org_name, org_type, scope, is_active,
   memo, last_source, last_activity, updated_at
 )
 select distinct
-  trim(u.department_code) as org_code,
+  trim(u.department_code) as source_code,
   trim(u.department_code) as org_name,
-  'internal' as org_type,
+  'business_unit' as org_type,
+  'internal' as scope,
   true as is_active,
   'Legacy department bridge organization' as memo,
   'legacy-user-bridge' as last_source,
@@ -21,46 +22,34 @@ select distinct
 from common.cm_user_m u
 where u.department_code is not null
   and trim(u.department_code) <> ''
-on conflict (org_code) do update
-set org_name = excluded.org_name,
-    org_type = excluded.org_type,
-    is_active = true,
-    memo = excluded.memo,
-    last_source = excluded.last_source,
-    last_activity = excluded.last_activity,
-    updated_at = current_timestamp;
+on conflict (source_code) do nothing;
 
 insert into common.cm_organization_m (
-  org_code, org_name, org_type, is_active,
+  source_code, org_name, org_type, scope, is_active,
   memo, last_source, last_activity, updated_at
 )
 select
-  c.customer_code as org_code,
+  c.customer_code as source_code,
   c.customer_name as org_name,
-  'external' as org_type,
+  'company' as org_type,
+  'external' as scope,
   coalesce(c.is_active, true) as is_active,
   'Backfilled from legacy customer organization' as memo,
   'legacy-user-bridge' as last_source,
   'user.service.sync-organization-foundation' as last_activity,
   current_timestamp as updated_at
 from pms.cm_customer_m c
-on conflict (org_code) do update
-set org_name = excluded.org_name,
-    org_type = excluded.org_type,
-    is_active = excluded.is_active,
-    memo = excluded.memo,
-    last_source = excluded.last_source,
-    last_activity = excluded.last_activity,
-    updated_at = current_timestamp;
+on conflict (source_code) do nothing;
 
 insert into common.cm_organization_m (
-  org_code, org_name, org_type, is_active,
+  source_code, org_name, org_type, scope, is_active,
   memo, last_source, last_activity, updated_at
 )
 select distinct
-  'EXT-' || coalesce(nullif(regexp_replace(upper(trim(u.company_name)), '[^A-Z0-9]+', '-', 'g'), ''), 'UNKNOWN') as org_code,
+  'EXT-' || coalesce(nullif(regexp_replace(upper(trim(u.company_name)), '[^A-Z0-9]+', '-', 'g'), ''), 'UNKNOWN') as source_code,
   trim(u.company_name) as org_name,
-  'external' as org_type,
+  'company' as org_type,
+  'external' as scope,
   true as is_active,
   'Backfilled from legacy company affiliation' as memo,
   'legacy-user-bridge' as last_source,
@@ -70,14 +59,7 @@ from common.cm_user_m u
 where u.customer_id is null
   and u.company_name is not null
   and trim(u.company_name) <> ''
-on conflict (org_code) do update
-set org_name = excluded.org_name,
-    org_type = excluded.org_type,
-    is_active = true,
-    memo = excluded.memo,
-    last_source = excluded.last_source,
-    last_activity = excluded.last_activity,
-    updated_at = current_timestamp;
+on conflict (source_code) do nothing;
 
 delete from common.cm_user_org_r
 where memo like 'Backfilled from legacy%';
@@ -103,8 +85,8 @@ select
   current_timestamp as updated_at
 from common.cm_user_m u
 join common.cm_organization_m o
-  on o.org_code = trim(u.department_code)
- and o.org_type = 'internal'
+  on o.source_code = trim(u.department_code)
+ and o.scope = 'internal'
 where u.department_code is not null
   and trim(u.department_code) <> '';
 
@@ -137,11 +119,11 @@ from common.cm_user_m u
 left join pms.cm_customer_m c
   on c.customer_id = u.customer_id
 join common.cm_organization_m o
-  on o.org_code = case
+  on o.source_code = case
     when c.customer_code is not null then c.customer_code
     else 'EXT-' || coalesce(nullif(regexp_replace(upper(trim(u.company_name)), '[^A-Z0-9]+', '-', 'g'), ''), 'UNKNOWN')
   end
- and o.org_type = 'external'
+ and o.scope = 'external'
 where (u.customer_id is not null)
    or (u.company_name is not null and trim(u.company_name) <> '');
 

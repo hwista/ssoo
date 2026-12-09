@@ -1,14 +1,21 @@
 'use client';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { changeRequestKeys } from '@/hooks/queries/useProjects';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef } from 'react';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { ChangeRecordEditor } from './RecordEditors';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { NativeSelect } from '@ssoo/web-ui';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
@@ -21,7 +28,7 @@ import type { ProjectChangeRequestItem } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { TargetItemNotice } from '../../TargetItemNotice';
@@ -220,66 +227,69 @@ export function ChangePanel({ projectId, canManage }: { projectId: number; canMa
       </PanelFrame>
     <Dialog open={showChangeDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>변경요청 등록</DialogTitle>
           <DialogDescription>프로젝트 변경요청을 등록합니다.</DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createChangeRequest.isPending} className="space-y-4 py-2">
-          <SsooField label="변경요청 코드" required><Input
-            placeholder="예: CR-001"
-            value={changeForm.changeCode}
-            onChange={(event) => setChangeForm({ ...changeForm, changeCode: event.target.value })}
-          /></SsooField>
-          <SsooField label="변경요청 제목" required><Input
-            placeholder="변경요청 제목"
-            value={changeForm.changeTitle}
-            onChange={(event) =>
-              setChangeForm({ ...changeForm, changeTitle: event.target.value })
-            }
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SsooField label="상태">{controlProps => (<Select
-              value={changeForm.statusCode}
-              onValueChange={(value) => setChangeForm({ ...changeForm, statusCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(CHANGE_STATUS_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="우선순위">{controlProps => (<Select
-              value={changeForm.priorityCode}
-              onValueChange={(value) => setChangeForm({ ...changeForm, priorityCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="설명"><Textarea
-            placeholder="변경요청 설명"
-            rows={3}
-            value={changeForm.description}
-            onChange={(event) =>
-              setChangeForm({ ...changeForm, description: event.target.value })
-            }
-          /></SsooField>
-        </fieldset>
-        {createChangeRequest.isError && <SsooErrorNotice error={createChangeRequest.error} />}
-        <DialogFooter>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createChangeRequest.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="변경요청 코드" required><Input
+                placeholder="예: CR-001"
+                value={changeForm.changeCode}
+                onChange={(event) => setChangeForm({ ...changeForm, changeCode: event.target.value })}
+              /></SsooField>
+              <SsooField label="변경요청 제목" required><Input
+                placeholder="변경요청 제목"
+                value={changeForm.changeTitle}
+                onChange={(event) =>
+                  setChangeForm({ ...changeForm, changeTitle: event.target.value })
+                }
+              /></SsooField>
+              <SsooField label="상태">{controlProps => (<Select
+                value={changeForm.statusCode}
+                onValueChange={(value) => setChangeForm({ ...changeForm, statusCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(CHANGE_STATUS_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="우선순위">{controlProps => (<Select
+                value={changeForm.priorityCode}
+                onValueChange={(value) => setChangeForm({ ...changeForm, priorityCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PRIORITY_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField span="full" label="설명"><Textarea
+                placeholder="변경요청 설명"
+                rows={3}
+                value={changeForm.description}
+                onChange={(event) =>
+                  setChangeForm({ ...changeForm, description: event.target.value })
+                }
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createChangeRequest.isError && <SsooErrorNotice error={createChangeRequest.error} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -298,7 +308,7 @@ export function ChangePanel({ projectId, canManage }: { projectId: number; canMa
           >
             {createChangeRequest.isPending ? '등록 중...' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{createExit.dialog}{deletion.dialog}</>);
 }

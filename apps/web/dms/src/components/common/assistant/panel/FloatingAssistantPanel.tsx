@@ -84,7 +84,7 @@ export function FloatingAssistantPanel({ isOpen, onClose }: FloatingAssistantPan
   }, [closePanel, openExpandedChatPage]);
 
   return (
-    <section className={panelClassName} style={panelStyle} aria-hidden={!isOpen}>
+    <section className={`${panelClassName} [@media(max-height:640px)]:overflow-y-auto`} style={panelStyle} aria-hidden={!isOpen} inert={!isOpen}>
       <FloatingAssistantHeader onExpand={onExpand} onClose={onClose} />
 
       <FloatingAssistantHistory
@@ -108,7 +108,7 @@ export function FloatingAssistantPanel({ isOpen, onClose }: FloatingAssistantPan
         }}
       />
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden [@media(max-height:640px)]:h-24 [@media(max-height:640px)]:min-h-24 [@media(max-height:640px)]:flex-none">
         <div ref={scrollRef} className="h-full min-h-0 overflow-y-auto px-4 py-3 pb-12">
           {!hasMessages ? (
             <div className="rounded-lg border border-dashed border-ssoo-content-border bg-ssoo-content-bg/30 p-4 text-body-sm text-ssoo-primary/70">

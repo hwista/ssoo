@@ -1,10 +1,10 @@
 'use client';
 
-import { SsooErrorNotice, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, DialogTrigger } from '@ssoo/web-ui';
 import { useAuthStore } from '@/stores';
 import { usePostImage, usePostDeletionState } from '@/hooks/queries/usePosts';
 import type { PostImage } from '@/lib/api/endpoints/posts';
@@ -36,11 +36,13 @@ function ProtectedImage({ postId, image }: { postId: string; image: PostImage })
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={image.fileName} className="max-h-96 w-full object-contain" onError={() => setDecodeError(true)} />
     </Button></DialogTrigger>
-    <SsooWorkspaceDialogContent size="workspace">
-      <DialogHeader><DialogTitle>이미지 보기</DialogTitle><DialogDescription className="break-all">{image.fileName}</DialogDescription></DialogHeader>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={image.fileName} className="max-h-[70dvh] w-full object-contain" />
-      <Button variant="outline" onClick={() => setOpen(false)}>닫기</Button>
+    <SsooWorkspaceDialogContent size="media">
+      <SsooWorkspaceDialogHeader><DialogTitle>이미지 보기</DialogTitle><DialogDescription className="break-all">{image.fileName}</DialogDescription></SsooWorkspaceDialogHeader>
+      <SsooWorkspaceDialogBody layout="media">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={image.fileName} className="max-h-full max-w-full object-contain" />
+      </SsooWorkspaceDialogBody>
+      <SsooWorkspaceDialogFooter><Button variant="outline" onClick={() => setOpen(false)}>닫기</Button></SsooWorkspaceDialogFooter>
     </SsooWorkspaceDialogContent>
   </Dialog>;
 }

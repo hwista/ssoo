@@ -1,3 +1,16 @@
+## 작업 checkpoint — 2026-12-09 15:49 KST
+
+- 사용자 요청: WSL 정책 예외 재부팅 후 중단된 공통 폼·목록·팝업 후속 검수를 이어서 완료. 주간 사용률 95% 이상이면 새 단계/실행본 교체를 중단하고 Claude 인계. 현재 마지막 확인 91%. 먼저 누적 변경을 로컬 checkpoint로 보존하며 push하지 않는다.
+- 현재 실행본: `output/checkpoints/ui-layer-rounding-scroll-20261209/runtime-admission.json`의 서버+5웹. 재부팅 후 동일 컨테이너/이미지·건강 상태를 확인했다. 새 BMS 후보는 아직 교체하지 않았다. DB 변경/마이그레이션 실행 없음.
+- Admin: 79문맥 중78한정검수 완료·실제선택지 부재1. DMS:8뷰포트16패널상태+4문맥. SNS:7문맥57확인/44캡처. 실제/표시 fixture 및 업무저장 미검증은 각 보고서에 명시. 해당 검수 브라우저 정상로그아웃/연결종료 완료.
+- PMS:현재80문맥/7,487수치표본 불일치0, root추가30문맥104캡처 검토와 정상정리 완료. 상위WBS/목표 자식항목 보강2건 성공. 프로젝트3목록 상세이동 보강은 URL검증식이 MDI 주소를 고려하지 않아 실패했으며, 수행 상세화면에는 올바른 프로젝트99001303이 보임. 나머지2목록과 URL의미 검증은 남음. 원실패 보존, `reboot-root-native-r2` 정리 결과를 다시 확인할 것.
+- 새 BMS 소스: `ContractWorkspaceClient.tsx` 계약현황·계약청구실적에 기존 `scrollBody` 연결2줄. 실제0건 안내/하단요약 접근불가를 고침. 기존 소스에도 있던 누락이며 새회귀라고 단정하지 않음.
+- BMS 후보: `output/checkpoints/ui-layer-bms-empty-scroll-20261209/`, frozen8,787개 중단1파일 변경. manifest `a1d1d95f7f99198d37f94b858859105a4f0f3dc6e17de7d270687cc318b0ada0`. 관리형 BMS이미지 빌드통과(`98d09a9413cf...`), preflight/BMS계약/docs/sync통과. `platform-guard/result.json`은 진행중이며 완료로 읽지 말 것. 초기.git없는guard실패는 `guard-r1-missing-git/`에 보존.
+- 다음 순서: (1)사용률확인 (2)PMS 상세이동 주소의 `entry`/MDI 계약과 대상ID를 검증하고정리 (3)새후보 플랫폼guard결과확인 (4)95%미만이고 모든브라우저정리 후만 BMS-only 전환계획 `activate-bms.py --prepare` 검토·실행·`publish-admission.py` (5)BMS regression-plan.json 실제재검수 (6)공통대장·changelog 최신결과와 미검증범위 기록, docs/sync확인.
+- 전환 스크립트 정적검토: `activation-publication-review-admin-r2.json`. BMS만교체/실패시복구, 다른4웹+서버/DB보호,7서비스보존이력과6건복구등록. 실제prepare/execute는 아직없다. 현재+이전3배포 유지정책 준수.
+- 먼저 읽기: `AGENTS.md`, `.codex/instructions/{codex-instructions,project.instructions}.md`, `docs/common/explanation/architecture/2026-12-04-form-layout-standardization.md`, 위두checkpoint와 `output/checkpoints/ui-layer-followup-20261209-afternoon/pms/reboot-r2/final-report-draft.json`.
+- 새 checkpoint는 12월2일 이후 누적 소스·문서·테스트를 함께 보존한다. 커밋됨과 실제실행본반영/전수업무검증은 다르다. `.env`,토큰과 `output/` 개인정보·브라우저원본은커밋하지않고이작업공간에보존한다. 미적용 DB마이그레이션 여부는 최신 DB검증기록을확인할것(이번재개에서는조회/수정/적용하지않음).
+
 Handoff: DMS refactor & next steps
 
 2026-10-06 게시 직전 GitLab `6115462b`의 배포 범위 AI review·실패 시 자동 진단·jq CI 의존성을 통합했다. 실제 앱 소스와 배포 이미지의 변경은 없다.

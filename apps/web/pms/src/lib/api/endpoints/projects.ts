@@ -1300,10 +1300,11 @@ export const projectsApi = {
   getMemberUserLookup: async (
     projectId: number,
     params?: FindProjectMemberUserLookupParams,
+    signal?: AbortSignal,
   ): Promise<ApiResponse<ProjectMemberUserLookupItem[]>> => {
     const response = await apiClient.get<ApiResponse<ProjectMemberUserLookupItem[]>>(
       `/projects/${projectId}/members/lookup`,
-      { params },
+      { params, signal },
     );
     return response.data;
   },

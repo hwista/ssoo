@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooFormGrid, SsooField } from '@ssoo/web-shell';
+
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, RotateCcw, Save } from 'lucide-react';
@@ -169,32 +171,29 @@ export function ContractExportPolicySection({
             )}
           </div>
         </div>
-        <div className="mt-3 grid gap-2 md:grid-cols-2 [@container(max-width:559px)]:grid-cols-1">
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">정책 식별자</span>
+        <div className="mt-3"><SsooFormGrid>
+          <SsooField label="정책 식별자">
             <Input
               value={draft.policyKey}
               onChange={(event) => updateDraftField('policyKey', event.target.value)}
               placeholder="dms-bms-contract-export-standard"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">정책 버전</span>
+          </SsooField>
+          <SsooField label="정책 버전">
             <Input
               value={draft.policyVersion}
               onChange={(event) => updateDraftField('policyVersion', event.target.value)}
               placeholder="dms-bms-contract-export-standard@2026-07-10"
             />
-          </label>
-          <label className="min-w-0 space-y-1 md:col-span-2 [@container(max-width:559px)]:col-span-1">
-            <span className="text-caption text-ssoo-primary/70">적용 조직</span>
+          </SsooField>
+          <SsooField label="적용 조직">
             <Input
               value={draft.organizationScope}
               onChange={(event) => updateDraftField('organizationScope', event.target.value)}
               placeholder="global"
             />
-          </label>
-        </div>
+          </SsooField>
+        </SsooFormGrid></div>
       </article>
 
       <article
@@ -202,24 +201,22 @@ export function ContractExportPolicySection({
         className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card px-4 py-3 [container-type:inline-size]"
       >
         <h3 className="text-label-strong text-ssoo-primary">산출 경로</h3>
-        <div className="mt-3 grid gap-2 md:grid-cols-2 [@container(max-width:559px)]:grid-cols-1">
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">문서 기록 저장 경로</span>
+        <div className="mt-3"><SsooFormGrid>
+          <SsooField label="문서 기록 저장 경로">
             <Input
               value={draft.markdownRecordRootPath}
               onChange={(event) => updateDraftField('markdownRecordRootPath', event.target.value)}
               placeholder="_generated/bms-contract-lifecycle"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">산출물 저장 경로</span>
+          </SsooField>
+          <SsooField label="산출물 저장 경로">
             <Input
               value={draft.storageArtifactRootPath}
               onChange={(event) => updateDraftField('storageArtifactRootPath', event.target.value)}
               placeholder="_assets/bms-contract-lifecycle"
             />
-          </label>
-        </div>
+          </SsooField>
+        </SsooFormGrid></div>
         <dl className="mt-3 grid gap-2 text-caption text-ssoo-primary/75 md:grid-cols-2 [@container(max-width:559px)]:grid-cols-1">
           <div className="rounded-md border border-ssoo-content-border bg-ssoo-content-bg/30 px-3 py-2">
             <dt className="text-badge text-ssoo-primary/60">문서 기록 경로 미리보기</dt>

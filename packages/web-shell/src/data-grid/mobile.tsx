@@ -90,20 +90,34 @@ export function SsooGridMobileRecord<TData, TValue = unknown>({
       frame = requestAnimationFrame(() => {
         frame = undefined;
         if (disposed || api.isDestroyed() || !element.isConnected) return;
-        const height = Math.max(
-          48,
-          Math.ceil(element.getBoundingClientRect().height),
-        );
+        if (element.closest('[data-ssoo-data-grid]')?.getAttribute('data-grid-view') !== 'cards') return;
+        const rect = element.getBoundingClientRect();
+        if (!Number.isFinite(rect.width) || !Number.isFinite(rect.height) || rect.width <= 0 || rect.height <= 0) return;
+        // A translated/animated row can report 237.000061px for a 237px box.
+        // AG owns layout CSS pixels, not transformed viewport coordinates.
+        const style = window.getComputedStyle(element);
+        const boxExtras = style.boxSizing === "border-box" ? 0 :
+          Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom) +
+          Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth);
+        // Ancestor zoom affects both row and card; only the card's own zoom
+        // changes the space it occupies inside the row.
+        const ownZoom = Number.parseFloat(style.zoom) || 1;
+        const layoutHeight = (Number.parseFloat(style.height) + boxExtras) * ownZoom;
+        if (!Number.isFinite(layoutHeight) || layoutHeight <= 0) return;
+        const height = Math.max(48, Math.ceil(layoutHeight));
         if (Math.abs((node.rowHeight ?? 0) - height) < 1) return;
         node.setRowHeight(height);
         api.onRowHeightChanged();
       });
     };
     const observer = new ResizeObserver(measure);
+    // A grid-model reset can change row height without resizing the card itself.
+    node.addEventListener("heightChanged", measure);
     observer.observe(element);
     measure();
     return () => {
       disposed = true;
+      node.removeEventListener("heightChanged", measure);
       observer.disconnect();
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
@@ -197,9 +211,9 @@ export function SsooGridMobileRecord<TData, TValue = unknown>({
       data-row-id={rowId}
       data-state={selected ? "selected" : undefined}
       data-active={active ? "true" : undefined}
-      // AG Grid suppresses full-width mouse handling. Keep native controls' keys
-      // inside the record so Enter on a summary/editor cannot open the row.
-      onKeyDown={(event) => event.stopPropagation()}
+      // Native controls own their activation/editing keys. Tab must reach AG so
+      // it can move between virtual rows after the card's last/first control.
+      onKeyDown={(event) => { if (event.key !== "Tab") event.stopPropagation(); }}
     >
       {context.enableRowSelection ? (
         <div className="flex items-center gap-2">

@@ -105,13 +105,13 @@ export function useViewerTemplatePicker({
   }, [createReferencedTemplate, filePath, queryClient]);
 
   const openViewerTemplatePreview = useCallback((template: TemplateItem) => {
+    // Keep the picker mounted beneath the preview so its query, virtual rows,
+    // scroll position and exact focus origin survive the modal round trip.
     setPreviewTemplate(template);
-    setIsViewerTemplatePickerOpen(false);
   }, []);
 
   const returnFromPreviewToPicker = useCallback(() => {
     setPreviewTemplate(null);
-    setIsViewerTemplatePickerOpen(true);
   }, []);
 
   /** idempotent — 이미 false여도 안전. 상태만 닫고 side effect 없음 */

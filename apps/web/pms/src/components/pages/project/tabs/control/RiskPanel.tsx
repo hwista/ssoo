@@ -1,14 +1,21 @@
 'use client';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooWorkspaceDialogContent,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 import { useProjectRecordDelete } from '@/hooks/useProjectRecordDelete';
 import { projectRecordResource } from '@/lib/record-edit-resource';
 import { riskKeys } from '@/hooks/queries/useProjects';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef } from 'react';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { RiskRecordEditor } from './RecordEditors';
-import { SsooErrorNotice } from '@ssoo/web-shell';
 import { NativeSelect } from '@ssoo/web-ui';
 import { useCurrentTab } from '@/hooks/useCurrentTab';
 import { useProjectItemFocus } from '@/hooks/useProjectItemFocus';
@@ -21,7 +28,7 @@ import type { ProjectRiskItem } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 import { TargetItemNotice } from '../../TargetItemNotice';
@@ -225,83 +232,86 @@ export function RiskPanel({ projectId, canManage }: { projectId: number; canMana
       </PanelFrame>
     <Dialog open={showRiskDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
       <SsooWorkspaceDialogContent size="detail">
-        <DialogHeader>
+        <SsooWorkspaceDialogHeader>
           <DialogTitle>리스크 등록</DialogTitle>
           <DialogDescription>프로젝트 리스크를 등록합니다.</DialogDescription>
-        </DialogHeader>
-        <fieldset disabled={createRisk.isPending} className="space-y-4 py-2">
-          <SsooField label="리스크 코드" required><Input
-            placeholder="예: RSK-001"
-            value={riskForm.riskCode}
-            onChange={(event) => setRiskForm({ ...riskForm, riskCode: event.target.value })}
-          /></SsooField>
-          <SsooField label="리스크 제목" required><Input
-            placeholder="리스크 제목"
-            value={riskForm.riskTitle}
-            onChange={(event) => setRiskForm({ ...riskForm, riskTitle: event.target.value })}
-          /></SsooField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <SsooField label="상태">{controlProps => (<Select
-              value={riskForm.statusCode}
-              onValueChange={(value) => setRiskForm({ ...riskForm, statusCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(RISK_STATUS_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="영향도">{controlProps => (<Select
-              value={riskForm.impactCode}
-              onValueChange={(value) => setRiskForm({ ...riskForm, impactCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(SCALE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-            <SsooField label="발생 가능성">{controlProps => (<Select
-              value={riskForm.likelihoodCode}
-              onValueChange={(value) => setRiskForm({ ...riskForm, likelihoodCode: value })}
-            >
-              <SelectTrigger {...controlProps}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(SCALE_LABELS).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>)}</SsooField>
-          </div>
-          <SsooField label="설명"><Textarea
-            placeholder="리스크 설명"
-            rows={3}
-            value={riskForm.description}
-            onChange={(event) => setRiskForm({ ...riskForm, description: event.target.value })}
-          /></SsooField>
-          <SsooField label="대응 계획"><Textarea
-            placeholder="대응 계획"
-            rows={3}
-            value={riskForm.responsePlan}
-            onChange={(event) => setRiskForm({ ...riskForm, responsePlan: event.target.value })}
-          /></SsooField>
-        </fieldset>
-        {createRisk.isError && <SsooErrorNotice error={createRisk.error} />}
-        <DialogFooter>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
+          <fieldset disabled={createRisk.isPending} className="min-w-0 py-2">
+            <SsooFormGrid>
+              <SsooField label="리스크 코드" required><Input
+                placeholder="예: RSK-001"
+                value={riskForm.riskCode}
+                onChange={(event) => setRiskForm({ ...riskForm, riskCode: event.target.value })}
+              /></SsooField>
+              <SsooField label="리스크 제목" required><Input
+                placeholder="리스크 제목"
+                value={riskForm.riskTitle}
+                onChange={(event) => setRiskForm({ ...riskForm, riskTitle: event.target.value })}
+              /></SsooField>
+              <SsooField label="상태">{controlProps => (<Select
+                value={riskForm.statusCode}
+                onValueChange={(value) => setRiskForm({ ...riskForm, statusCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(RISK_STATUS_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="영향도">{controlProps => (<Select
+                value={riskForm.impactCode}
+                onValueChange={(value) => setRiskForm({ ...riskForm, impactCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(SCALE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField label="발생 가능성">{controlProps => (<Select
+                value={riskForm.likelihoodCode}
+                onValueChange={(value) => setRiskForm({ ...riskForm, likelihoodCode: value })}
+              >
+                <SelectTrigger {...controlProps}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(SCALE_LABELS).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>)}</SsooField>
+              <SsooField span="full" label="설명"><Textarea
+                placeholder="리스크 설명"
+                rows={3}
+                value={riskForm.description}
+                onChange={(event) => setRiskForm({ ...riskForm, description: event.target.value })}
+              /></SsooField>
+              <SsooField span="full" label="대응 계획"><Textarea
+                placeholder="대응 계획"
+                rows={3}
+                value={riskForm.responsePlan}
+                onChange={(event) => setRiskForm({ ...riskForm, responsePlan: event.target.value })}
+              /></SsooField>
+            </SsooFormGrid>
+          </fieldset>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<>
+          {createRisk.isError && <SsooErrorNotice error={createRisk.error} />}
+        </>}>
           <Button
             variant="outline"
             className="w-full sm:w-auto"
@@ -316,7 +326,7 @@ export function RiskPanel({ projectId, canManage }: { projectId: number; canMana
           >
             {createRisk.isPending ? '등록 중...' : '등록'}
           </Button>
-        </DialogFooter>
+        </SsooWorkspaceDialogFooter>
       </SsooWorkspaceDialogContent>
     </Dialog></></QueryReadState>{createExit.dialog}{deletion.dialog}</>);
 }

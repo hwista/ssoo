@@ -1,6 +1,6 @@
 'use client';
 
-import { SsooErrorNotice, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooField, SsooFormGrid, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@ssoo/web-ui';
 import { useComments, useCreateComment } from '@/hooks/queries/useComments';
@@ -83,10 +83,10 @@ export function PostComments({ id, postId, open, canWrite }: PostCommentsProps) 
       ))}
       {canWrite ? (
         <form onSubmit={submit} className="space-y-2" aria-busy={busy}>
-          <label htmlFor={`${id}-content`} className="text-body-sm">댓글 내용</label>
-          <Textarea id={`${id}-content`} value={draft} required disabled={busy}
-            aria-describedby={error ? `${id}-error` : undefined}
-            onChange={(event) => setDraft(event.target.value)} />
+          <SsooFormGrid><SsooField label="댓글 내용" htmlFor={`${id}-content`} span="full">
+            <Textarea id={`${id}-content`} value={draft} required disabled={busy}
+              aria-describedby={error ? `${id}-error` : undefined}
+              onChange={(event) => setDraft(event.target.value)} /></SsooField></SsooFormGrid>
           {error && <SsooErrorNotice as="p" compact id={`${id}-error`} error={error} />}
           <Button type="submit" size="sm" disabled={busy}>{create.isPending ? '등록 중...' : '댓글 등록'}</Button>
         </form>

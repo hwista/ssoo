@@ -215,6 +215,11 @@ if [ "$NEED_WEB_BMS" -eq 1 ]; then
   pnpm run build:web-bms
 fi
 
+if [ "$NEED_WEB_PMS" -eq 1 ] || changed_matches '^scripts/verify-pms-picker-query\.test\.mjs$|^apps/server/src/modules/pms/(customer/dto/customer|master/dto/master)\.dto\.ts$'; then
+  echo "[push-guard] running: pnpm run verify:pms-picker-query"
+  pnpm run verify:pms-picker-query
+fi
+
 if [ "$NEED_WEB_PMS" -eq 1 ]; then
   echo "[push-guard] running: pnpm run verify:pms-validation"
   pnpm run verify:pms-validation

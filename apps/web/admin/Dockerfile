@@ -50,6 +50,9 @@ COPY packages/types/ packages/types/
 COPY packages/web-ui/ packages/web-ui/
 COPY packages/web-shell/ packages/web-shell/
 COPY packages/web-auth/ packages/web-auth/
+COPY scripts/verify-popup-template.mjs scripts/
+COPY scripts/verify-form-layout.mjs scripts/
+COPY docs/common/explanation/architecture/2026-12-04-form-layout-inventory.json docs/common/explanation/architecture/
 COPY scripts/verify-admin-template-boundary.mjs scripts/verify-admin-template-boundary.test.mjs scripts/workspace-template-contract.mjs scripts/
 COPY scripts/qa/admin-body-contracts.json scripts/qa/
 

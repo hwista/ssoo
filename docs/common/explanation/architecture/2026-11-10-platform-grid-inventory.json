@@ -5845,6 +5845,132 @@
           "browserVerification": "2026-11-24 세 앱 공통 관리 실화면 검증 통과. output/playwright/platform-navigation-access-20261123/final-verification.json 및 이행 대장 최종 증거표 참조"
         }
       ]
+    },
+    "uiLayer20261204": {
+      "date": "2026-12-04",
+      "status": "implementation-in-progress-browser-pending",
+      "entries": [
+        {
+          "file": "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/admin-bms/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/operations/OperationsPreviewWorkspaceClient.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {
+            "Table": 3
+          },
+          "currentSites": {
+            "SsooDataGrid": 3
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/admin-bms/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx",
+          "classification": "shared-picker-consumer-or-specialist-preservation",
+          "beforeSites": {
+            "Table": 1
+          },
+          "currentSites": {},
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/admin-bms/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/dms/src/components/common/assistant/reference/PickerSections.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 2
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/dms/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/dms/src/components/pages/markdown/_components/document-panel/TemplatePickerDialog.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/dms/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx",
+          "classification": "shared-picker-consumer-or-specialist-preservation",
+          "beforeSites": {},
+          "currentSites": {
+            "DataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/pms-sns/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/sns/src/components/pages/board/BoardListPage.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/pms-sns/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/sns/src/components/pages/feed/PostAccessPanel.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/pms-sns/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        },
+        {
+          "file": "apps/web/sns/src/components/pages/skills/SkillsPage.tsx",
+          "classification": "shared-grid-migration",
+          "beforeSites": {},
+          "currentSites": {
+            "SsooDataGrid": 1
+          },
+          "sourceReview": "output/checkpoints/ui-layer-standardization-20261204/implementation/pms-sns/source-handoff.json",
+          "ownership": "UI 조립은 공용; 후보/업무 데이터·핸들러는 기존 담당 모듈",
+          "browserStatus": "pending-current-ui-release",
+          "status": "source-migrated-not-runtime-accepted",
+          "verification": "이번 변경 소비 경로의 실제 진입/필드/Grid/모바일·업무 액션을 확인하며 실대상 부재·fixture는 별도 기록"
+        }
+      ],
+      "scopeLimits": "이전 검수 증거를 이번 변경의 성공으로 재사용하지 않는다. 경로별 실제/주입/미도달 대장을 후속 연결한다."
     }
   },
   "expectedSourceSites": {
@@ -5894,6 +6020,9 @@
       "SsooDataGrid": 1,
       "workspace-table": 1
     },
+    "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx": {
+      "SsooDataGrid": 1
+    },
     "apps/web/bms/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx": {
       "Table": 3
     },
@@ -5924,10 +6053,7 @@
       "SsooDataGrid": 1
     },
     "apps/web/bms/src/components/pages/operations/OperationsPreviewWorkspaceClient.tsx": {
-      "Table": 3
-    },
-    "apps/web/bms/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx": {
-      "Table": 1
+      "SsooDataGrid": 3
     },
     "apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx": {
       "Table": 4
@@ -5950,6 +6076,9 @@
     "apps/web/pms/src/components/pages/admin/MasterDataPage.tsx": {
       "Table": 2,
       "DataGrid": 5
+    },
+    "apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx": {
+      "DataGrid": 1
     },
     "apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx": {
       "DataGrid": 1,
@@ -6021,10 +6150,25 @@
     "apps/web/pms/src/components/ui/table.stories.tsx": {
       "Table": 8
     },
+    "apps/web/dms/src/components/common/assistant/reference/PickerSections.tsx": {
+      "SsooDataGrid": 2
+    },
+    "apps/web/dms/src/components/pages/markdown/_components/document-panel/TemplatePickerDialog.tsx": {
+      "SsooDataGrid": 1
+    },
     "apps/web/dms/src/components/pages/settings/_components/DocumentAccessSurface.tsx": {
       "SsooDataGrid": 1
     },
     "apps/web/dms/src/components/pages/settings/_components/IngestOperationsSurface.tsx": {
+      "SsooDataGrid": 1
+    },
+    "apps/web/sns/src/components/pages/board/BoardListPage.tsx": {
+      "SsooDataGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/PostAccessPanel.tsx": {
+      "SsooDataGrid": 1
+    },
+    "apps/web/sns/src/components/pages/skills/SkillsPage.tsx": {
       "SsooDataGrid": 1
     },
     "packages/web-auth/src/application-access-history.tsx": {

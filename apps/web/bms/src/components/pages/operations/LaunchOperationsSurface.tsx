@@ -2,7 +2,7 @@
 
 import { useAuthStore } from '@/stores/auth.store';
 
-import { SsooGridText, SsooGridActions, SsooDataGrid, SsooErrorNotice } from '@ssoo/web-shell';
+import { SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, SsooGridText, SsooGridActions, SsooDataGrid, SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CheckCircle2, DatabaseZap, RefreshCw, RotateCw, ShieldAlert } from 'lucide-react';
 import type {
@@ -21,10 +21,7 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
   Badge,
   Button,
@@ -276,22 +273,24 @@ export function LaunchOperationsSurface({ accessToken }: { accessToken: string |
         </div>
       ) : null}
       <AlertDialog open={retryTarget !== null} onOpenChange={open => { if (!open) setRetryTarget(null); }}>
-        <AlertDialogContent onCloseAutoFocus={event => {
+        <SsooWorkspaceAlertDialogContent onCloseAutoFocus={event => {
           event.preventDefault();
           const trigger = retryTriggerId.current
             ? surfaceRef.current?.querySelector<HTMLButtonElement>(`[data-bms-retry-id="${CSS.escape(retryTriggerId.current)}"]`)
             : null;
           (trigger ?? surfaceRef.current)?.focus({ preventScroll: true });
         }}>
-          <AlertDialogHeader>
+          <SsooWorkspaceDialogHeader>
             <AlertDialogTitle>실패 attempt를 재시도할까요?</AlertDialogTitle>
+          </SsooWorkspaceDialogHeader>
+          <SsooWorkspaceDialogBody>
             <AlertDialogDescription>소유 화면에서 원인을 수정했는지 확인한 뒤 correlation {retryTarget?.correlationId}에 새 retry 항목을 생성합니다. 원본 실패 기록과 correlation은 보존됩니다.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction disabled={!overview?.access.features.canExecuteOperations || retryingId !== null} onClick={() => { if (retryTarget) void retry(retryTarget); }}>재시도 실행</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+          </SsooWorkspaceDialogFooter>
+        </SsooWorkspaceAlertDialogContent>
       </AlertDialog>
     </section>
   );

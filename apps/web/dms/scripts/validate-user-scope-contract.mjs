@@ -66,8 +66,10 @@ const checks = [
     file: 'src/app/(main)/layout.tsx',
     patterns: [
       'const currentUserId = useAuthStore',
-      '!currentUserId',
-      'currentUserId, isAuthenticated, refreshFileTree',
+      'const shouldPrepareDocumentTree = Boolean(\n    shouldRender\n    && isAuthenticated\n    && currentUserId\n    && accessSnapshot?.features.canReadDocuments',
+      'if (!shouldPrepareDocumentTree)',
+      'void refreshFileTree({ forceSync: true });',
+      '[refreshFileTree, shouldPrepareDocumentTree]',
     ],
     description: 'main layout refreshes file tree only after current user is known',
   },
@@ -157,10 +159,9 @@ const checks = [
     patterns: [
       'fileTreeOwnerUserId === currentUserId',
       'expandedFolders.has(node.path)',
-      'searchOwnerUserId === currentUserId',
       'fileTreeResetEpoch',
     ],
-    description: 'file tree nodes ignore stale expansion and search state from previous users',
+    description: 'file tree nodes ignore stale expansion; search ownership is checked at its Sidebar consumer',
   },
   {
     file: 'src/components/layout/UserMenu.tsx',

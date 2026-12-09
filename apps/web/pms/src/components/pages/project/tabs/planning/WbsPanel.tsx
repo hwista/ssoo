@@ -1,11 +1,20 @@
 'use client';
-import { SsooField } from '@ssoo/web-shell';
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooFormGrid,
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogFooter,
+  SsooField,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooErrorNotice,
+  SsooWorkspaceSection,
+  SsooWorkspaceDialogContent,
+} from '@ssoo/web-shell';
 import { useRef } from 'react';
 import { useConfirmStore } from '@/stores';
-import { SsooErrorNotice, SsooWorkspaceSection } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { WbsRecordEditor } from './RecordEditors';
 import { useProjectWorkNavigation } from '@/hooks/useProjectWorkNavigation';
 import { TargetItemNotice } from '../../TargetItemNotice';
@@ -20,13 +29,7 @@ import { GitBranch, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -335,101 +338,72 @@ const focusRef = useProjectItemFocus(target, wbsResponse);
       )}</SsooWorkspaceSection>
 
       <Dialog open={showCreateDialog} onOpenChange={open => { if (!open) closeCreate(); }}>
-        <SsooWorkspaceDialogContent size="detail">
-          <DialogHeader>
-            <DialogTitle>WBS 추가</DialogTitle>
-            <DialogDescription>작업을 묶어 관리할 WBS를 등록합니다.</DialogDescription>
-          </DialogHeader>
-
-          <fieldset disabled={createWbs.isPending} className="space-y-4 py-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SsooField label="코드" required htmlFor={`pms-wbs-code-${projectId}`}><Input
-                  id={`pms-wbs-code-${projectId}`}
-                  placeholder="예: WBS-001"
-                  value={formData.wbsCode}
-                  onChange={(event) => setFormData({ ...formData, wbsCode: event.target.value })}
-                /></SsooField>
-              <SsooField label="WBS명" required htmlFor={`pms-wbs-name-${projectId}`}><Input
-                  id={`pms-wbs-name-${projectId}`}
-                  placeholder="WBS명 입력"
-                  value={formData.wbsName}
-                  onChange={(event) => setFormData({ ...formData, wbsName: event.target.value })}
-                /></SsooField>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <SsooField label="목표" group>{controlProps => (<Select
-                  value={formData.objectiveId}
-                  onValueChange={(value) => setFormData({ ...formData, objectiveId: value })}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue placeholder="없음" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_OBJECTIVE}>없음</SelectItem>
-                    {objectives.map((objective) => (
-                      <SelectItem key={String(objective.id)} value={String(objective.id)}>
-                        {objective.objectiveCode} · {objective.objectiveName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="상위WBS" group>{controlProps => (<Select
-                  value={formData.parentWbsId}
-                  onValueChange={(value) => setFormData({ ...formData, parentWbsId: value })}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue placeholder="없음" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_PARENT_WBS}>없음</SelectItem>
-                    {wbsItems.map((wbs) => (
-                      <SelectItem key={String(wbs.id)} value={String(wbs.id)}>
-                        {wbs.wbsCode} · {wbs.wbsName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-              <SsooField label="상태" group>{controlProps => (<Select
-                  value={formData.statusCode}
-                  onValueChange={(value) => setFormData({ ...formData, statusCode: value })}
-                >
-                  <SelectTrigger {...controlProps}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>)}</SsooField>
-            </div>
-
-            <SsooField label="설명" htmlFor={`pms-wbs-description-${projectId}`}><Textarea
-                id={`pms-wbs-description-${projectId}`}
-                rows={3}
-                placeholder="WBS 설명 (선택)"
-                value={formData.description}
-                onChange={(event) => setFormData({ ...formData, description: event.target.value })}
-              /></SsooField>
-          </fieldset>
-
-          {createWbs.isError && <SsooErrorNotice compact error={createWbs.error} />}
-          <DialogFooter>
-            <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">
-              취소
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={!canManageWbs || !formData.wbsCode.trim() || !formData.wbsName.trim() || createWbs.isPending}
-              className="w-full sm:w-auto"
-            >
-              {createWbs.isPending ? '저장 중...' : '저장'}
-            </Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+          <SsooWorkspaceDialogContent size="detail">
+            <SsooWorkspaceDialogHeader>
+              <DialogTitle>WBS 추가</DialogTitle>
+              <DialogDescription>작업을 묶어 관리할 WBS를 등록합니다.</DialogDescription>
+            </SsooWorkspaceDialogHeader>
+            <SsooWorkspaceDialogBody>
+              <fieldset disabled={createWbs.isPending} className="min-w-0 py-2">
+                <SsooFormGrid>
+                  <SsooField label="코드" required htmlFor={`pms-wbs-code-${projectId}`}><Input
+                    id={`pms-wbs-code-${projectId}`}
+                    placeholder="예: WBS-001"
+                    value={formData.wbsCode}
+                    onChange={(event) => setFormData({ ...formData, wbsCode: event.target.value })}
+                  /></SsooField>
+                  <SsooField label="WBS명" required htmlFor={`pms-wbs-name-${projectId}`}><Input
+                    id={`pms-wbs-name-${projectId}`}
+                    placeholder="WBS명 입력"
+                    value={formData.wbsName}
+                    onChange={(event) => setFormData({ ...formData, wbsName: event.target.value })}
+                  /></SsooField>
+                  <PmsEntityPicker label="목표" loading={projectObjectivesQuery.isFetching} error={projectObjectivesQuery.error} onRetry={() => { void projectObjectivesQuery.refetch(); }} scopeKey={`project:${projectId}:objectiveId:create`} value={formData.objectiveId}
+                    options={objectives.map(row => ({ value: String(row.id), label: row.objectiveName, caption: row.objectiveCode }))} clearValue={NO_OBJECTIVE} disabled={createWbs.isPending}
+                    onChange={value => setFormData({ ...formData, objectiveId: value })} />
+                  <PmsEntityPicker label="상위WBS" loading={projectWbsQuery.isFetching} error={projectWbsQuery.error} onRetry={() => { void projectWbsQuery.refetch(); }} scopeKey={`project:${projectId}:parentWbsId:create`} value={formData.parentWbsId}
+                    options={wbsItems.map(row => ({ value: String(row.id), label: row.wbsName, caption: row.wbsCode }))} clearValue={NO_PARENT_WBS} disabled={createWbs.isPending}
+                    onChange={value => setFormData({ ...formData, parentWbsId: value })} />
+                  <SsooField label="상태" group>{controlProps => (<Select
+                    value={formData.statusCode}
+                    onValueChange={(value) => setFormData({ ...formData, statusCode: value })}
+                  >
+                    <SelectTrigger {...controlProps}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>)}</SsooField>
+                  <SsooField span="full" label="설명" htmlFor={`pms-wbs-description-${projectId}`}><Textarea
+                    id={`pms-wbs-description-${projectId}`}
+                    rows={3}
+                    placeholder="WBS 설명 (선택)"
+                    value={formData.description}
+                    onChange={(event) => setFormData({ ...formData, description: event.target.value })}
+                  /></SsooField>
+                </SsooFormGrid>
+              </fieldset>
+            </SsooWorkspaceDialogBody>
+            <SsooWorkspaceDialogFooter feedback={<>
+              {createWbs.isError && <SsooErrorNotice compact error={createWbs.error} />}
+            </>}>
+              <Button variant="outline" onClick={closeCreate} className="w-full sm:w-auto">
+                취소
+              </Button>
+              <Button
+                onClick={handleCreate}
+                disabled={!canManageWbs || !formData.wbsCode.trim() || !formData.wbsName.trim() || createWbs.isPending}
+                className="w-full sm:w-auto"
+              >
+                {createWbs.isPending ? '저장 중...' : '저장'}
+              </Button>
+            </SsooWorkspaceDialogFooter>
+          </SsooWorkspaceDialogContent>
       </Dialog>
       {createExit.dialog}
     </SsooWorkspaceSection>

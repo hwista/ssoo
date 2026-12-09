@@ -1,5 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { PLAN_XLSX_MAX_BYTES, PLAN_XLSX_MIME, type PlanImportFile } from './business-plan-xlsx.js';
 import { success } from '../../../common/index.js';
 import { CurrentUser } from '../../common/auth/decorators/current-user.decorator.js';
 import { RolesGuard } from '../../common/auth/guards/roles.guard.js';
@@ -87,6 +90,43 @@ export class BusinessPlanController {
     @CurrentUser() currentUser: TokenPayload,
   ) {
     return success(await this.businessPlanService.createPlanRow(id, body, BigInt(currentUser.userId)));
+  }
+
+  @Get('plans/:id/import/template')
+  @RequireBmsDomainFeature('canWriteBusinessPlan')
+  @ApiOperation({ summary: '내 사업부 빈 미확정 사업계획의 표준 XLSX 양식' })
+  @ApiOkResponse({ description: '선택 차수·사업부·연도 전용 XLSX', content: { [PLAN_XLSX_MIME]: { schema: { type: 'string', format: 'binary' } } } })
+  async importTemplate(@Param('id') id: string, @CurrentUser() user: TokenPayload, @Res() response: Response) {
+    const buffer = await this.businessPlanService.planImportTemplate(id, BigInt(user.userId));
+    response.setHeader('Content-Type', PLAN_XLSX_MIME);
+    response.setHeader('Content-Disposition', 'attachment; filename="business-plan-template.xlsx"');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.send(buffer);
+  }
+
+  @Post('plans/:id/import/validate')
+  @HttpCode(200)
+  @RequireBmsDomainFeature('canWriteBusinessPlan')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PLAN_XLSX_MAX_BYTES, files: 1, fields: 0 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+  @ApiOperation({ summary: '사업계획 표준 XLSX 검증 (저장 없음)' })
+  @ApiOkResponse({ description: '대상·행 수·연도별 원 단위 매출 및 외부원가 합계' })
+  async validateImport(@Param('id') id: string, @UploadedFile() file: PlanImportFile | undefined, @CurrentUser() user: TokenPayload) {
+    if (!file) throw new BadRequestException('표준 XLSX 파일을 선택해 주세요.');
+    return success(await this.businessPlanService.validatePlanImport(id, file, BigInt(user.userId)));
+  }
+
+  @Post('plans/:id/import')
+  @RequireBmsDomainFeature('canWriteBusinessPlan')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PLAN_XLSX_MAX_BYTES, files: 1, fields: 0 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+  @ApiOperation({ summary: '내 사업부 빈 미확정 사업계획에 XLSX 전체 행 등록 (원자적 저장)' })
+  @ApiCreatedResponse({ description: '파일 재검증 및 전체 행 등록이 완료된 사업계획' })
+  async importRows(@Param('id') id: string, @UploadedFile() file: PlanImportFile | undefined, @CurrentUser() user: TokenPayload) {
+    if (!file) throw new BadRequestException('표준 XLSX 파일을 선택해 주세요.');
+    return success(await this.businessPlanService.importPlanRows(id, file, BigInt(user.userId)));
   }
 
   @Put('plans/:id/rows')

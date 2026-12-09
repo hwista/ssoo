@@ -364,37 +364,34 @@ pnpm run codex:dms-guard
 
 ## 14. 검색 inventory freeze
 
-직접 JSX에서 식별된 32곳과 별도 공용 sidebar 구현, 완료성 감사에서 동적 props 때문에 최초 AST 탐지를 우회했던 공용 DataWorkspace filter renderer와 PMS page FilterBar, 동시 개발 중 추가된 BMS 계약청구실적 검색과 Admin 소속·이용권 검색을 다음 49개 구현 지점으로 고정한다. 실행 도중 BMS source-compatible 계약/실적 조회 3곳과 Admin source-compatible 계정 검색 1곳이 추가된 것을 정적 gate가 감지해 inventory와 공용 계약에 함께 편입했다. 2026-11-04에는 공통 관리 프로그램의 소속·이용권 검색 2곳을 추가했다. 2026-11-06에는 소속·이용권 대상 선택의 사용자·조직 검색 2곳을 추가했다. 2026-11-10에는 PMS 중복 그리드를 공용 AG Grid 어댑터로 통합해 총 41개로 정리했다. 2026-11-19에는 PMS 템플릿 그룹 검색 1곳을 data-filter 계약으로 추가해 총 42개가 됐다. 2026-11-20에는 프로젝트 목록/기능별 대상 선택의 검색 1곳을 추가해 총 43개가 됐다. 동적 text filter는 이제 타입 수준에서 stable `id/name/ariaLabel`을 필수로 요구하며, 이후 차이가 생기면 `verify:input-intent`가 실패한다.
+직접 JSX에서 식별된 32곳과 별도 공용 sidebar 구현, 완료성 감사에서 동적 props 때문에 최초 AST 탐지를 우회했던 공용 DataWorkspace filter renderer와 PMS page FilterBar, 동시 개발 중 추가된 BMS 계약청구실적 검색과 Admin 소속·이용권 검색을 다음 43개 구현 지점으로 고정한다. 실행 도중 BMS source-compatible 계약/실적 조회 3곳과 Admin source-compatible 계정 검색 1곳이 추가된 것을 정적 gate가 감지해 inventory와 공용 계약에 함께 편입했다. 2026-11-04에는 공통 관리 프로그램의 소속·이용권 검색 2곳을 추가했다. 2026-11-06에는 소속·이용권 대상 선택의 사용자·조직 검색 2곳을 추가했다. 2026-11-10에는 PMS 중복 그리드를 공용 AG Grid 어댑터로 통합해 총 41개로 정리했다. 2026-11-19에는 PMS 템플릿 그룹 검색 1곳을 data-filter 계약으로 추가해 총 42개가 됐다. 2026-11-20에는 프로젝트 목록/기능별 대상 선택의 검색 1곳을 추가해 총 43개가 됐다. 동적 text filter는 이제 타입 수준에서 stable `id/name/ariaLabel`을 필수로 요구하며, 이후 차이가 생기면 `verify:input-intent`가 실패한다.
 
 | 영역 | 소스 | 수량 | 목적 |
 |---|---|---:|---|
+| web-shell | `src/entity-picker-field.tsx` | 1 | 공용 개체 선택의 명시 검색·지우기; 후보/수락은 각 소유자 |
 | web-shell | `src/header.tsx` | 1 | global search |
 | web-shell | `src/sidebar.tsx` | 1 | navigation search; 별도 집계 |
 | web-shell | `src/data-workspace-page.tsx` | 1 | 동적 DataWorkspace text filter renderer |
 | web-auth | `src/application-access.tsx` | 1 | 참여 대상 검색 |
 | web-shell | `src/ai-search/toolbar/SearchControls.tsx` | 1 | in-view search |
-| admin | `src/components/pages/roles/ApprovalAuthoritiesTab.tsx` | 1 | 승인 담당자 서버 검색(2026-10-27 기능별 권한 관리로 이동) |
 | admin | `src/components/pages/access/MembershipManagementPanel.tsx` | 1 | 소속 사용자·조직 검색 |
 | admin | `src/components/pages/access/ServiceGrantManagementPanel.tsx` | 1 | 서비스 이용권 사용자 검색 |
-| admin | `src/components/pages/access/ParticipationTargets.tsx` | 2 | 사용자·조직 대상 선택 검색 |
 | Admin | `pages/roles/AccessManagementPage.tsx` | 3 | user/login ID/permission filter |
 | Admin | `pages/users/UserManagementPage.tsx` | 1 | account directory filter |
 | BMS | `BusinessPlanPreviewWorkspaceClient.tsx` | 1 | URL query |
 | BMS | `BusinessPlanPerformancePreviewWorkspaceClient.tsx` | 1 | URL query |
 | BMS | `ContractPerformanceWorkspaceClient.tsx` | 2 | URL query, source-compatible URL query |
 | BMS | `ContractWorkspaceClient.tsx` | 3 | URL query, source-compatible 계약/계약청구실적 URL query |
-| BMS | `ContractUpsertPanel.tsx` | 1 | 계약 담당자 도움창의 공용 사용자 검색(2026-10-01 추가) |
 | BMS | `CostPlanPreviewWorkspaceClient.tsx` | 1 | URL query |
 | BMS | `CustomerWorkspaceClient.tsx` | 1 | URL query |
-| BMS | `CustomerOwnerField.tsx` | 1 | 고객/활동 담당자 entity-lookup; 고유 useId 검색 id, customer-owner-query name, 업무별 ariaLabel; 후보/권한/초안은 고객 소유 |
 | BMS | `ReportsPreviewWorkspaceClient.tsx` | 1 | URL query |
 | BMS | `OpportunityContractDocumentCard.tsx` | 1 | entity source filter |
-| BMS | `OpportunityWorkspaceClient.tsx` | 4 | source/query/owner lookup 2곳 |
+| BMS | `OpportunityWorkspaceClient.tsx` | 2 | source/query; owner lookup은 공용 검색 조립으로 이동 |
 | DMS | `common/assistant/reference/Picker.tsx` | 1 | document lookup |
 | DMS | `common/picker-tree/PickerTree.tsx` | 1 | tree filter |
 | DMS | `editor/LinkInsertDialog.tsx` | 1 | URL/document hybrid |
 | 공용 | `packages/web-shell/src/data-grid/grid.tsx` | 1 | 공용 그리드 검색 |
-| PMS | `common/page/FilterBar.tsx` | 1 | 동적 page text filter renderer |
+| PMS | `common/page/FilterBar.tsx` | 0 (공용 위임) | 기존 동적 page text filter를 `SsooDataWorkspaceFilterBar`로 이관; 검색 키·값·Enter 유지 |
 | PMS | `admin/MasterDataPage.tsx` | 1 | master data filter |
 | PMS | `admin/TemplateManagementPage.tsx` | 1 | template group data filter |
 | PMS | `work-queues/WorkQueuePages.tsx` | 1 | project list and function target data filter |
@@ -402,8 +399,13 @@ pnpm run codex:dms-guard
 | PMS | `project/sections/RelationsSection.tsx` | 1 | project lookup |
 | PMS | `project/tabs/ExecutionDetailTab.tsx` | 1 | project lookup |
 | PMS | `project/tabs/HandoffsTab.tsx` | 1 | contract lookup |
-| PMS | `project/tabs/MembersTab.tsx` | 1 | user lookup |
 | SNS | `pages/search/SearchPage.tsx` | 1 | expert search |
+| web-shell | `src/mdi-tools.tsx` | 1 | 열린 탭 탐색 |
+| web-shell | `src/searchable-select.tsx` | 1 | 기존 검색형 선택 소비의 공용 입력 |
+| web-shell | `src/ai-search/AiSearchPage.tsx` | 1 | 공용 통합 검색 |
+| Admin | `src/components/pages/organizations/ParentOrganizationPicker.tsx` | 1 | 상위 조직 서버 검색 |
+| DMS | `document-panel/TemplatePickerDialog.tsx` | 1 | 이름/작성자 템플릿 검색 |
+| PMS | `layout/Header.tsx` | 1 | 공용 헤더 내 탐색 검색 |
 
 별도 auth-sensitive inventory:
 
@@ -474,3 +476,9 @@ CLI 증거는 `output/playwright/input-intent-fixed-five/.playwright-cli/`의 de
 | 2026-08-21 | CRM을 선택적 예외로 두었던 재개 회차 분기를 폐기하고 Admin/CRM/PMS/DMS/SNS 고정 5앱 수용 계약으로 재통합했다. 앱 선택 우회와 특정 `admin` 값 결합을 정적 gate로 금지하고, 여러 credential 형태 후보·CRM 15개 정적 inventory·CRM GET query 회귀를 동일 Ralph 실행에 고정했다. |
 | 2026-08-20 | 2차 Web Ralph로 `SsooSearchInput`, credential signature, 동적 DataWorkspace/PMS filter renderer와 CRM 계약청구실적 검색을 포함한 36개 AST inventory와 CI gate를 구현했다. 최신 5앱 Docker에서 Chromium native pseudo 공용 10필드+앱별 대표 5필드, 키보드 `admin`, paste, 한글 composition, CRM URL 초기값·submit·reload와 대표 5필드 `390×844` 순회를 통과했다. DMS는 direct page navigation이 아닌 홈 `AI 검색` 실제 MDI 동선을 사용하며, 이 증거 범위를 `verify:input-intent`가 강제한다. 실제 사용자 저장-profile 확인은 로컬 Docker 인수 테스트에서 최종 확인한다. |
 | 2026-08-20 | SSOO 5앱 검색·필터·credential/secret 입력 inventory, 공용 의미 계약, 이중 autofill 방어, 앱별 최소 변경 매핑, 정적·브라우저 Ralph 수용 명세를 최초 작성 |
+
+- 2026-12-03: DMS 연결 템플릿 팝업의 이름/작성자 검색 1개를 entity-lookup으로 등록해 현행51개로 동기화한다. Popup 내 검색 Enter는 업무 적용과 분리하고 기존 후보 선택 callback은 유지한다.
+
+- 2026-12-03 후속: 최초51개 중 Admin3/BMS4/PMS1 중복 입력을 `SsooEntitySearch` 1개로 모아 현행44개로 정리했다. 기존 기능 소비가 사라진 것이 아니라 검색 입력 구현 소유가 공용으로 이동했다. PMS35개 논리 선택 필드와 SNS 조직 선택도 같은 조립을 재사용하므로 개별 소비 수를 JSX 입력 수에 더하지 않는다.
+
+- 2026-12-04 폼·검색 표현 통합: PMS page FilterBar의 중복 동적 입력 1개를 공용 `SsooDataWorkspaceFilterBar`에 위임해 현행 43개로 정리했다. 입력 소비와 검색 동작을 삭제한 것이 아니며 공용 `data-workspace-page.tsx`의 입력 1개를 중복 집계하지 않는다. 소스 이관 근거는 `ui-layer-standardization-20261204/implementation/pms-sns/source-preservation-r2.json`, 새 실행본 검수는 별도 진행한다.

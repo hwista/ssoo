@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion, SsooEntityPickerField } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooField, useSsooWorkspaceQueryValue, useSsooWorkspaceQueryUpdate } from '@ssoo/web-shell';
 import { SsooWorkspaceResults, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooWorkspaceDialogContent } from '@ssoo/web-shell';
@@ -7,7 +9,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useRef, useState } from 'react';
 import type { AuthRegistrationRequestItem } from '@ssoo/types/common';
 import { SsooGridText, SsooErrorNotice, SsooDataGrid, SsooWorkspaceSection, type SsooDataGridColumnDef } from '@ssoo/web-shell';
-import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, NativeSelect, Textarea } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { useApproveRegistrationRequest, useAssignableRoles, useRegistrationRequests, useRejectRegistrationRequest } from '@/hooks/queries/useAuthAdmin';
 import { OperationHistoryButton } from '../access/OperationHistoryButton';
 
@@ -52,6 +54,10 @@ function RegistrationDecision({ request: initialRequest, onDone }: { request: Au
   const rechecking = current.isFetching;
   const onRecheck = () => current.refetch();
   const roles = useAssignableRoles();
+  const actor = useAuthStore(state => state.user?.userId);
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const [roleSearch, setRoleSearch] = useState('');
+  const [roleQuery, setRoleQuery] = useState('');
   const approve = useApproveRegistrationRequest();
   const reject = useRejectRegistrationRequest();
   const [roleCode, setRoleCode] = useState('user');
@@ -75,20 +81,41 @@ function RegistrationDecision({ request: initialRequest, onDone }: { request: Au
       onDone();
     } catch { /* The mutation error remains visible with the entered reason. */ }
   };
-  return <><Dialog open onOpenChange={open => { if (!open) void close(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>가입 신청 상세</DialogTitle><DialogDescription>신청자 정보와 처리 결과를 확인하고 승인 또는 반려합니다.</DialogDescription></DialogHeader><div className="min-w-0 space-y-4 text-sm">
-    <dl className="space-y-2 break-words"><dt>신청자</dt><dd>{request.displayName || '—'} · {request.email}</dd><dt>외부 계정</dt><dd>{request.providerCode} · {request.tenantId} · {request.subjectId}</dd><dt>상태·시각</dt><dd>{labels[request.statusCode]} · 신청 {date(request.requestedAt)} · 처리 {date(request.decidedAt)}</dd><dt>처리 사유·운영자</dt><dd>{request.decisionMemo || '—'} · {request.decidedByUserId || '—'}</dd>{request.createdUserId && <><dt>연결 사용자</dt><dd>#{request.createdUserId}</dd></>}</dl>
-    <OperationHistoryButton filter={{ category: 'registration', subjectId: request.registrationRequestId }} beforeNavigate={canLeave} onNavigate={onDone} />
-    <Button variant="outline" disabled={pending || rechecking} onClick={() => { void onRecheck(); }}>가입 신청 상태 새로고침</Button>
-    {current.error ? <SsooErrorNotice error={current.error} actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}
-    {request.statusCode === 'pending' && !current.error && !rechecking && !verifiedPending ? <SsooErrorNotice message="대기 목록에서 이 가입 신청의 현재 상태를 확인할 수 없습니다. 다시 조회한 후 처리해 주세요. 입력은 유지됩니다." actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}
-    {request.statusCode !== 'pending' && dirty ? <p role="status">이미 {labels[request.statusCode] ?? request.statusCode} 처리된 가입 신청입니다. 작성한 입력을 확인한 뒤 닫아 주세요.</p> : null}
-    {(request.statusCode === 'pending' || dirty) && <>
-      {roles.isError && <SsooErrorNotice error={roles.error} actions={[{ label: '승인 역할 다시 조회', onClick: () => roles.refetch() }]} />}
-      <SsooField label="신규 계정의 플랫폼 기본 역할"><NativeSelect value={roleCode} onChange={event => setRoleCode(event.target.value)} disabled={pending || !canAct || roles.isLoading}>{(roles.data?.data ?? []).map(role => <option key={role.roleCode} value={role.roleCode}>{role.roleName} ({role.roleCode})</option>)}</NativeSelect></SsooField>
-      <p className="text-xs text-muted-foreground">같은 이메일의 기존 계정에 연결하는 경우 기존 역할은 유지됩니다. 중지된 계정은 사용자 관리에서 상태를 먼저 확인하세요.</p>
-      <SsooField label="가입 승인·반려 사유" required><Textarea value={memo} onChange={event => setMemo(event.target.value)} maxLength={1000} disabled={pending || !canAct} /></SsooField>
-      {(approve.error || reject.error) && <SsooErrorNotice error={approve.error || reject.error} actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: pending || rechecking }]} />}
-      <div className="flex gap-2"><Button disabled={pending || !canAct || !memo.trim() || !roles.data?.data?.some(role => role.roleCode === roleCode)} onClick={() => decide(true)}>가입 승인</Button><Button variant="outline" disabled={pending || !canAct || !memo.trim()} onClick={() => decide(false)}>가입 반려</Button><Button variant="outline" disabled={pending} onClick={() => { void close(); }}>취소</Button></div>
-    </>}
-  </div></SsooWorkspaceDialogContent></Dialog>{dialog}</>;
+  return <><Dialog open onOpenChange={open => { if (!open) void close(); }}><SsooWorkspaceDialogContent size="detail">
+    <DialogHeader><DialogTitle>가입 신청 상세</DialogTitle><DialogDescription>신청자 정보와 처리 결과를 확인하고 승인 또는 반려합니다.</DialogDescription></DialogHeader>
+
+    <DialogBody>
+      <div className="min-w-0 space-y-4 text-sm"><SsooFormGrid>
+        <SsooFormRegion><dl className="space-y-2 break-words"><dt>신청자</dt><dd>{request.displayName || '—'} · {request.email}</dd><dt>외부 계정</dt><dd>{request.providerCode} · {request.tenantId} · {request.subjectId}</dd><dt>상태·시각</dt><dd>{labels[request.statusCode]} · 신청 {date(request.requestedAt)} · 처리 {date(request.decidedAt)}</dd><dt>처리 사유·운영자</dt><dd>{request.decisionMemo || '—'} · {request.decidedByUserId || '—'}</dd>{request.createdUserId && <><dt>연결 사용자</dt><dd>#{request.createdUserId}</dd></>}</dl></SsooFormRegion>
+        <SsooFormRegion><OperationHistoryButton filter={{ category: 'registration', subjectId: request.registrationRequestId }} beforeNavigate={canLeave} onNavigate={onDone} /></SsooFormRegion>
+        <SsooFormRegion><Button type="button" variant="outline" disabled={pending || rechecking} onClick={() => { void onRecheck(); }}>가입 신청 상태 새로고침</Button></SsooFormRegion>
+
+        {request.statusCode !== 'pending' && dirty ? <SsooFormRegion><p role="status">이미 {labels[request.statusCode] ?? request.statusCode} 처리된 가입 신청입니다. 작성한 입력을 확인한 뒤 닫아 주세요.</p></SsooFormRegion> : null}
+        {(request.statusCode === 'pending' || dirty) && <>
+          {roles.isError && <SsooFormRegion><SsooErrorNotice error={roles.error} actions={[{ label: '승인 역할 다시 조회', onClick: () => roles.refetch() }]} /></SsooFormRegion>}
+          <SsooEntityPickerField label="신규 계정의 플랫폼 기본 역할"
+            scopeKey={`registration-role:${actor ?? ''}:${request.registrationRequestId}:${request.statusCode}`}
+            open={rolePickerOpen} onOpenChange={value => { setRolePickerOpen(value); if (value) { setRoleSearch(''); setRoleQuery(''); } }}
+            disabled={pending || !canAct || roles.isLoading}
+            selection={{ key: roleCode, title: `${roles.data?.data?.find(item => item.roleCode === roleCode)?.roleName ?? '현재 역할 · 확인 필요'} (${roleCode})` }}
+            query={roleSearch} onQueryChange={setRoleSearch} onSearch={setRoleQuery} placeholder="역할 이름 또는 코드"
+            onSelect={role => { if (pending || !canActRef.current || !roles.data?.data?.some(item => item.roleCode === role.roleCode)) return false; if (role.roleCode === roleCode) return; setRoleCode(role.roleCode); }}
+            picker={{
+              items: (roles.data?.data ?? []).filter(item => `${item.roleName} ${item.roleCode}`.toLocaleLowerCase().includes(roleQuery.toLocaleLowerCase())),
+              itemKey: item => item.roleCode, columnLabels: { title: '플랫폼 기본 역할', detail: '역할 코드' },
+              describe: role => ({ title: role.roleName, detail: role.roleCode, selectLabel: `${role.roleName} 선택` }),
+              loading: roles.isFetching, error: roles.error, errorActions: [{ label: '승인 역할 다시 조회', onClick: () => roles.refetch() }],
+              empty: { message: '선택할 수 있는 플랫폼 기본 역할이 없습니다.' },
+            }}
+          />
+          <SsooFormRegion><p className="text-xs text-muted-foreground">같은 이메일의 기존 계정에 연결하는 경우 기존 역할은 유지됩니다. 중지된 계정은 사용자 관리에서 상태를 먼저 확인하세요.</p></SsooFormRegion>
+          <SsooField span="full" label="가입 승인·반려 사유" required><Textarea value={memo} onChange={event => setMemo(event.target.value)} maxLength={1000} disabled={pending || !canAct} /></SsooField>
+
+        </>}
+      </SsooFormGrid></div>
+    </DialogBody>
+    <DialogFooter feedback={(current.error || (request.statusCode === 'pending' && !current.error && !rechecking && !verifiedPending) || ((request.statusCode === 'pending' || dirty) && (approve.error || reject.error))) ? <>{current.error ? <SsooErrorNotice error={current.error} actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}{request.statusCode === 'pending' && !current.error && !rechecking && !verifiedPending ? <SsooErrorNotice message="대기 목록에서 이 가입 신청의 현재 상태를 확인할 수 없습니다. 다시 조회한 후 처리해 주세요. 입력은 유지됩니다." actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}{(request.statusCode === 'pending' || dirty) && <>{(approve.error || reject.error) && <SsooErrorNotice error={approve.error || reject.error} actions={[{ label: '가입 신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: pending || rechecking }]} />}</>}</> : null}>{request.statusCode === 'pending' || dirty ? <><Button type="button" disabled={pending || !canAct || !memo.trim() || !roles.data?.data?.some(role => role.roleCode === roleCode)} onClick={() => decide(true)}>가입 승인</Button><Button type="button" variant="outline" disabled={pending || !canAct || !memo.trim()} onClick={() => decide(false)}>가입 반려</Button><Button type="button" variant="outline" disabled={pending} onClick={() => { void close(); }}>취소</Button></> : <Button type="button" variant="outline" disabled={pending} onClick={() => { void close(); }}>닫기</Button>}
+    </DialogFooter>
+
+  </SsooWorkspaceDialogContent></Dialog>{dialog}</>;
 }

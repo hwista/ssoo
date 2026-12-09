@@ -1,6 +1,6 @@
 'use client';
 
-import { useSsooWorkspaceConfirm, SsooViewTabs, useSsooWorkspaceView, SsooField, SsooErrorNotice, SsooErrorPanel, SsooWorkspaceSection, useSsooUnsavedChanges, ssooToast } from '@ssoo/web-shell';
+import { useSsooWorkspaceConfirm, SsooViewTabs, useSsooWorkspaceView, SsooField, SsooFormGrid, SsooErrorNotice, SsooErrorPanel, SsooWorkspaceSection, useSsooUnsavedChanges, ssooToast } from '@ssoo/web-shell';
 import { useId, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -1043,15 +1043,13 @@ function UserSettingsSurface({
       <div id="ssoo-user-settings-account" className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card p-4" data-testid="account-profile-settings">
         <h2 className="text-body-md font-semibold text-ssoo-content-strong">계정 프로필</h2>
         <p className="mt-1 text-caption text-muted-foreground">로그인 ID {accountProfile.loginId} · 시스템 역할 {accountProfile.roleCode}</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4"><SsooFormGrid columns={2}>
           <TextField label="이름" value={accountForm.userName} onChange={(value) => onAccountChange({ ...accountForm, userName: value })} />
           <TextField label="부서" value={accountForm.departmentCode} onChange={(value) => onAccountChange({ ...accountForm, departmentCode: value })} />
           <TextField label="직책" value={accountForm.positionCode} onChange={(value) => onAccountChange({ ...accountForm, positionCode: value })} />
           <TextField label="전화번호" value={accountForm.phone} onChange={(value) => onAccountChange({ ...accountForm, phone: value })} />
-          <div className="md:col-span-2">
-            <TextField label="이메일" value={accountForm.email} onChange={(value) => onAccountChange({ ...accountForm, email: value })} />
-          </div>
-        </div>
+          <TextField label="이메일" value={accountForm.email} onChange={(value) => onAccountChange({ ...accountForm, email: value })} />
+        </SsooFormGrid></div>
       </div>
 
       {!form ? <div id="ssoo-user-settings-basic"><div id="ssoo-user-settings-profile-intro" />{profileUnavailable}</div> : <>
@@ -1060,13 +1058,13 @@ function UserSettingsSurface({
       <div className="rounded-lg border border-ssoo-content-border bg-card p-4">
         <div id="ssoo-user-settings-basic" className="scroll-mt-4" />
         <h2 className="text-body-md font-semibold text-ssoo-content-strong">기본 정보</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4"><SsooFormGrid columns={2}>
           <TextField label="표시 이름" value={form.displayName} onChange={(value) => onChange({ ...form, displayName: value })} />
           <TextField label="아바타 이미지 URL" value={form.avatarUrl} onChange={(value) => onChange({ ...form, avatarUrl: value })} />
           <TextField label="커버 이미지 URL" value={form.coverImageUrl} onChange={(value) => onChange({ ...form, coverImageUrl: value })} />
           <TextField label="웹사이트 URL" value={form.websiteUrl} onChange={(value) => onChange({ ...form, websiteUrl: value })} />
           <TextField label="LinkedIn URL" value={form.linkedinUrl} onChange={(value) => onChange({ ...form, linkedinUrl: value })} />
-        </div>
+        </SsooFormGrid></div>
       </div>
 
       <div className="rounded-lg border border-ssoo-content-border bg-card p-4">
@@ -1087,11 +1085,11 @@ function UserSettingsSurface({
           <h2 className="text-body-md font-semibold text-ssoo-content-strong">비밀번호 변경</h2>
         </div>
         <p className="mt-1 text-caption text-muted-foreground">현재 비밀번호를 확인한 뒤 새 비밀번호로 변경합니다.</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <label className="block" htmlFor="account-current-password"><span className="text-caption font-medium text-muted-foreground">현재 비밀번호</span><Input disabled={isChangingPassword} id="account-current-password" name="current-password" type="password" autoComplete="current-password" data-ssoo-input-intent="credential-current-password" value={passwordForm.currentPassword} onChange={(event) => onPasswordChange({ ...passwordForm, currentPassword: event.target.value })} data-testid="current-password" className="mt-1" /></label>
-          <label className="block" htmlFor="account-new-password"><span className="text-caption font-medium text-muted-foreground">새 비밀번호</span><Input disabled={isChangingPassword} id="account-new-password" name="new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-new-password" value={passwordForm.newPassword} onChange={(event) => onPasswordChange({ ...passwordForm, newPassword: event.target.value })} data-testid="new-password" className="mt-1" /></label>
-          <label className="block" htmlFor="account-confirm-password"><span className="text-caption font-medium text-muted-foreground">새 비밀번호 확인</span><Input disabled={isChangingPassword} id="account-confirm-password" name="confirm-new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-confirm-password" value={passwordForm.confirmPassword} onChange={(event) => onPasswordChange({ ...passwordForm, confirmPassword: event.target.value })} data-testid="confirm-password" className="mt-1" /></label>
-        </div>
+        <div className="mt-4"><SsooFormGrid columns={3}>
+          <SsooField label="현재 비밀번호" htmlFor="account-current-password"><Input disabled={isChangingPassword} id="account-current-password" name="current-password" type="password" autoComplete="current-password" data-ssoo-input-intent="credential-current-password" value={passwordForm.currentPassword} onChange={(event) => onPasswordChange({ ...passwordForm, currentPassword: event.target.value })} data-testid="current-password" /></SsooField>
+          <SsooField label="새 비밀번호" htmlFor="account-new-password"><Input disabled={isChangingPassword} id="account-new-password" name="new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-new-password" value={passwordForm.newPassword} onChange={(event) => onPasswordChange({ ...passwordForm, newPassword: event.target.value })} data-testid="new-password" /></SsooField>
+          <SsooField label="새 비밀번호 확인" htmlFor="account-confirm-password"><Input disabled={isChangingPassword} id="account-confirm-password" name="confirm-new-password" type="password" autoComplete="new-password" data-ssoo-input-intent="credential-confirm-password" value={passwordForm.confirmPassword} onChange={(event) => onPasswordChange({ ...passwordForm, confirmPassword: event.target.value })} data-testid="confirm-password" /></SsooField>
+        </SsooFormGrid></div>
         <div ref={passwordFeedbackRef}>
         {passwordError ? <SsooErrorNotice message={passwordError} className="mt-3" /> : null}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -1203,19 +1201,18 @@ function UserProfileSurfaceView({
           </div>
 
           {isEditing ? (
-            <fieldset disabled={isMutating} className="grid gap-3 md:grid-cols-2">
-              <div className="md:col-span-2"><SsooField label="프로필 소개">
+            <fieldset disabled={isMutating} className="min-w-0"><SsooFormGrid>
+              <SsooField label="프로필 소개" span="full">
                 <Textarea
                   value={form.bio}
                   onChange={(event) => onChange({ ...form, bio: event.target.value })}
                   placeholder="프로필 소개"
                   className="min-h-24 w-full rounded-md border border-ssoo-content-border px-3 py-2 text-body-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-ssoo-primary"
                 /></SsooField>
-              </div>
               <SsooField label="커버 이미지 URL"><TextInput value={form.coverImageUrl} placeholder="커버 이미지 URL" onChange={(value) => onChange({ ...form, coverImageUrl: value })} /></SsooField>
               <SsooField label="LinkedIn URL"><TextInput value={form.linkedinUrl} placeholder="LinkedIn URL" onChange={(value) => onChange({ ...form, linkedinUrl: value })} /></SsooField>
               <SsooField label="웹사이트 URL"><TextInput value={form.websiteUrl} placeholder="웹사이트 URL" onChange={(value) => onChange({ ...form, websiteUrl: value })} /></SsooField>
-            </fieldset>
+            </SsooFormGrid></fieldset>
           ) : profile.bio ? (
             <p className="whitespace-pre-wrap text-body-sm text-ssoo-content">{profile.bio}</p>
           ) : null}
@@ -1378,10 +1375,7 @@ function TextField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block">
-      <span className="text-caption font-medium text-muted-foreground">{label}</span>
-      <TextInput value={value} onChange={onChange} />
-    </label>
+    <SsooField label={label}><TextInput value={value} onChange={onChange} /></SsooField>
   );
 }
 
@@ -1399,7 +1393,6 @@ function TextInput({
       value={value}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
-      className="mt-1 h-control-h w-full rounded-md border border-ssoo-content-border px-3 text-body-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-ssoo-primary"
     />
   );
 }

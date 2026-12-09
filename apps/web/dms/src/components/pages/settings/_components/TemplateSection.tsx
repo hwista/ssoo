@@ -1,3 +1,4 @@
+import { SsooFormGrid, SsooField } from '@ssoo/web-shell';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 import type { Dispatch, SetStateAction } from 'react';
 import { BadgeCheck, Check, FileUp, Trash2 } from 'lucide-react';
@@ -50,25 +51,22 @@ export function TemplateSection({
     <div className="space-y-3 pb-20">
       <article id={anchorIds['template-create']} className="scroll-mt-4 rounded-lg border border-ssoo-content-border bg-card px-4 py-3">
         <h3 className="text-label-strong text-ssoo-primary">템플릿 추가</h3>
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">템플릿 이름</span>
+        <div className="mt-3"><SsooFormGrid>
+          <SsooField label="템플릿 이름">
             <Input
               value={templateDraft.name}
               onChange={(event) => setTemplateDraft((prev) => ({ ...prev, name: event.target.value }))}
               placeholder="템플릿 이름"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">설명</span>
+          </SsooField>
+          <SsooField label="설명">
             <Input
               value={templateDraft.description}
               onChange={(event) => setTemplateDraft((prev) => ({ ...prev, description: event.target.value }))}
               placeholder="설명"
             />
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">공개 범위</span>
+          </SsooField>
+          <SsooField label="공개 범위">
             <NativeSelect
               value={templateDraft.scope}
               onChange={(event) => setTemplateDraft((prev) => ({ ...prev, scope: event.target.value as TemplateScope }))}
@@ -76,9 +74,8 @@ export function TemplateSection({
               <option value="personal">개인 템플릿</option>
               <option value="global">전역 템플릿</option>
             </NativeSelect>
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">서식 종류</span>
+          </SsooField>
+          <SsooField label="서식 종류">
             <NativeSelect
               value={templateDraft.kind}
               onChange={(event) => setTemplateDraft((prev) => ({
@@ -90,9 +87,8 @@ export function TemplateSection({
               <option value="document">문서 템플릿</option>
               <option value="folder">폴더 템플릿</option>
             </NativeSelect>
-          </label>
-          <label className="min-w-0 space-y-1">
-            <span className="text-caption text-ssoo-primary/70">사용 목적</span>
+          </SsooField>
+          <SsooField label="사용 목적">
             <NativeSelect
               value={templateDraft.usage}
               disabled={templateDraft.kind !== 'document'}
@@ -106,17 +102,16 @@ export function TemplateSection({
               <option value="bms-contract-document">BMS 계약서</option>
               <option value="bms-opportunity-contract-document">BMS 영업기회 계약서</option>
             </NativeSelect>
-          </label>
-        </div>
-        <label className="mt-2 block space-y-1">
-          <span className="text-caption text-ssoo-primary/70">템플릿 본문</span>
+          </SsooField>
+        <SsooField label="템플릿 본문" span="full">
           <Textarea
             value={templateDraft.content}
             onChange={(event) => setTemplateDraft((prev) => ({ ...prev, content: event.target.value }))}
             placeholder="템플릿 본문 (마크다운/텍스트)"
             className="min-h-[120px]"
           />
-        </label>
+        </SsooField>
+        </SsooFormGrid></div>
         <div className="mt-2 flex justify-end">
           <Button
             type="button"

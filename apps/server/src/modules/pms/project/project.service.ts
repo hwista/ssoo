@@ -1428,7 +1428,7 @@ export class ProjectService {
     );
     const organizations = await this.db.client.organization.findMany({
       where: {
-        orgType: 'external',
+        scope: 'external',
         orgCode: {
           in: customers.map((customer) => customer.customerCode),
         },

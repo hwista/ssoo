@@ -5,13 +5,14 @@ import Image from 'next/image';
 import { Maximize2, Minus, Plus, X } from 'lucide-react';
 import { TransformWrapper, TransformComponent, useControls } from 'react-zoom-pan-pinch';
 import { resolveImageSrc } from '@/lib/utils/linkUtils';
-import { Button } from '@ssoo/web-ui';
+import { Button, Dialog, DialogTitle } from '@ssoo/web-ui';
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
 function LightboxControls({ scale, onClose }: { scale: number; onClose: () => void }) {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
     <div
-      className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[101] flex items-center gap-1 rounded-full bg-foreground/60 px-3 py-1.5 backdrop-blur-sm"
+      className="flex flex-wrap items-center justify-center gap-2 rounded-md bg-foreground/80 px-3 py-2"
       onClick={(e) => e.stopPropagation()}
     >
       <Button variant="plain" size="plain" onClick={() => zoomOut(0.5)} className="rounded-full p-1.5 text-primary-foreground/80 hover:bg-primary-foreground/20 hover:text-primary-foreground transition-colors" title="축소">
@@ -40,6 +41,7 @@ export interface ImageLightboxProps {
   /** 이미지 URL (blob, 내부 경로, 외부 URL 모두 가능) */
   src: string;
   alt?: string;
+  returnFocus?: () => HTMLElement | null;
 }
 
 /**
@@ -47,7 +49,7 @@ export interface ImageLightboxProps {
  * 줌/팬/핀치 + ESC 닫기를 지원한다.
  * 미리보기 모달 없이 바로 전체화면으로 열릴 때 사용.
  */
-export function ImageLightbox({ open, onClose, src, alt = '이미지' }: ImageLightboxProps) {
+export function ImageLightbox({ open, onClose, src, alt = '이미지', returnFocus }: ImageLightboxProps) {
   const [scale, setScale] = React.useState(1);
 
   React.useEffect(() => {
@@ -55,19 +57,6 @@ export function ImageLightbox({ open, onClose, src, alt = '이미지' }: ImageLi
       setScale(1);
     }
   }, [open]);
-
-  // ESC 키 닫기
-  React.useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [open, onClose]);
 
   const resolvedSrc = React.useMemo(() => {
     if (!src) return null;
@@ -77,11 +66,8 @@ export function ImageLightbox({ open, onClose, src, alt = '이미지' }: ImageLi
   if (!open || !resolvedSrc) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] bg-foreground/80"
-      role="dialog"
-      aria-label="이미지 확대 보기"
-    >
+    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <SsooWorkspaceDialogContent size="media" returnFocus={returnFocus} aria-describedby={undefined}>
       <TransformWrapper
         initialScale={1}
         minScale={0.5}
@@ -91,11 +77,13 @@ export function ImageLightbox({ open, onClose, src, alt = '이미지' }: ImageLi
         doubleClick={{ mode: 'reset' }}
         onTransformed={(_, state) => setScale(state.scale)}
       >
+        <SsooWorkspaceDialogHeader><DialogTitle>{alt} 확대 보기</DialogTitle></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody layout="media">
         <TransformComponent
-          wrapperStyle={{ width: '100vw', height: '100vh' }}
-          contentStyle={{ width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          wrapperStyle={{ width: '100%', height: '100%' }}
+          contentStyle={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          <div className="relative h-[90vh] w-[90vw]">
+          <div className="relative h-[min(60dvh,42rem)] w-full min-w-[min(70vw,60rem)]">
             <Image
               src={resolvedSrc}
               alt={alt}
@@ -108,17 +96,11 @@ export function ImageLightbox({ open, onClose, src, alt = '이미지' }: ImageLi
           </div>
         </TransformComponent>
 
-        <LightboxControls scale={scale} onClose={onClose} />
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter><LightboxControls scale={scale} onClose={onClose} /></SsooWorkspaceDialogFooter>
       </TransformWrapper>
 
-      {/* 우상단 닫기 */}
-      <Button variant="plain" size="plain"
-        className="absolute top-4 right-4 z-[101] rounded-full bg-primary-foreground/20 p-2 text-primary-foreground hover:bg-primary-foreground/40 transition-colors"
-        onClick={onClose}
-        aria-label="닫기"
-      >
-        <X className="h-5 w-5" />
-      </Button>
-    </div>
+      </SsooWorkspaceDialogContent>
+    </Dialog>
   );
 }

@@ -1,6 +1,19 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
+import {
+  SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody,
+  SsooWorkspaceDialogForm,
+  SsooWorkspaceDialogFooter,
+  resolveSsooError,
+  SsooField,
+  SsooFormGrid,
+  SsooWorkspaceDialogContent,
+  useSsooEditorExit,
+  useSsooUnsavedChanges,
+  SsooErrorNotice,
+} from '@ssoo/web-shell';
 
-import { resolveSsooError, SsooField, SsooWorkspaceDialogContent, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PmsProjectAccessFeatures } from '@ssoo/types/pms';
@@ -8,8 +21,7 @@ import { useProjectAccess } from '@/hooks/queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProjectRecordResource } from '@/lib/record-edit-resource';
 import { Button, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
-import { SsooErrorNotice } from '@ssoo/web-shell';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ProjectMemberOwnerSelect } from './tabs/ProjectMemberOwnerSelect';
 export { editDate, savedDate } from '@/lib/project-record-edit';
 
@@ -17,7 +29,7 @@ export interface ProjectEditField {
   key: string;
   label: string;
   value: string | number | null | undefined;
-  type?: 'text' | 'textarea' | 'date' | 'datetime-local' | 'number' | 'member';
+  type?: 'text' | 'textarea' | 'date' | 'datetime-local' | 'number' | 'member' | 'entity';
   required?: boolean;
   min?: number;
   max?: number;
@@ -91,6 +103,7 @@ function RecordEditor({ initial, read, trigger, onClosed }: {
   const [values, setValues] = useState(baseline);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [requiredEntityError, setRequiredEntityError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const access = useProjectAccess(projectId);
@@ -122,9 +135,12 @@ function RecordEditor({ initial, read, trigger, onClosed }: {
   return <>
     <Dialog open={open} onOpenChange={next => { if (!next) close(); }}>
       <SsooWorkspaceDialogContent size="detail" returnFocus={trigger}>
-        <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{target}</DialogDescription></DialogHeader>
-        <form onSubmit={async event => {
+        <SsooWorkspaceDialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{target}</DialogDescription></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogForm onSubmit={async event => {
           event.preventDefault(); if (disabled || inFlight.current) return;
+          const missingEntity = fields.find(field => field.type === 'entity' && field.required && !values[field.key]);
+          if (missingEntity) { setRequiredEntityError(missingEntity.key); return; }
+          setRequiredEntityError(null);
           inFlight.current = true;
           setSaving(true); setError(null);
           try {
@@ -138,26 +154,35 @@ function RecordEditor({ initial, read, trigger, onClosed }: {
             if (mounted.current) finish();
           } catch (failure) { if (mounted.current) setError(failure); }
           finally { inFlight.current = false; if (mounted.current) setSaving(false); }
-        }} className="space-y-3">
-          {fields.map(field => <SsooField key={field.key} label={field.label} required={field.required} group={field.type === 'member'}>
-            {controlProps => field.type === 'member' ? <ProjectMemberOwnerSelect controlProps={controlProps} projectId={projectId} value={values[field.key]} disabled={disabled || saving} onChange={value => setValues(previous => ({ ...previous, [field.key]: value ?? '' }))} />
-              : field.options ? <NativeSelect {...controlProps} value={values[field.key] ?? ''} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))}>
-                {values[field.key] && !(values[field.key] in field.options) && <option value={values[field.key]}>{values[field.key]} (현재 값)</option>}
-                {Object.entries(field.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </NativeSelect> : field.type === 'textarea' ? <Textarea {...controlProps} value={values[field.key] ?? ''} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))} />
-                : <Input {...controlProps} type={field.type ?? 'text'} value={values[field.key] ?? ''} min={field.min} max={field.max} step={field.type === 'number' ? 'any' : undefined} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))} />}
-          </SsooField>)}
-          {access.isError && <SsooErrorNotice error={access.error} actions={[{ label: '권한 다시 확인', onClick: () => access.refetch(), intent: 'retry' }]} />}
-          {resourceState?.fetchStatus === 'fetching' && <p role="status" className="text-sm text-muted-foreground">현재 목록을 확인하고 있습니다.</p>}
-          {resourceState?.status === 'error' && <SsooErrorNotice error={resourceState.error} actions={[{ label: '목록 다시 조회', onClick: retryRead, intent: 'retry', disabled: saving }]} />}
-          {resourceReady && !recordEditable && <SsooErrorNotice message="대상이 삭제되었거나 처리 상태가 바뀌어 저장할 수 없습니다. 입력은 유지됩니다." actions={[{ label: '목록 다시 조회', onClick: retryRead, intent: 'retry', disabled: saving }]} />}
-          {!access.isError && !access.isLoading && !access.data?.data?.features[initial.capability] && <SsooErrorNotice compact>현재 편집 권한이 없습니다. 입력은 유지됩니다.</SsooErrorNotice>}
-          {error != null && resourceState?.status !== 'error' && recordEditable && <SsooErrorNotice error={error} actions={[{
-            label: '목록 다시 조회', intent: 'retry', disabled: saving,
-            onClick: retryRead,
-          }]} />}
-          <DialogFooter><Button type="button" variant="outline" onClick={close}>취소</Button><Button type="submit" disabled={disabled || saving}>{saving ? '저장 중…' : '변경 저장'}</Button></DialogFooter>
-        </form>
+        }}>
+          <SsooWorkspaceDialogBody>
+            <SsooFormGrid>
+              {fields.map(field => field.type === 'entity' ? <PmsEntityPicker key={field.key} label={field.label} scopeKey={`${projectId}:${initial.recordKey}:${field.key}`} value={values[field.key]}
+                options={Object.entries(field.options ?? {}).map(([value, label]) => ({ value, label }))} disabled={disabled || saving} required={field.required} fieldError={requiredEntityError === field.key ? `${field.label} 항목을 선택해 주세요.` : undefined}
+                onChange={value => { setValues(previous => ({ ...previous, [field.key]: value })); if (requiredEntityError === field.key) setRequiredEntityError(null); }} />
+                : field.type === 'member' ? <ProjectMemberOwnerSelect key={field.key} presentation="picker" scopeKey={`${initial.recordKey}:${field.key}`} ariaLabel={field.label} projectId={projectId} value={values[field.key]} disabled={disabled || saving}
+                  onChange={value => setValues(previous => ({ ...previous, [field.key]: value ?? '' }))} />
+                  : <SsooField key={field.key} label={field.label} required={field.required} span={field.type === 'textarea' ? 'full' : 1}>
+                    {controlProps => field.options ? <NativeSelect {...controlProps} value={values[field.key] ?? ''} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))}>
+                      {values[field.key] && !(values[field.key] in field.options) && <option value={values[field.key]}>{values[field.key]} (현재 값)</option>}
+                      {Object.entries(field.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </NativeSelect> : field.type === 'textarea' ? <Textarea {...controlProps} value={values[field.key] ?? ''} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))} />
+                      : <Input {...controlProps} type={field.type ?? 'text'} value={values[field.key] ?? ''} min={field.min} max={field.max} step={field.type === 'number' ? 'any' : undefined} disabled={disabled || saving} onChange={event => setValues(previous => ({ ...previous, [field.key]: event.target.value }))} />}
+                  </SsooField>)}
+            </SsooFormGrid>
+          </SsooWorkspaceDialogBody>
+          <SsooWorkspaceDialogFooter feedback={<>
+            {access.isError && <SsooErrorNotice error={access.error} actions={[{ label: '권한 다시 확인', onClick: () => access.refetch(), intent: 'retry' }]} />}
+            {resourceState?.fetchStatus === 'fetching' && <p role="status" className="text-sm text-muted-foreground">현재 목록을 확인하고 있습니다.</p>}
+            {resourceState?.status === 'error' && <SsooErrorNotice error={resourceState.error} actions={[{ label: '목록 다시 조회', onClick: retryRead, intent: 'retry', disabled: saving }]} />}
+            {resourceReady && !recordEditable && <SsooErrorNotice message="대상이 삭제되었거나 처리 상태가 바뀌어 저장할 수 없습니다. 입력은 유지됩니다." actions={[{ label: '목록 다시 조회', onClick: retryRead, intent: 'retry', disabled: saving }]} />}
+            {!access.isError && !access.isLoading && !access.data?.data?.features[initial.capability] && <SsooErrorNotice compact>현재 편집 권한이 없습니다. 입력은 유지됩니다.</SsooErrorNotice>}
+            {error != null && resourceState?.status !== 'error' && recordEditable && <SsooErrorNotice error={error} actions={[{
+              label: '목록 다시 조회', intent: 'retry', disabled: saving,
+              onClick: retryRead,
+            }]} />}
+          </>}><Button type="button" variant="outline" onClick={close}>취소</Button><Button type="submit" disabled={disabled || saving}>{saving ? '저장 중…' : '변경 저장'}</Button></SsooWorkspaceDialogFooter>
+        </SsooWorkspaceDialogForm>
       </SsooWorkspaceDialogContent>
     </Dialog>
     {exit.dialog}

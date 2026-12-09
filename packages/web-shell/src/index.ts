@@ -541,9 +541,13 @@ export type { SsooWorkspaceSummaryItem } from './workspace-section';
 export { SsooWorkspaceCollection } from './workspace-collection';
 export type { SsooWorkspaceCollectionProps } from './workspace-collection';
 export { SsooWorkspaceFilters, SsooWorkspaceFilterField } from './workspace-filters';
-export { SsooWorkspaceDialogContent } from './workspace-dialog';
+export { SsooWorkspaceDialogContent, SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogHeader,
+  SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter, SsooWorkspaceDialogForm } from './workspace-dialog';
+export type { SsooWorkspaceDialogSize } from './workspace-dialog';
 export { SsooWorkspacePicker } from './workspace-picker';
-export { SsooSettingsFields, SsooField, SsooToggleField } from './settings-fields';
+export { SsooSettingsFields, SsooField, SsooToggleField, SsooReadonlyField } from './settings-fields';
+export { SsooFormGrid, SsooFormRegion } from './form-grid';
+export type { SsooFieldSpan } from './form-grid';
 export type { SsooFieldControlProps } from './settings-fields';
 export type { SsooWorkspacePickerProps } from './workspace-picker';
 
@@ -562,3 +566,5 @@ export { SsooProgramLink } from './program-link';
 export { refreshSsooMdiCache } from './mdi-tools';
 
 export { SsooSearchableSelect } from './searchable-select';
+export { SsooEntitySearch, SsooEntityPickerField } from './entity-picker-field';
+export type { SsooEntitySearchProps, SsooEntityPickerSelection, SsooEntityPickerResults, SsooEntityPickerFieldProps } from './entity-picker-field';

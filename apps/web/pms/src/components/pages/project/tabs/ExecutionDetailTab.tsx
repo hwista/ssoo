@@ -1,6 +1,8 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, SsooFormRegion, SsooReadonlyField, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 
 
@@ -15,13 +17,6 @@ import { FormField } from '@/components/common';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Pencil, Save, X } from 'lucide-react';
 import type { Project, ProjectExecutionDetail } from '@/lib/api/endpoints/projects';
 import { formatPmsAmount, formatPmsDate } from '@/lib/pms-format';
@@ -35,7 +30,6 @@ const executionEditableSchema = upsertExecutionDetailSchema.pick({
   memo: true,
 });
 
-const EMPTY_PROJECT_VALUE = '__none__';
 
 const formatProjectOption = (project: Project) =>
   `${project.projectName} · PRJ-${String(project.id).padStart(6, '0')} · ${project.statusCode}/${project.stageCode}`;
@@ -77,6 +71,7 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
   const {
     data: projectLookupResponse,
     isLoading: isProjectLookupLoading,
+    isFetching: isProjectLookupFetching,
     isError: isProjectLookupError,
     refetch: refetchProjectLookup,
   } = useProjectList(
@@ -197,25 +192,16 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="col-span-2 lg:col-span-3 grid grid-cols-2 lg:grid-cols-3 gap-4 rounded border border-border bg-muted/20 p-3 text-sm">
-          <div>
-            <p className="text-muted-foreground mb-1">계약 체결일</p>
-            <p>{formatPmsDate(detail?.contractSignedAt)}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-1">계약 금액</p>
-            <p>{formatPmsAmount(detail?.contractAmount, detail?.contractUnitCode ?? '')}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-1">청구 유형</p>
-            <p>{detail?.billingTypeCode || '-'}</p>
-          </div>
-        </div>
-        <FormField label="납품 방식" error={form.formState.errors.deliveryMethodCode?.message}>
-          <Input aria-label="납품 방식" {...form.register('deliveryMethodCode')} placeholder="예: 온프레미스, 클라우드" />
-        </FormField>
-        <div className="col-span-2 lg:col-span-2 grid grid-cols-1 gap-3 md:grid-cols-[minmax(180px,0.8fr),minmax(240px,1.2fr)]">
+      <fieldset disabled={upsertMutation.isPending} className="min-w-0">
+        <SsooFormGrid>
+          <SsooFormRegion><div className="rounded border border-border bg-muted/20 p-3"><SsooFormGrid columns={3}>
+            <SsooReadonlyField label="계약 체결일" value={formatPmsDate(detail?.contractSignedAt)} />
+            <SsooReadonlyField label="계약 금액" value={formatPmsAmount(detail?.contractAmount, detail?.contractUnitCode ?? '')} />
+            <SsooReadonlyField label="청구 유형" value={detail?.billingTypeCode || '-'} />
+          </SsooFormGrid></div></SsooFormRegion>
+          <FormField label="납품 방식" error={form.formState.errors.deliveryMethodCode?.message}>
+            <Input aria-label="납품 방식" {...form.register('deliveryMethodCode')} placeholder="예: 온프레미스, 클라우드" />
+          </FormField>
           <FormField label="프로젝트 검색">
             <SsooSearchInput
               id="pms-execution-next-project-lookup-input"
@@ -227,37 +213,14 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
               onChange={(event) => setProjectSearch(event.target.value)}
             />
           </FormField>
-          <FormField group label="후속 프로젝트">{controlProps => <>
-            <Select
-              value={selectedNextProjectId || EMPTY_PROJECT_VALUE}
-              onValueChange={(value) => {
-                form.setValue(
-                  'nextProjectId',
-                  value === EMPTY_PROJECT_VALUE ? undefined : Number(value),
-                  { shouldDirty: true, shouldValidate: true },
-                );
-              }}
-              disabled={isProjectLookupLoading || (projectOptions.length === 0 && !selectedNextProjectId)}
-            >
-              <SelectTrigger {...controlProps} aria-label="후속 프로젝트">
-                <SelectValue placeholder={isProjectLookupLoading ? '조회 중...' : '프로젝트 선택'} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={EMPTY_PROJECT_VALUE}>선택 안함</SelectItem>
-                {selectedNextProjectId && !selectedNextProject ? (
-                  <SelectItem value={selectedNextProjectId}>
-                    프로젝트 정보 조회 필요
-                  </SelectItem>
-                ) : null}
-                {projectOptions.map((project) => (
-                  <SelectItem key={String(project.id)} value={String(project.id)}>
-                    {formatProjectOption(project)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </>}</FormField>
-          <p className="md:col-span-2 text-xs text-muted-foreground">
+          <PmsEntityPicker changeOnly label="후속 프로젝트" scopeKey={`project:${projectId}:next-project`}
+            value={selectedNextProjectId} selectedLabel="프로젝트 정보 조회 필요"
+            options={projectOptions.map(item => ({ value: String(item.id), label: formatProjectOption(item), caption: formatProjectContext(item) }))}
+            disabled={upsertMutation.isPending || !canEditProject} loading={isProjectLookupLoading || isProjectLookupFetching}
+            error={isProjectLookupError ? '프로젝트 조회 결과를 불러오지 못했습니다.' : undefined}
+            onRetry={() => { void refetchProjectLookup(); }} fieldError={form.formState.errors.nextProjectId?.message}
+            onChange={value => { form.setValue('nextProjectId', value ? Number(value) : undefined, { shouldDirty: true, shouldValidate: true }); }} />
+          <SsooFormRegion><p className="text-xs text-muted-foreground">
             {isProjectLookupError ? (
               <SsooErrorNotice as="span" compact>
                 프로젝트 조회 결과를 불러오지 못했습니다.{' '}
@@ -276,13 +239,11 @@ export function ExecutionDetailTab({ projectId, detail, onSaved }: Props) {
             ) : (
               '조회 가능한 프로젝트 중 후속으로 연결할 대상을 선택합니다.'
             )}
-          </p>
-        </div>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모" error={form.formState.errors.memo?.message}>
+          </p></SsooFormRegion>
+          <FormField span="full" label="메모" error={form.formState.errors.memo?.message}>
             <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
-        </div>
+        </SsooFormGrid>
       </fieldset>
     </div>
   );

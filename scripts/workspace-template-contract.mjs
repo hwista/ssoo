@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 const frames = new Set(['SsooWorkspacePage', 'SsooDataWorkspacePage', 'SsooSettingsPage']);
-const recipes = new Set([...frames, 'SsooWorkspaceSection', 'SsooWorkspaceCollection', 'SsooWorkspaceSummary', 'SsooWorkspaceDisclosure', 'SsooWorkspaceFilters', 'SsooWorkspaceFilterField', 'SsooWorkspacePicker', 'SsooWorkspaceResults', 'SsooWorkspaceDialogContent', 'SsooSettingsFields']);
+const recipes = new Set([...frames, 'SsooWorkspaceSection', 'SsooWorkspaceCollection', 'SsooWorkspaceSummary', 'SsooWorkspaceDisclosure', 'SsooWorkspaceFilters', 'SsooWorkspaceFilterField', 'SsooWorkspacePicker', 'SsooWorkspaceResults', 'SsooWorkspaceDialogContent', 'SsooWorkspaceAlertDialogContent', 'SsooWorkspaceDialogHeader', 'SsooWorkspaceDialogBody', 'SsooWorkspaceDialogFooter', 'SsooWorkspaceDialogForm', 'SsooSettingsFields']);
 const forbidden = new Set(['className', 'contentClassName', 'style', 'contentWidth', 'frameWidth']);
 
 /** Check owners, not component spelling: aliases and namespace imports count too. */

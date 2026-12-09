@@ -1,4 +1,5 @@
 'use client';
+import { SsooDataGrid } from '@ssoo/web-shell';
 
 import { SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooErrorNotice } from '@ssoo/web-shell';
 
@@ -14,7 +15,7 @@ import type {
   BmsOperationsPreviewReadiness,
   BmsOperationsPreviewResponse,
 } from '@ssoo/types/bms';
-import { Badge, Button, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
+import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
@@ -242,32 +243,16 @@ function BusinessYearTable({ items, isLoading }: { items: BmsOperationsBusinessY
   return (
     <section className="border-b">
       <div className="px-4 py-3 text-sm font-semibold text-foreground">사업년도 기준</div>
-      <Table density="compact" className="min-w-[640px]">
-        <TableHeader className="bg-ssoo-content-bg text-muted-foreground">
-          <TableRow>
-            <TableHead>사업년도</TableHead>
-            <TableHead align="right">영업기회</TableHead>
-            <TableHead align="right">계약</TableHead>
-            <TableHead align="right">청구계획</TableHead>
-            <TableHead>소유</TableHead>
-            <TableHead>상태</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? <TableRow><TableCell layout="empty" className="text-left text-ssoo-info" colSpan={6}>사업년도 기준을 불러오는 중입니다.</TableCell></TableRow> : null}
-          {!isLoading && items.length === 0 ? <TableRow><TableCell layout="empty" className="text-left text-muted-foreground" colSpan={6}>조회된 사업년도 기준이 없습니다.</TableCell></TableRow> : null}
-          {!isLoading ? items.map((item) => (
-            <TableRow key={item.year}>
-              <TableCell className="font-medium text-foreground">{item.year}{item.selected ? ' · 선택' : ''}</TableCell>
-              <TableCell className="text-right text-muted-foreground">{item.opportunityCount}</TableCell>
-              <TableCell className="text-right text-muted-foreground">{item.contractCount}</TableCell>
-              <TableCell className="text-right text-muted-foreground">{item.billingPlanCount}</TableCell>
-              <TableCell><OwnerBadge value={item.owner} /></TableCell>
-              <TableCell><ReadinessBadge value={item.readiness} /></TableCell>
-            </TableRow>
-          )) : null}
-        </TableBody>
-      </Table>
+      <SsooDataGrid<BmsOperationsBusinessYear, unknown> gridId="bms-operations-years" data={items} getRowId={item => item.year}
+        loading={isLoading} heightMode="content" enableSorting={false} enableColumnTools={false} enableColumnFilters={false}
+        mobileSummaryColumns={['year', 'opportunity', 'contract', 'billing', 'owner', 'readiness']} emptyState="조회된 사업년도 기준이 없습니다." columns={[
+          { id: 'year', header: '사업년도', cell: ({ row: { original: item } }) => <>{item.year}{item.selected ? ' · 선택' : ''}</> },
+          { id: 'opportunity', header: '영업기회', accessorFn: item => item.opportunityCount },
+          { id: 'contract', header: '계약', accessorFn: item => item.contractCount },
+          { id: 'billing', header: '청구계획', accessorFn: item => item.billingPlanCount },
+          { id: 'owner', header: '소유', cell: ({ row: { original: item } }) => <OwnerBadge value={item.owner} /> },
+          { id: 'readiness', header: '상태', cell: ({ row: { original: item } }) => <ReadinessBadge value={item.readiness} /> },
+        ]} />
     </section>
   );
 }
@@ -276,36 +261,15 @@ function CodeGroupTable({ items, isLoading }: { items: BmsOperationsCodeGroup[];
   return (
     <section className="border-b">
       <div className="px-4 py-3 text-sm font-semibold text-foreground">코드 기준</div>
-      <Table density="compact" className="min-w-[980px]">
-        <TableHeader className="bg-ssoo-content-bg text-muted-foreground">
-          <TableRow>
-            <TableHead className="w-[150px]">그룹</TableHead>
-            <TableHead>후보 코드</TableHead>
-            <TableHead className="w-[110px]">소유</TableHead>
-            <TableHead className="w-[90px]">상태</TableHead>
-            <TableHead className="w-[360px]">경계</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? <TableRow><TableCell layout="empty" className="text-left text-ssoo-info" colSpan={5}>코드 기준을 불러오는 중입니다.</TableCell></TableRow> : null}
-          {!isLoading && items.length === 0 ? <TableRow><TableCell layout="empty" className="text-left text-muted-foreground" colSpan={5}>조회된 코드 기준이 없습니다.</TableCell></TableRow> : null}
-          {!isLoading ? items.map((item) => (
-            <TableRow key={item.key}>
-              <TableCell className="font-medium text-foreground">{item.label}</TableCell>
-              <TableCell className="text-muted-foreground">
-                <div className="flex flex-wrap gap-1">
-                  {item.options.map((option) => (
-                    <Badge key={`${item.key}-${option.code}`} variant="outline">{option.label} {option.usageCount}</Badge>
-                  ))}
-                </div>
-              </TableCell>
-              <TableCell><OwnerBadge value={item.owner} /></TableCell>
-              <TableCell><ReadinessBadge value={item.readiness} /></TableCell>
-              <TableCell className="text-muted-foreground">{item.boundaryNote}</TableCell>
-            </TableRow>
-          )) : null}
-        </TableBody>
-      </Table>
+      <SsooDataGrid<BmsOperationsCodeGroup, unknown> gridId="bms-operations-codes" data={items} getRowId={item => item.key}
+        loading={isLoading} heightMode="content" enableSorting={false} enableColumnTools={false} enableColumnFilters={false}
+        mobileSummaryColumns={['group', 'options', 'owner', 'readiness', 'boundary']} emptyState="조회된 코드 기준이 없습니다." columns={[
+          { id: 'group', header: '그룹', accessorFn: item => item.label, size: 150 },
+          { id: 'options', header: '후보 코드', minSize: 180, flex: 1, cell: ({ row: { original: item } }) => <div className="flex flex-wrap gap-1">{item.options.map(option => <Badge key={`${item.key}-${option.code}`} variant="outline">{option.label} {option.usageCount}</Badge>)}</div> },
+          { id: 'owner', header: '소유', cell: ({ row: { original: item } }) => <OwnerBadge value={item.owner} /> },
+          { id: 'readiness', header: '상태', cell: ({ row: { original: item } }) => <ReadinessBadge value={item.readiness} /> },
+          { id: 'boundary', header: '경계', accessorFn: item => item.boundaryNote, minSize: 220, flex: 1 },
+        ]} />
     </section>
   );
 }
@@ -314,30 +278,15 @@ function AdminBoundaryTable({ items, isLoading }: { items: BmsOperationsAdminBou
   return (
     <section>
       <div className="px-4 py-3 text-sm font-semibold text-foreground">공용 운영 경계</div>
-      <Table density="compact" className="min-w-[980px]">
-        <TableHeader className="bg-ssoo-content-bg text-muted-foreground">
-          <TableRow>
-            <TableHead className="w-[150px]">항목</TableHead>
-            <TableHead className="w-[120px]">소유</TableHead>
-            <TableHead className="w-[90px]">상태</TableHead>
-            <TableHead className="w-[190px]">대상 surface</TableHead>
-            <TableHead>경계</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? <TableRow><TableCell layout="empty" className="text-left text-ssoo-info" colSpan={5}>공용 운영 경계를 불러오는 중입니다.</TableCell></TableRow> : null}
-          {!isLoading && items.length === 0 ? <TableRow><TableCell layout="empty" className="text-left text-muted-foreground" colSpan={5}>조회된 공용 운영 경계가 없습니다.</TableCell></TableRow> : null}
-          {!isLoading ? items.map((item) => (
-            <TableRow key={item.key}>
-              <TableCell className="font-medium text-foreground">{item.label}</TableCell>
-              <TableCell><OwnerBadge value={item.owner} /></TableCell>
-              <TableCell><ReadinessBadge value={item.readiness} /></TableCell>
-              <TableCell className="text-muted-foreground">{item.targetSurface}</TableCell>
-              <TableCell className="text-muted-foreground">{item.boundaryNote}</TableCell>
-            </TableRow>
-          )) : null}
-        </TableBody>
-      </Table>
+      <SsooDataGrid<BmsOperationsAdminBoundaryItem, unknown> gridId="bms-operations-boundaries" data={items} getRowId={item => item.key}
+        loading={isLoading} heightMode="content" enableSorting={false} enableColumnTools={false} enableColumnFilters={false}
+        mobileSummaryColumns={['label', 'owner', 'readiness', 'surface', 'boundary']} emptyState="조회된 공용 운영 경계가 없습니다." columns={[
+          { id: 'label', header: '항목', accessorFn: item => item.label, size: 150 },
+          { id: 'owner', header: '소유', cell: ({ row: { original: item } }) => <OwnerBadge value={item.owner} /> },
+          { id: 'readiness', header: '상태', cell: ({ row: { original: item } }) => <ReadinessBadge value={item.readiness} /> },
+          { id: 'surface', header: '대상 surface', accessorFn: item => item.targetSurface, size: 190 },
+          { id: 'boundary', header: '경계', accessorFn: item => item.boundaryNote, minSize: 220, flex: 1 },
+        ]} />
     </section>
   );
 }

@@ -17,6 +17,8 @@ export interface SsooAppFrameProps {
   children?: ReactNode;
   fullHeight?: boolean;
   theme?: SsooThemePresetKey;
+  /** Keep the default floating action position outside the main work area. */
+  reserveFloatingActionSpace?: boolean;
 }
 
 function toCssLength(value: number | undefined): string | undefined {
@@ -50,6 +52,7 @@ export function SsooAppFrame({
   children,
   fullHeight = true,
   theme,
+  reserveFloatingActionSpace = false,
 }: SsooAppFrameProps) {
   const resolvedMainOffset = resolveSsooAppFrameMainOffset({
     sidebarMode,
@@ -77,6 +80,14 @@ export function SsooAppFrame({
         <main className="flex min-h-0 flex-1 flex-col overflow-auto bg-background">
           {contentSlot ?? children}
         </main>
+        {reserveFloatingActionSpace ? (
+          <div
+            aria-hidden="true"
+            data-ssoo-floating-action-space="true"
+            className="shrink-0"
+            style={{ height: SSOO_SHELL_METRICS.floatingAction.buttonSize + SSOO_SHELL_METRICS.floatingAction.edgeInset }}
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
-import { useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
+import {
+  SsooFormGrid, useSsooEditorExit, useSsooUnsavedChanges } from '@ssoo/web-shell';
 import { editCalendarDate, savedCalendarDate } from '@/lib/project-record-edit';
 import { SsooErrorNotice } from '@ssoo/web-shell';
 
@@ -164,43 +165,39 @@ export function RequestDetailTab({ projectId, detail, onSaved }: Props) {
           저장
         </Button>
       </div>
-      <fieldset disabled={upsertMutation.isPending} className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <FormField label="요청 출처" error={form.formState.errors.requestSourceCode?.message}>
-          <Input aria-label="요청 출처" {...form.register('requestSourceCode')} placeholder="예: RFP, 고객문의" />
-        </FormField>
-        <FormField label="접수 채널" error={form.formState.errors.requestChannelCode?.message}>
-          <Input aria-label="접수 채널" {...form.register('requestChannelCode')} placeholder="예: email, phone" />
-        </FormField>
-        <FormField label="접수일" error={form.formState.errors.requestReceivedAt?.message}>
-          <Input aria-label="접수일" type="date" {...form.register('requestReceivedAt')} />
-        </FormField>
-        <FormField label="우선순위" error={form.formState.errors.requestPriorityCode?.message}>
-          <Input aria-label="우선순위" {...form.register('requestPriorityCode')} placeholder="예: high, normal, low" />
-        </FormField>
-        <FormField group label="담당자">{controlProps => <>
-          <ProjectMemberOwnerSelect controlProps={controlProps}
-            projectId={projectId}
-            value={requestOwnerUserId}
-            disabled={!canEditProject}
-            onChange={(userId) =>
-              form.setValue(
-                'requestOwnerUserId',
-                userId ? Number(userId) : undefined,
-                { shouldDirty: true, shouldTouch: true },
-              )
-            }
-          />
-        </>}</FormField>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="요청 요약" error={form.formState.errors.requestSummary?.message}>
+      <fieldset disabled={upsertMutation.isPending} className="min-w-0">
+        <SsooFormGrid>
+          <FormField label="요청 출처" error={form.formState.errors.requestSourceCode?.message}>
+            <Input aria-label="요청 출처" {...form.register('requestSourceCode')} placeholder="예: RFP, 고객문의" />
+          </FormField>
+          <FormField label="접수 채널" error={form.formState.errors.requestChannelCode?.message}>
+            <Input aria-label="접수 채널" {...form.register('requestChannelCode')} placeholder="예: email, phone" />
+          </FormField>
+          <FormField label="접수일" error={form.formState.errors.requestReceivedAt?.message}>
+            <Input aria-label="접수일" type="date" {...form.register('requestReceivedAt')} />
+          </FormField>
+          <FormField label="우선순위" error={form.formState.errors.requestPriorityCode?.message}>
+            <Input aria-label="우선순위" {...form.register('requestPriorityCode')} placeholder="예: high, normal, low" />
+          </FormField>
+          <ProjectMemberOwnerSelect changeOnly presentation="picker" scopeKey="request-owner"
+              projectId={projectId}
+              value={requestOwnerUserId}
+              disabled={!canEditProject || upsertMutation.isPending}
+              onChange={(userId) =>
+                form.setValue(
+                  'requestOwnerUserId',
+                  userId ? Number(userId) : undefined,
+                  { shouldDirty: true, shouldTouch: true },
+                )
+              }
+            />
+          <FormField span="full" label="요청 요약" error={form.formState.errors.requestSummary?.message}>
             <Textarea aria-label="요청 요약" {...form.register('requestSummary')} rows={3} placeholder="요청 내용을 요약하세요" />
           </FormField>
-        </div>
-        <div className="col-span-2 lg:col-span-3">
-          <FormField label="메모" error={form.formState.errors.memo?.message}>
+          <FormField span="full" label="메모" error={form.formState.errors.memo?.message}>
             <Textarea aria-label="메모" {...form.register('memo')} rows={2} />
           </FormField>
-        </div>
+        </SsooFormGrid>
       </fieldset>
     </div>
   );

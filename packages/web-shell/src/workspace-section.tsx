@@ -9,18 +9,23 @@ export function SsooWorkspaceResults({ children }: { children: React.ReactNode }
 }
 
 /** Native disclosure behavior with shared surface/spacing. */
-export function SsooWorkspaceDisclosure({ summary, children, layout = 'flow', ...attributes }: {
+export function SsooWorkspaceDisclosure({ summary, children, layout = 'flow', summaryRef, disabled, ...attributes }: {
   summary: React.ReactNode;
   children: React.ReactNode;
   open?: boolean;
-  layout?: 'flow' | 'workspace';
+  layout?: 'flow' | 'workspace' | 'inline';
+  summaryRef?: React.Ref<HTMLElement>;
+  disabled?: boolean;
+  id?: string;
   onToggle?: React.ReactEventHandler<HTMLDetailsElement>;
   'aria-label'?: string;
 }) {
   return <details {...attributes} className={cn('min-w-0', layout === 'workspace'
     ? 'flex min-h-0 flex-1 flex-col gap-3 [&::details-content]:flex [&::details-content]:min-h-0 [&::details-content]:flex-1 [&::details-content]:flex-col'
-    : 'space-y-3 rounded-lg border border-ssoo-content-border bg-card p-4')} data-ssoo-workspace-disclosure data-ssoo-disclosure-layout={layout}>
-    <summary className="shrink-0 cursor-pointer text-sm font-semibold">{summary}</summary>
+    : layout === 'inline' ? 'space-y-3' : 'space-y-3 rounded-lg border border-ssoo-content-border bg-card p-4')} data-ssoo-workspace-disclosure data-ssoo-disclosure-layout={layout}>
+    <summary ref={summaryRef} aria-disabled={disabled || undefined} aria-expanded={attributes.open}
+      tabIndex={disabled ? -1 : undefined} onClick={disabled ? event => event.preventDefault() : undefined}
+      className="shrink-0 cursor-pointer text-sm font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">{summary}</summary>
     {children}
   </details>;
 }

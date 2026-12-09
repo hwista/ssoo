@@ -26,6 +26,8 @@ function VisibilityIcon({ scope }: { scope: DocumentVisibilityScope }) {
 }
 
 export interface VisibilitySectionProps {
+  /** Identity of the document whose visibility draft is being edited. */
+  scopeKey?: string;
   /** 현재 공개 범위 */
   scope: DocumentVisibilityScope;
   /** 공개 범위 변경 콜백 (null이면 read-only) */
@@ -35,11 +37,11 @@ export interface VisibilitySectionProps {
   canManage?: boolean;
 }
 
-export function VisibilityValue({ scope, onScopeChange, canManage = false, targetOrgId }: VisibilitySectionProps) {
+export function VisibilityValue({ scope, onScopeChange, canManage = false, targetOrgId, scopeKey }: VisibilitySectionProps) {
   const accessToken = useAuthStore(state => state.accessToken);
   const [selectingOrganization, setSelectingOrganization] = React.useState(false);
   const [organizationId, setOrganizationId] = React.useState(targetOrgId ?? '');
-  React.useEffect(() => { setOrganizationId(targetOrgId ?? ''); setSelectingOrganization(false); }, [targetOrgId, scope]);
+  React.useEffect(() => { setOrganizationId(targetOrgId ?? ''); setSelectingOrganization(false); }, [targetOrgId, scope, scopeKey]);
   const handleChange = React.useCallback(
     (value: string) => {
       if (canManage && onScopeChange) {
@@ -70,7 +72,7 @@ export function VisibilityValue({ scope, onScopeChange, canManage = false, targe
         ))}
       </Dropdown>
         {selectingOrganization ? <div className="space-y-2">
-          <ServiceOrganizationSelect service="dms" accessToken={accessToken} value={organizationId} onChange={setOrganizationId} />
+          <ServiceOrganizationSelect scopeKey={scopeKey} service="dms" accessToken={accessToken} value={organizationId} onChange={setOrganizationId} />
           <Button type="button" size="sm" disabled={!organizationId} onClick={() => { onScopeChange('organization', organizationId); setSelectingOrganization(false); }}>조직 공개 적용</Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelectingOrganization(false)}>취소</Button>
         </div> : null}

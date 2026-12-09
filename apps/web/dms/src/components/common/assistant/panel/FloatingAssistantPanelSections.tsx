@@ -5,7 +5,7 @@ import { Bot, ExternalLink, History, Maximize2, X } from 'lucide-react';
 import { AssistantComposer } from '../Composer';
 import { AssistantSessionHistoryList } from '../session/HistoryList';
 import type { AssistantSession } from '@/stores';
-import { Button } from '@ssoo/web-ui';
+import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from '@ssoo/web-ui';
 
 interface FloatingAssistantHeaderProps {
   onExpand: () => void | Promise<void>;
@@ -14,7 +14,7 @@ interface FloatingAssistantHeaderProps {
 
 export function FloatingAssistantHeader({ onExpand, onClose }: FloatingAssistantHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-2 border-b border-ssoo-content-border px-4 py-3">
+    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-ssoo-content-border px-4 py-3">
       <div className="flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ssoo-content-bg">
           <Bot className="h-4 w-4 text-ssoo-primary" />
@@ -69,9 +69,9 @@ export function FloatingAssistantHistory({
   onSelectSession,
 }: FloatingAssistantHistoryProps) {
   return (
-    <div ref={historyRef} className="relative z-20 shrink-0 border-b border-ssoo-content-border px-4 py-2 sm:absolute sm:top-14 sm:-left-12 sm:border-0 sm:p-0">
-      <div className={`${isOpen ? 'pointer-events-auto' : 'pointer-events-none'} w-full sm:w-fit sm:space-y-2`}>
-        <div className="flex items-start gap-2 sm:flex-col">
+    <div ref={historyRef} className="relative z-20 shrink-0 border-b border-ssoo-content-border px-4 py-2 sm:absolute sm:top-14 sm:-left-12 sm:border-0 sm:p-0 [@media(max-height:640px)]:static [@media(max-height:640px)]:border-b [@media(max-height:640px)]:px-4 [@media(max-height:640px)]:py-2">
+      <div className={`${isOpen ? 'pointer-events-auto' : 'pointer-events-none'} w-full sm:w-fit sm:space-y-2 [@media(max-height:640px)]:w-full`}>
+        <div className="flex items-start gap-2 sm:flex-col [@media(max-height:640px)]:flex-row">
           <Button variant="plain" size="plain"
             type="button"
             onClick={onStartNewSession}
@@ -81,9 +81,10 @@ export function FloatingAssistantHistory({
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
+          <DropdownMenu open={historyOpen} onOpenChange={next => { if (next !== historyOpen) onToggleHistory(); }}>
+          <DropdownMenuTrigger asChild>
           <Button variant="plain" size="plain"
             type="button"
-            onClick={onToggleHistory}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ssoo-content-border bg-ssoo-content-bg text-ssoo-primary/75 shadow-sm transition-all hover:border-ssoo-primary/40 hover:bg-ssoo-content-border hover:text-ssoo-primary"
             title="채팅 세션 히스토리"
             aria-label="채팅 세션 히스토리"
@@ -91,17 +92,13 @@ export function FloatingAssistantHistory({
           >
             <History className="h-4 w-4" />
           </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" data-assistant-dropdown="true" data-assistant-history="true">
+            <AssistantSessionHistoryList items={sessions.slice(0, 20)} isActive={item => item.id === activeSessionId} onSelect={item => onSelectSession(item.id)} variant="panel" menu />
+          </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        {historyOpen && (
-          <div className="absolute inset-x-4 top-full mt-2 max-h-48 overflow-y-auto rounded-lg border border-ssoo-content-border bg-card p-2 shadow-sm sm:static sm:mt-0 sm:w-64">
-            <AssistantSessionHistoryList
-              items={sessions.slice(0, 20)}
-              isActive={(item) => item.id === activeSessionId}
-              onSelect={(item) => onSelectSession(item.id)}
-              variant="panel"
-            />
-          </div>
-        )}
+
       </div>
     </div>
   );
@@ -131,7 +128,7 @@ export function FloatingAssistantFooter({
   onToggleSuggestions,
 }: FloatingAssistantFooterProps) {
   return (
-    <div className="border-t border-ssoo-content-border p-3">
+    <div className="max-h-[60%] shrink-0 overflow-y-auto border-t border-ssoo-content-border p-3 [@media(max-height:640px)]:max-h-none [@media(max-height:640px)]:overflow-visible">
       <AssistantComposer
         inputRef={inputRef}
         inputDraft={inputDraft}
@@ -141,6 +138,7 @@ export function FloatingAssistantFooter({
         placeholder="질문하거나, 파일을 찾아달라고 요청하세요."
         submitVariant="icon"
         onAbort={onAbort}
+        suggestionsLayout="scroll"
         suggestions={suggestions}
         suggestionsCollapsed={suggestionsCollapsed}
         onToggleSuggestions={onToggleSuggestions}

@@ -1,16 +1,12 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { FileUp, Plus, Search } from 'lucide-react';
+import { FileUp, Plus } from 'lucide-react';
 import { useAssistantContextStore, useTabStore } from '@/stores';
 import type { TemplateItem } from '@/types/template';
 import { useFileTreeQuery } from '@/hooks/queries/useFileTree';
 import { useTemplateList } from '@/hooks/queries/useTemplates';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown';
+import { Dialog, DialogTrigger, DialogTitle, DialogDescription, Button, Input } from '@ssoo/web-ui';
 import {
   AssistantReferenceDocSections,
   InlineTemplateSections,
@@ -24,8 +20,8 @@ import {
 } from './pickerUtils';
 import { createPendingSummaryFile, extractSummaryFile } from './summaryFileExtraction';
 import { armProtectedAppLifecycleCheckSkip } from '@/lib/protectedAppLifecycleCheck';
-import { Button, Input } from '@ssoo/web-ui';
-import { SsooSearchInput } from '@ssoo/web-shell';
+
+import { SsooSearchInput, SsooField, SsooErrorNotice, SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 
 export interface ExtractedImageItem {
   base64: string;
@@ -69,6 +65,12 @@ export function AssistantReferencePicker({
   inlineContext,
   overrideToggleReference,
   overrideAttachedPaths,
+  selectedReferenceMetadata,
+  onRemoveSelectedReference,
+  onRestoreSelectedReference,
+  onRemoveSelectedTemplate,
+  onRestoreSelectedTemplate,
+  selectedTemplateDeleted = false,
 }: {
   disabled?: boolean;
   mode?: 'assistant' | 'inline';
@@ -76,6 +78,12 @@ export function AssistantReferencePicker({
   inlineContext?: InlineContextProps;
   overrideToggleReference?: (ref: DocReferenceItem) => void;
   overrideAttachedPaths?: Set<string>;
+  selectedReferenceMetadata?: Array<{path: string; title: string; isDeleted?: boolean}>;
+  onRemoveSelectedReference?: (path: string) => void;
+  onRestoreSelectedReference?: (path: string) => void;
+  onRemoveSelectedTemplate?: () => void;
+  onRestoreSelectedTemplate?: () => void;
+  selectedTemplateDeleted?: boolean;
 }) {
   const resolved: Required<PickerSectionsConfig> = sections
     ? {
@@ -101,9 +109,10 @@ export function AssistantReferencePicker({
   const assistantToggleTemplate = useAssistantContextStore((state) => state.toggleTemplate);
   const assistantSelectedTemplates = useAssistantContextStore((state) => state.selectedTemplates);
 
-  const selectedTemplate = inlineContext
-    ? (inlineContext.selectedTemplate ?? null)
-    : (assistantSelectedTemplates[assistantSelectedTemplates.length - 1] ?? null);
+  const selectedTemplates = inlineContext
+    ? (inlineContext.selectedTemplate ? [inlineContext.selectedTemplate] : [])
+    : assistantSelectedTemplates;
+  const selectedTemplateIds = new Set(selectedTemplates.map(template => template.id));
 
   const attachedPaths = useMemo(
     () => new Set(assistantReferences.map((reference) => reference.path)),
@@ -132,6 +141,17 @@ export function AssistantReferencePicker({
     ],
     [templateListQuery.data?.data?.global, templateListQuery.data?.data?.personal],
   );
+  const selectedDocuments = Array.from(effectiveAttachedPaths, path => {
+    const known = selectedReferenceMetadata?.find(item => item.path === path)
+      ?? assistantReferences.find(item => item.path === path)
+      ?? allDocs.find(item => item.path === path)
+      ?? openDocs.find(item => item.path === path);
+    return { path, title: known?.title ?? path.split('/').pop() ?? path, isDeleted: known && 'isDeleted' in known ? Boolean(known.isDeleted) : false };
+  });
+  const showSelectedDocuments = resolved.documentSearch || resolved.openDocuments;
+  const visibleSelectedDocuments = showSelectedDocuments ? selectedDocuments : [];
+  const visibleSelectedTemplates = resolved.templateSelection ? selectedTemplates : [];
+
   const isLoadingDocs = fileTreeQuery.isLoading || fileTreeQuery.isFetching;
   const isLoadingTemplates = templateListQuery.isLoading || templateListQuery.isFetching;
 
@@ -268,8 +288,8 @@ export function AssistantReferencePicker({
       : '전체 문서 검색...';
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button variant="plain" size="plain"
           type="button"
           disabled={disabled}
@@ -279,13 +299,13 @@ export function AssistantReferencePicker({
         >
           <Plus className="h-4 w-4" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        sideOffset={6}
-        className="w-[380px] border-ssoo-primary/20 bg-card p-2 text-ssoo-primary shadow-lg"
-        data-assistant-dropdown="true"
-      >
+      </DialogTrigger>
+      <SsooWorkspaceDialogContent size="workspace" data-assistant-dropdown="true">
+        <SsooWorkspaceDialogHeader>
+          <DialogTitle>컨텍스트 첨부</DialogTitle>
+          <DialogDescription>{searchDescription}</DialogDescription>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
         <div className="space-y-2">
           {resolved.fileUpload && (
             <div className="rounded-md border border-ssoo-primary/20 bg-ssoo-content-bg/40 px-2 py-2">
@@ -319,13 +339,7 @@ export function AssistantReferencePicker({
             </div>
           )}
 
-          <div>
-            <p className="px-1 pb-1 text-badge text-ssoo-primary/70">{searchLabel}</p>
-            <p className="px-1 pb-1 text-caption text-ssoo-primary/60">{searchDescription}</p>
-          </div>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ssoo-primary/50" />
+          <SsooField label={searchLabel} htmlFor={`dms-assistant-reference-search-${searchInputUid}`} span="full">
             <SsooSearchInput
               id={`dms-assistant-reference-search-${searchInputUid}`}
               name={`dms-assistant-reference-query-${searchInputUid}`}
@@ -334,16 +348,46 @@ export function AssistantReferencePicker({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-md border border-ssoo-primary/25 bg-card pl-7 pr-2 text-caption text-ssoo-primary shadow-none placeholder:text-ssoo-primary/45 focus:border-ssoo-primary/50 focus:outline-none focus-visible:ring-0"
-            />
-          </div>
 
-          <div className="max-h-80 space-y-2 overflow-y-auto">
+            />
+          </SsooField>
+
+          <section aria-label="현재 선택" className="space-y-2 rounded-md border border-ssoo-content-border p-3">
+            <h3 className="text-label-sm">현재 선택 · {visibleSelectedDocuments.length + visibleSelectedTemplates.length}건</h3>
+            {visibleSelectedDocuments.map(reference => (
+              <div key={reference.path} className="flex min-w-0 items-start gap-2">
+                <div className="min-w-0 flex-1 break-words text-caption"><p>{reference.title}</p><p className="text-ssoo-primary/70">문서 · {reference.path}{reference.isDeleted ? ' · 해제됨' : ''}</p></div>
+                <Button type="button" variant="outline" size="sm" disabled={disabled || (reference.isDeleted && !onRestoreSelectedReference)} aria-label={`문서 ${reference.title} ${reference.isDeleted ? '선택 복구' : '선택 해제'}`} onClick={() => {
+                  if (disabled) return;
+                  if (reference.isDeleted) { onRestoreSelectedReference?.(reference.path); return; }
+                  if (onRemoveSelectedReference) { onRemoveSelectedReference(reference.path); return; }
+                  if (overrideToggleReference) { overrideToggleReference(reference); return; }
+                  useAssistantContextStore.getState().removeReference(reference.path);
+                }}>{reference.isDeleted ? '복구' : '해제'}</Button>
+              </div>
+            ))}
+            {visibleSelectedTemplates.map(template => (
+              <div key={template.id} className="flex min-w-0 items-start gap-2">
+                <div className="min-w-0 flex-1 break-words text-caption"><p>{template.name}</p><p className="text-ssoo-primary/70">{template.scope === 'global' ? '공용' : '개인'} 템플릿{inlineContext && selectedTemplateDeleted ? ' · 해제됨' : ''}</p></div>
+                <Button type="button" variant="outline" size="sm" disabled={disabled || Boolean(inlineContext && (selectedTemplateDeleted ? !onRestoreSelectedTemplate : !onRemoveSelectedTemplate))} aria-label={`템플릿 ${template.name} ${inlineContext && selectedTemplateDeleted ? '선택 복구' : '선택 해제'}`} onClick={() => {
+                  if (disabled) return;
+                  if (inlineContext) { if (selectedTemplateDeleted) onRestoreSelectedTemplate?.(); else onRemoveSelectedTemplate?.(); return; }
+                  useAssistantContextStore.getState().removeTemplate(template.id);
+                }}>{inlineContext && selectedTemplateDeleted ? '복구' : '해제'}</Button>
+              </div>
+            ))}
+            {visibleSelectedDocuments.length === 0 && visibleSelectedTemplates.length === 0 && <p className="text-caption text-ssoo-primary/70">선택한 문서나 템플릿이 없습니다.</p>}
+          </section>
+
+          <div className="space-y-2">
+            {resolved.documentSearch && (fileTreeQuery.isError || fileTreeQuery.data?.success === false) && <SsooErrorNotice error={fileTreeQuery.error ?? fileTreeQuery.data} message="문서 목록을 불러오지 못했습니다." actions={[{label: '문서 다시 조회', onClick: () => void fileTreeQuery.refetch()}]} />}
+            {resolved.templateSelection && (templateListQuery.isError || templateListQuery.data?.success === false) && <SsooErrorNotice error={templateListQuery.error ?? templateListQuery.data} message="템플릿 목록을 불러오지 못했습니다." actions={[{label: '템플릿 다시 조회', onClick: () => void templateListQuery.refetch()}]} />}
             {(resolved.documentSearch || resolved.openDocuments) && (
               <AssistantReferenceDocSections
                 query={query}
                 isLoadingDocs={isLoadingDocs}
-                searchedDocs={resolved.documentSearch ? searchedAllDocs : []}
+                hasError={fileTreeQuery.isError || fileTreeQuery.data?.success === false}
+                searchedDocs={resolved.documentSearch && fileTreeQuery.data?.success ? searchedAllDocs : []}
                 openDocs={resolved.openDocuments ? openDocs : []}
                 attachedPaths={effectiveAttachedPaths}
                 onToggleReference={effectiveToggleReference}
@@ -353,15 +397,18 @@ export function AssistantReferencePicker({
               <InlineTemplateSections
                 query={query}
                 isLoadingTemplates={isLoadingTemplates}
-                searchedTemplates={searchedTemplates}
-                globalDocumentTemplates={globalDocumentTemplates}
-                selectedTemplateId={selectedTemplate?.id}
+                hasError={templateListQuery.isError || templateListQuery.data?.success === false}
+                searchedTemplates={templateListQuery.data?.success ? searchedTemplates : []}
+                globalDocumentTemplates={templateListQuery.data?.success ? globalDocumentTemplates : []}
+                selectedTemplateIds={selectedTemplateIds}
                 onSelectTemplate={handleTemplateSelect}
               />
             )}
           </div>
         </div>
-      </DropdownMenuContent>
+        </SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>닫기</Button></SsooWorkspaceDialogFooter>
+      </SsooWorkspaceDialogContent>
       {resolved.fileUpload && mode !== 'inline' ? (
         <Input
           ref={fileInputRef}
@@ -375,6 +422,6 @@ export function AssistantReferencePicker({
           aria-hidden="true"
         />
       ) : null}
-    </DropdownMenu>
+    </Dialog>
   );
 }

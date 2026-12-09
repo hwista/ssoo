@@ -52,6 +52,7 @@ interface AssistantComposerProps {
   isRetryingRestore?: boolean;
   onRetryRestore?: () => void;
   suggestions?: string[];
+  suggestionsLayout?: 'flow' | 'scroll';
   suggestionsCollapsed?: boolean;
   onToggleSuggestions?: () => void;
   submitDisabled?: boolean;
@@ -92,6 +93,7 @@ export function AssistantComposer({
   isRetryingRestore,
   onRetryRestore,
   suggestions = [],
+  suggestionsLayout = 'flow',
   suggestionsCollapsed,
   onToggleSuggestions,
   submitDisabled = false,
@@ -155,7 +157,7 @@ export function AssistantComposer({
       )}
 
       {onToggleSuggestions && !suggestionsCollapsed && (
-        <div className="mb-2 flex flex-wrap gap-2">
+        <div data-assistant-suggestions className={`mb-2 flex flex-wrap gap-2 ${suggestionsLayout === 'scroll' ? 'max-h-[min(12dvh,6rem)] overflow-y-auto' : ''}`}>
           {suggestions.map((suggestion) => (
             <Button variant="plain" size="plain"
               key={suggestion}
@@ -203,6 +205,12 @@ export function AssistantComposer({
           inlineContext={inlineContext}
           overrideToggleReference={overrideToggleReference}
           overrideAttachedPaths={overrideAttachedPaths}
+          selectedReferenceMetadata={referenceChips}
+          onRemoveSelectedReference={onRemoveReference}
+          onRestoreSelectedReference={onRestoreReference}
+          onRemoveSelectedTemplate={onInlineRemoveTemplate}
+          onRestoreSelectedTemplate={onInlineRestoreTemplate}
+          selectedTemplateDeleted={isTemplateDeleted}
         />
         <div className="relative flex-1">
           <Textarea

@@ -2666,8 +2666,9 @@ export function DocumentPage() {
         onOpenChange={handleTemplatePickerClose}
         templates={referenceTemplates}
         title="이 문서로 만들어진 템플릿"
-        description="기존 템플릿을 미리 보거나, 현재 문서를 기준으로 새 AI 템플릿을 생성할 수 있습니다."
+        description="기존 템플릿을 현재 편집 본문에 적용하거나, 현재 문서를 기준으로 새 AI 템플릿을 생성할 수 있습니다."
         confirmLabel="AI 템플릿 작성"
+        actionLabel="템플릿 적용"
         onSelectTemplate={handleTemplateSelected}
         onConfirm={handleAiConvertRequested}
         onCancel={() => toggleTemplateMode(false)}
@@ -2675,6 +2676,7 @@ export function DocumentPage() {
 
       <TemplatePickerDialog
         open={isViewerTemplatePickerOpen}
+        coveredByPreview={previewTemplate !== null}
         onOpenChange={(open) => { if (!open) closeViewerTemplatePicker(); }}
         templates={viewerReferenceTemplates}
         title="이 문서로 만들어진 템플릿"

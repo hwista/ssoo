@@ -18,12 +18,15 @@ export interface ConfirmOptions {
   description?: string;
   confirmText?: string;
   cancelText?: string;
+  /** Optional caller lifetime; abort cancels only this pending confirmation. */
+  signal?: AbortSignal;
 }
 
 interface ConfirmState {
   isOpen: boolean;
   options: ConfirmOptions | null;
   resolve: ((value: boolean) => void) | null;
+  returnFocus: (() => HTMLElement | null) | null;
 }
 
 interface ConfirmActions {
@@ -35,20 +38,38 @@ interface ConfirmActions {
 
 export type ConfirmStore = ConfirmState & ConfirmActions;
 
-export const useConfirmStore = create<ConfirmStore>((set, get) => ({
+export const useConfirmStore = create<ConfirmStore>((set, get) => {
+  let latestFocusOwner: { origin: HTMLElement | null; valid: boolean } | null = null;
+  return ({
   // State
   isOpen: false,
   options: null,
   resolve: null,
+  returnFocus: null,
 
   // Actions
   confirm: (options) => {
+    if (get().resolve || options.signal?.aborted) return Promise.resolve(false);
+    if (latestFocusOwner) latestFocusOwner.valid = false;
+    const focusOwner = {
+      origin: typeof document !== 'undefined' && typeof HTMLElement !== 'undefined'
+        && document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      valid: true,
+    };
+    latestFocusOwner = focusOwner;
+    const returnFocus = () => latestFocusOwner === focusOwner && focusOwner.valid && !options.signal?.aborted
+      ? focusOwner.origin : null;
     return new Promise<boolean>((resolve) => {
-      set({
-        isOpen: true,
-        options,
-        resolve,
-      });
+      const settle = (value: boolean) => {
+        options.signal?.removeEventListener('abort', cancel);
+        resolve(value);
+      };
+      const cancel = () => {
+        focusOwner.valid = false;
+        if (get().resolve === settle) get().handleCancel();
+      };
+      options.signal?.addEventListener('abort', cancel, { once: true });
+      set({ isOpen: true, options, resolve: settle, returnFocus });
     });
   },
 
@@ -61,6 +82,7 @@ export const useConfirmStore = create<ConfirmStore>((set, get) => ({
       isOpen: false,
       options: null,
       resolve: null,
+      returnFocus: null,
     });
   },
 
@@ -73,10 +95,13 @@ export const useConfirmStore = create<ConfirmStore>((set, get) => ({
       isOpen: false,
       options: null,
       resolve: null,
+      returnFocus: null,
     });
   },
 
   reset: () => {
+    if (latestFocusOwner) latestFocusOwner.valid = false;
+    latestFocusOwner = null;
     const { resolve } = get();
     if (resolve) {
       resolve(false);
@@ -85,9 +110,11 @@ export const useConfirmStore = create<ConfirmStore>((set, get) => ({
       isOpen: false,
       options: null,
       resolve: null,
+      returnFocus: null,
     });
   },
-}));
+  });
+});
 
 registerUserScopedReset((next, prev) => {
   if (isUserScopeTransition(next, prev)) {

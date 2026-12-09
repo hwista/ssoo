@@ -1367,7 +1367,8 @@ model AuthEmailOutbox {
 // ============================================
 model Organization {
   orgId       BigInt  @id @default(autoincrement()) @map("org_id")
-  orgCode     String  @unique @map("org_code")
+  orgCode     String  @unique @default(dbgenerated("common.next_organization_code()")) @map("org_code")
+  sourceCode  String? @unique @map("source_code")
   orgName     String  @map("org_name")
   orgType     String  @map("org_type")
   orgClass    String  @default("permanent") @map("org_class")
@@ -3352,6 +3353,7 @@ model OrganizationHistory {
   eventAt   DateTime @map("event_at")
 
   orgCode       String   @map("org_code")
+  sourceCode    String?  @map("source_code")
   orgName       String   @map("org_name")
   orgType       String   @map("org_type")
   orgClass      String   @map("org_class")

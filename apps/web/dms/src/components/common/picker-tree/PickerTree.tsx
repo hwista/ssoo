@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { filterFileTree } from '@/lib/utils/fileTree';
 import type { FileNode } from '@/types/file-tree';
 import { Button } from '@ssoo/web-ui';
-import { SsooSearchInput } from '@ssoo/web-shell';
+import { SsooSearchInput, SsooErrorNotice } from '@ssoo/web-shell';
 
 export interface PickerTreeProps {
   files: FileNode[];
@@ -26,6 +26,9 @@ export interface PickerTreeProps {
   filterMode?: 'name' | 'path';
   placeholder?: string;
   maxHeight?: string;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 interface TreeNodeProps {
@@ -101,7 +104,10 @@ function TreeNode({ node, level, selectedPath, expandedPaths, onToggle, onSelect
 
   return (
     <div>
-      <div
+      <Button variant="plain" size="plain" type="button"
+        aria-pressed={folderMode || !isDir ? isSelected : undefined}
+        aria-expanded={isDir && hasChildren ? isExpanded : undefined}
+        title={node.path}
         data-picker-path={node.path}
         onClick={handleClick}
         className={cn(
@@ -129,7 +135,7 @@ function TreeNode({ node, level, selectedPath, expandedPaths, onToggle, onSelect
         )}
 
         <span className="flex-1 truncate">{node.title || node.name}</span>
-      </div>
+      </Button>
 
       {isDir && isExpanded && hasChildren && (
         <div>
@@ -169,6 +175,9 @@ export function PickerTree({
   filterMode = 'name',
   placeholder = '검색...',
   maxHeight = '100%',
+  isLoading = false,
+  error,
+  onRetry,
 }: PickerTreeProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const folderMode = mode === 'folder';
@@ -271,11 +280,14 @@ export function PickerTree({
             intent="entity-lookup"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault();
+            }}
             placeholder={placeholder}
             className="w-full h-control-h-sm rounded-md border border-ssoo-content-border bg-transparent pl-7 pr-7 text-caption focus:border-ssoo-primary focus:outline-none"
           />
           {searchQuery && (
-            <Button variant="plain" size="plain"
+            <Button variant="plain" size="plain" type="button" aria-label="검색어 지우기"
               onClick={() => setSearchQuery('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
@@ -285,19 +297,21 @@ export function PickerTree({
         </div>
       )}
 
+      {error && <SsooErrorNotice error={error} actions={onRetry ? [{label: '파일 목록 다시 조회', onClick: onRetry}] : undefined} />}
+      {isLoading && <p role="status">파일 목록을 불러오고 있습니다.</p>}
       <div
         ref={containerRef}
         className="overflow-y-auto flex-1 min-h-0 rounded-md border border-ssoo-content-border"
         style={maxHeight !== '100%' ? { maxHeight } : undefined}
       >
-        {displayTree.length === 0 && (!showRoot || hasActiveFilter) ? (
+        {!isLoading && !error && displayTree.length === 0 && (!showRoot || hasActiveFilter) ? (
           <div className="px-3 py-4 text-caption text-gray-400 text-center">
             {emptyMessage}
           </div>
         ) : (
-          <div className="p-1">
+          <div className="p-1" inert={isLoading || Boolean(error) ? true : undefined}>
             {showRoot && !hasActiveFilter && (
-              <div
+              <Button variant="plain" size="plain" type="button" aria-pressed={isRootSelected}
                 data-picker-path="/"
                 onClick={() => onSelect('')}
                 className={cn(
@@ -309,7 +323,7 @@ export function PickerTree({
               >
                 <Folder className={cn('w-3.5 h-3.5 shrink-0', isRootSelected ? 'text-ssoo-primary' : 'text-gray-500')} />
                 <span className="flex-1 truncate">/  (루트)</span>
-              </div>
+              </Button>
             )}
             {displayTree.map((node) => (
               <TreeNode

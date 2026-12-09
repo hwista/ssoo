@@ -1,36 +1,27 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
-import { useAssistantPanelStore, useTabStore } from '@/stores';
+import { useEffect, useRef } from 'react';
+import { SSOO_SHELL_METRICS } from '@ssoo/web-shell';
+import { useAssistantPanelStore } from '@/stores';
 import { useFloatingButtonDrag } from '@/hooks/useFloatingButtonDrag';
+import { useFloatingAssistantVisibility } from '@/hooks/useFloatingAssistantVisibility';
 import { PopupBackdrop } from '@/components/ui/popup-backdrop';
 import { FloatingAssistantButton } from './FloatingAssistantButton';
 import { FloatingAssistantPanel } from './panel/FloatingAssistantPanel';
 
-/** Gap(px) applied equally to right and bottom edges */
-const BUTTON_GAP = 24;
-/** Button diameter(px) — matches h-14 w-14 */
-const BUTTON_SIZE = 56;
-
 export function FloatingAssistant() {
   const isOpen = useAssistantPanelStore((state) => state.isOpen);
   const closePanel = useAssistantPanelStore((state) => state.closePanel);
+  const dismissPanel = useAssistantPanelStore((state) => state.dismissPanel);
   const togglePanel = useAssistantPanelStore((state) => state.togglePanel);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const activeTab = useTabStore((state) => state.getActiveTab());
-  const activePath = activeTab?.path ?? '';
+  const { showButton, isDocumentActive, isChatPageActive, isSettingsActive } = useFloatingAssistantVisibility();
 
   const { style: dragStyle, isDragging, onPointerDown, consumeDrag } = useFloatingButtonDrag({
-    homeRight: BUTTON_GAP,
-    homeBottom: BUTTON_GAP,
-    buttonSize: BUTTON_SIZE,
+    homeRight: SSOO_SHELL_METRICS.floatingAction.edgeInset,
+    homeBottom: SSOO_SHELL_METRICS.floatingAction.edgeInset,
+    buttonSize: SSOO_SHELL_METRICS.floatingAction.buttonSize,
   });
-
-  const isDocumentActive = useMemo(() => {
-    return activePath.startsWith('/doc/') || activePath === '/doc/new';
-  }, [activePath]);
-  const isChatPageActive = activePath === '/ai/chat';
-  const isSettingsActive = activePath === '/settings' || activePath.startsWith('/settings/');
 
   useEffect(() => {
     if (isChatPageActive && isOpen) {
@@ -44,7 +35,7 @@ export function FloatingAssistant() {
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       const elementTarget = target as Element | null;
-      if (elementTarget?.closest('[data-assistant-dropdown="true"], [data-settings-assistant-toggle]')) {
+      if (document.querySelector('[role="dialog"][data-assistant-dropdown="true"]') || elementTarget?.closest('[data-assistant-dropdown="true"], [data-settings-assistant-toggle]')) {
         return;
       }
       if (!wrapperRef.current?.contains(target)) {
@@ -59,8 +50,8 @@ export function FloatingAssistant() {
   return (
     <div ref={wrapperRef}>
       {isOpen ? <PopupBackdrop className="z-[35]" onMouseDown={closePanel} /> : null}
-      <FloatingAssistantPanel isOpen={isOpen} onClose={isSettingsActive ? closePanel : undefined} />
-      {!isChatPageActive && !isSettingsActive && (
+      <FloatingAssistantPanel isOpen={isOpen} onClose={isSettingsActive ? dismissPanel : undefined} />
+      {showButton && (
         <FloatingAssistantButton
           isOpen={isOpen}
           isDocumentActive={isDocumentActive}

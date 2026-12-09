@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooField } from '@ssoo/web-shell';
 
 import { useSsooEditorExit, useSsooEditorDraft, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspaceResults, SsooWorkspaceSummary, SsooGridActions, SsooGridLink, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
@@ -553,7 +555,7 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     }
 
     if (mode === 'update' && customerDraft.ownerOrganizationId !== (selected?.ownerOrganizationId ?? '')) {
-      setWorkflowError('기존 고객의 업무 조직은 수정 저장으로 변경할 수 없습니다. 다른 조직의 새 고객으로 등록하려면 새 고객으로 복사 저장을 사용해 주세요.');
+      setWorkflowError('기존 고객의 사업부는 수정 저장으로 변경할 수 없습니다. 다른 조직의 새 고객으로 등록하려면 새 고객으로 복사 저장을 사용해 주세요.');
       return;
     }
 
@@ -940,62 +942,52 @@ function ActivityPanel({
   const controlsDisabled = disabled || !canCreate || !customer;
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="min-w-0 space-y-3">
-          <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              유형
-              <NativeSelect
+        <SsooFormGrid columns={2}>
+          <>
+            <SsooField label="유형"><NativeSelect
                 value={draft.type}
                 onChange={(event) => onDraftChange({ ...draft, type: event.target.value as BmsCustomerActivityType })}
-                className="mt-1 min-w-0"
+                className="min-w-0"
                 disabled={controlsDisabled}
               >
                 {Object.entries(activityTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </NativeSelect>
-            </label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              상태
-              <NativeSelect
+            </SsooField>
+            <SsooField label="상태"><NativeSelect
                 value={draft.status}
                 onChange={(event) => onDraftChange({ ...draft, status: event.target.value as BmsCustomerActivityStatus })}
-                className="mt-1 min-w-0"
+                className="min-w-0"
                 disabled={controlsDisabled}
               >
                 {Object.entries(activityStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </NativeSelect>
-            </label>
-          </div>
-          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+            </SsooField>
+          </>
+          <SsooField label={<>
             제목 <span aria-hidden="true">*</span>
-            <Input required aria-required="true" maxLength={300} value={draft.subject} onChange={(event) => onDraftChange({ ...draft, subject: event.target.value })} className="mt-1 min-w-0" disabled={controlsDisabled} />
-          </label>
-          <div className="grid min-w-0 grid-cols-1 gap-2">
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              발생일시
-              <Input type="datetime-local" value={draft.occurredAt} onChange={(event) => onDraftChange({ ...draft, occurredAt: event.target.value })} className="mt-1 min-w-0" disabled={controlsDisabled} />
-            </label>
-            <label className="min-w-0 text-xs font-medium text-muted-foreground">
-              예정일시
-              <Input type="datetime-local" value={draft.dueAt} onChange={(event) => onDraftChange({ ...draft, dueAt: event.target.value })} className="mt-1 min-w-0" disabled={controlsDisabled} />
-            </label>
-          </div>
+            </>}><Input required aria-required="true" maxLength={300} value={draft.subject} onChange={(event) => onDraftChange({ ...draft, subject: event.target.value })} className="min-w-0" disabled={controlsDisabled} />
+          </SsooField>
+          <>
+            <SsooField label="발생일시"><Input type="datetime-local" value={draft.occurredAt} onChange={(event) => onDraftChange({ ...draft, occurredAt: event.target.value })} className="min-w-0" disabled={controlsDisabled} />
+            </SsooField>
+            <SsooField label="예정일시"><Input type="datetime-local" value={draft.dueAt} onChange={(event) => onDraftChange({ ...draft, dueAt: event.target.value })} className="min-w-0" disabled={controlsDisabled} />
+            </SsooField>
+          </>
           <CustomerOwnerField label="활동 담당자" scopeKey={`activity:${customer?.id ?? ''}`} lookupHref={ownerLookupHref}
             value={draft} disabled={controlsDisabled} onChange={owner => onDraftChange({ ...draft, ...owner })} />
-          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+          <SsooField label={<>
             요약 <span aria-hidden="true">*</span>
-            <Textarea required aria-required="true" maxLength={1000} value={draft.summary} onChange={(event) => onDraftChange({ ...draft, summary: event.target.value })} className="mt-1 min-h-[76px]" disabled={controlsDisabled} />
-          </label>
-          <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-            다음 액션
-            <Textarea value={draft.nextAction} onChange={(event) => onDraftChange({ ...draft, nextAction: event.target.value })} className="mt-1 min-h-[64px]" disabled={controlsDisabled} />
-          </label>
+            </>} span="full"><Textarea required aria-required="true" maxLength={1000} value={draft.summary} onChange={(event) => onDraftChange({ ...draft, summary: event.target.value })} className="min-h-[76px]" disabled={controlsDisabled} />
+          </SsooField>
+          <SsooField label="다음 액션" span="full"><Textarea value={draft.nextAction} onChange={(event) => onDraftChange({ ...draft, nextAction: event.target.value })} className="min-h-[64px]" disabled={controlsDisabled} />
+          </SsooField>
           {createDenied && customer ? (
-            <SsooErrorNotice as="div" compact className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
+            <SsooFormRegion><SsooErrorNotice as="div" compact className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
               <AlertCircle className="h-4 w-4" />
               고객 활동 등록 권한이 없습니다.
-            </SsooErrorNotice>
+            </SsooErrorNotice></SsooFormRegion>
           ) : null}
-        </div>
+        </SsooFormGrid>
         <div className="min-w-0 space-y-2">
           <h2 className="text-base font-semibold">최근 활동 {customer?.recentActivities.length ?? 0}건</h2>
           {isAccessLoading && customer ? (
@@ -1066,80 +1058,66 @@ function CustomerEditor({
 }) {
   const formDisabled = disabled || (!canCreate && !canUpdate);
   return (
-    <div className="min-w-0 space-y-3">
+    <SsooFormGrid columns={2}>
         <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onDraftChange({ ...draft, ownerOrganizationId: value })} readOnly={formDisabled || !canCreate} autoSelect={!selected} />
-        <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+        <SsooField label={<>
           고객명 <span aria-hidden="true">*</span>
-          <Input required aria-required="true" maxLength={200} value={draft.customerName} onChange={(event) => onDraftChange({ ...draft, customerName: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-        </label>
-        <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-          <label className="min-w-0 text-xs font-medium text-muted-foreground">
-            유형
-            <NativeSelect value={draft.type} onChange={(event) => onDraftChange({ ...draft, type: event.target.value as BmsCustomerType })} className="mt-1 min-w-0" disabled={formDisabled}>
+          </>}><Input required aria-required="true" maxLength={200} value={draft.customerName} onChange={(event) => onDraftChange({ ...draft, customerName: event.target.value })} className="min-w-0" disabled={formDisabled} />
+        </SsooField>
+        <>
+          <SsooField label="유형"><NativeSelect value={draft.type} onChange={(event) => onDraftChange({ ...draft, type: event.target.value as BmsCustomerType })} className="min-w-0" disabled={formDisabled}>
               {Object.entries(customerTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </NativeSelect>
-          </label>
-          <label className="min-w-0 text-xs font-medium text-muted-foreground">
-            지역
-            <NativeSelect value={draft.region} onChange={(event) => onDraftChange({ ...draft, region: event.target.value as BmsCustomerRegion })} className="mt-1 min-w-0" disabled={formDisabled}>
+          </SsooField>
+          <SsooField label="지역"><NativeSelect value={draft.region} onChange={(event) => onDraftChange({ ...draft, region: event.target.value as BmsCustomerRegion })} className="min-w-0" disabled={formDisabled}>
               {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </NativeSelect>
-          </label>
-        </div>
-        <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+          </SsooField>
+        </>
+        <SsooField label={<>
           산업/계열 <span aria-hidden="true">*</span>
-          <Input required aria-required="true" maxLength={120} value={draft.industryLine} onChange={(event) => onDraftChange({ ...draft, industryLine: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-        </label>
+          </>}><Input required aria-required="true" maxLength={120} value={draft.industryLine} onChange={(event) => onDraftChange({ ...draft, industryLine: event.target.value })} className="min-w-0" disabled={formDisabled} />
+        </SsooField>
         <CustomerOwnerField label="고객 담당자" scopeKey={`customer:${ownerScope}`} lookupHref={ownerLookupHref}
           value={draft} disabled={formDisabled} onChange={owner => onDraftChange({ ...draft, ...owner })} />
-        <div className="grid min-w-0 grid-cols-1 gap-2">
-          <label className="min-w-0 text-xs font-medium text-muted-foreground">
-            연락처
-            <Input value={draft.contactName} onChange={(event) => onDraftChange({ ...draft, contactName: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-          </label>
-          <label className="min-w-0 text-xs font-medium text-muted-foreground">
-            이메일
-            <Input value={draft.contactEmail} onChange={(event) => onDraftChange({ ...draft, contactEmail: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-          </label>
-          <label className="min-w-0 text-xs font-medium text-muted-foreground">
-            전화
-            <Input value={draft.contactPhone} onChange={(event) => onDraftChange({ ...draft, contactPhone: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-          </label>
-        </div>
-        <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-          최근 영업기회 코드
-          <Input value={draft.latestOpportunityCode} onChange={(event) => onDraftChange({ ...draft, latestOpportunityCode: event.target.value })} className="mt-1 min-w-0" disabled={formDisabled} />
-        </label>
-        <label className="block min-w-0 text-xs font-medium text-muted-foreground">
-          최근 상호작용
-          <Textarea value={draft.lastInteractionSummary} onChange={(event) => onDraftChange({ ...draft, lastInteractionSummary: event.target.value })} className="mt-1 min-h-[72px]" disabled={formDisabled} />
-        </label>
-        <label className="block min-w-0 text-xs font-medium text-muted-foreground">
+        <>
+          <SsooField label="연락처"><Input value={draft.contactName} onChange={(event) => onDraftChange({ ...draft, contactName: event.target.value })} className="min-w-0" disabled={formDisabled} />
+          </SsooField>
+          <SsooField label="이메일"><Input value={draft.contactEmail} onChange={(event) => onDraftChange({ ...draft, contactEmail: event.target.value })} className="min-w-0" disabled={formDisabled} />
+          </SsooField>
+          <SsooField label="전화"><Input value={draft.contactPhone} onChange={(event) => onDraftChange({ ...draft, contactPhone: event.target.value })} className="min-w-0" disabled={formDisabled} />
+          </SsooField>
+        </>
+        <SsooField label="최근 영업기회 코드"><Input value={draft.latestOpportunityCode} onChange={(event) => onDraftChange({ ...draft, latestOpportunityCode: event.target.value })} className="min-w-0" disabled={formDisabled} />
+        </SsooField>
+        <SsooField label="최근 상호작용" span="full"><Textarea value={draft.lastInteractionSummary} onChange={(event) => onDraftChange({ ...draft, lastInteractionSummary: event.target.value })} className="min-h-[72px]" disabled={formDisabled} />
+        </SsooField>
+        <SsooField label={<>
           다음 액션 <span aria-hidden="true">*</span>
-          <Textarea required aria-required="true" maxLength={1000} value={draft.nextAction} onChange={(event) => onDraftChange({ ...draft, nextAction: event.target.value })} className="mt-1 min-h-[72px]" disabled={formDisabled} />
-        </label>
+          </>} span="full"><Textarea required aria-required="true" maxLength={1000} value={draft.nextAction} onChange={(event) => onDraftChange({ ...draft, nextAction: event.target.value })} className="min-h-[72px]" disabled={formDisabled} />
+        </SsooField>
         {!isAuthenticated ? (
-          <div className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
+          <SsooFormRegion><div className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
             <AlertCircle className="h-4 w-4" />
             저장은 인증된 세션에서만 가능합니다.
-          </div>
+          </div></SsooFormRegion>
         ) : isAccessLoading ? (
-          <div className="flex items-center gap-2 rounded-md border border-ssoo-info-border bg-ssoo-info-bg px-3 py-2 text-xs text-ssoo-info">
+          <SsooFormRegion><div className="flex items-center gap-2 rounded-md border border-ssoo-info-border bg-ssoo-info-bg px-3 py-2 text-xs text-ssoo-info">
             <AlertCircle className="h-4 w-4" />
             고객 저장 권한을 확인하는 중입니다.
-          </div>
+          </div></SsooFormRegion>
         ) : permissionDenied ? (
-          <SsooErrorNotice as="div" compact className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
+          <SsooFormRegion><SsooErrorNotice as="div" compact className="flex items-center gap-2 rounded-md border border-ssoo-warning-border bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
             <AlertCircle className="h-4 w-4" />
             고객 등록/수정 권한이 없습니다.
-          </SsooErrorNotice>
+          </SsooErrorNotice></SsooFormRegion>
         ) : canCreate || canUpdate ? (
-          <div className="flex items-center gap-2 rounded-md border border-ssoo-success-border bg-ssoo-success-bg px-3 py-2 text-xs text-ssoo-success">
+          <SsooFormRegion><div className="flex items-center gap-2 rounded-md border border-ssoo-success-border bg-ssoo-success-bg px-3 py-2 text-xs text-ssoo-success">
             <CheckCircle2 className="h-4 w-4" />
             고객 저장 권한이 확인됐습니다.
-          </div>
+          </div></SsooFormRegion>
         ) : null}
-    </div>
+    </SsooFormGrid>
   );
 }
 

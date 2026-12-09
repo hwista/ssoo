@@ -421,31 +421,19 @@ export class UserService {
   private async ensureOrganization(params: {
     orgCode: string;
     orgName: string;
-    orgType: 'internal' | 'external';
+    orgType: 'business_unit' | 'company';
     scope: PrimaryAffiliationType;
-    levelType?: 'corporation' | 'middle' | 'department' | null;
     memo: string;
   }) {
     return this.db.client.organization.upsert({
-      where: { orgCode: params.orgCode },
-      update: {
-        orgName: params.orgName,
-        orgType: params.orgType,
-        orgClass: 'permanent',
-        scope: params.scope,
-        levelType: params.levelType ?? null,
-        isActive: true,
-        memo: params.memo,
-        lastSource: this.organizationBridgeSource,
-        lastActivity: this.organizationBridgeActivity,
-      },
+      where: { sourceCode: params.orgCode },
+      update: {},
       create: {
-        orgCode: params.orgCode,
+        sourceCode: params.orgCode,
         orgName: params.orgName,
         orgType: params.orgType,
         orgClass: 'permanent',
         scope: params.scope,
-        levelType: params.levelType ?? null,
         isActive: true,
         memo: params.memo,
         lastSource: this.organizationBridgeSource,
@@ -553,9 +541,8 @@ export class UserService {
       const internalOrg = await this.ensureOrganization({
         orgCode: departmentCode,
         orgName: departmentCode,
-        orgType: 'internal',
+        orgType: 'business_unit',
         scope: 'internal',
-        levelType: 'department',
         memo: 'Legacy department bridge organization',
       });
 
@@ -577,9 +564,8 @@ export class UserService {
       const externalOrg = await this.ensureOrganization({
         orgCode: customer?.customerCode ?? this.toFallbackExternalOrgCode(companyName ?? 'external'),
         orgName: customer?.customerName ?? companyName ?? 'External Organization',
-        orgType: 'external',
+        orgType: 'company',
         scope: 'external',
-        levelType: null,
         memo: customer
           ? 'Backfilled from legacy customer organization'
           : 'Backfilled from legacy company affiliation',

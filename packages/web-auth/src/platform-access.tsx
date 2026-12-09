@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { AuthIdentity, OnboardingSnapshot, OnboardingServiceCode } from '@ssoo/types/common';
-import { Button, AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from '@ssoo/web-ui';
-import { SsooErrorNotice, SsooErrorPage } from '@ssoo/web-shell';
+import { Button, AlertDialog, AlertDialogTitle, AlertDialogDescription } from '@ssoo/web-ui';
+import { SsooErrorNotice, SsooErrorPage, SsooRecoveryActions, SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody, SsooWorkspaceDialogFooter } from '@ssoo/web-shell';
 import type { AuthStore } from './store';
 import { createSharedAxiosApiClient } from './axios-api-client';
 import { getCommonSearchApiBaseUrl, resolveCommonSearchResultHref } from './search-routing';
@@ -73,10 +73,11 @@ export function SharedPlatformAccessBoundary<TUser extends AuthIdentity = AuthId
   return <PlatformAccessContext.Provider value={{ app, snapshot, refresh, refreshing }}>
     <div className="contents" inert={Boolean(error)}>{allowed ? children : <ServiceAccessRequired app={app} snapshot={snapshot} refresh={refresh} refreshing={refreshing} logout={logout} />}</div>
     <AlertDialog open={Boolean(error)}>
-      <AlertDialogContent ref={recoveryDialog} onOpenAutoFocus={event => { event.preventDefault(); recoveryDialog.current?.querySelector<HTMLButtonElement>('button')?.focus(); }} onEscapeKeyDown={event => event.preventDefault()}>
-        <AlertDialogHeader><AlertDialogTitle>접근 상태를 다시 확인해 주세요</AlertDialogTitle><AlertDialogDescription>작성 중인 입력은 유지했습니다. 최신 소속·서비스 상태를 확인할 때까지 화면의 작업을 잠시 중지합니다.</AlertDialogDescription></AlertDialogHeader>
-        <SsooErrorNotice error={error} actions={[{ label: refreshing ? '확인 중…' : '접근 상태 다시 확인', onClick: refresh, disabled: refreshing }, { label: '로그아웃', onClick: logout, intent: 'exit' }]} />
-      </AlertDialogContent>
+      <SsooWorkspaceAlertDialogContent ref={recoveryDialog} onOpenAutoFocus={event => { event.preventDefault(); recoveryDialog.current?.querySelector<HTMLButtonElement>('button')?.focus(); }} onEscapeKeyDown={event => event.preventDefault()}>
+        <SsooWorkspaceDialogHeader><AlertDialogTitle>접근 상태를 다시 확인해 주세요</AlertDialogTitle></SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody><AlertDialogDescription>작성 중인 입력은 유지했습니다. 최신 소속·서비스 상태를 확인할 때까지 화면의 작업을 잠시 중지합니다.</AlertDialogDescription></SsooWorkspaceDialogBody>
+        <SsooWorkspaceDialogFooter feedback={<SsooErrorNotice error={error} />}><SsooRecoveryActions actions={[{ label: refreshing ? '확인 중…' : '접근 상태 다시 확인', onClick: refresh, disabled: refreshing }, { label: '로그아웃', onClick: logout, intent: 'exit' }]} /></SsooWorkspaceDialogFooter>
+      </SsooWorkspaceAlertDialogContent>
     </AlertDialog>
   </PlatformAccessContext.Provider>;
 }

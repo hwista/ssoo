@@ -4,6 +4,7 @@ import { isUserScopeTransition, registerUserScopedReset } from '@/lib/user-scope
 
 interface AssistantPanelState {
   isOpen: boolean;
+  returnFocusOnExplicitClose: (() => void) | null;
   inputDraft: string;
   isProcessing: boolean;
   suggestions: string[];
@@ -11,9 +12,10 @@ interface AssistantPanelState {
 }
 
 interface AssistantPanelActions {
-  openPanel: () => void;
+  openPanel: (returnFocus?: () => void) => void;
   closePanel: () => void;
-  togglePanel: () => void;
+  dismissPanel: () => void;
+  togglePanel: (returnFocus?: () => void) => void;
   setInputDraft: (value: string) => void;
   setIsProcessing: (value: boolean) => void;
   regenerateSuggestions: (count?: number) => void;
@@ -25,18 +27,27 @@ type AssistantPanelStore = AssistantPanelState & AssistantPanelActions;
 
 const INITIAL_STATE: AssistantPanelState = {
   isOpen: false,
+  returnFocusOnExplicitClose: null,
   inputDraft: '',
   isProcessing: false,
   suggestions: [],
   suggestionsCollapsed: false,
 };
 
-export const useAssistantPanelStore = create<AssistantPanelStore>()((set) => ({
+export const useAssistantPanelStore = create<AssistantPanelStore>()((set, get) => ({
   ...INITIAL_STATE,
 
-  openPanel: () => set({ isOpen: true }),
-  closePanel: () => set({ isOpen: false }),
-  togglePanel: () => set((state) => ({ isOpen: !state.isOpen })),
+  openPanel: (returnFocus) => set({ isOpen: true, returnFocusOnExplicitClose: returnFocus ?? null }),
+  closePanel: () => set({ isOpen: false, returnFocusOnExplicitClose: null }),
+  dismissPanel: () => {
+    const { isOpen, returnFocusOnExplicitClose } = get();
+    set({ isOpen: false, returnFocusOnExplicitClose: null });
+    if (isOpen) returnFocusOnExplicitClose?.();
+  },
+  togglePanel: (returnFocus) => set((state) => ({
+    isOpen: !state.isOpen,
+    returnFocusOnExplicitClose: state.isOpen ? null : returnFocus ?? null,
+  })),
   setInputDraft: (value) => set({ inputDraft: value }),
   setIsProcessing: (value) => set({ isProcessing: value }),
   regenerateSuggestions: (count = 6) => set({ suggestions: generateAssistantSuggestions(count) }),

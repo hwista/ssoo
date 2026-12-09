@@ -21,8 +21,8 @@ resolved_org as (
     org.org_id as owner_org_id
   from resolved
   join common.cm_organization_m org
-    on org.org_code = resolved.owner_org_code
-   and org.org_type = 'internal'
+    on org.source_code = resolved.owner_org_code
+   and org.scope = 'internal'
 )
 update pms.pr_project_m project
 set current_owner_user_id = resolved_org.owner_user_id,

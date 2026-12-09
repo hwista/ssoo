@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3002",
-    "build": "NEXT_PRIVATE_BUILD_WORKER=0 NODE_OPTIONS=--max-old-space-size=8192 next build",
+    "build": "node ../../../scripts/verify-popup-template.mjs --app pms && node ../../../scripts/verify-form-layout.mjs --app pms && NEXT_PRIVATE_BUILD_WORKER=0 NODE_OPTIONS=--max-old-space-size=8192 next build",
     "start": "next start",
     "docs:typedoc": "typedoc --options typedoc.json",
     "lint": "eslint src",

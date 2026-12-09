@@ -75,9 +75,11 @@ export function TabBar() {
           : null
       )}
       onNavigateTab={tab => {
+        lifecycle.clearWorkspaceRouteHandoff();
         if (isSettingsTabPath(tab.path)) {
           if (`${window.location.pathname}${window.location.search}` !== tab.path) router.push(tab.path);
         } else if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+          lifecycle.beginWorkspaceRouteHandoff(pathname, tab.id);
           exitSettings();
           router.replace(APP_HOME_PATH);
         }

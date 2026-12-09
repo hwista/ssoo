@@ -1,4 +1,5 @@
 'use client';
+import { PmsEntityPicker } from '@/components/common/PmsEntityPicker';
 
 import { SsooErrorNotice, type SsooFieldControlProps } from '@ssoo/web-shell';
 import { useMemo } from 'react';
@@ -17,6 +18,9 @@ const EMPTY_OWNER_VALUE = '__none';
 
 interface ProjectMemberOwnerSelectProps {
   id?: string;
+  presentation?: 'select' | 'picker';
+  scopeKey?: string;
+  changeOnly?: boolean;
   controlProps?: SsooFieldControlProps;
   ariaLabel?: string;
   projectId: number;
@@ -34,6 +38,9 @@ interface ProjectMemberOwnerOption {
 
 export function ProjectMemberOwnerSelect({
   id,
+  presentation = 'select',
+  scopeKey = 'owner',
+  changeOnly = false,
   controlProps,
   ariaLabel = '담당자',
   projectId,
@@ -41,12 +48,19 @@ export function ProjectMemberOwnerSelect({
   onChange,
   disabled,
 }: ProjectMemberOwnerSelectProps) {
-  const { data, isLoading, isError, error, refetch } = useProjectMembers(projectId);
+  const { data, isLoading, isFetching, isError, error, refetch } = useProjectMembers(projectId);
   const ownerOptions = useMemo(() => buildOwnerOptions(data?.data ?? []), [data?.data]);
   const selectedValue = value ? String(value) : EMPTY_OWNER_VALUE;
   const selectedOwner = ownerOptions.find((option) => option.value === selectedValue);
   const hasExternalSelectedOwner =
     selectedValue !== EMPTY_OWNER_VALUE && !selectedOwner;
+
+  if (presentation === 'picker') return <PmsEntityPicker label={ariaLabel} scopeKey={`project:${projectId}:${scopeKey}`} value={value} changeOnly={changeOnly}
+    options={ownerOptions.map(option => ({ ...option, caption: [option.description, option.roles.join('/')].filter(Boolean).join(' · ') }))}
+    disabled={disabled} loading={isFetching} error={isError ? error : undefined} onRetry={() => { void refetch(); }}
+    selectedLabel={changeOnly ? '현재 등록된 사용자 정보 조회 필요' : undefined}
+    hint={hasExternalSelectedOwner ? '현재 저장된 담당자가 활성 프로젝트 멤버 목록에 없습니다.' : selectedOwner?.description ?? (changeOnly ? '프로젝트 멤버 중 담당자를 선택합니다.' : undefined)}
+    onChange={next => onChange(next || undefined)} />;
 
   return (
     <div className="space-y-2">

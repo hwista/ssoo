@@ -3,9 +3,21 @@ param(
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SSOO\Storage'),
     [switch]$CheckOnly,
     [switch]$UpdateFilesOnly,
-    [switch]$Elevate
+    [switch]$Elevate,
+    [switch]$LibraryOnly
 )
 $ErrorActionPreference = 'Stop'
+function New-ReclaimTaskSchedule([string]$User) {
+    # Check every hour; the maintainer owns the actual 60-minute input-idle gate.
+    # Scheduler CPU/disk idle detection can otherwise prevent all invocations.
+    $daily = New-ScheduledTaskTrigger -Daily -At '04:00'
+    $daily.Repetition = (New-ScheduledTaskTrigger -Once -At '04:00' -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 1)).Repetition
+    return @{
+        Triggers = @($daily, (New-ScheduledTaskTrigger -AtLogOn -User $User))
+        Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+    }
+}
+if ($LibraryOnly) { return }
 if ($Elevate) {
     $process = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList @(
         '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"'),
@@ -48,11 +60,9 @@ $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -Ru
 Register-ScheduledTask -TaskName 'SSOO-Storage-Check' -Action $check -Trigger $checkTriggers -Settings $settings -Principal $principal -Force | Out-Null
 if (-not $CheckOnly) {
     $reclaim = New-ScheduledTaskAction -Execute $powershell -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + (Join-Path $Destination 'maintain.ps1') + '" -Mode Reclaim')
-    # Daily retry + logon catches a missed Sunday. maintain.ps1 only runs once per due week.
-    $triggers = @((New-ScheduledTaskTrigger -Daily -At '04:00'), (New-ScheduledTaskTrigger -AtLogOn -User $user))
-    $idleSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -RunOnlyIfIdle -IdleDuration (New-TimeSpan -Hours 1) -IdleWaitTimeout (New-TimeSpan -Hours 8) -DontStopOnIdleEnd -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+    $schedule = New-ReclaimTaskSchedule $user
     $elevated = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-    Register-ScheduledTask -TaskName 'SSOO-Storage-Reclaim' -Action $reclaim -Trigger $triggers -Settings $idleSettings -Principal $elevated -Force | Out-Null
+    Register-ScheduledTask -TaskName 'SSOO-Storage-Reclaim' -Action $reclaim -Trigger $schedule.Triggers -Settings $schedule.Settings -Principal $elevated -Force | Out-Null
 }
 & (Join-Path $Destination 'maintain.ps1') -Mode Check
 Get-ScheduledTask -TaskName 'SSOO-Storage-*' | Select-Object TaskName, State

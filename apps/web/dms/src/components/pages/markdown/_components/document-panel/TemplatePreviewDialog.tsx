@@ -1,9 +1,10 @@
 'use client';
 
+import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDialogBody } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import {
   Dialog,
-  DialogContent,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Content } from '@/components/common/viewer/Content';
@@ -23,19 +24,19 @@ export function TemplatePreviewDialog({ template, onClose }: TemplatePreviewDial
 
   return (
     <Dialog open={template !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent aria-describedby={undefined} className="flex h-[80vh] max-w-4xl flex-col overflow-hidden p-0">
-        <div className="h-12 shrink-0">
-          <DialogTitle className="sr-only">{template?.name ?? '템플릿 미리보기'}</DialogTitle>
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
+      <SsooWorkspaceDialogContent aria-describedby={undefined} size="workspace">
+        <SsooWorkspaceDialogHeader>
+          <DialogTitle>{template?.name ?? '템플릿 미리보기'}</DialogTitle>
+        </SsooWorkspaceDialogHeader>
+        <SsooWorkspaceDialogBody>
           <Content
             content={previewHtml}
             zoomLevel={100}
             variant="embedded"
             showSurface={false}
           />
-        </div>
-      </DialogContent>
+        </SsooWorkspaceDialogBody>
+      </SsooWorkspaceDialogContent>
     </Dialog>
   );
 }

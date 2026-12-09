@@ -1,7 +1,7 @@
 'use client';
 
 import { ServiceOrganizationSelect } from '@ssoo/web-auth';
-import { SsooErrorNotice, SsooField, useSsooUnsavedChanges, useSsooEditorExit } from '@ssoo/web-shell';
+import { SsooErrorNotice, SsooField, SsooFormGrid, useSsooUnsavedChanges, useSsooEditorExit } from '@ssoo/web-shell';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Send, ImageIcon } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -120,40 +120,33 @@ function ComposeDraft({ boardId, boardName }: { boardId?: string; boardName?: st
           <div className="min-w-0 flex-1">
             {isExpanded ? (
               <div className="space-y-3">
-                <SsooField label="게시물 내용" required hint="최대 20,000자">
-                <Textarea
-                  placeholder="무슨 생각을 하고 계신가요?"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  disabled={locked}
-                  rows={4}
-                  maxLength={20000}
-                  autoFocus
-                  className="resize-none"
-                />
-                </SsooField>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label
-                    htmlFor={visibilityId}
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    공개 범위
-                  </label>
-                  <NativeSelect
+                <SsooFormGrid><SsooField label="게시물 내용" required hint="최대 20,000자" span="full">
+                  <Textarea
+                    placeholder="무슨 생각을 하고 계신가요?"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
                     disabled={locked}
-                    id={visibilityId}
-                    value={visibilityScopeCode}
-                    onChange={(e) => setVisibilityScopeCode(e.target.value as SnsVisibilityScopeCode)}
-                    className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  >
-                    {VISIBILITY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </NativeSelect>
-            {visibilityScopeCode === 'organization' ? <ServiceOrganizationSelect service="sns" accessToken={accessToken} value={targetOrgId} onChange={setTargetOrgId} disabled={locked} /> : null}
-                </div>
+                    rows={4}
+                    maxLength={20000}
+                    autoFocus
+                    className="resize-none"
+                  />
+                </SsooField>
+                  <SsooField label="공개 범위" htmlFor={visibilityId}>
+                    <NativeSelect
+                      disabled={locked}
+                      id={visibilityId}
+                      value={visibilityScopeCode}
+                      onChange={(e) => setVisibilityScopeCode(e.target.value as SnsVisibilityScopeCode)}
+                    >
+                      {VISIBILITY_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </NativeSelect></SsooField>
+                  {visibilityScopeCode === 'organization' ? <ServiceOrganizationSelect scopeKey={`sns-compose:${user?.userId ?? 'anonymous'}:${boardId ?? 'feed'}`} service="sns" accessToken={accessToken} value={targetOrgId} onChange={setTargetOrgId} disabled={locked} /> : null}
+                </SsooFormGrid>
                 <ImageDrafts files={images} disabled={locked} onRemove={(index) => setImages((previous) => previous.filter((_, i) => i !== index))} />
                 {error && <SsooErrorNotice as="p" compact error={error} />}
                 {submissionId && !pending && <p className="text-body-sm text-muted-foreground">이전 게시 결과를 확인하려면 다시 시도해 주세요. 재시도 중에는 같은 내용을 유지합니다.</p>}

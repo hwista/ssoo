@@ -1,0 +1,1173 @@
+{
+  "schemaVersion": 1,
+  "status": "source-classified-runtime-pending",
+  "scope": "Five web applications and shared web-auth/web-shell; direct form composition sites, not screen or usability counts.",
+  "expectedSourceSites": {
+    "apps/web/admin/src/components/pages/access/ApprovalsPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/access/MembershipManagementPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/access/MyOrganizationsPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/access/MyServicesPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/access/ServiceGrantManagementPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/ai/AiJobsPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/ai/EmbeddingSettingsPanel.tsx": {
+      "SsooSettingsFields": 3
+    },
+    "apps/web/admin/src/components/pages/auth/AuthPolicyPage.tsx": {
+      "SsooSettingsFields": 7
+    },
+    "apps/web/admin/src/components/pages/auth/EmailMessagesPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/auth/MailSettingsPanel.tsx": {
+      "SsooSettingsFields": 3
+    },
+    "apps/web/admin/src/components/pages/auth/RegistrationRequestsPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/codes/CodeManagementPage.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/admin/src/components/pages/organizations/OrgManagementPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/roles/AccessManagementPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/roles/ApprovalAuthoritiesTab.tsx": {
+      "SsooFormGrid": 5
+    },
+    "apps/web/admin/src/components/pages/roles/CommonPermissionsPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/roles/InspectTargetPicker.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/setup/InitialSetupPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/admin/src/components/pages/users/UserManagementPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/bms/src/components/pages/business-years/BusinessYearManagementPage.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/bms/src/components/pages/contracts/ContractApprovalPanel.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx": {
+      "SsooFormGrid": 6
+    },
+    "apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx": {
+      "SsooFormGrid": 3
+    },
+    "apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/bms/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx": {
+      "SsooFormGrid": 5
+    },
+    "apps/web/bms/src/components/pages/quote-settings/QuoteSellerProfileWorkspaceClient.tsx": {
+      "SsooSettingsFields": 2,
+      "SsooFormGrid": 2
+    },
+    "apps/web/bms/src/components/pages/settings/BmsCodeManagement.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/bms/src/components/pages/settings/BmsSettingsWorkspaceClient.tsx": {
+      "SsooSettingsFields": 2
+    },
+    "apps/web/pms/src/components/common/form/Components.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/admin/CodeManagementPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/admin/MasterDataPage.tsx": {
+      "SsooFormGrid": 4
+    },
+    "apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/pms/src/components/pages/project/RecordEditDialog.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/sections/BasicInfoSection.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/sections/OrganizationsSection.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/sections/RelationsSection.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/CloseConditionsTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/DeliverablesTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/ExecutionDetailTab.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/pms/src/components/pages/project/tabs/HandoffsTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/MembersTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/MilestonesTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/ProposalDetailTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/RequestDetailTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/TransitionDetailTab.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/control/ChangePanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/control/EventPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/control/IssuePanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/control/RequirementPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/control/RiskPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/planning/EffortPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/planning/ObjectivesPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/planning/TaskPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/planning/WbsPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/review/FeedbackPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/review/ReportPanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/project/tabs/review/SchedulePanel.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/pms/src/components/pages/request/CreatePage.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/dms/src/components/common/json/Renderer.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/dms/src/components/common/save-location/SaveLocationDialog.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/dms/src/components/pages/markdown/_components/editor/LinkInsertDialog.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/dms/src/components/pages/settings/_components/ContractExportPolicySection.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/dms/src/components/pages/settings/_components/DocumentAccessSurface.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/dms/src/components/pages/settings/_components/IngestOperationsSurface.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/dms/src/components/pages/settings/_components/TemplateSection.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/board/CreateBoardDialog.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/AttachLinkButton.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/ComposeBox.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/PostAccessPanel.tsx": {
+      "SsooFormGrid": 2
+    },
+    "apps/web/sns/src/components/pages/feed/PostComments.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/PostEditor.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/feed/SharePostButton.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/sns/src/components/pages/skills/SkillsPage.tsx": {
+      "SsooFormGrid": 1
+    },
+    "packages/web-auth/src/application-access.tsx": {
+      "SsooFormGrid": 2
+    },
+    "packages/web-auth/src/application-navigation-management.tsx": {
+      "SsooFormGrid": 1
+    },
+    "packages/web-auth/src/profile-expertise.tsx": {
+      "SsooFormGrid": 2
+    },
+    "packages/web-auth/src/user-surface.tsx": {
+      "SsooFormGrid": 4
+    },
+    "apps/web/bms/src/components/pages/business-plan/BusinessPlanImport.tsx": {
+      "SsooFormGrid": 1
+    }
+  },
+  "entries": [
+    {
+      "file": "apps/web/admin/src/components/pages/access/ApprovalsPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/access/MembershipManagementPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/access/MyOrganizationsPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/access/MyServicesPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/access/ServiceGrantManagementPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/ai/AiJobsPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/ai/EmbeddingSettingsPanel.tsx",
+      "owner": "admin",
+      "classification": "settings-form",
+      "reason": "기존 설정 필드 폭과 공용 라벨·컨트롤·안내 행을 유지한다.",
+      "reviewedCounts": {
+        "SsooSettingsFields": 3
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/auth/AuthPolicyPage.tsx",
+      "owner": "admin",
+      "classification": "settings-form",
+      "reason": "기존 설정 필드 폭과 공용 라벨·컨트롤·안내 행을 유지한다.",
+      "reviewedCounts": {
+        "SsooSettingsFields": 7
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/auth/EmailMessagesPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/auth/MailSettingsPanel.tsx",
+      "owner": "admin",
+      "classification": "settings-form",
+      "reason": "기존 설정 필드 폭과 공용 라벨·컨트롤·안내 행을 유지한다.",
+      "reviewedCounts": {
+        "SsooSettingsFields": 3
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/auth/RegistrationRequestsPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/codes/CodeManagementPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/organizations/OrgManagementPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/roles/AccessManagementPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/roles/ApprovalAuthoritiesTab.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 5
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/roles/CommonPermissionsPanel.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 조직·사용자·역할·권한의 실제 후보는 화면 소유 배열/기존 조회를 유지하고 공용 readonly 선택값과 EntityPicker/Grid로 표시한다. 승인 유형·범위·결과 등 enum과 기존 초안·권한·변경 처리 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/roles/InspectTargetPicker.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/setup/InitialSetupPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/admin/src/components/pages/users/UserManagementPage.tsx",
+      "owner": "admin",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/business-years/BusinessYearManagementPage.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/contracts/ContractApprovalPanel.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 일반 담당자·승인자·원천 영업기회/계약·DOCX 템플릿 선택은 기존 후보·검토·업무 handler를 유지하며 공용 readonly 필드와 Picker/Grid로 표시한다. 원천 읽기·선택키 확인·템플릿 미리보기와 최종 실행의 책임을 분리 보존한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 일반 담당자·승인자·원천 영업기회/계약·DOCX 템플릿 선택은 기존 후보·검토·업무 handler를 유지하며 공용 readonly 필드와 Picker/Grid로 표시한다. 원천 읽기·선택키 확인·템플릿 미리보기와 최종 실행의 책임을 분리 보존한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 6
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 3
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/opportunities/OpportunityContractDocumentCard.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 일반 담당자·승인자·원천 영업기회/계약·DOCX 템플릿 선택은 기존 후보·검토·업무 handler를 유지하며 공용 readonly 필드와 Picker/Grid로 표시한다. 원천 읽기·선택키 확인·템플릿 미리보기와 최종 실행의 책임을 분리 보존한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 일반 담당자·승인자·원천 영업기회/계약·DOCX 템플릿 선택은 기존 후보·검토·업무 handler를 유지하며 공용 readonly 필드와 Picker/Grid로 표시한다. 원천 읽기·선택키 확인·템플릿 미리보기와 최종 실행의 책임을 분리 보존한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 5
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/quote-settings/QuoteSellerProfileWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "mixed-settings-and-general-form",
+      "reason": "설정의 가독성 폭과 일반 입력 격자를 각각 유지하며 업무 처리 소유는 변경하지 않는다.",
+      "reviewedCounts": {
+        "SsooSettingsFields": 2,
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/settings/BmsCodeManagement.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/settings/BmsSettingsWorkspaceClient.tsx",
+      "owner": "bms",
+      "classification": "settings-form",
+      "reason": "기존 설정 필드 폭과 공용 라벨·컨트롤·안내 행을 유지한다.",
+      "reviewedCounts": {
+        "SsooSettingsFields": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/common/form/Components.tsx",
+      "owner": "pms",
+      "classification": "application-form-adapter",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/admin/CodeManagementPage.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/admin/MasterDataPage.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 4
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/admin/ProjectTemplateDraftPage.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/admin/TemplateManagementPage.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/RecordEditDialog.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/sections/BasicInfoSection.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/sections/OrganizationsSection.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/sections/RelationsSection.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/CloseConditionsTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/DeliverablesTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/ExecutionDetailTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/HandoffsTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/MembersTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/MilestonesTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/ProposalDetailTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/RequestDetailTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/TransitionDetailTab.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/control/ChangePanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/control/EventPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/control/IssuePanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/control/RequirementPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/control/RiskPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/planning/EffortPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/planning/ObjectivesPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/planning/TaskPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/planning/WbsPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/review/FeedbackPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/review/ReportPanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/project/tabs/review/SchedulePanel.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/pms/src/components/pages/request/CreatePage.tsx",
+      "owner": "pms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 현재 앱 adapter PmsEntityPicker/ProjectMemberOwnerSelect를 통해 실제 고객·사이트·인스턴스·조직·프로젝트·담당자 후보를 readonly+찾기/Grid로 표시한다. 원 상위 조건·동일값 no-op·clear/cascade·필수/권한/초안·저장 처리는 소비 프로그램에 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/common/json/Renderer.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/common/save-location/SaveLocationDialog.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/markdown/_components/editor/LinkInsertDialog.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/settings/_components/ContractExportPolicySection.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/settings/_components/DocumentAccessSurface.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 직접 권한의 관리 문서는 기존 manageableDocuments의 제목/경로 검색·page20 및 readonly ID/이름을 공용 EntityPicker/Grid에 연결한다. 문서별 조직 선택은 documentId 문맥으로 공용 adapter를 소비하며 기존 권한 mutation과 오류 복구 소유는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/settings/_components/IngestOperationsSurface.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/dms/src/components/pages/settings/_components/TemplateSection.tsx",
+      "owner": "dms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/board/CreateBoardDialog.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/AttachLinkButton.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/ComposeBox.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 보유 기술과 공개 대상 조직은 기존 공용 후보 조회·기보유 제외·actor/문서/게시물 문맥을 유지하며 readonly+찾기/Grid를 사용한다. 공개 범위 enum·전문경력·게시물/문서 원본 편집 및 미디어의 소유 처리는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/PostAccessPanel.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/PostComments.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/PostEditor.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/feed/SharePostButton.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/sns/src/components/pages/skills/SkillsPage.tsx",
+      "owner": "sns",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "packages/web-auth/src/application-access.tsx",
+      "owner": "shared",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 편집/부여/메뉴 역할과 상위 메뉴·표시 권한은 실제 앱 범위 후보를 기존 EntityPicker/Grid로 조회한다. 동일값 선택은 초안을 변경하지 않으며 비동기 확인 뒤 최신 owner/적격성을 검사한다. 하위값 clear·권한 특수값/empty/default·서버 순환/깊이 정책은 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "packages/web-auth/src/application-navigation-management.tsx",
+      "owner": "shared",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 편집/부여/메뉴 역할과 상위 메뉴·표시 권한은 실제 앱 범위 후보를 기존 EntityPicker/Grid로 조회한다. 동일값 선택은 초안을 변경하지 않으며 비동기 확인 뒤 최신 owner/적격성을 검사한다. 하위값 clear·권한 특수값/empty/default·서버 순환/깊이 정책은 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "packages/web-auth/src/profile-expertise.tsx",
+      "owner": "shared",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다. 보유 기술과 공개 대상 조직은 기존 공용 후보 조회·기보유 제외·actor/문서/게시물 문맥을 유지하며 readonly+찾기/Grid를 사용한다. 공개 범위 enum·전문경력·게시물/문서 원본 편집 및 미디어의 소유 처리는 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "packages/web-auth/src/user-surface.tsx",
+      "owner": "shared",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 4
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/business-plan/BusinessPlanImport.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "표준 XLSX 파일 선택만 공용 FormGrid/Field를 사용한다. 파일 검증·등록·권한·초안·요청 수명은 BMS 사업계획이 소유한다. 기존 두 진입점에서 동일 컴포넌트를 소비한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "docs/bms/planning/2026-12-07-business-plan-xlsx-import.md"
+    }
+  ]
+}

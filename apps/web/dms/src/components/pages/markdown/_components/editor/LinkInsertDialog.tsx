@@ -1,5 +1,7 @@
 'use client';
 
+import { SsooFormGrid, SsooField, SsooFormRegion } from '@ssoo/web-shell';
+
 import * as React from 'react';
 import { Link2 } from 'lucide-react';
 import { EditorDialog } from '@/components/common/editor-dialog';
@@ -19,7 +21,7 @@ export function LinkInsertDialog({ open, currentFilePath, onConfirm, onCancel }:
   const [inputValue, setInputValue] = React.useState('');
   const [selectedFilePath, setSelectedFilePath] = React.useState('');
   const currentUserId = useAuthStore((state) => state.user?.userId ?? null);
-  const { files, filesOwnerUserId } = useFileStore();
+  const { files, filesOwnerUserId, isLoading, error, refreshFileTree } = useFileStore();
   const scopedFiles = currentUserId && filesOwnerUserId === currentUserId ? files : [];
 
   React.useEffect(() => {
@@ -64,11 +66,8 @@ export function LinkInsertDialog({ open, currentFilePath, onConfirm, onCancel }:
       onConfirm={handleConfirm}
       isValid={inputValue.trim().length > 0}
     >
-      {/* URL / 경로 입력란 */}
-      <div className="flex flex-col gap-1.5">
-        <label className="text-label-md text-ssoo-primary" htmlFor="link-url-input">
-          링크 URL
-        </label>
+      <SsooFormGrid columns={1}>
+      <SsooField label="링크 URL" htmlFor="link-url-input">
         <SsooSearchInput
           id="link-url-input"
           name="dms-link-url-or-document-query"
@@ -84,12 +83,15 @@ export function LinkInsertDialog({ open, currentFilePath, onConfirm, onCancel }:
           className="h-control-h rounded-md border border-ssoo-content-border px-3 text-body-sm outline-none focus:border-ssoo-primary"
           autoFocus
         />
-      </div>
+      </SsooField>
 
       {/* 내부 문서 선택 트리 */}
-      <div className="flex flex-col gap-1.5 flex-1 min-h-0">
-        <label className="text-label-md text-ssoo-primary/70">내부 문서 선택</label>
+      <SsooFormRegion>
+        <p className="text-label-md text-ssoo-primary/70">내부 문서 선택</p>
         <PickerTree
+          isLoading={isLoading}
+          error={error}
+          onRetry={() => void refreshFileTree()}
           files={scopedFiles}
           selectedPath={selectedFilePath}
           onSelect={handleFileSelect}
@@ -99,7 +101,8 @@ export function LinkInsertDialog({ open, currentFilePath, onConfirm, onCancel }:
           placeholder="문서 검색..."
           maxHeight="100%"
         />
-      </div>
+      </SsooFormRegion>
+      </SsooFormGrid>
     </EditorDialog>
   );
 }

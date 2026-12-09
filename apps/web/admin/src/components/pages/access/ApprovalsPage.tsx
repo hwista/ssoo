@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { SsooField, SsooWorkspaceDialogContent, useSsooUnsavedChanges, useSsooWorkspaceConfirm, useSsooWorkspaceView, useSsooWorkspaceQueryValue, useSsooWorkspaceQueryUpdate } from '@ssoo/web-shell';
 import { SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { getAdminBreadcrumb } from '@/components/layout/navigation';
@@ -9,7 +11,7 @@ import { useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { authAdminKeys } from '@/hooks/queries/useAuthAdmin';
 import type { OnboardingRequest, OnboardingRequestKind, OnboardingRequestStatus, OnboardingRoleCode, OnboardingSnapshot } from '@ssoo/types/common';
 import { usePlatformAccess } from '@ssoo/web-auth';
-import { Button, Dialog, DialogDescription, DialogHeader, DialogTitle, Input, NativeSelect } from '@ssoo/web-ui';
+import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect } from '@ssoo/web-ui';
 import { SsooErrorNotice, SsooWorkspacePage, SsooWorkspaceCollection, SsooWorkspaceSection } from '@ssoo/web-shell';
 import { useApprovalReviews, useDecideParticipationRequest } from '@/hooks/queries/useParticipation';
 import { REQUEST_STATUS_LABELS, ROLE_LABELS, SERVICE_LABELS, requestOrganizationLabel } from './RequestHistory';
@@ -94,17 +96,19 @@ function ApprovalDecision({ request: initialRequest, snapshot, onClose, onRechec
     if (!canActRef.current) return;
     decision.mutate({ id: request.id, decision: value, message: message.trim(), ...(value === 'approve' ? { roleCode: role } : {}) }, { onSuccess: onClose });
   };
-  return <><Dialog open onOpenChange={open => { if (!open) void close(); }}><SsooWorkspaceDialogContent>
+  return <><Dialog open onOpenChange={open => { if (!open) void close(); }}><SsooWorkspaceDialogContent size="detail">
     <DialogHeader><DialogTitle>신청 승인·반려</DialogTitle><DialogDescription>{request.userName} · {requestOrganizationLabel(request, snapshot)} · {request.serviceCode ? SERVICE_LABELS[request.serviceCode] : request.kind === 'organization' ? '조직 생성' : '조직 소속'}</DialogDescription></DialogHeader>
-    <p className="break-words text-sm">신청 사유: {request.message}</p>
-    {request.status !== 'pending' && <p role="status">이미 {REQUEST_STATUS_LABELS[request.status]} 처리된 신청입니다. 작성한 입력을 확인한 뒤 닫아 주세요.</p>}
-    {current.error ? <SsooErrorNotice error={current.error} actions={[{ label: '신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}
-    {snapshot.canReview && !current.error && !rechecking && !verifiedPending && request.status === 'pending' && <SsooErrorNotice message="대기 목록에서 이 신청의 현재 상태를 확인할 수 없습니다. 다시 조회한 후 처리해 주세요. 입력은 유지됩니다." actions={[{ label: '신청 상태 다시 확인', onClick: onRecheck, disabled: rechecking }]} />}
-    {!snapshot.canReview && <SsooErrorNotice message="승인 권한이 변경되어 실행할 수 없습니다. 작성한 입력은 유지됩니다." actions={[{ label: rechecking ? '확인 중…' : '승인 권한 다시 확인', onClick: onRecheck, disabled: rechecking }]} />}
-      <p className="text-sm text-muted-foreground">승인하면 신청한 {request.kind === 'service' ? '서비스 이용권' : request.kind === 'membership' ? '조직 소속' : '조직'}이 반영됩니다. 반려하면 사유와 함께 처리가 종료됩니다.</p>
+
+    <DialogBody><SsooFormGrid>
+      <SsooFormRegion><p className="break-words text-sm">신청 사유: {request.message}</p></SsooFormRegion>
+      {request.status !== 'pending' && <SsooFormRegion><p role="status">이미 {REQUEST_STATUS_LABELS[request.status]} 처리된 신청입니다. 작성한 입력을 확인한 뒤 닫아 주세요.</p></SsooFormRegion>}
+
+      <SsooFormRegion><p className="text-sm text-muted-foreground">승인하면 신청한 {request.kind === 'service' ? '서비스 이용권' : request.kind === 'membership' ? '조직 소속' : '조직'}이 반영됩니다. 반려하면 사유와 함께 처리가 종료됩니다.</p></SsooFormRegion>
       {request.kind === 'service' ? <SsooField label="부여할 서비스 역할"><NativeSelect disabled={decision.isPending || !canAct} value={role} onChange={(event) => setRole(event.target.value as OnboardingRoleCode)}>{Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></SsooField> : null}
-      <SsooField label="승인·반려 사유"><Input disabled={decision.isPending || !canAct} name={`approval-decision-${request.id}`} autoComplete="off" required maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} /></SsooField>
-      {decision.error ? <SsooErrorNotice error={decision.error} /> : null}
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={decision.isPending || rechecking} onClick={() => { void onRecheck(); }}>상태 새로고침</Button><Button variant="outline" disabled={decision.isPending} onClick={() => { void close(); }}>닫기</Button><Button disabled={decision.isPending || !canAct || !message.trim()} onClick={() => { void submit('approve'); }}>승인</Button><Button variant="outline" disabled={decision.isPending || !canAct || !message.trim()} onClick={() => { void submit('reject'); }}>반려</Button></div>
-    </SsooWorkspaceDialogContent></Dialog>{dialog}</>;
+      <SsooField span="full" label="승인·반려 사유"><Input disabled={decision.isPending || !canAct} name={`approval-decision-${request.id}`} autoComplete="off" required maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} /></SsooField>
+    </SsooFormGrid></DialogBody>
+    <DialogFooter feedback={(current.error || (snapshot.canReview && !current.error && !rechecking && !verifiedPending && request.status === 'pending') || !snapshot.canReview || decision.error) ? <>{current.error ? <SsooErrorNotice error={current.error} actions={[{ label: '신청 상태 다시 확인', onClick: () => { void onRecheck(); }, disabled: rechecking }]} /> : null}{snapshot.canReview && !current.error && !rechecking && !verifiedPending && request.status === 'pending' && <SsooErrorNotice message="대기 목록에서 이 신청의 현재 상태를 확인할 수 없습니다. 다시 조회한 후 처리해 주세요. 입력은 유지됩니다." actions={[{ label: '신청 상태 다시 확인', onClick: onRecheck, disabled: rechecking }]} />}{!snapshot.canReview && <SsooErrorNotice message="승인 권한이 변경되어 실행할 수 없습니다. 작성한 입력은 유지됩니다." actions={[{ label: rechecking ? '확인 중…' : '승인 권한 다시 확인', onClick: onRecheck, disabled: rechecking }]} />}{decision.error ? <SsooErrorNotice error={decision.error} /> : null}</> : null}><Button type="button" variant="outline" disabled={decision.isPending || rechecking} onClick={() => { void onRecheck(); }}>상태 새로고침</Button><Button type="button" variant="outline" disabled={decision.isPending} onClick={() => { void close(); }}>닫기</Button><Button type="button" disabled={decision.isPending || !canAct || !message.trim()} onClick={() => { void submit('approve'); }}>승인</Button><Button type="button" variant="outline" disabled={decision.isPending || !canAct || !message.trim()} onClick={() => { void submit('reject'); }}>반려</Button>
+    </DialogFooter>
+
+  </SsooWorkspaceDialogContent></Dialog>{dialog}</>;
 }

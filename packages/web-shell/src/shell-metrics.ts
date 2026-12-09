@@ -16,6 +16,10 @@ export const SSOO_SHELL_METRICS = {
     inset: 16,
     panelWidth: 504,
   },
+  floatingAction: {
+    buttonSize: 56,
+    edgeInset: 24,
+  },
   breakpoint: {
     mobile: 768,
     desktop: 768,

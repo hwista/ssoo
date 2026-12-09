@@ -1,4 +1,5 @@
 'use client';
+import { SsooFormGrid, SsooEntityPickerField } from '@ssoo/web-shell';
 import { SsooContextHelp, SsooProgramLink, useSsooWorkspaceConfirm, useSsooUnsavedChanges, useSsooWorkspaceView } from '@ssoo/web-shell';
 import { SharedApplicationAccess, SharedApplicationAccessDecisions } from '@ssoo/web-auth';
 import { SsooField, SsooDataWorkspaceToolbar, SsooWorkspaceResults } from '@ssoo/web-shell';
@@ -362,7 +363,7 @@ function InspectTab({ initialUserId = '' }: { initialUserId?: string }) {
       <SsooWorkspaceDisclosure layout={selectedUser ? 'flow' : 'workspace'} open={selectingUser} onToggle={event => setSelectingUser(event.currentTarget.open)} summary={<>{selectedUser ? `대상: ${selectedUser.userName} · ${selectedUser.loginId} — 사용자 변경` : '대상 사용자 선택'}</>}>
 
 
-        <SsooWorkspacePicker viewport={selectedUser ? 'choices' : 'workspace'} label="권한 대상 사용자" items={filteredUsers} itemKey={user => user.id}
+        <SsooWorkspacePicker columnLabels={{ title: '사용자', detail: '로그인 ID', status: '플랫폼 역할' }} viewport={selectedUser ? 'choices' : 'workspace'} label="권한 대상 사용자" items={filteredUsers} itemKey={user => user.id}
           selectedKey={selectedUserId} onSelect={user => { setSelectedUserId(user.id); setSelectingUser(false); }}
           describe={user => ({ title: user.userName, detail: user.loginId,
             status: ({ admin: '플랫폼 관리자', manager: '매니저', user: '사용자', viewer: '조회자' } as Record<string, string>)[user.roleCode] ?? user.roleCode,
@@ -392,41 +393,37 @@ function InspectTab({ initialUserId = '' }: { initialUserId?: string }) {
 
           <InspectTargetPicker type={draft.targetObjectType} id={draft.targetObjectId} onChange={(targetObjectType, targetObjectId) => setDraft(previous => ({ ...previous, targetObjectType, targetObjectId, objectIdKind: targetObjectId ? 'registry' : undefined }))} />
           <SsooWorkspaceDisclosure summary="식별자 직접 입력·권한 가정 (고급)">
-          <p className="text-xs text-muted-foreground">직접 입력은 권한 예외에 사용하는 식별자만 조회하며 자료 소유 조직은 자동으로 확인하지 않습니다. 추가 업무 권한은 실제 부여가 아닌 가정 입력입니다.</p>
-          <div className="grid gap-3 lg:grid-cols-3">
-            <div className="grid gap-1.5">
-              <label htmlFor={`${fieldId}-object-type`} className="text-xs font-medium text-muted-foreground">자료 유형</label>
-              <Input
-                id={`${fieldId}-object-type`} value={draft.targetObjectType}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, objectIdKind: undefined, targetObjectType: e.target.value }))
-                }
-                placeholder="예: dms.document"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label htmlFor={`${fieldId}-object-id`} className="text-xs font-medium text-muted-foreground">자료 식별자</label>
-              <Input
-                id={`${fieldId}-object-id`} value={draft.targetObjectId}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, objectIdKind: undefined, targetObjectId: e.target.value }))
-                }
-                placeholder="예: 123"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label htmlFor={`${fieldId}-domain-codes`} className="text-xs font-medium text-muted-foreground">
-                가정할 업무 권한 코드
-              </label>
-              <Input
-                id={`${fieldId}-domain-codes`} value={draft.domainPermissionCodes}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, domainPermissionCodes: e.target.value }))
-                }
-                placeholder="여러 코드는 쉼표로 구분"
-              />
-            </div>
-          </div></SsooWorkspaceDisclosure>
+            <p className="text-xs text-muted-foreground">직접 입력은 권한 예외에 사용하는 식별자만 조회하며 자료 소유 조직은 자동으로 확인하지 않습니다. 추가 업무 권한은 실제 부여가 아닌 가정 입력입니다.</p>
+            <SsooFormGrid columns={3}>
+              <SsooField label="자료 유형" htmlFor={`${fieldId}-object-type`}>
+                <Input
+                  id={`${fieldId}-object-type`} value={draft.targetObjectType}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, objectIdKind: undefined, targetObjectType: e.target.value }))
+                  }
+                  placeholder="예: dms.document"
+                />
+              </SsooField>
+              <SsooField label="자료 식별자" htmlFor={`${fieldId}-object-id`}>
+                <Input
+                  id={`${fieldId}-object-id`} value={draft.targetObjectId}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, objectIdKind: undefined, targetObjectId: e.target.value }))
+                  }
+                  placeholder="예: 123"
+                />
+              </SsooField>
+              <SsooField label="가정할 업무 권한 코드" htmlFor={`${fieldId}-domain-codes`}>
+                <Input
+                  id={`${fieldId}-domain-codes`} value={draft.domainPermissionCodes}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, domainPermissionCodes: e.target.value }))
+                  }
+                  placeholder="여러 코드는 쉼표로 구분"
+                />
+              </SsooField>
+            </SsooFormGrid>
+          </SsooWorkspaceDisclosure>
             <div className="mt-3 flex items-end gap-2">
               <label className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm">
                 <Input
@@ -580,6 +577,11 @@ function RoleGrantsTab({ initialRoleId, onInspect }: { initialRoleId?: string; o
   const catalogQuery = usePermissionCatalog();
   const updateMutation = useUpdateRolePermissions();
   const [selectedRoleCode, setSelectedRoleCode] = useState('');
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+  const [roleSearch, setRoleSearch] = useState('');
+  const [roleQuery, setRoleQuery] = useState('');
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [draftCodes, setDraftCodes] = useState<string[]>([]);
   const [baseCodes, setBaseCodes] = useState<string[]>([]);
   const [draftRevision, setDraftRevision] = useState('');
@@ -628,6 +630,10 @@ function RoleGrantsTab({ initialRoleId, onInspect }: { initialRoleId?: string; o
     : false;
   const hasDraft = isDirty || Boolean(reason.trim());
   useSsooUnsavedChanges(hasDraft, updateMutation.isPending);
+
+  const roleChoiceOwner = useMemo(() => ({ gridUserId, initialRoleId, selectedRole, draftCodes, reason, roles: rolesQuery.data, fetching: rolesQuery.isFetching, saving: updateMutation.isPending, open: rolePickerOpen }), [gridUserId, initialRoleId, selectedRole, draftCodes, reason, rolesQuery.data, rolesQuery.isFetching, updateMutation.isPending, rolePickerOpen]);
+  const latestRoleChoiceOwner = useRef(roleChoiceOwner);
+  latestRoleChoiceOwner.current = roleChoiceOwner;
 
   const addedCodes = draftCodes.filter(code => !baseCodes.includes(code));
   const removedCodes = baseCodes.filter(code => !draftCodes.includes(code));
@@ -694,6 +700,10 @@ function RoleGrantsTab({ initialRoleId, onInspect }: { initialRoleId?: string; o
         <SsooField label="역할 권한 변경 사유" required>
           <Textarea rows={1} value={reason} onChange={event => { edited.current = true; setReason(event.target.value); }} maxLength={1000} disabled={updateMutation.isPending || rolesQuery.isFetching} />
         </SsooField>
+        {successMessage && <p className="mt-3 text-sm text-ssoo-success">{successMessage}</p>}
+        {updateMutation.isError && (
+          <SsooErrorNotice as="p" compact className="mt-3" error={updateMutation.error instanceof Error ? updateMutation.error.message : '역할 권한 저장에 실패했습니다.'} />
+        )}
           <Button onClick={save} disabled={!isDirty || !reason.trim() || updateMutation.isPending || rolesQuery.isFetching}>
             <Save className="mr-1 h-4 w-4" />
             {updateMutation.isPending ? '저장 중...' : '변경 저장'}
@@ -702,20 +712,27 @@ function RoleGrantsTab({ initialRoleId, onInspect }: { initialRoleId?: string; o
       {rolesQuery.error || catalogQuery.error ? <SsooErrorNotice error={rolesQuery.error ?? catalogQuery.error} message="새로 조회하지 못했습니다. 현재 입력은 유지됩니다." /> : null}
       <SsooWorkspaceSection>
         <SsooWorkspaceFilters label="역할 선택과 기능 검색">
-          <SsooWorkspaceFilterField label="편집할 역할" size="wide">
-            <NativeSelect
-              value={selectedRole?.roleCode ?? ''}
-              disabled={updateMutation.isPending || rolesQuery.isFetching}
-              onChange={async (event) => { const nextRole = event.target.value; if (!hasDraft || await confirm({ title: '편집할 역할 변경', description: '저장하지 않은 권한 선택과 변경 사유를 버립니다.', confirmLabel: '입력 버리고 역할 변경', cancelLabel: '계속 편집', destructive: true })) { edited.current = false; setSuccessMessage(''); updateMutation.reset(); setSelectedRoleCode(nextRole); } }}
-              className="w-full"
-            >
-              {roles.map((role) => (
-                <option key={role.roleCode} value={role.roleCode} disabled={!role.isActive}>
-                  {role.roleName} ({role.roleCode}) · {role.permissionCodes.length}개
-                </option>
-              ))}
-            </NativeSelect>
-          </SsooWorkspaceFilterField>
+          <SsooEntityPickerField layout="filter" label="편집할 역할"
+            scopeKey={`platform-role:${gridUserId ?? ''}:${initialRoleId ?? ''}`}
+            open={rolePickerOpen} onOpenChange={value => { setRolePickerOpen(value); if (value) { setRoleSearch(''); setRoleQuery(''); } }}
+            disabled={updateMutation.isPending || rolesQuery.isFetching}
+            selection={selectedRole ? { key: selectedRole.roleCode, title: `${selectedRole.roleName} (${selectedRole.roleCode}) · ${selectedRole.permissionCodes.length}개` } : null}
+            query={roleSearch} onQueryChange={setRoleSearch} onSearch={setRoleQuery} placeholder="역할 이름 또는 코드"
+            onSelect={async role => {
+              if (!role.isActive || updateMutation.isPending || rolesQuery.isFetching) return false;
+              if (role.roleCode === selectedRole?.roleCode) return;
+              if (hasDraft && !await confirm({ title: '편집할 역할 변경', description: '저장하지 않은 권한 선택과 변경 사유를 버립니다.', confirmLabel: '입력 버리고 역할 변경', cancelLabel: '계속 편집', destructive: true })) return false;
+              if (!mounted.current || latestRoleChoiceOwner.current !== roleChoiceOwner || !rolesQuery.data?.some(item => item.roleCode === role.roleCode && item.isActive)) return false;
+              edited.current = false; setSuccessMessage(''); updateMutation.reset(); setSelectedRoleCode(role.roleCode);
+            }}
+            picker={{
+              items: roles.filter(role => `${role.roleName} ${role.roleCode}`.toLocaleLowerCase().includes(roleQuery.toLocaleLowerCase())),
+              itemKey: role => role.roleCode, columnLabels: { title: '플랫폼 역할', detail: '코드·권한 수', status: '역할 상태' },
+              describe: role => ({ title: role.roleName, detail: `${role.roleCode} · ${role.permissionCodes.length}개`, status: role.isActive ? '활성' : '중지', disabled: !role.isActive, selectLabel: `${role.roleName} 선택` }),
+              loading: rolesQuery.isFetching, error: rolesQuery.error, errorActions: [{ label: '역할 다시 조회', onClick: () => rolesQuery.refetch() }],
+              empty: { message: '검색 조건에 맞는 역할이 없습니다.' },
+            }}
+          />
           <SsooWorkspaceFilterField label="기능 권한 검색" size="wide">
             <SsooSearchInput
               id="admin-permission-catalog-filter-input"
@@ -733,10 +750,6 @@ function RoleGrantsTab({ initialRoleId, onInspect }: { initialRoleId?: string; o
           <p className="mt-3 rounded-md bg-ssoo-warning-bg px-3 py-2 text-xs text-ssoo-warning">
             관리자 계정의 전체 관리 권한은 운영 복구를 위해 해제할 수 없습니다.
           </p>
-        )}
-        {successMessage && <p className="mt-3 text-sm text-ssoo-success">{successMessage}</p>}
-        {updateMutation.isError && (
-          <SsooErrorNotice as="p" compact className="mt-3" error={updateMutation.error instanceof Error ? updateMutation.error.message : '역할 권한 저장에 실패했습니다.'} />
         )}
       </SsooWorkspaceSection>
 
@@ -893,7 +906,7 @@ export function AccessManagementPage({ path = '/roles', section = 'grants' }: { 
       title={titles[section]}
       description={section === 'inspect' ? '사용자를 선택해 앱 이용 자격과 실제 권한의 판정 근거를 확인합니다.' : section === 'grants' ? '역할별 허용 기능을 편집하고 변경 영향과 이력을 확인합니다.' : section === 'approval-authorities' ? '승인 담당자의 조직·서비스 범위와 위임 기간을 관리합니다.' : '공통 권한의 적용 대상·효과·기간과 변경 이력을 관리합니다.'}
       breadcrumbItems={getAdminBreadcrumb(path)}
-      scrollBody={activeTab !== 'application-access'}
+      scrollBody
       viewTabs={visibleTabs.length > 1 ? { ariaLabel: '권한 보기', items: visibleTabs, activeItemId: activeTab, onItemSelect: item => setActiveTab(item.id as TabId) } : undefined}
     >
       <SsooWorkspaceSection layout={activeTab === 'application-access' || activeTab === 'grants' || activeTab === 'inspect' || activeTab === 'exceptions' || activeTab === 'audit' || activeTab === 'approval-authorities' ? 'workspace' : 'flow'} id={`admin-roles-${activeTab}`}>

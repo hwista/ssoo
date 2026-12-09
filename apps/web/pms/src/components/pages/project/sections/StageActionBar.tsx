@@ -4,6 +4,7 @@ import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useState } from 'react';
 import { Play, CheckCircle2, ChevronDown, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useAdvanceStage, useProjectAccess, useTransitionReadiness } from '@/hooks/queries/useProjects';
 import type { DoneResultCode } from '@/lib/api/endpoints/projects';
 
@@ -177,40 +178,31 @@ export function StageActionBar({
                 )}
               </div>
             )}
-            <div className="relative">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowResultPicker(!showResultPicker)}
-                disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
-                className="gap-1.5"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                완료
-                <ChevronDown className="h-3 w-3" />
-              </Button>
-
-              {showResultPicker && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setShowResultPicker(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-md border bg-card shadow-lg py-1">
-                    {(DONE_RESULT_OPTIONS[statusCode] || []).map((option) => (
-                      <Button variant="plain" size="plain"
-                        key={option.value}
-                        onClick={() => handleComplete(option.value)}
-                        disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 disabled:opacity-50"
-                      >
-                        {option.label}
-                      </Button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <DropdownMenu open={showResultPicker} onOpenChange={setShowResultPicker}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
+                  className="gap-1.5"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  완료
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {(DONE_RESULT_OPTIONS[statusCode] || []).map((option) => (
+                  <DropdownMenuItem
+                    key={option.value}
+                    onSelect={event => { event.preventDefault(); void handleComplete(option.value); }}
+                    disabled={advanceMutation.isPending || (stageCode === 'in_progress' && (!readiness || readinessQuery.isError))}
+                  >
+                    {option.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
 

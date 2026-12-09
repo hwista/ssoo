@@ -1,4 +1,6 @@
 'use client';
+import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogHeader as DialogHeader, SsooWorkspaceDialogBody as DialogBody, SsooWorkspaceDialogFooter as DialogFooter } from '@ssoo/web-shell';
 import { SsooProgramLink, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceFilters, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { SsooField, SsooWorkspaceDialogContent } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
@@ -14,13 +16,7 @@ import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, Textarea } from '@ssoo/web-ui';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   useCodeGroups,
   useCodeUsage,
@@ -325,33 +321,55 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
       </div>
     </SsooDataWorkspacePage>
       <Dialog open={!!usageCode} onOpenChange={open => { if (!open) setUsageCode(null); }}>
-        <SsooWorkspaceDialogContent><DialogHeader><DialogTitle>코드 참조·이력</DialogTitle><DialogDescription>{usageCode?.codeGroup} · {usageCode?.codeValue} · {usageCode?.displayNameKo}</DialogDescription></DialogHeader>
-          {usage.isError ? <SsooErrorNotice error={usage.error} actions={[{ label: '참조 다시 조회', onClick: () => usage.refetch() }]} /> : !usage.data ? <p role="status">참조를 확인하는 중...</p> : <div className="min-w-0 space-y-3 text-sm"><p>소유 범위: {usage.data.owner} · 확인한 직접 참조 {usage.data.total}건</p>{usage.data.references.map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}<p className="text-muted-foreground">{usage.data.coverage}</p><p>참조 중인 코드의 유형·값 변경, 비활성화와 영구 삭제는 제한됩니다. 표시명과 정렬은 수정할 수 있습니다.</p></div>}
+        <SsooWorkspaceDialogContent size="detail">
+        <DialogHeader><DialogTitle>코드 참조·이력</DialogTitle><DialogDescription>{usageCode?.codeGroup} · {usageCode?.codeValue} · {usageCode?.displayNameKo}</DialogDescription></DialogHeader>
+
+        <DialogBody>
+          {!usage.isError && (!usage.data ? <p role="status">참조를 확인하는 중...</p> : <div className="min-w-0 space-y-3 text-sm"><p>소유 범위: {usage.data.owner} · 확인한 직접 참조 {usage.data.total}건</p>{usage.data.references.map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}<p className="text-muted-foreground">{usage.data.coverage}</p><p>참조 중인 코드의 유형·값 변경, 비활성화와 영구 삭제는 제한됩니다. 표시명과 정렬은 수정할 수 있습니다.</p></div>)}
           {usageCode && <OperationHistoryButton filter={{ category: 'code', subjectId: usageCode.id }} onNavigate={() => setUsageCode(null)} />}
-        </SsooWorkspaceDialogContent>
+        </DialogBody>
+        <DialogFooter feedback={usage.isError ? <SsooErrorNotice error={usage.error} actions={[{ label: '참조 다시 조회', onClick: () => usage.refetch() }]} /> : null}><Button type="button" variant="outline" onClick={() => setUsageCode(null)}>닫기</Button>
+        </DialogFooter>
+
+      </SsooWorkspaceDialogContent>
       </Dialog>
 
-      <Dialog open={!!action} onOpenChange={open => { if (!open) void closeEditor(); }}><SsooWorkspaceDialogContent><DialogHeader><DialogTitle>{action?.kind === 'remove' ? '코드 영구 삭제' : action?.item.isActive ? '코드 비활성화' : '코드 활성화'}</DialogTitle><DialogDescription>{action?.item.displayNameKo} · {action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</DialogDescription></DialogHeader>{actionUsage.error ? <SsooErrorNotice error={actionUsage.error} actions={[{ label: '참조 다시 조회', onClick: () => actionUsage.refetch() }]} /> : actionUsage.isFetching ? <p role="status">코드 참조를 확인하고 있습니다…</p> : actionUsage.data ? <div className="space-y-2 text-sm"><p>확인한 직접 참조 {actionUsage.data.total}건</p>{actionUsage.data.references.filter(reference => reference.count > 0).map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}{requiresUnreferenced && actionUsage.data.total > 0 ? <p>참조 중인 코드는 비활성화하거나 영구 삭제할 수 없습니다. 표시명과 정렬은 수정할 수 있습니다.</p> : null}<p className="text-xs text-muted-foreground">{actionUsage.data.coverage}</p></div> : null}{action?.kind === 'remove' && action.item.isActive ? <p className="text-sm">활성 코드는 먼저 비활성화해야 영구 삭제할 수 있습니다.</p> : null}<SsooField label="코드 상태 변경 사유" required><Textarea maxLength={2000} value={reason} disabled={pending} onChange={event => setReason(event.target.value)} /></SsooField>{error && <SsooErrorNotice error={error} />}<DialogFooter><Button variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button><Button variant={action?.kind === 'remove' ? 'destructive' : 'default'} disabled={actionBlocked || !reason.trim()} onClick={() => { if (action) void (action.kind === 'remove' ? remove(action.item) : toggleActive(action.item)); }}>{action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</Button></DialogFooter></SsooWorkspaceDialogContent></Dialog>
+      <Dialog open={!!action} onOpenChange={open => { if (!open) void closeEditor(); }}><SsooWorkspaceDialogContent>
+      <DialogHeader><DialogTitle>{action?.kind === 'remove' ? '코드 영구 삭제' : action?.item.isActive ? '코드 비활성화' : '코드 활성화'}</DialogTitle><DialogDescription>{action?.item.displayNameKo} · {action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</DialogDescription></DialogHeader>
+
+      <DialogBody><SsooFormGrid>
+        {!actionUsage.error && (actionUsage.isFetching ? <SsooFormRegion><p role="status">코드 참조를 확인하고 있습니다…</p></SsooFormRegion> : actionUsage.data ? <SsooFormRegion><div className="space-y-2 text-sm"><p>확인한 직접 참조 {actionUsage.data.total}건</p>{actionUsage.data.references.filter(reference => reference.count > 0).map(reference => <p key={reference.name}>{reference.name}: {reference.count}건</p>)}{requiresUnreferenced && actionUsage.data.total > 0 ? <p>참조 중인 코드는 비활성화하거나 영구 삭제할 수 없습니다. 표시명과 정렬은 수정할 수 있습니다.</p> : null}<p className="text-xs text-muted-foreground">{actionUsage.data.coverage}</p></div></SsooFormRegion> : null)}{action?.kind === 'remove' && action.item.isActive ? <SsooFormRegion><p className="text-sm">활성 코드는 먼저 비활성화해야 영구 삭제할 수 있습니다.</p></SsooFormRegion> : null}<SsooField span="full" label="코드 상태 변경 사유" required><Textarea maxLength={2000} value={reason} disabled={pending} onChange={event => setReason(event.target.value)} /></SsooField>
+      </SsooFormGrid></DialogBody>
+      <DialogFooter feedback={(actionUsage.error || error) ? <>{actionUsage.error ? <SsooErrorNotice error={actionUsage.error} actions={[{ label: '참조 다시 조회', onClick: () => actionUsage.refetch() }]} /> : null}{error && <SsooErrorNotice error={error} />}</> : null}><Button type="button" variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button><Button type="button" variant={action?.kind === 'remove' ? 'destructive' : 'default'} disabled={actionBlocked || !reason.trim()} onClick={() => { if (action) void (action.kind === 'remove' ? remove(action.item) : toggleActive(action.item)); }}>{action?.kind === 'remove' ? '영구 삭제' : action?.item.isActive ? '비활성화' : '활성화'}</Button>
+      </DialogFooter>
+
+    </SsooWorkspaceDialogContent></Dialog>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) void closeEditor(); }}>
         <SsooWorkspaceDialogContent>
-          <DialogHeader>
-            <DialogTitle>{editing ? '코드 수정' : '코드 추가'}</DialogTitle>
-            <DialogDescription>코드 유형과 값의 조합은 중복될 수 없습니다.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-2">
+        <DialogHeader>
+          <DialogTitle>{editing ? '코드 수정' : '코드 추가'}</DialogTitle>
+          <DialogDescription>코드 유형과 값의 조합은 중복될 수 없습니다.</DialogDescription>
+        </DialogHeader>
+
+        <DialogBody><SsooFormGrid>
+          <>
             <SsooField label="코드 유형" required><Input disabled={pending} value={form.codeGroup} onChange={(event) => setForm((current) => ({ ...current, codeGroup: event.target.value }))} data-testid="code-form-group" /></SsooField>
             <SsooField label="코드값" required><Input disabled={pending} value={form.codeValue} onChange={(event) => setForm((current) => ({ ...current, codeValue: event.target.value }))} data-testid="code-form-value" /></SsooField>
             <SsooField label="코드명" required><Input disabled={pending} value={form.displayNameKo} onChange={(event) => setForm((current) => ({ ...current, displayNameKo: event.target.value }))} data-testid="code-form-name" /></SsooField>
             <SsooField label="정렬 순서" required><Input type="number" disabled={pending} value={form.sortOrder} onChange={(event) => setForm((current) => ({ ...current, sortOrder: event.target.value }))} data-testid="code-form-sort" /></SsooField>
-            <SsooField label="코드 변경 사유" required><Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={pending} /></SsooField>
-            {error ? <SsooErrorNotice as="p" compact error={error} /> : null}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button>
-            <Button onClick={() => void save()} disabled={blocked || !reason.trim()} data-testid="code-form-save">저장</Button>
-          </DialogFooter>
-        </SsooWorkspaceDialogContent>
+            <SsooField span="full" label="코드 변경 사유" required><Textarea value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} disabled={pending} /></SsooField>
+
+          </>
+
+        </SsooFormGrid></DialogBody>
+        <DialogFooter feedback={error ? <SsooErrorNotice as="p" compact error={error} /> : null}>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => { void closeEditor(); }}>취소</Button>
+          <Button type="button" onClick={() => void save()} disabled={blocked || !reason.trim()} data-testid="code-form-save">저장</Button>
+
+        </DialogFooter>
+
+      </SsooWorkspaceDialogContent>
       </Dialog>
       {confirmation}
     </>;
