@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 — PMS 상세 전환 오류 원인 수정과 BMS 운영 카드 검수 (Claude 재개)
+
+- PMS 수행 목록에서 상세를 열 때 상단을 가리던 `ResizeObserver loop completed with undelivered notifications` 오류 알림의 원인을 확정했다. 5개 앱 공용 탭바의 크기 관찰 콜백이 상태를 바로 바꾸면서 대기 중이던 상세 화면 렌더가 관찰 전달 중에 커밋되는 경로였다. 콜백 처리를 다음 frame으로 미루고 탭 스크롤 버튼·active 탭 노출 동작은 유지했다. 같은 빌드 경로에서 수정 전 재현(trace 6/6, 일반 3/10)이 수정 후 0건이 됐고 회귀 검사 `scripts/verify-tabbar-resize-delivery.test.mjs`를 추가했다. 실행본 반영은 별도 승인 대상이다.
+- BMS 운영 코드 6개·공용 경계 6개 카드의 마지막 설명까지 실제 휠로 도달해 모두 읽었다. 업무 쓰기 없이 정상 로그아웃했다. 상세는 [검수 대장](common/explanation/architecture/2026-12-04-form-layout-standardization.md)과 [공통 프레임 계약](common/explanation/architecture/ssoo-frame-system.md)에 기록했다.
+
 ## 2026-12-09 — 재부팅 후 폼·목록 후속 검수 재개
 
 - WSL 재부팅 후 기존 실행본과 배포 보존 상태를 확인하고 누적 변경을 로컬 checkpoint로 보존했다.

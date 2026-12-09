@@ -429,15 +429,24 @@ export function SsooMdiTabBar<TTab extends SsooMdiTab>({
     // outer frame resize should reveal the active tab again; browsing must stay put.
     const frameElement = element.parentElement ?? element;
     let frameWidth = frameElement.clientWidth;
+    // Never update React state inside observer delivery: it lets React flush
+    // pending sync work (e.g. a lazily loaded MDI page) mid-delivery, which
+    // resizes shallower observed targets ("ResizeObserver loop completed with
+    // undelivered notifications"). Coalesce into the next frame instead.
+    let resizeFrame = 0;
     const observer = new ResizeObserver(() => {
-      const nextWidth = frameElement.clientWidth;
-      if (nextWidth !== frameWidth) { frameWidth = nextWidth; reveal(); }
-      else checkScrollState();
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        const nextWidth = frameElement.clientWidth;
+        if (nextWidth !== frameWidth) { frameWidth = nextWidth; reveal(); }
+        else checkScrollState();
+      });
     });
     observer.observe(frameElement);
     observer.observe(element);
     for (const child of Array.from(element.children)) observer.observe(child);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(resizeFrame); observer.disconnect(); };
   }, [checkScrollState, tabs, activeTabId]);
 
   const handleScroll = useCallback((direction: 'left' | 'right') => {

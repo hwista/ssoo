@@ -1,3 +1,14 @@
+## Claude 재개 결과 — 2026-12-09
+
+아래 Claude 인계의 다음 순서 1~5를 수행했다. push·실행본 교체는 하지 않았다(사용자 승인 대기).
+
+- 런타임: 서버+5웹 컨테이너/이미지가 `ui-layer-bms-empty-scroll-20261209/runtime-admission.json`과 일치, 6개 healthy·health200, 이전 BMS 롤백 컨테이너·이미지 보존. 정리되지 않은 브라우저 없음. 작업 전 `codex:preflight` 통과.
+- PMS 원인 확정: 관찰자를 감싸지 않은 Chrome trace 4/4에서 상세 클릭 → 지연 로드 상세 화면 렌더 대기 → 다음 frame ResizeObserver 전달의 첫 콜백인 공용 탭바(`packages/web-shell/src/tabbar.tsx`) 스크롤 버튼 상태 변경 → React 마이크로태스크가 대기 렌더를 전달 도중 커밋(43~72ms, AG Grid setColumnDefs 포함) → 얕은 관찰 대상 크기 변경 → 오류. 앞선 "비활성 수행 목록 변경146/200"은 이 커밋의 결과. `resizeobserver-source-hypotheses.json`의 탭바 소유 추정은 맞았지만 기전은 화살표 폭 루프가 아니라 대기 렌더의 전달 중 커밋이다.
+- 수정: 탭바 관찰 콜백만 다음 animation frame으로 미룸(frame 병합·cleanup 취소). 바깥 폭 reveal·안쪽 폭 스크롤 버튼 갱신 유지. 회귀 테스트 `scripts/verify-tabbar-resize-delivery.test.mjs`(수정 전 0/3, 후 3/3)를 `verify:ssoo-frame:raw`에 연결.
+- A/B(같은 로컬 빌드 경로, 수정 전 번들 해시가 현재 실행본과 동일, 3012에서 실행하고 브라우저 origin은 3002 유지): 수정 전 trace 6/6·일반 3/10 재현 → 수정 후 0/6·0/10. 탭 스크롤 버튼·active 노출·화면 크기 왕복·상세/복귀 6지점 값이 기존 실행본과 동일. 증거 `output/checkpoints/claude-pms-ro-20261209/`(run.mjs, tabcheck.mjs, runs/*).
+- BMS 운영 카드: 새 정상 세션에서 codes6·boundaries6 첫 식별값·마지막 정의 실제 휠 도달, 12장 직접 읽음(한글 글꼴은 진단 브라우저 전용 fontconfig). 원 재개 스크립트는 끝까지 스크롤된 내부 Grid(overscroll contain) 위 휠 좌표로 실패(r1 원본 보존), 휠 지점을 페이지 본문이 실제 받는 곳으로 고른 판정으로 2회 연속 12/12. 업무 쓰기0, 정상 로그아웃·익명 확인. 증거 `output/checkpoints/claude-bms-ops-20261209/`.
+- 남은 것: (1) 수정 반영 실행본 교체(5웹 공용 변경 — 사용자 승인 필요) 후 실제 실행본 PMS 재검수와 Admin/BMS/DMS/SNS 탭바 화면 검수. (2) 같은 패턴(관찰 콜백 내 동기 setState)이 `data-grid/grid.tsx`·`content-page-template.tsx`·`header.tsx`·`header-notification-center.tsx`·PMS `CodeManagementPage.tsx`에 있으나 이번 재현 흐름에서는 발생하지 않아 미수정(별도 판단 대상). (3) 진단용 로컬 빌드는 `apps/web/pms/.next`와 `packages/web-shell/dist`(둘 다 git 무시)에 남아 있음.
+
 ## Claude 인계 — 2026-12-09 16:14 KST
 
 인계 내용 보존 커밋: `ba681d1f41e7a697ae00f3ad2ade80c755598ef6` (4개 문서, lint/preflight 통과, push 없음). 이 해시를 남기는 후속 기록 커밋이 있으며 코드 checkpoint는 아래 `d033f9df`이다.

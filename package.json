@@ -159,7 +159,7 @@
     "verify:bms-source-form": "node scripts/verify-bms-source-form.mjs",
     "verify:home-navigation": "node scripts/verify-home-navigation.mjs",
     "verify:ssoo-frame": "pnpm run verify:ssoo-frame:observed",
-    "verify:ssoo-frame:raw": "pnpm run verify:popup-template && pnpm run verify:form-layout && pnpm run verify:admin-template && pnpm run verify:bms-template && pnpm run verify:platform-grid && node scripts/verify-ssoo-frame.mjs",
+    "verify:ssoo-frame:raw": "pnpm run verify:popup-template && pnpm run verify:form-layout && pnpm run verify:admin-template && pnpm run verify:bms-template && pnpm run verify:platform-grid && node scripts/verify-tabbar-resize-delivery.test.mjs && node scripts/verify-ssoo-frame.mjs",
     "verify:ssoo-frame:observed": "bash scripts/run-observed-command.sh --command 'pnpm run verify:ssoo-frame:raw' --verification-command-label 'pnpm run verify:ssoo-frame:raw'",
     "verify:ai-rag-platform": "node scripts/verify-ai-rag-platform.mjs",
     "verify:ai-rag-central-foundation": "node scripts/verify-ai-rag-central-foundation.mjs",

@@ -140,6 +140,7 @@ SSOO 서비스 shell은 특정 서비스 화면을 다른 서비스가 복사하
   - 스크롤 버튼, home tab, 일반 tab, drag reorder, close/minimize action hit-area, active/dirty/status/icon 양식을 공통화한다.
   - 앱은 열린 탭 배열, active tab id, icon/status/action 데이터, activate/close/reorder handler만 주입한다.
   - tabbar container height, shell class, scroll area class는 공용 metric/style로 고정하며 앱별 override prop을 제공하지 않는다.
+  - 크기 관찰 콜백은 React 상태 변경과 active tab reveal을 다음 animation frame으로 미룬다. 관찰 전달 중 상태 변경은 지연 로드된 MDI 페이지 같은 대기 중 동기 렌더를 전달 도중 커밋시켜 `ResizeObserver loop completed with undelivered notifications` 오류를 만든다. 바깥 폭 변경 시 active tab reveal, 안쪽 폭 변경 시 스크롤 버튼 갱신과 탐색 위치 보존은 유지한다. 회귀 검사는 `scripts/verify-tabbar-resize-delivery.test.mjs`다.
   - PMS/DMS/SNS/BMS/Admin은 `SsooTabBarShell`과 `SsooTabBarItem`을 직접 조립하지 않고 이 컴포넌트를 통해 full MDI 표면을 소비한다.
 
 - `SsooTabBarShell`
@@ -423,6 +424,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 | 날짜 | 변경 내용 |
 |------|-----------|
+| 2026-12-09 | PMS 수행 목록→상세에서 발생한 ResizeObserver 오류 알림의 원인을 탭바 크기 관찰 콜백의 동기 상태 변경으로 확정해 다음 frame으로 미룸. 브라우저 trace 4/4에서 탭바 콜백 직후 대기 중 상세 렌더가 관찰 전달 중 커밋됨을 확인했고, 같은 로컬 빌드 경로 비교에서 수정 전 trace 6/6·일반 3/10 재현, 수정 후 0/6·0/10. 탭 스크롤 버튼·active reveal 값은 기존 실행본과 6지점 동일. 5앱 공용 변경이며 실행본 반영은 별도 승인 |
 | 2026-12-07 | 떠 있는 작업 버튼의 기본 위치가 본문 주 작업을 가리지 않도록 선택적 공용 하단 공간과 floatingAction 크기 정본 추가. 기본값 off와 기존 AI 드래그·진입을 보존하며 실제 낮은 높이 검수는 별도 인수 |
 | 2026-11-27 | 설정 화면의 본문 스크롤 밖 결과·복구 표면을 위한 선택적 headerSlot 추가, 기존 본문 슬롯·변경 소유 유지 |
 | 2026-11-27 | MDI 명시 이동의 미저장 폐기 시 대상 pane 초기화 및 이전 새로고침 완료 무효화 계약 기록 |
