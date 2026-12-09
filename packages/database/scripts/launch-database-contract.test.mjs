@@ -135,6 +135,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261201090000_crm_contract_dates',
       '20261204090000_crm_business_plan_customer_name',
       '20261207090000_crm_business_codes',
+      '20261208090000_crm_quote_seller_seal',
     ],
   );
   assert.equal(triggers.length, 92);

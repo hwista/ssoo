@@ -14,6 +14,7 @@ interface SellerRow {
   email: string | null;
   ciStatusCode: string;
   ciStorageRef: string | null;
+  sealStorageRef: string | null;
   memo: string | null;
   updatedAt: Date;
   lastActivity: string | null;
@@ -31,6 +32,7 @@ interface SellerMutationData {
   email: string | null;
   ciStatusCode: string;
   ciStorageRef: string | null;
+  sealStorageRef: string | null;
   memo: string | null;
   isActive: boolean;
   createdBy?: bigint;
@@ -53,6 +55,7 @@ function createRow(overrides: Partial<SellerRow> = {}): SellerRow {
     email: null,
     ciStatusCode: 'dms-planned',
     ciStorageRef: null,
+    sealStorageRef: null,
     memo: null,
     updatedAt: new Date('2026-07-07T00:00:00.000Z'),
     lastActivity: 'seed',
@@ -89,6 +92,7 @@ function createService(initialRow: SellerRow | null = createRow()) {
             email: data.email,
             ciStatusCode: data.ciStatusCode,
             ciStorageRef: data.ciStorageRef,
+            sealStorageRef: data.sealStorageRef,
             memo: data.memo,
             lastActivity: data.lastActivity,
           });
@@ -109,6 +113,7 @@ function createService(initialRow: SellerRow | null = createRow()) {
             email: data.email,
             ciStatusCode: data.ciStatusCode,
             ciStorageRef: data.ciStorageRef,
+            sealStorageRef: data.sealStorageRef,
             memo: data.memo,
             lastActivity: data.lastActivity,
           });
@@ -189,5 +194,17 @@ describe('QuoteSettingsService', () => {
       ciStorageRef: 'dms://documents/ci/current',
     });
     expect(service.toSellerInfoStatus(profile)).toBe('configured');
+  });
+
+  it('stores and returns the company seal reference for the quote document', async () => {
+    const { service, calls } = createService(createRow());
+
+    const profile = await service.upsertSellerProfile({
+      companyName: 'LS ITC',
+      sealStorageRef: ' dms://documents/crm/company-seal/seal.png ',
+    }, 99n);
+
+    expect(calls.update[0]?.data).toMatchObject({ sealStorageRef: 'dms://documents/crm/company-seal/seal.png' });
+    expect(profile.sealStorageRef).toBe('dms://documents/crm/company-seal/seal.png');
   });
 });

@@ -15,15 +15,15 @@ import { QuoteSettingsService } from './quote-settings.service.js';
 import { storageAdapterService } from '../../dms/storage/storage-adapter.service.js';
 import { getMimeType, IMAGE_ALLOWED_MIME_TYPES } from '../../dms/file/file.constants.js';
 
-interface UploadedCiFile {
+interface UploadedImageFile {
   buffer: Buffer;
   originalname: string;
   mimetype: string;
   size: number;
 }
 
-const CI_MAX_SIZE_BYTES = 5 * 1024 * 1024;
-const CiFileInterceptor = FileInterceptor('file', { limits: { fileSize: CI_MAX_SIZE_BYTES } });
+const IMAGE_MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const ImageFileInterceptor = FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_SIZE_BYTES } });
 
 @ApiTags('crm-quote-settings')
 @ApiBearerAuth()
@@ -53,23 +53,21 @@ export class QuoteSettingsController {
     if (profile.ciStatus !== 'configured' || !storageRef) {
       throw new NotFoundException('조회 가능한 공급자 CI 이미지가 없습니다.');
     }
+    this.sendStoredImage(response, storageRef, 'CI');
+  }
 
-    try {
-      const opened = storageAdapterService.open({ storageUri: storageRef });
-      const resolved = storageAdapterService.resolveContainedPath(opened.provider, opened.path);
-      const mimeType = getMimeType(path.basename(resolved.fullPath));
-      const buffer = fs.readFileSync(resolved.fullPath);
-      if (!IMAGE_ALLOWED_MIME_TYPES.has(mimeType) || !this.matchesImageSignature(buffer, mimeType)) {
-        throw new Error('공급자 CI 저장소 참조가 유효한 이미지 파일을 가리키지 않습니다.');
-      }
-      response.setHeader('Content-Type', mimeType);
-      response.setHeader('Content-Length', String(buffer.length));
-      response.setHeader('Cache-Control', 'private, no-store');
-      response.setHeader('Content-Disposition', `inline; filename="${path.basename(resolved.fullPath).replace(/["\\]/g, '_')}"`);
-      response.send(buffer);
-    } catch (error) {
-      throw new NotFoundException(error instanceof Error ? error.message : '공급자 CI 이미지를 열 수 없습니다.');
+  @Get('seal')
+  @RequireCrmDomainFeature('canReadQuoteSettings')
+  @ApiOperation({ summary: 'CRM 견적서 공급자 직인 이미지 조회' })
+  @ApiProduces('image/png', 'image/jpeg', 'image/gif', 'image/webp')
+  @ApiOkResponse({ description: '검증된 공급자 직인 이미지 binary' })
+  async sellerSeal(@Res() response: ExpressResponse) {
+    const profile = await this.quoteSettingsService.getSellerProfile();
+    const storageRef = profile.sealStorageRef?.trim();
+    if (!storageRef) {
+      throw new NotFoundException('조회 가능한 공급자 직인 이미지가 없습니다.');
     }
+    this.sendStoredImage(response, storageRef, '직인');
   }
 
   @Put()
@@ -88,15 +86,30 @@ export class QuoteSettingsController {
 
   @Post('ci')
   @RequireCrmDomainFeature('canManageQuoteSettings')
-  @UseInterceptors(CiFileInterceptor)
+  @UseInterceptors(ImageFileInterceptor)
   @ApiOperation({ summary: '견적/계약 공급자 CI 이미지 업로드' })
   @ApiConsumes('multipart/form-data')
   @ApiOkResponse({ description: '검증된 DMS CI 저장소 참조' })
-  async uploadSellerCi(@UploadedFile() file: UploadedCiFile | undefined) {
-    if (!file) throw new BadRequestException('CI 이미지 파일이 필요합니다.');
-    if (file.size > CI_MAX_SIZE_BYTES) throw new BadRequestException('CI 이미지는 5MB 이하여야 합니다.');
+  async uploadSellerCi(@UploadedFile() file: UploadedImageFile | undefined) {
+    return success(this.storeImage(file, 'crm/company-ci', 'CI'));
+  }
+
+  @Post('seal')
+  @RequireCrmDomainFeature('canManageQuoteSettings')
+  @UseInterceptors(ImageFileInterceptor)
+  @ApiOperation({ summary: '견적서 공급자 직인 이미지 업로드' })
+  @ApiConsumes('multipart/form-data')
+  @ApiOkResponse({ description: '검증된 DMS 직인 저장소 참조' })
+  async uploadSellerSeal(@UploadedFile() file: UploadedImageFile | undefined) {
+    return success(this.storeImage(file, 'crm/company-seal', '직인'));
+  }
+
+  /** 검증한 이미지를 DMS 저장소에 저장하고 저장소 참조를 돌려준다. label은 오류 문구용(CI, 직인). */
+  private storeImage(file: UploadedImageFile | undefined, relativePath: string, label: string) {
+    if (!file) throw new BadRequestException(`${label} 이미지 파일이 필요합니다.`);
+    if (file.size > IMAGE_MAX_SIZE_BYTES) throw new BadRequestException(`${label} 이미지는 5MB 이하여야 합니다.`);
     if (!IMAGE_ALLOWED_MIME_TYPES.has(file.mimetype)) {
-      throw new BadRequestException('CI 이미지는 PNG, JPEG, GIF, WEBP 형식만 지원합니다.');
+      throw new BadRequestException(`${label} 이미지는 PNG, JPEG, GIF, WEBP 형식만 지원합니다.`);
     }
     if (getMimeType(file.originalname) !== file.mimetype || !this.matchesImageSignature(file.buffer, file.mimetype)) {
       throw new BadRequestException('파일 확장자와 실제 이미지 형식이 일치하지 않습니다.');
@@ -106,20 +119,40 @@ export class QuoteSettingsController {
       const saved = storageAdapterService.upload({
         fileName: `${Date.now()}-${file.originalname}`,
         content: file.buffer,
-        relativePath: 'crm/company-ci',
+        relativePath,
         origin: 'manual',
         status: 'published',
       });
-      return success({
+      return {
         fileName: file.originalname,
         size: saved.size,
         mimeType: file.mimetype,
         storageRef: saved.storageUri,
         checksum: saved.checksum,
         provider: saved.provider,
-      });
+      };
     } catch (error) {
-      throw new BadRequestException(error instanceof Error ? error.message : 'CI 이미지를 저장하지 못했습니다.');
+      throw new BadRequestException(error instanceof Error ? error.message : `${label} 이미지를 저장하지 못했습니다.`);
+    }
+  }
+
+  /** 저장소 참조가 가리키는 이미지를 검증해 그대로 응답한다. */
+  private sendStoredImage(response: ExpressResponse, storageRef: string, label: string) {
+    try {
+      const opened = storageAdapterService.open({ storageUri: storageRef });
+      const resolved = storageAdapterService.resolveContainedPath(opened.provider, opened.path);
+      const mimeType = getMimeType(path.basename(resolved.fullPath));
+      const buffer = fs.readFileSync(resolved.fullPath);
+      if (!IMAGE_ALLOWED_MIME_TYPES.has(mimeType) || !this.matchesImageSignature(buffer, mimeType)) {
+        throw new Error(`공급자 ${label} 저장소 참조가 유효한 이미지 파일을 가리키지 않습니다.`);
+      }
+      response.setHeader('Content-Type', mimeType);
+      response.setHeader('Content-Length', String(buffer.length));
+      response.setHeader('Cache-Control', 'private, no-store');
+      response.setHeader('Content-Disposition', `inline; filename="${path.basename(resolved.fullPath).replace(/["\\]/g, '_')}"`);
+      response.send(buffer);
+    } catch (error) {
+      throw new NotFoundException(error instanceof Error ? error.message : `공급자 ${label} 이미지를 열 수 없습니다.`);
     }
   }
 

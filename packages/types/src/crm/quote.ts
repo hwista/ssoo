@@ -62,6 +62,8 @@ export interface CrmQuoteSellerProfile {
   email?: string;
   ciStatus: CrmQuoteSellerCiStatus;
   ciStorageRef?: string;
+  /** 직인 이미지 DMS 저장소 참조. 견적서 대표이사 옆에 표시한다. */
+  sealStorageRef?: string;
   ciReferenceStatus?: CrmQuoteSellerCiReferenceStatus;
   ciReferenceCheckedAt?: string;
   ciReferenceReason?: string;
@@ -81,6 +83,8 @@ export interface CrmQuoteSellerProfileUpsertRequest {
   email?: string;
   ciStatus?: CrmQuoteSellerCiStatus;
   ciStorageRef?: string;
+  /** 직인 이미지 DMS 저장소 참조. 견적서 대표이사 옆에 표시한다. */
+  sealStorageRef?: string;
   memo?: string;
 }
 

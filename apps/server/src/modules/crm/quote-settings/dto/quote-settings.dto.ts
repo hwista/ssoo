@@ -64,6 +64,12 @@ export class CrmQuoteSellerProfileUpsertDto implements CrmQuoteSellerProfileUpse
   @IsOptional()
   ciStorageRef?: string;
 
+  @ApiPropertyOptional({ description: '직인 이미지 저장소 참조. 견적서 대표이사 옆에 표시합니다.', maxLength: 300 })
+  @IsString()
+  @MaxLength(300)
+  @IsOptional()
+  sealStorageRef?: string;
+
   @ApiPropertyOptional({ description: '관리 메모' })
   @IsString()
   @IsOptional()
