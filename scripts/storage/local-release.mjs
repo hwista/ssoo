@@ -18,6 +18,23 @@ function fingerprint(container) {
   return digest({ image: container.Image, config: container.Config, hostConfig: container.HostConfig, mounts: container.Mounts });
 }
 
+// A Docker engine restart can re-report unset DNS lists as [] instead of null. Only that
+// representation change is equivalent; every other field must still match exactly.
+const unsetDnsKeys = ['Dns', 'DnsOptions', 'DnsSearch'];
+function registeredFingerprintMatches(container, registered) {
+  if (fingerprint(container) === registered) return true;
+  return [null, []].some(empty => {
+    const hostConfig = { ...container.HostConfig };
+    for (const key of unsetDnsKeys) {
+      if (!(key in hostConfig)) continue;
+      const value = hostConfig[key];
+      if (value !== null && !(Array.isArray(value) && value.length === 0)) continue;
+      hostConfig[key] = empty;
+    }
+    return fingerprint({ ...container, HostConfig: hostConfig }) === registered;
+  });
+}
+
 /** Called only after the deployment's readiness and recovery enrollment have succeeded. */
 export function prepareLocalRelease({ receipt, config, engine, profile, root, containers, docker }) {
   if (receipt.schemaVersion !== 1 || receipt.status !== 'verified' || receipt.engine !== engine
@@ -79,7 +96,7 @@ export function cleanupLocalRollback(record, { docker, containers, protectedImag
     if (current.Name !== `/${registered.name}` || current.Image !== registered.image
       || current.State.Running || current.State.Status !== 'exited' || current.State.Paused || current.State.Restarting
       || current.Mounts.length || Object.keys(current.Config.Volumes || {}).length
-      || fingerprint(current) !== registered.fingerprint || docker('diff', current.Id).trim()) {
+      || !registeredFingerprintMatches(current, registered.fingerprint) || docker('diff', current.Id).trim()) {
       throw new Error(`Rollback container changed; retained: ${registered.name}`);
     }
     docker('container', 'rm', current.Id); // No force and no volume removal.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 — 재부팅 후 롤백 정리 차단 보정
+
+- 공용 탭바 수정본 5웹 교체가 보존 기간을 넘긴 웹 롤백 정리에서 "Rollback container changed"로 거부되어 전체 자동 롤백됐다(기존 5웹·서버 정상, 삭제 0건). 원인은 WSL/Docker 재부팅 후 엔진이 설정하지 않은 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 보고해 등록 지문과 달라진 것이다. 어긋난 6개 롤백 모두 이 세 값만 되돌리면 기록 지문과 일치함을 실측했다.
+- 정리 검사는 이 빈 DNS 값의 `null`↔`[]` 표현 차이만 같은 설정으로 인정하고, DNS 값 추가·키 변경·다른 필드 변경은 계속 실패·보존한다. 회귀 검사를 추가했다(수정 전 실패, 저장공간 회귀 82개 통과). 상세는 [저장 공간 유지보수](common/guides/storage-maintenance.md).
+
 ## 2026-12-09 — PMS 상세 전환 오류 원인 수정과 BMS 운영 카드 검수 (Claude 재개)
 
 - PMS 수행 목록에서 상세를 열 때 상단을 가리던 `ResizeObserver loop completed with undelivered notifications` 오류 알림의 원인을 확정했다. 5개 앱 공용 탭바의 크기 관찰 콜백이 상태를 바로 바꾸면서 대기 중이던 상세 화면 렌더가 관찰 전달 중에 커밋되는 경로였다. 콜백 처리를 다음 frame으로 미루고 탭 스크롤 버튼·active 탭 노출 동작은 유지했다. 같은 빌드 경로에서 수정 전 재현(trace 6/6, 일반 3/10)이 수정 후 0건이 됐고 회귀 검사 `scripts/verify-tabbar-resize-delivery.test.mjs`를 추가했다. 실행본 반영은 별도 승인 대상이다.

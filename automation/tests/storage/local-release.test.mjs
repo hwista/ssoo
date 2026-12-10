@@ -86,6 +86,30 @@ for (const [name, mutate] of [
   assert.ok(!f.calls.some(a => a.includes('rm')));
 });
 
+test('expiry treats only unset DNS lists re-reported as null/[] after an engine restart as unchanged', () => {
+  for (const [before, after] of [[null, []], [[], null]]) {
+    const f = fixture();
+    for (const c of f.previous.slice(2)) Object.assign(c.HostConfig, { Dns: before, DnsOptions: before, DnsSearch: before });
+    const registered = prepareLocalRelease(f.options());
+    for (const c of f.previous.slice(2)) Object.assign(c.HostConfig, { Dns: after, DnsOptions: after, DnsSearch: after });
+    cleanupLocalRollback(registered, { docker: f.docker, containers: f.containers });
+    assert.equal(f.containers().length, 7);
+  }
+});
+
+for (const [name, mutate] of [
+  ['added DNS server', c => { c.HostConfig.Dns = ['8.8.8.8']; }],
+  ['DNS key introduced', c => { delete c.HostConfig.DnsSearch; }],
+  ['other null field', c => { c.HostConfig.ExtraHosts = []; }],
+]) test(`expiry still fails closed for ${name}`, () => {
+  const f = fixture();
+  for (const c of f.previous.slice(2)) Object.assign(c.HostConfig, { Dns: null, DnsOptions: null, DnsSearch: null, ExtraHosts: null });
+  const registered = prepareLocalRelease(f.options());
+  mutate(f.previous[2]);
+  assert.throws(() => cleanupLocalRollback(registered, { docker: f.docker, containers: f.containers }), /changed; retained/);
+  assert.ok(!f.calls.some(a => a[0] === 'container' && a[1] === 'rm' && a[2] === f.previous[2].Id));
+});
+
 test('new writable data blocks expiry even though image and configuration are unchanged', () => {
   const f = fixture(), registered = prepareLocalRelease(f.options());
   assert.throws(() => cleanupLocalRollback(registered, { containers: f.containers,
