@@ -207,9 +207,13 @@ export function SsooContentPageTemplate({
       return undefined;
     }
 
-    const observer = new ResizeObserver(() => measure());
+    // Update React state after observer delivery, not inside it (see tabbar.tsx).
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    });
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [hasStateSlot]);
 
   useEffect(() => {

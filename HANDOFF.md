@@ -1,3 +1,12 @@
+## 남은 일 정리 — 2026-12-10 오후 (Claude)
+
+사용자 지시("1차 후보 컨테이너 5개 정리해 남은 일까지 모두 정리하고"). push·실행본 교체 없음.
+
+- 1차 정지 후보 `ssoo-*-candidate-tabbar-ro-20261210` 5개 삭제: 공용 실행 잠금 안에서 정지 상태 재확인 후 `docker rm`(마운트 0, 이력 미등록, 이미지는 현재 실행본과 공유되어 이미지 삭제 없음). 삭제 전 inspect·전후 목록 `output/checkpoints/ui-layer-tabbar-ro-20261210/r1-candidate-cleanup/`. 서버+5웹 health 200.
+- 관찰 콜백 동기 setState 남은 곳: 실제로 React 상태를 바꾸는 4곳(`data-grid/grid.tsx`, `content-page-template.tsx`, `header.tsx`, `header-notification-center.tsx`)을 탭바와 같은 다음 frame 병합으로 수정. `view-tabs.tsx`·PMS `CodeManagementPage.tsx`는 스크롤 위치만 바꾸므로 제외. 회귀 `scripts/verify-observer-state-delivery.test.mjs`(수정 전 0/8, 후 8/8)를 `verify:ssoo-frame:raw`에 연결. web-shell·5웹 tsc, lint, verify:ssoo-frame, preflight 통과.
+- 로컬 PMS 빌드(3012, origin 3002 유지): 수행 목록→상세→복귀 0/10(`claude-pms-ro-20261209/runs/observer-fix-local`). 목록 카드/표 전환, 사용자 메뉴 위치, 알림 패널 위치(900px에서 헤더 104px로 커질 때 패널 추종), 설정 색인 700px 숨김 11개 값이 현재 실행본과 동일·오류 0, 정상 로그아웃(`output/checkpoints/observer-delivery-20261210/runs/{before-runtime,after-local}`). 로컬 3012 종료, 남은 브라우저 0.
+- 남은 것: (1) 이 4곳 수정의 실행본 반영은 사용자 승인 필요(5웹 공용 변경, 반영 시 4앱 실제 화면 검수 포함). (2) admin 세션 15개(진단 10개 포함)가 활성 상태다. 회수 수단이 사용자 전체 세션 일괄 회수(`POST /api/auth/admin/users/:id/sessions/revoke`)뿐이라 실사용 로그인까지 끊을 수 있어 실행하지 않았다. 진단 세션은 12/16 16:39~16:44 KST에 자연 만료된다. (3) `scripts/qa/dms-floating-reserve/__pycache__` 바이트코드 캐시는 삭제했다.
+
 ## 실행본 교체·5앱 검수 — 2026-12-10 (Claude)
 
 사용자 승인("실행본 교체 진행하고 5앱 검수까지 해")으로 탭바 수정을 5웹 실행본에 반영했다. push 없음, 서버·DB 변경 없음.

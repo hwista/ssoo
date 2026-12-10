@@ -296,9 +296,13 @@ export function SsooAppHeader({
     const update = () => setActionsWidth(element.getBoundingClientRect().width);
     update();
 
-    const observer = new ResizeObserver(update);
+    // Update React state after observer delivery, not inside it (see tabbar.tsx).
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
+    });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, []);
 
   const resolvedLeadingSlot = leadingSlot ?? (

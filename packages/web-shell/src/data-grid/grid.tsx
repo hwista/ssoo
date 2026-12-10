@@ -123,10 +123,14 @@ export function SsooDataGrid<TData, TValue = unknown>({
     const element = containerRef.current;
     if (!element) return;
     const measure = () => { if (element.clientWidth > 0) setContainerWidth(element.clientWidth); };
-    const observer = new ResizeObserver(measure);
+    // Update React state after observer delivery, not inside it (see tabbar.tsx).
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    });
     observer.observe(element);
     measure();
-    return () => observer.disconnect();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [error, loading]);
   const popupTriggers = React.useRef(new WeakMap<HTMLElement, HTMLElement>());
   const mode = heightMode ?? (fitViewport ? "bounded" : "fill");

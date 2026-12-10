@@ -61,7 +61,11 @@ export function SsooHeaderNotificationCenter<TItem extends SsooNotificationPanel
       setPanelTop(header?.getBoundingClientRect().bottom ?? SSOO_SHELL_METRICS.header.height);
     };
     updatePanelTop();
-    const resizeObserver = header ? new ResizeObserver(updatePanelTop) : null;
+    // Update React state after observer delivery, not inside it (see tabbar.tsx).
+    let frame = 0;
+    const resizeObserver = header ? new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; updatePanelTop(); });
+    }) : null;
     if (header) resizeObserver?.observe(header);
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -82,6 +86,7 @@ export function SsooHeaderNotificationCenter<TItem extends SsooNotificationPanel
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown);

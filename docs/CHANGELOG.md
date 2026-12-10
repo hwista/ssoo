@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — 공용 화면 크기 관찰 4곳 같은 방식으로 정리 (로컬 커밋, 실행본 미반영)
+
+- 탭바와 같은 위험(크기 관찰 전달 중 React 상태 변경)이 남아 있던 공용 목록(`data-grid/grid.tsx`), 페이지 템플릿(`content-page-template.tsx`), 헤더 사용자 메뉴 폭(`header.tsx`), 헤더 알림 패널 위치(`header-notification-center.tsx`)의 관찰 콜백을 다음 frame으로 미뤘다. 첫 측정은 그대로 즉시 수행한다. 스크롤 위치만 바꾸는 `view-tabs.tsx`·PMS `CodeManagementPage.tsx`는 React 상태를 바꾸지 않아 대상에서 뺐다.
+- 회귀 검사 `scripts/verify-observer-state-delivery.test.mjs`를 `verify:ssoo-frame`에 연결했다(수정 전 0/8, 수정 후 8/8). 로컬 PMS 빌드에서 수행 목록→상세→복귀 오류 0/10, 목록 카드/표 전환·사용자 메뉴 위치·알림 패널 위치(헤더 60↔104px 변화 포함)·설정 색인 숨김 11개 값이 현재 실행본과 같고 오류 0이다. 실행본에는 아직 반영하지 않았다.
+- 탭바 1차 교체에서 남은 정지 후보 컨테이너 5개를 사용자 승인으로 삭제했다(실행 잠금 안, 정지 확인 후, 이미지 공유로 이미지 삭제 없음, 검사 정보 보존).
+
 ## 2026-12-10 — 탭바 수정 5웹 실행본 반영과 롤백 정리 차단 보정
 
 - 공용 탭바 관찰 콜백 지연 수정을 Admin·BMS·PMS·DMS·SNS 실행본에 반영했다(서버·DB 유지, 현재+이전 3개 보존). 실제 실행본에서 PMS 수행 목록→상세→복귀 오류 알림은 일반 0/10·trace 0/3이고, 5앱 탭바 스크롤 버튼·active 노출·화면 크기 왕복·탭 전환 판정이 교체 전 기준선과 같다. 상세는 [검수 대장](common/explanation/architecture/2026-12-04-form-layout-standardization.md).
