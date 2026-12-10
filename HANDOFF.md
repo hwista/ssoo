@@ -1,3 +1,13 @@
+## 실행본 교체·5앱 검수 — 2026-12-10 (Claude)
+
+사용자 승인("실행본 교체 진행하고 5앱 검수까지 해")으로 탭바 수정을 5웹 실행본에 반영했다. push 없음, 서버·DB 변경 없음.
+
+- 현재 기준: `output/checkpoints/ui-layer-tabbar-ro-20261210/runtime-admission.json`(SHA `2f32d0d94ed1769703882a86beb78595723d58e92678c5604d0803db1b7bdb7e`). 동결본 `output/private/ui-layer-tabbar-ro-20261210/build-context`(이전 8787 동결본 + `tabbar.tsx`·`package.json`·`scripts/verify-tabbar-resize-delivery.test.mjs`, 8788, manifest `29c3516d…`). HEAD의 미배포 BMS 사업계획 변경은 의도적으로 제외. 동결본 guard 9단계·platform-guard·관리형 빌드 통과.
+- 1차 교체(`activation/`)는 새 5웹 healthy·복구 등록·보존 기록 후 만료 롤백 `ssoo-dms-before-panelheight-20261209` 정리에서 "Rollback container changed"로 거부되어 전체 자동 롤백(삭제 0, 보호 컨테이너 불변). 원인: 12/10 05:57 재부팅 후 Docker가 미설정 `HostConfig.Dns/DnsOptions/DnsSearch`를 `null`→`[]`로 보고. 어긋난 6개 모두 이 3값만 되돌리면 기록 지문과 일치함을 실측. 사용자 선택에 따라 `scripts/storage/local-release.mjs` 정리 검사에서 그 표현 차이만 동일로 인정하도록 보정(커밋 `568313d0`, 회귀 82개·platform-guard 통과).
+- 2차 교체(`activation-r2/`, release `tabbar-ro-20261210-r2`) complete/passed/retentionPassed. 이력 현재+이전3=4, 만료된 panelheight 롤백 1개만 제거, 보호 31개 불변. 이전 5웹은 `ssoo-*-before-tabbar-ro-20261210-r2`로 정지 보존. 1차 교체에서 만든 정지 후보 `ssoo-*-candidate-tabbar-ro-20261210` 5개(새 이미지, 미등록)는 증거로 남겨 두었으며 삭제하지 않았다.
+- 실제 실행본 검수: PMS 수행 목록→상세→복귀 일반 0/10·trace 0/3 오류·토스트 없음, 대상 URL·목록 복귀 정상(`claude-pms-ro-20261209/runs/after-runtime-r2*`). 탭바 6지점 판정 교체 전과 동일(`tabcheck-after-r2*`, 기본 글꼴 재실행으로 폭도 일치). 5앱 탭바 390↔1280·이전 화살표·탭 전환 판정이 교체 전 기준선과 동일, window 오류 0, 정상 로그아웃·익명 확인(`ui-layer-tabbar-ro-20261210/qa/runs/{before,after}-*`). BMS 직접 주소 `/opportunities`·`/operations`는 교체 전·후 모두 계약 원장에 머물러 탭 2개로 검사. DMS `POST /api/home/seen` 1건은 검수 쓰기 차단에 걸린 것으로 탭바와 무관.
+- 남은 것: (1) 관찰 콜백 내 동기 setState 동일 패턴 5곳(`data-grid/grid.tsx`, `content-page-template.tsx`, `header.tsx`, `header-notification-center.tsx`, PMS `CodeManagementPage.tsx`)은 미재현으로 미수정. (2) 1차 정지 후보 5개 정리 여부는 사용자 판단. (3) 이번 검수는 탭바·상세 전환 범위이며 다른 화면 전수·업무 저장 검수가 아니다. (4) 초기 진단 실패로 로그아웃 못한 admin 세션 약 11개는 7일 만료 대기.
+
 ## Claude 재개 결과 — 2026-12-09
 
 아래 Claude 인계의 다음 순서 1~5를 수행했다. push·실행본 교체는 하지 않았다(사용자 승인 대기).

@@ -1,7 +1,8 @@
 # Changelog
 
-## 2026-12-10 — 재부팅 후 롤백 정리 차단 보정
+## 2026-12-10 — 탭바 수정 5웹 실행본 반영과 롤백 정리 차단 보정
 
+- 공용 탭바 관찰 콜백 지연 수정을 Admin·BMS·PMS·DMS·SNS 실행본에 반영했다(서버·DB 유지, 현재+이전 3개 보존). 실제 실행본에서 PMS 수행 목록→상세→복귀 오류 알림은 일반 0/10·trace 0/3이고, 5앱 탭바 스크롤 버튼·active 노출·화면 크기 왕복·탭 전환 판정이 교체 전 기준선과 같다. 상세는 [검수 대장](common/explanation/architecture/2026-12-04-form-layout-standardization.md).
 - 공용 탭바 수정본 5웹 교체가 보존 기간을 넘긴 웹 롤백 정리에서 "Rollback container changed"로 거부되어 전체 자동 롤백됐다(기존 5웹·서버 정상, 삭제 0건). 원인은 WSL/Docker 재부팅 후 엔진이 설정하지 않은 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 보고해 등록 지문과 달라진 것이다. 어긋난 6개 롤백 모두 이 세 값만 되돌리면 기록 지문과 일치함을 실측했다.
 - 정리 검사는 이 빈 DNS 값의 `null`↔`[]` 표현 차이만 같은 설정으로 인정하고, DNS 값 추가·키 변경·다른 필드 변경은 계속 실패·보존한다. 회귀 검사를 추가했다(수정 전 실패, 저장공간 회귀 82개 통과). 상세는 [저장 공간 유지보수](common/guides/storage-maintenance.md).
 
