@@ -117,6 +117,8 @@ async function main() {
   '82_bms_contract_approval_h_trigger.sql',
   '83_pr_user_settings_h_trigger.sql',
   '84_bms_business_year_h_trigger.sql',
+  '91_bms_org_unit_h_trigger.sql',
+  '92_bms_record_access_h_trigger.sql',
   '85_cm_integration_setting_h_trigger.sql',
          '68_pr_site_h_trigger.sql',
          '69_pr_system_catalog_h_trigger.sql',

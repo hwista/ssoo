@@ -720,7 +720,9 @@ export class ContractService {
     if (sourceOpportunity && dto.ownerOrganizationId !== undefined && dto.ownerOrganizationId !== requestedOrganization) {
       throw new BadRequestException('계약은 원천 영업기회의 업무 조직을 이어받아야 합니다.');
     }
-    const ownerOrganizationId = await this.admission.resolveBusinessOrganization(currentUserId, 'bms', requestedOrganization, tx);
+    const ownerOrganizationId = this.bmsAccess
+      ? await this.bmsAccess.resolveRecordDivision(currentUserId, requestedOrganization, tx)
+      : await this.admission.resolveBusinessOrganization(currentUserId, 'bms', requestedOrganization, tx);
     const ownerUser = await this.resolveContractOwnerUser(writer, payload.ownerUserId);
     const ownerName = this.resolveContractOwnerName(payload.ownerName, ownerUser);
     const insertedRows = await writer.$queryRaw<BmsContractInsertedRow[]>`
@@ -753,6 +755,10 @@ export class ContractService {
 
     await this.replaceContractLines(writer, created.id, payload, currentUserId);
     await this.replaceBillingPlan(writer, created.id, payload.billingPlan, currentUserId);
+    // A contract from an opportunity follows the opportunity's execution team and shares.
+    if (this.bmsAccess && !sourceOpportunity) {
+      await this.bmsAccess.assignExecutionTeam(tx as unknown as Parameters<BmsAccessService['assignExecutionTeam']>[0], { type: 'contract', key: created.code }, ownerOrganizationId, dto.executionOrgId, currentUserId);
+    }
     return created.code;
   }
 
@@ -2777,7 +2783,7 @@ export class ContractService {
   }
 
   private async loadContractRows(currentUser?: TokenPayload, organizationId?: bigint): Promise<BmsContractLedgerRow[]> {
-    const scope = currentUser ? await this.bmsAccess!.businessOrganizationScope(currentUser) : null;
+    const visible = currentUser ? await this.bmsAccess!.recordVisibility(currentUser, 'contract') : null;
     return this.db.$queryRaw<BmsContractLedgerRow[]>`
       select
         c.contract_id as "id",
@@ -2814,7 +2820,7 @@ export class ContractService {
         c.updated_at as "updatedAt"
       from bms.bms_contract_m c
       where c.is_active = true
-        and (${scope === null} or c.owner_organization_id = any(${scope ?? []}::bigint[]))
+        and (${visible === null} or c.owner_organization_id = any(${visible?.divisionIds ?? []}::bigint[]) or c.contract_code = any(${visible?.keys ?? []}::text[]))
         and (${organizationId === undefined} or c.owner_organization_id = ${organizationId ?? null})
       order by c.updated_at desc, c.contract_id desc
     `;

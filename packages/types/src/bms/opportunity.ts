@@ -65,6 +65,8 @@ export interface BmsOpportunityUpsertLine {
 export interface BmsOpportunityUpsertRequest {
   /** Owning business organization; absent only for preserved legacy records. */
   ownerOrganizationId?: string;
+  /** Execution team on creation (a BMS organization of the division). A team member's own team is used when absent. */
+  executionOrgId?: string;
   customerName: string;
   opportunityName: string;
   ownerName: string;

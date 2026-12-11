@@ -420,7 +420,9 @@ export class OpportunityService {
     if (!currentUserId) throw new BadRequestException('업무 조직을 확인할 사용자 정보가 필요합니다.');
     const opportunityCode = this.createOpportunityCode();
     const createdId = await this.db.client.$transaction(async (tx) => {
-      const ownerOrganizationId = await this.admission.resolveBusinessOrganization(currentUserId, 'bms', dto.ownerOrganizationId, tx);
+      const ownerOrganizationId = this.bmsAccess
+        ? await this.bmsAccess.resolveRecordDivision(currentUserId, dto.ownerOrganizationId, tx)
+        : await this.admission.resolveBusinessOrganization(currentUserId, 'bms', dto.ownerOrganizationId, tx);
       const row = await tx.bmsOpportunity.create({
         data: {
           opportunityCode,
@@ -459,6 +461,9 @@ export class OpportunityService {
       });
 
       await this.replaceOpportunityLines(tx, row.id, payload);
+      if (this.bmsAccess && ownerOrganizationId !== null) {
+        await this.bmsAccess.assignExecutionTeam(tx, { type: 'opportunity', key: opportunityCode }, ownerOrganizationId, dto.executionOrgId, currentUserId);
+      }
       return row.id;
     });
 
@@ -1290,9 +1295,13 @@ export class OpportunityService {
   }
 
   private async loadActiveOpportunityRows(currentUser?: TokenPayload, organizationId?: bigint): Promise<BmsOpportunityLedgerRow[]> {
-    const scope = currentUser ? await this.bmsAccess!.businessOrganizationScope(currentUser) : null;
+    const visible = currentUser ? await this.bmsAccess!.recordVisibility(currentUser, 'opportunity') : null;
     return this.db.client.bmsOpportunity.findMany({
-      where: { isActive: true, ...(scope === null ? {} : { ownerOrganizationId: { in: scope } }), ...(organizationId === undefined ? {} : { AND: { ownerOrganizationId: organizationId } }) },
+      where: {
+        isActive: true,
+        ...(visible === null ? {} : { OR: [{ ownerOrganizationId: { in: visible.divisionIds } }, { opportunityGroupCode: { in: visible.keys } }] }),
+        ...(organizationId === undefined ? {} : { AND: { ownerOrganizationId: organizationId } }),
+      },
       include: {
         lines: {
           where: { isActive: true },

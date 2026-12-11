@@ -566,7 +566,7 @@ function createService(
     undefined,
     { syncDocumentProjection: async () => undefined } as unknown as AccessRequestService,
     { resolveBusinessOrganization: async () => 13n } as unknown as PlatformAdmissionService,
-    { assertContractCapability: async () => undefined } as unknown as BmsAccessService,
+    { assertContractCapability: async () => undefined, resolveRecordDivision: async () => 13n, assignExecutionTeam: async () => null } as unknown as BmsAccessService,
     { assertFeatures: async () => undefined } as unknown as DmsAccessService,
   );
 }

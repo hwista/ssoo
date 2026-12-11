@@ -255,10 +255,17 @@ export class BmsOperationAttemptService {
     if (!currentUser) return {};
     const scope = await this.access!.businessOrganizationScope(currentUser);
     if (scope === null) return {};
-    const where = { isActive: true, ownerOrganizationId: { in: scope } };
+    const [opportunityVisible, contractVisible] = await Promise.all([
+      this.access!.recordVisibility(currentUser, 'opportunity'),
+      this.access!.recordVisibility(currentUser, 'contract'),
+    ]);
     const [opportunities, contracts, handoffs] = await Promise.all([
-      this.db.client.bmsOpportunity.findMany({ where, select: { id: true, opportunityCode: true } }),
-      this.db.client.bmsContract.findMany({ where, select: { id: true, contractCode: true } }),
+      this.db.client.bmsOpportunity.findMany({ where: { isActive: true, OR: [
+        { ownerOrganizationId: { in: opportunityVisible?.divisionIds ?? [] } }, { opportunityGroupCode: { in: opportunityVisible?.keys ?? [] } },
+      ] }, select: { id: true, opportunityCode: true } }),
+      this.db.client.bmsContract.findMany({ where: { isActive: true, OR: [
+        { ownerOrganizationId: { in: contractVisible?.divisionIds ?? [] } }, { contractCode: { in: contractVisible?.keys ?? [] } },
+      ] }, select: { id: true, contractCode: true } }),
       // Replaced snapshots still own their historical execution attempts.
       this.db.client.bmsCostPlanAccountingHandoff.findMany({ where: { ownerOrganizationId: { in: scope } }, select: { id: true } }),
     ]);

@@ -282,6 +282,12 @@ export class BmsContractUpsertDto implements BmsContractUpsertRequest {
   @MaxLength(19)
   ownerOrganizationId?: string;
 
+  @ApiPropertyOptional({ description: '등록 시 실행 팀(같은 사업부의 BMS 조직 ID). 없으면 팀원은 본인 팀', maxLength: 19 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(19)
+  executionOrgId?: string;
+
   @ApiPropertyOptional({ description: '전환 원천 영업기회 ID' })
   @IsString()
   @MaxLength(80)

@@ -101,6 +101,8 @@ export interface BmsContractBillingActualUpsertLine {
 export interface BmsContractUpsertRequest {
   /** Owning business organization; absent only for preserved legacy records. */
   ownerOrganizationId?: string;
+  /** Execution team on creation without a source opportunity (a contract from an opportunity follows its opportunity). */
+  executionOrgId?: string;
   sourceOpportunityId?: string;
   sourceOpportunityCode?: string;
   customerName: string;

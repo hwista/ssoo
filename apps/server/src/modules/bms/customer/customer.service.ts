@@ -228,7 +228,9 @@ export class CustomerService {
   async createCustomer(dto: BmsCustomerUpsertRequest, currentUserId?: bigint): Promise<BmsCustomer> {
     const payload = this.normalizeCustomerPayload(dto);
     if (!currentUserId) throw new BadRequestException('업무 조직을 확인할 사용자 정보가 필요합니다.');
-    const ownerOrganizationId = await this.admission.resolveBusinessOrganization(currentUserId, 'bms', dto.ownerOrganizationId);
+    const ownerOrganizationId = this.bmsAccess
+      ? await this.bmsAccess.resolveRecordDivision(currentUserId, dto.ownerOrganizationId, undefined, false)
+      : await this.admission.resolveBusinessOrganization(currentUserId, 'bms', dto.ownerOrganizationId);
     await this.assertSourceOrganization(payload.sourceOpportunityId, ownerOrganizationId);
     const row = await this.db.client.bmsCustomer.create({
       data: {

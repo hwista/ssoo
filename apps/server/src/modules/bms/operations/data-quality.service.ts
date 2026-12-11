@@ -11,15 +11,20 @@ export class BmsDataQualityService {
   constructor(private readonly db: DatabaseService, private readonly access?: BmsAccessService) {}
 
   async getReport(currentUser?: TokenPayload): Promise<BmsDataQualityReport> {
-    const scope = currentUser ? await this.access!.businessOrganizationScope(currentUser) : null;
-    const scopedWhere = { isActive: true, ...(scope === null ? {} : { ownerOrganizationId: { in: scope } }) };
+    const [opportunityVisible, contractVisible] = currentUser
+      ? await Promise.all([this.access!.recordVisibility(currentUser, 'opportunity'), this.access!.recordVisibility(currentUser, 'contract')])
+      : [null, null];
     const [opportunities, contracts] = await Promise.all([
       this.db.client.bmsOpportunity.findMany({
-        where: scopedWhere,
+        where: { isActive: true, ...(opportunityVisible === null ? {} : { OR: [
+          { ownerOrganizationId: { in: opportunityVisible.divisionIds } }, { opportunityGroupCode: { in: opportunityVisible.keys } },
+        ] }) },
         select: { opportunityCode: true, opportunityGroupCode: true, versionNo: true },
       }),
       this.db.client.bmsContract.findMany({
-        where: scopedWhere,
+        where: { isActive: true, ...(contractVisible === null ? {} : { OR: [
+          { ownerOrganizationId: { in: contractVisible.divisionIds } }, { contractCode: { in: contractVisible.keys } },
+        ] }) },
         select: {
           contractCode: true,
           confirmed: true,
@@ -32,11 +37,11 @@ export class BmsDataQualityService {
     ]);
     const [quoteHandoffs, contractHandoffs] = await Promise.all([
       this.db.client.bmsQuoteDmsHandoff.findMany({
-        where: { isActive: true, ...(scope === null ? {} : { opportunityCode: { in: opportunities.map(row => row.opportunityCode) } }) },
+        where: { isActive: true, ...(opportunityVisible === null ? {} : { opportunityCode: { in: opportunities.map(row => row.opportunityCode) } }) },
         select: { opportunityCode: true },
       }),
       this.db.client.bmsContractDmsHandoff.findMany({
-        where: { isActive: true, ...(scope === null ? {} : { contractCode: { in: contracts.map(row => row.contractCode) } }) },
+        where: { isActive: true, ...(contractVisible === null ? {} : { contractCode: { in: contracts.map(row => row.contractCode) } }) },
         select: { contractCode: true },
       }),
     ]);

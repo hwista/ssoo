@@ -269,6 +269,18 @@ export type {
   BmsOpportunityAccessRoles,
   BmsOpportunityAccessSnapshot,
   BmsOpportunityGlobalAccessSnapshot,
+  BmsDivisionOption,
+  BmsExecutionTeamOptions,
+  BmsExecutionTeamRequest,
+  BmsParticipantOrganizationOption,
+  BmsOrganizationUnit,
+  BmsOrganizationUnitRequest,
+  BmsRecordAccessEntry,
+  BmsRecordAccessKind,
+  BmsRecordAccessLevel,
+  BmsRecordAccessList,
+  BmsRecordAccessTargetType,
+  BmsRecordShareRequest,
 } from './access.js';
 
 export type {

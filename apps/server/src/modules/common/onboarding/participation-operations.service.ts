@@ -112,6 +112,7 @@ export class ParticipationOperationsService {
 
   async createMembership(actor: bigint, dto: CreateMembershipDto) {
     return this.write(actor, dto.reason, async (tx) => {
+      await this.assertDutyCode(tx, dto.positionCode, null);
       const row = await this.writer.createMembership(tx, {
         userId: participationId(dto.userId), orgId: participationId(dto.organizationId),
         isPrimary: dto.isPrimary, isLeader: dto.isLeader, positionCode: dto.positionCode,
@@ -133,6 +134,7 @@ export class ParticipationOperationsService {
   async updateMembership(id: bigint, actor: bigint, dto: UpdateMembershipDto) {
     return this.write(actor, dto.reason, async (tx) => {
       const row = await this.membershipForChange(tx, id, dto.expectedUpdatedAt);
+      await this.assertDutyCode(tx, dto.positionCode, row.positionCode);
       await this.writer.assertSubject(tx, row.userId);
       await this.writer.assertOrganization(tx, row.orgId);
       const from = dto.effectiveFrom ? new Date(dto.effectiveFrom) : null;
@@ -151,6 +153,16 @@ export class ParticipationOperationsService {
       await this.ensurePrimary(tx, row.userId, actor, dto.reason);
       return { id: id.toString() };
     });
+  }
+
+  /**
+   * 조직 내 직책 is chosen from the ORG_DUTY codes (BMS 조직 범위 1단계: AM opens the division). A value saved before the
+   * code list existed may stay as it is; a new or changed value must be an active code.
+   */
+  private async assertDutyCode(tx: OnboardingTransaction, value: string | null | undefined, current: string | null) {
+    if (!value || value === current) return;
+    const code = await tx.cmCode.count({ where: { codeGroup: 'ORG_DUTY', codeValue: value, isActive: true } });
+    if (!code) throw new BadRequestException('직책은 조직 직책 코드(ORG_DUTY) 목록에서 골라 주세요.');
   }
 
   private async ensurePrimary(tx: OnboardingTransaction, userId: bigint, actor: bigint, reason: string) {

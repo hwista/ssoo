@@ -90,9 +90,9 @@ model CmCodeHistory {
 // 시스템 메뉴 정의, 트리 구조
 // ============================================
 model Menu {
-  searchKeywords String? @map("search_keywords")
-  applicationCode String @default("pms") @map("application_code")
-  defaultAccessType String @default("none") @map("default_access_type")
+  searchKeywords         String? @map("search_keywords")
+  applicationCode        String  @default("pms") @map("application_code")
+  defaultAccessType      String  @default("none") @map("default_access_type")
   requiredPermissionCode String? @map("required_permission_code")
 
   id BigInt @id @default(autoincrement()) @map("menu_id")
@@ -146,9 +146,9 @@ model Menu {
 // Menu History - cm_menu_h
 // ============================================
 model MenuHistory {
-  searchKeywords String? @map("search_keywords")
-  applicationCode String @default("pms") @map("application_code")
-  defaultAccessType String @default("none") @map("default_access_type")
+  searchKeywords         String? @map("search_keywords")
+  applicationCode        String  @default("pms") @map("application_code")
+  defaultAccessType      String  @default("none") @map("default_access_type")
   requiredPermissionCode String? @map("required_permission_code")
 
   menuId     BigInt @map("menu_id")
@@ -194,7 +194,7 @@ model MenuHistory {
 // ============================================
 model RoleMenu {
   baselineAccessType String @default("none") @map("baseline_access_type")
-  id BigInt @id @default(autoincrement()) @map("role_menu_id")
+  id                 BigInt @id @default(autoincrement()) @map("role_menu_id")
 
   roleCode   String @map("role_code") // admin, manager, user, viewer
   menuId     BigInt @map("menu_id")
@@ -226,8 +226,8 @@ model RoleMenu {
 // ============================================
 model RoleMenuHistory {
   baselineAccessType String @default("none") @map("baseline_access_type")
-  roleMenuId BigInt @map("role_menu_id")
-  historySeq BigInt @map("history_seq")
+  roleMenuId         BigInt @map("role_menu_id")
+  historySeq         BigInt @map("history_seq")
 
   eventType String   @map("event_type") @db.Char(1) // C, U, D
   eventAt   DateTime @map("event_at")
@@ -389,11 +389,11 @@ model User {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  platformEnrollment  PlatformEnrollment?
-  onboardingRequests  OnboardingRequest[]
+  platformEnrollment    PlatformEnrollment?
+  onboardingRequests    OnboardingRequest[]
   snsPostAccessRequests SnsPostAccessRequest[]
-  serviceGrants       ServiceGrant[]
-  approvalAuthorities ApprovalAuthority[]
+  serviceGrants         ServiceGrant[]
+  approvalAuthorities   ApprovalAuthority[]
 
   // Auth foundation relations
   authAccount                 UserAuth?
@@ -699,15 +699,15 @@ model AiChunk {
 model AiEmbedding {
   aiEmbeddingId BigInt @id @default(autoincrement()) @map("ai_embedding_id")
 
-  aiChunkId          BigInt                       @map("ai_chunk_id")
-  profileCode        String                       @default("default") @map("profile_code") @db.VarChar(120)
-  providerCode       String?                      @map("provider_code") @db.VarChar(80)
-  modelName          String?                      @map("model_name") @db.VarChar(160)
-  deploymentName     String?                      @map("deployment_name") @db.VarChar(160)
-  embeddingDimension Int                          @map("embedding_dimension")
+  aiChunkId          BigInt                 @map("ai_chunk_id")
+  profileCode        String                 @default("default") @map("profile_code") @db.VarChar(120)
+  providerCode       String?                @map("provider_code") @db.VarChar(80)
+  modelName          String?                @map("model_name") @db.VarChar(160)
+  deploymentName     String?                @map("deployment_name") @db.VarChar(160)
+  embeddingDimension Int                    @map("embedding_dimension")
   embedding          Unsupported("vector")? @map("embedding")
-  embeddingHash      String?                      @map("embedding_hash") @db.VarChar(128)
-  metadataJson       Json?                        @map("metadata_jsonb") @db.JsonB
+  embeddingHash      String?                @map("embedding_hash") @db.VarChar(128)
+  metadataJson       Json?                  @map("metadata_jsonb") @db.JsonB
 
   isActive      Boolean  @default(true) @map("is_active")
   memo          String?
@@ -1481,25 +1481,25 @@ model Permission {
 // system/global role vocabulary
 // ============================================
 model Role {
-  roleId        BigInt   @id @default(autoincrement()) @map("role_id")
-  roleCode      String   @unique @map("role_code")
-  roleName      String   @map("role_name")
-  roleScopeCode String   @default("system") @map("role_scope_code")
-  applicationCode String? @map("application_code")
-  navigationPriority Int @default(0) @map("navigation_priority")
-  description   String?  @map("description")
-  sortOrder     Int      @default(0) @map("sort_order")
-  isActive      Boolean  @default(true) @map("is_active")
-  memo          String?
-  createdBy     BigInt?  @map("created_by")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedBy     BigInt?  @map("updated_by")
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
-  lastSource    String?  @map("last_source")
-  lastActivity  String?  @map("last_activity")
-  transactionId String?  @map("transaction_id") @db.Uuid
+  roleId             BigInt   @id @default(autoincrement()) @map("role_id")
+  roleCode           String   @unique @map("role_code")
+  roleName           String   @map("role_name")
+  roleScopeCode      String   @default("system") @map("role_scope_code")
+  applicationCode    String?  @map("application_code")
+  navigationPriority Int      @default(0) @map("navigation_priority")
+  description        String?  @map("description")
+  sortOrder          Int      @default(0) @map("sort_order")
+  isActive           Boolean  @default(true) @map("is_active")
+  memo               String?
+  createdBy          BigInt?  @map("created_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedBy          BigInt?  @map("updated_by")
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at")
+  lastSource         String?  @map("last_source")
+  lastActivity       String?  @map("last_activity")
+  transactionId      String?  @map("transaction_id") @db.Uuid
 
-  rolePermissions RolePermission[]
+  rolePermissions   RolePermission[]
   accessAssignments AccessRoleAssignment[]
 
   @@index([roleScopeCode], name: "ix_cm_role_m_scope")
@@ -2929,17 +2929,17 @@ model ProjectEvent {
 
   projectId BigInt @map("project_id")
 
-  eventCode     String    @map("event_code") @db.VarChar(50)
-  eventName     String    @map("event_name")
-  description   String?
-  eventTypeCode String    @default("general") @map("event_type_code")
-  statusCode    String    @default("planned") @map("status_code")
-  scheduledAt   DateTime? @map("scheduled_at")
-  occurredAt    DateTime? @map("occurred_at")
-  approvalWorkflow Json? @map("approval_workflow")
-  summary       String?
-  ownerUserId   BigInt?   @map("owner_user_id")
-  sortOrder     Int       @default(0) @map("sort_order")
+  eventCode        String    @map("event_code") @db.VarChar(50)
+  eventName        String    @map("event_name")
+  description      String?
+  eventTypeCode    String    @default("general") @map("event_type_code")
+  statusCode       String    @default("planned") @map("status_code")
+  scheduledAt      DateTime? @map("scheduled_at")
+  occurredAt       DateTime? @map("occurred_at")
+  approvalWorkflow Json?     @map("approval_workflow")
+  summary          String?
+  ownerUserId      BigInt?   @map("owner_user_id")
+  sortOrder        Int       @default(0) @map("sort_order")
 
   isActive      Boolean  @default(true) @map("is_active")
   memo          String?
@@ -3456,22 +3456,22 @@ model RoleHistory {
   eventType String   @map("event_type") @db.Char(1)
   eventAt   DateTime @map("event_at")
 
-  roleCode      String   @map("role_code")
-  roleName      String   @map("role_name")
-  roleScopeCode String   @map("role_scope_code")
-  applicationCode String? @map("application_code")
-  navigationPriority Int @default(0) @map("navigation_priority")
-  description   String?  @map("description")
-  sortOrder     Int      @map("sort_order")
-  isActive      Boolean  @map("is_active")
-  memo          String?
-  createdBy     BigInt?  @map("created_by")
-  createdAt     DateTime @map("created_at")
-  updatedBy     BigInt?  @map("updated_by")
-  updatedAt     DateTime @map("updated_at")
-  lastSource    String?  @map("last_source")
-  lastActivity  String?  @map("last_activity")
-  transactionId String?  @map("transaction_id") @db.Uuid
+  roleCode           String   @map("role_code")
+  roleName           String   @map("role_name")
+  roleScopeCode      String   @map("role_scope_code")
+  applicationCode    String?  @map("application_code")
+  navigationPriority Int      @default(0) @map("navigation_priority")
+  description        String?  @map("description")
+  sortOrder          Int      @map("sort_order")
+  isActive           Boolean  @map("is_active")
+  memo               String?
+  createdBy          BigInt?  @map("created_by")
+  createdAt          DateTime @map("created_at")
+  updatedBy          BigInt?  @map("updated_by")
+  updatedAt          DateTime @map("updated_at")
+  lastSource         String?  @map("last_source")
+  lastActivity       String?  @map("last_activity")
+  transactionId      String?  @map("transaction_id") @db.Uuid
 
   @@id([roleId, historySeq], name: "pk_cm_role_h")
   @@index([eventAt], name: "ix_cm_role_h_event_at")
@@ -3484,28 +3484,29 @@ model RoleHistory {
 // Role Permission History - cm_role_permission_h
 // ============================================
 model AccessRoleAssignment {
-  id BigInt @id @default(autoincrement()) @map("assignment_id")
-  principalKind String @map("principal_kind")
-  principalId BigInt @map("principal_id")
-  roleId BigInt @map("role_id")
-  scopeKind String @map("scope_kind")
-  applicationCode String? @map("application_code")
-  organizationId BigInt? @map("organization_id")
-  objectType String? @map("object_type")
-  objectId String? @map("object_id")
-  scopeKey String @map("scope_key")
-  effectiveFrom DateTime? @map("effective_from")
-  effectiveTo DateTime? @map("effective_to")
-  isActive Boolean @default(true) @map("is_active")
-  memo String?
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
-  role Role @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
+  id              BigInt    @id @default(autoincrement()) @map("assignment_id")
+  principalKind   String    @map("principal_kind")
+  principalId     BigInt    @map("principal_id")
+  roleId          BigInt    @map("role_id")
+  scopeKind       String    @map("scope_kind")
+  applicationCode String?   @map("application_code")
+  organizationId  BigInt?   @map("organization_id")
+  objectType      String?   @map("object_type")
+  objectId        String?   @map("object_id")
+  scopeKey        String    @map("scope_key")
+  effectiveFrom   DateTime? @map("effective_from")
+  effectiveTo     DateTime? @map("effective_to")
+  isActive        Boolean   @default(true) @map("is_active")
+  memo            String?
+  createdBy       BigInt?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedBy       BigInt?   @map("updated_by")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  lastSource      String?   @map("last_source")
+  lastActivity    String?   @map("last_activity")
+  transactionId   String?   @map("transaction_id") @db.Uuid
+  role            Role      @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
+
   @@unique([principalKind, principalId, roleId, scopeKey], name: "ux_cm_access_role_assignment")
   @@index([applicationCode, principalKind, principalId], name: "ix_cm_access_role_assignment_subject")
   @@map("cm_access_role_assignment_r")
@@ -3513,30 +3514,31 @@ model AccessRoleAssignment {
 }
 
 model AccessRoleAssignmentHistory {
-  id BigInt @map("assignment_id")
-  historySeq BigInt @map("history_seq")
-  eventType String @map("event_type") @db.Char(1)
-  eventAt DateTime @map("event_at")
-  principalKind String @map("principal_kind")
-  principalId BigInt @map("principal_id")
-  roleId BigInt @map("role_id")
-  scopeKind String @map("scope_kind")
-  applicationCode String? @map("application_code")
-  organizationId BigInt? @map("organization_id")
-  objectType String? @map("object_type")
-  objectId String? @map("object_id")
-  scopeKey String @map("scope_key")
-  effectiveFrom DateTime? @map("effective_from")
-  effectiveTo DateTime? @map("effective_to")
-  isActive Boolean @map("is_active")
-  memo String?
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
+  id              BigInt    @map("assignment_id")
+  historySeq      BigInt    @map("history_seq")
+  eventType       String    @map("event_type") @db.Char(1)
+  eventAt         DateTime  @map("event_at")
+  principalKind   String    @map("principal_kind")
+  principalId     BigInt    @map("principal_id")
+  roleId          BigInt    @map("role_id")
+  scopeKind       String    @map("scope_kind")
+  applicationCode String?   @map("application_code")
+  organizationId  BigInt?   @map("organization_id")
+  objectType      String?   @map("object_type")
+  objectId        String?   @map("object_id")
+  scopeKey        String    @map("scope_key")
+  effectiveFrom   DateTime? @map("effective_from")
+  effectiveTo     DateTime? @map("effective_to")
+  isActive        Boolean   @map("is_active")
+  memo            String?
+  createdBy       BigInt?   @map("created_by")
+  createdAt       DateTime  @map("created_at")
+  updatedBy       BigInt?   @map("updated_by")
+  updatedAt       DateTime  @map("updated_at")
+  lastSource      String?   @map("last_source")
+  lastActivity    String?   @map("last_activity")
+  transactionId   String?   @map("transaction_id") @db.Uuid
+
   @@id([id, historySeq], name: "pk_cm_access_role_assignment_h")
   @@index([eventAt], name: "ix_cm_access_role_assignment_h_event")
   @@map("cm_access_role_assignment_h")
@@ -4763,18 +4765,18 @@ model ProjectEventHistory {
   eventType String   @map("event_type") @db.Char(1)
   eventAt   DateTime @map("event_at")
 
-  projectId     BigInt    @map("project_id")
-  eventCode     String    @map("event_code") @db.VarChar(50)
-  eventName     String    @map("event_name")
-  description   String?
-  eventTypeCode String    @map("event_type_code")
-  statusCode    String    @map("status_code")
-  scheduledAt   DateTime? @map("scheduled_at")
-  occurredAt    DateTime? @map("occurred_at")
-  approvalWorkflow Json? @map("approval_workflow")
-  summary       String?
-  ownerUserId   BigInt?   @map("owner_user_id")
-  sortOrder     Int       @map("sort_order")
+  projectId        BigInt    @map("project_id")
+  eventCode        String    @map("event_code") @db.VarChar(50)
+  eventName        String    @map("event_name")
+  description      String?
+  eventTypeCode    String    @map("event_type_code")
+  statusCode       String    @map("status_code")
+  scheduledAt      DateTime? @map("scheduled_at")
+  occurredAt       DateTime? @map("occurred_at")
+  approvalWorkflow Json?     @map("approval_workflow")
+  summary          String?
+  ownerUserId      BigInt?   @map("owner_user_id")
+  sortOrder        Int       @map("sort_order")
 
   isActive      Boolean  @map("is_active")
   memo          String?
@@ -5217,7 +5219,7 @@ model BmsOpportunity {
   opportunityName      String    @map("opportunity_name") @db.VarChar(300)
   ownerName            String    @map("owner_name") @db.VarChar(100)
   ownerUserId          BigInt?   @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
+  ownerOrganizationId  BigInt?   @map("owner_organization_id")
   businessType         String    @map("business_type") @db.VarChar(120)
   industryLine         String    @map("industry_line") @db.VarChar(120)
   regionCode           String    @default("domestic") @map("region_code") @db.VarChar(30)
@@ -5275,9 +5277,9 @@ model BmsOpportunity {
   @@index([customerName], name: "ix_bms_opportunity_m_customer")
   @@index([ownerUserId], name: "ix_bms_opportunity_m_owner_user")
   @@index([updatedAt], name: "ix_bms_opportunity_m_updated")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_opportunity_m_owner_org")
   @@map("bms_opportunity_m")
   @@schema("bms")
-  @@index([ownerOrganizationId, isActive], name: "ix_bms_opportunity_m_owner_org")
 }
 
 // ============================================
@@ -5372,7 +5374,7 @@ model BmsOpportunityHistory {
   opportunityName      String    @map("opportunity_name") @db.VarChar(300)
   ownerName            String    @map("owner_name") @db.VarChar(100)
   ownerUserId          BigInt?   @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
+  ownerOrganizationId  BigInt?   @map("owner_organization_id")
   businessType         String    @map("business_type") @db.VarChar(120)
   industryLine         String    @map("industry_line") @db.VarChar(120)
   regionCode           String    @map("region_code") @db.VarChar(30)
@@ -5525,7 +5527,7 @@ model BmsCustomer {
   regionCode             String    @default("domestic") @map("region_code") @db.VarChar(30)
   ownerName              String    @map("owner_name") @db.VarChar(100)
   ownerUserId            BigInt?   @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
+  ownerOrganizationId    BigInt?   @map("owner_organization_id")
   contactName            String?   @map("contact_name") @db.VarChar(120)
   contactEmail           String?   @map("contact_email") @db.VarChar(200)
   contactPhone           String?   @map("contact_phone") @db.VarChar(80)
@@ -5554,9 +5556,9 @@ model BmsCustomer {
   @@index([ownerUserId], name: "ix_bms_customer_m_owner_user")
   @@index([sourceOpportunityId], name: "ix_bms_customer_m_source_opportunity")
   @@index([updatedAt], name: "ix_bms_customer_m_updated")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_customer_m_owner_org")
   @@map("bms_customer_m")
   @@schema("bms")
-  @@index([ownerOrganizationId, isActive], name: "ix_bms_customer_m_owner_org")
 }
 
 // ============================================
@@ -5577,7 +5579,7 @@ model BmsCustomerHistory {
   regionCode             String    @map("region_code") @db.VarChar(30)
   ownerName              String    @map("owner_name") @db.VarChar(100)
   ownerUserId            BigInt?   @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
+  ownerOrganizationId    BigInt?   @map("owner_organization_id")
   contactName            String?   @map("contact_name") @db.VarChar(120)
   contactEmail           String?   @map("contact_email") @db.VarChar(200)
   contactPhone           String?   @map("contact_phone") @db.VarChar(80)
@@ -5768,35 +5770,35 @@ model BmsContract {
   approvals BmsContractApproval[]
   id        BigInt                @id @default(autoincrement()) @map("contract_id")
 
-  contractCode            String   @unique(map: "ux_bms_contract_m_code") @map("contract_code") @db.VarChar(80)
-  sourceOpportunityId     BigInt?  @map("source_opportunity_id")
-  sourceOpportunityCode   String?  @map("source_opportunity_code") @db.VarChar(80)
-  customerName            String   @map("customer_name") @db.VarChar(200)
-  contractName            String   @map("contract_name") @db.VarChar(300)
-  ownerName               String   @map("owner_name") @db.VarChar(100)
-  clientContact           String?  @map("client_contact") @db.VarChar(120)
-  ownerUserId             BigInt?  @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
-  businessType            String   @map("business_type") @db.VarChar(120)
-  industryLine            String   @map("industry_line") @db.VarChar(120)
-  regionCode              String   @default("domestic") @map("region_code") @db.VarChar(30)
-  statusCode              String   @default("review") @map("status_code") @db.VarChar(40)
-  confirmed               Boolean  @default(false)
+  contractCode            String    @unique(map: "ux_bms_contract_m_code") @map("contract_code") @db.VarChar(80)
+  sourceOpportunityId     BigInt?   @map("source_opportunity_id")
+  sourceOpportunityCode   String?   @map("source_opportunity_code") @db.VarChar(80)
+  customerName            String    @map("customer_name") @db.VarChar(200)
+  contractName            String    @map("contract_name") @db.VarChar(300)
+  ownerName               String    @map("owner_name") @db.VarChar(100)
+  clientContact           String?   @map("client_contact") @db.VarChar(120)
+  ownerUserId             BigInt?   @map("owner_user_id")
+  ownerOrganizationId     BigInt?   @map("owner_organization_id")
+  businessType            String    @map("business_type") @db.VarChar(120)
+  industryLine            String    @map("industry_line") @db.VarChar(120)
+  regionCode              String    @default("domestic") @map("region_code") @db.VarChar(30)
+  statusCode              String    @default("review") @map("status_code") @db.VarChar(40)
+  confirmed               Boolean   @default(false)
   contractStartDate       DateTime? @map("contract_start_date") @db.Date
   contractEndDate         DateTime? @map("contract_end_date") @db.Date
-  wbsCode                 String?  @map("wbs_code") @db.VarChar(80)
-  paymentTermCode         String?  @map("payment_term_code") @db.VarChar(80)
-  revenueSubtotal         BigInt   @default(0) @map("revenue_subtotal")
-  specialDiscountTypeCode String   @default("amount") @map("special_discount_type_code") @db.VarChar(30)
-  specialDiscountValue    Decimal? @map("special_discount_value") @db.Decimal(12, 2)
-  specialDiscountAmount   BigInt   @default(0) @map("special_discount_amount")
-  revenueTotal            BigInt   @default(0) @map("revenue_total")
-  costTotal               BigInt   @default(0) @map("cost_total")
-  externalCostTotal       BigInt   @default(0) @map("external_cost_total")
-  pmsHandoffStatusCode    String   @default("planned") @map("pms_handoff_status_code") @db.VarChar(40)
-  dmsLinkStatusCode       String   @default("planned") @map("dms_link_status_code") @db.VarChar(40)
-  adminBoundaryCode       String   @default("shared-admin") @map("admin_boundary_code") @db.VarChar(40)
-  nextAction              String   @map("next_action") @db.VarChar(1000)
+  wbsCode                 String?   @map("wbs_code") @db.VarChar(80)
+  paymentTermCode         String?   @map("payment_term_code") @db.VarChar(80)
+  revenueSubtotal         BigInt    @default(0) @map("revenue_subtotal")
+  specialDiscountTypeCode String    @default("amount") @map("special_discount_type_code") @db.VarChar(30)
+  specialDiscountValue    Decimal?  @map("special_discount_value") @db.Decimal(12, 2)
+  specialDiscountAmount   BigInt    @default(0) @map("special_discount_amount")
+  revenueTotal            BigInt    @default(0) @map("revenue_total")
+  costTotal               BigInt    @default(0) @map("cost_total")
+  externalCostTotal       BigInt    @default(0) @map("external_cost_total")
+  pmsHandoffStatusCode    String    @default("planned") @map("pms_handoff_status_code") @db.VarChar(40)
+  dmsLinkStatusCode       String    @default("planned") @map("dms_link_status_code") @db.VarChar(40)
+  adminBoundaryCode       String    @default("shared-admin") @map("admin_boundary_code") @db.VarChar(40)
+  nextAction              String    @map("next_action") @db.VarChar(1000)
 
   isActive      Boolean  @default(true) @map("is_active")
   memo          String?
@@ -5821,9 +5823,9 @@ model BmsContract {
   @@index([updatedAt], name: "ix_bms_contract_m_updated")
   @@index([sourceOpportunityId], name: "ix_bms_contract_m_source_opportunity")
   @@index([ownerUserId], name: "ix_bms_contract_m_owner_user")
+  @@index([ownerOrganizationId, isActive], name: "ix_bms_contract_m_owner_org")
   @@map("bms_contract_m")
   @@schema("bms")
-  @@index([ownerOrganizationId, isActive], name: "ix_bms_contract_m_owner_org")
 }
 
 // ============================================
@@ -5875,35 +5877,35 @@ model BmsContractHistory {
   eventAt   DateTime @default(now()) @map("event_at")
   eventBy   BigInt?  @map("event_by")
 
-  contractCode            String   @map("contract_code") @db.VarChar(80)
-  sourceOpportunityId     BigInt?  @map("source_opportunity_id")
-  sourceOpportunityCode   String?  @map("source_opportunity_code") @db.VarChar(80)
-  customerName            String   @map("customer_name") @db.VarChar(200)
-  contractName            String   @map("contract_name") @db.VarChar(300)
-  ownerName               String   @map("owner_name") @db.VarChar(100)
-  clientContact           String?  @map("client_contact") @db.VarChar(120)
-  ownerUserId             BigInt?  @map("owner_user_id")
-  ownerOrganizationId BigInt? @map("owner_organization_id")
-  businessType            String   @map("business_type") @db.VarChar(120)
-  industryLine            String   @map("industry_line") @db.VarChar(120)
-  regionCode              String   @map("region_code") @db.VarChar(30)
-  statusCode              String   @map("status_code") @db.VarChar(40)
+  contractCode            String    @map("contract_code") @db.VarChar(80)
+  sourceOpportunityId     BigInt?   @map("source_opportunity_id")
+  sourceOpportunityCode   String?   @map("source_opportunity_code") @db.VarChar(80)
+  customerName            String    @map("customer_name") @db.VarChar(200)
+  contractName            String    @map("contract_name") @db.VarChar(300)
+  ownerName               String    @map("owner_name") @db.VarChar(100)
+  clientContact           String?   @map("client_contact") @db.VarChar(120)
+  ownerUserId             BigInt?   @map("owner_user_id")
+  ownerOrganizationId     BigInt?   @map("owner_organization_id")
+  businessType            String    @map("business_type") @db.VarChar(120)
+  industryLine            String    @map("industry_line") @db.VarChar(120)
+  regionCode              String    @map("region_code") @db.VarChar(30)
+  statusCode              String    @map("status_code") @db.VarChar(40)
   confirmed               Boolean
   contractStartDate       DateTime? @map("contract_start_date") @db.Date
   contractEndDate         DateTime? @map("contract_end_date") @db.Date
-  wbsCode                 String?  @map("wbs_code") @db.VarChar(80)
-  paymentTermCode         String?  @map("payment_term_code") @db.VarChar(80)
-  revenueSubtotal         BigInt   @map("revenue_subtotal")
-  specialDiscountTypeCode String   @map("special_discount_type_code") @db.VarChar(30)
-  specialDiscountValue    Decimal? @map("special_discount_value") @db.Decimal(12, 2)
-  specialDiscountAmount   BigInt   @map("special_discount_amount")
-  revenueTotal            BigInt   @map("revenue_total")
-  costTotal               BigInt   @map("cost_total")
-  externalCostTotal       BigInt   @map("external_cost_total")
-  pmsHandoffStatusCode    String   @map("pms_handoff_status_code") @db.VarChar(40)
-  dmsLinkStatusCode       String   @map("dms_link_status_code") @db.VarChar(40)
-  adminBoundaryCode       String   @map("admin_boundary_code") @db.VarChar(40)
-  nextAction              String   @map("next_action") @db.VarChar(1000)
+  wbsCode                 String?   @map("wbs_code") @db.VarChar(80)
+  paymentTermCode         String?   @map("payment_term_code") @db.VarChar(80)
+  revenueSubtotal         BigInt    @map("revenue_subtotal")
+  specialDiscountTypeCode String    @map("special_discount_type_code") @db.VarChar(30)
+  specialDiscountValue    Decimal?  @map("special_discount_value") @db.Decimal(12, 2)
+  specialDiscountAmount   BigInt    @map("special_discount_amount")
+  revenueTotal            BigInt    @map("revenue_total")
+  costTotal               BigInt    @map("cost_total")
+  externalCostTotal       BigInt    @map("external_cost_total")
+  pmsHandoffStatusCode    String    @map("pms_handoff_status_code") @db.VarChar(40)
+  dmsLinkStatusCode       String    @map("dms_link_status_code") @db.VarChar(40)
+  adminBoundaryCode       String    @map("admin_boundary_code") @db.VarChar(40)
+  nextAction              String    @map("next_action") @db.VarChar(1000)
 
   isActive      Boolean  @map("is_active")
   memo          String?
@@ -6030,7 +6032,7 @@ model BmsContractBillingActual {
 // ============================================
 model BmsBusinessPlan {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("business_plan_id")
+  id                  BigInt  @id @default(autoincrement()) @map("business_plan_id")
 
   businessPlanCode          String    @unique(map: "ux_bms_business_plan_m_code") @map("business_plan_code") @db.VarChar(80)
   planName                  String    @map("plan_name") @db.VarChar(200)
@@ -6075,8 +6077,8 @@ model BmsBusinessPlan {
 // ============================================
 model BmsBusinessPlanHistory {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  businessPlanId BigInt @map("business_plan_id")
-  historySeq     BigInt @map("history_seq")
+  businessPlanId      BigInt  @map("business_plan_id")
+  historySeq          BigInt  @map("history_seq")
 
   eventType String   @map("event_type") @db.Char(1)
   eventAt   DateTime @default(now()) @map("event_at")
@@ -6168,7 +6170,7 @@ model BmsBusinessPlanLine {
 // ============================================
 model BmsBusinessPlanPerformanceActual {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("business_plan_performance_actual_id")
+  id                  BigInt  @id @default(autoincrement()) @map("business_plan_performance_actual_id")
 
   targetYear            Int    @map("target_year")
   businessType          String @map("business_type") @db.VarChar(120)
@@ -6203,7 +6205,7 @@ model BmsBusinessPlanPerformanceActual {
 // ============================================
 model BmsReportConfirmation {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("report_confirmation_id")
+  id                  BigInt  @id @default(autoincrement()) @map("report_confirmation_id")
 
   targetYear             Int    @map("target_year")
   businessType           String @default("") @map("business_type") @db.VarChar(120)
@@ -6250,7 +6252,7 @@ model BmsReportConfirmation {
 // ============================================
 model BmsCostPlanInternalMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_internal_monthly_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_internal_monthly_id")
 
   targetYear           Int       @map("target_year")
   businessType         String    @map("business_type") @db.VarChar(120)
@@ -6292,7 +6294,7 @@ model BmsCostPlanInternalMonthly {
 // ============================================
 model BmsCostPlanInternalItemMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_internal_item_monthly_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_internal_item_monthly_id")
 
   targetYear            Int    @map("target_year")
   itemCode              String @map("item_code") @db.VarChar(30)
@@ -6324,7 +6326,7 @@ model BmsCostPlanInternalItemMonthly {
 // ============================================
 model BmsCostPlanAmsVendorWbsMapping {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_ams_vendor_wbs_mapping_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_ams_vendor_wbs_mapping_id")
 
   targetYear       Int     @map("target_year")
   businessType     String  @map("business_type") @db.VarChar(120)
@@ -6358,7 +6360,7 @@ model BmsCostPlanAmsVendorWbsMapping {
 // ============================================
 model BmsCostPlanAmsSourceVendor {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_ams_source_vendor_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_ams_source_vendor_id")
 
   targetYear Int    @map("target_year")
   vendorName String @map("vendor_name") @db.VarChar(200)
@@ -6438,7 +6440,7 @@ model BmsCostPlanAmsSourceExternalMonthly {
 // ============================================
 model BmsCostPlanAmsExternalMonthly {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_ams_external_monthly_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_ams_external_monthly_id")
 
   targetYear           Int       @map("target_year")
   businessType         String    @map("business_type") @db.VarChar(120)
@@ -6482,7 +6484,7 @@ model BmsCostPlanAmsExternalMonthly {
 // ============================================
 model BmsCostPlanAccountingHandoff {
   ownerOrganizationId BigInt? @map("owner_organization_id")
-  id BigInt @id @default(autoincrement()) @map("cost_plan_accounting_handoff_id")
+  id                  BigInt  @id @default(autoincrement()) @map("cost_plan_accounting_handoff_id")
 
   targetYear                 Int       @map("target_year")
   businessTypeFilter         String    @default("") @map("business_type_filter") @db.VarChar(120)
@@ -7595,14 +7597,14 @@ model SnsPost {
   lastActivity  String?  @map("last_activity")
   transactionId String?  @map("transaction_id") @db.Uuid
 
-  board       SnsBoard?         @relation(fields: [boardId], references: [id], onDelete: SetNull)
-  category    SnsBoardCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  comments    SnsComment[]
-  reactions   SnsReaction[]
-  postTags    SnsPostTag[]
-  mentions    SnsMention[]
-  attachments SnsAttachment[]
-  bookmarks   SnsBookmark[]
+  board          SnsBoard?              @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  category       SnsBoardCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  comments       SnsComment[]
+  reactions      SnsReaction[]
+  postTags       SnsPostTag[]
+  mentions       SnsMention[]
+  attachments    SnsAttachment[]
+  bookmarks      SnsBookmark[]
   accessRequests SnsPostAccessRequest[]
 
   @@index([authorUserId], name: "ix_sns_post_m_author")
@@ -8215,6 +8217,113 @@ model BmsBusinessYearHistory {
   @@schema("bms")
 }
 
+/// BMS 조직 매핑: BMS를 쓰는 조직과 그 조직의 BMS 사업부. 사업부 역할 조직은 자기 자신에 매핑한다.
+/// 조직 ID는 common.cm_organization_m 을 애플리케이션에서 참조한다(스키마 간 FK 없음).
+model BmsOrgUnit {
+  orgId         BigInt @id @map("org_id")
+  divisionOrgId BigInt @map("division_org_id")
+
+  // Common columns
+  isActive      Boolean  @default(true) @map("is_active")
+  memo          String?
+  createdBy     BigInt?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedBy     BigInt?  @map("updated_by")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  lastSource    String?  @map("last_source")
+  lastActivity  String?  @map("last_activity")
+  transactionId String?  @map("transaction_id") @db.Uuid
+
+  division BmsOrgUnit   @relation("BmsOrgUnitDivision", fields: [divisionOrgId], references: [orgId], onDelete: Restrict, onUpdate: Cascade, map: "fk_bms_org_unit_m_division")
+  members  BmsOrgUnit[] @relation("BmsOrgUnitDivision")
+
+  @@index([divisionOrgId, isActive], name: "ix_bms_org_unit_m_division")
+  @@map("bms_org_unit_m")
+  @@schema("bms")
+}
+
+model BmsOrgUnitHistory {
+  orgId         BigInt   @map("org_id")
+  historySeq    BigInt   @map("history_seq")
+  eventType     String   @map("event_type") @db.Char(1)
+  eventAt       DateTime @map("event_at")
+  divisionOrgId BigInt   @map("division_org_id")
+  isActive      Boolean  @map("is_active")
+  memo          String?
+  createdBy     BigInt?  @map("created_by")
+  createdAt     DateTime @map("created_at")
+  updatedBy     BigInt?  @map("updated_by")
+  updatedAt     DateTime @map("updated_at")
+  lastSource    String?  @map("last_source")
+  lastActivity  String?  @map("last_activity")
+  transactionId String?  @map("transaction_id") @db.Uuid
+
+  @@id([orgId, historySeq], map: "pk_bms_org_unit_h")
+  @@index([eventAt], name: "ix_bms_org_unit_h_event_at")
+  @@map("bms_org_unit_h")
+  @@schema("bms")
+}
+
+/// BMS 자료별 접근: 실행 팀(execution_team), 참여 조직(participant_org, 그 조직의 AM만), 할당 직원(assigned_user).
+/// 대상은 영업기회 그룹 코드(차수 공통) 또는 계약 코드다. 해제는 released_at 과 is_active=false 로 남긴다.
+model BmsRecordAccess {
+  id          BigInt    @id @default(autoincrement()) @map("record_access_id")
+  targetType  String    @map("target_type") @db.VarChar(30)
+  targetKey   String    @map("target_key") @db.VarChar(80)
+  accessKind  String    @map("access_kind") @db.VarChar(30)
+  orgId       BigInt?   @map("org_id")
+  userId      BigInt?   @map("user_id")
+  accessLevel String    @default("read") @map("access_level") @db.VarChar(10)
+  assignedAt  DateTime  @default(now()) @map("assigned_at")
+  releasedAt  DateTime? @map("released_at")
+
+  // Common columns
+  isActive      Boolean  @default(true) @map("is_active")
+  memo          String?
+  createdBy     BigInt?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedBy     BigInt?  @map("updated_by")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  lastSource    String?  @map("last_source")
+  lastActivity  String?  @map("last_activity")
+  transactionId String?  @map("transaction_id") @db.Uuid
+
+  @@index([targetType, targetKey, isActive], name: "ix_bms_record_access_r_target")
+  @@index([orgId, accessKind, isActive], name: "ix_bms_record_access_r_org")
+  @@index([userId, isActive], name: "ix_bms_record_access_r_user")
+  @@map("bms_record_access_r")
+  @@schema("bms")
+}
+
+model BmsRecordAccessHistory {
+  id            BigInt    @map("record_access_id")
+  historySeq    BigInt    @map("history_seq")
+  eventType     String    @map("event_type") @db.Char(1)
+  eventAt       DateTime  @map("event_at")
+  targetType    String    @map("target_type") @db.VarChar(30)
+  targetKey     String    @map("target_key") @db.VarChar(80)
+  accessKind    String    @map("access_kind") @db.VarChar(30)
+  orgId         BigInt?   @map("org_id")
+  userId        BigInt?   @map("user_id")
+  accessLevel   String    @map("access_level") @db.VarChar(10)
+  assignedAt    DateTime  @map("assigned_at")
+  releasedAt    DateTime? @map("released_at")
+  isActive      Boolean   @map("is_active")
+  memo          String?
+  createdBy     BigInt?   @map("created_by")
+  createdAt     DateTime  @map("created_at")
+  updatedBy     BigInt?   @map("updated_by")
+  updatedAt     DateTime  @map("updated_at")
+  lastSource    String?   @map("last_source")
+  lastActivity  String?   @map("last_activity")
+  transactionId String?   @map("transaction_id") @db.Uuid
+
+  @@id([id, historySeq], map: "pk_bms_record_access_h")
+  @@index([eventAt], name: "ix_bms_record_access_h_event_at")
+  @@map("bms_record_access_h")
+  @@schema("bms")
+}
+
 model PlatformEnrollment {
   id            BigInt   @id @default(autoincrement())
   userId        BigInt   @unique @map("user_id")
@@ -8430,27 +8539,28 @@ model ApprovalAuthorityHistory {
 }
 
 model SnsPostAccessRequest {
-  id BigInt @id @default(autoincrement())
-  postId BigInt @map("post_id")
-  requesterUserId BigInt @map("requester_user_id")
-  requestedRole String @default("read") @map("requested_role")
-  statusCode String @default("pending") @map("status_code")
-  requestMessage String @map("request_message")
-  decidedBy BigInt? @map("decided_by")
-  decidedAt DateTime? @map("decided_at")
-  decisionMessage String? @map("decision_message")
-  expiresAt DateTime? @map("expires_at")
-  isActive Boolean @default(true) @map("is_active")
-  memo String?
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
-  post SnsPost @relation(fields: [postId], references: [id], onDelete: Restrict)
-  requester User @relation(fields: [requesterUserId], references: [id], onDelete: Restrict)
+  id              BigInt    @id @default(autoincrement())
+  postId          BigInt    @map("post_id")
+  requesterUserId BigInt    @map("requester_user_id")
+  requestedRole   String    @default("read") @map("requested_role")
+  statusCode      String    @default("pending") @map("status_code")
+  requestMessage  String    @map("request_message")
+  decidedBy       BigInt?   @map("decided_by")
+  decidedAt       DateTime? @map("decided_at")
+  decisionMessage String?   @map("decision_message")
+  expiresAt       DateTime? @map("expires_at")
+  isActive        Boolean   @default(true) @map("is_active")
+  memo            String?
+  createdBy       BigInt?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedBy       BigInt?   @map("updated_by")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  lastSource      String?   @map("last_source")
+  lastActivity    String?   @map("last_activity")
+  transactionId   String?   @map("transaction_id") @db.Uuid
+  post            SnsPost   @relation(fields: [postId], references: [id], onDelete: Restrict)
+  requester       User      @relation(fields: [requesterUserId], references: [id], onDelete: Restrict)
+
   @@index([postId, statusCode])
   @@index([requesterUserId, createdAt])
   @@map("sns_post_access_request_m")
@@ -8458,68 +8568,71 @@ model SnsPostAccessRequest {
 }
 
 model SnsPostAccessRequestHistory {
-  id BigInt
-  historySeq BigInt @map("history_seq")
-  eventType String @map("event_type") @db.Char(1)
-  eventAt DateTime @default(now()) @map("event_at") @db.Timestamptz(6)
-  postId BigInt @map("post_id")
-  requesterUserId BigInt @map("requester_user_id")
-  requestedRole String @default("read") @map("requested_role")
-  statusCode String @default("pending") @map("status_code")
-  requestMessage String @map("request_message")
-  decidedBy BigInt? @map("decided_by")
-  decidedAt DateTime? @map("decided_at")
-  decisionMessage String? @map("decision_message")
-  expiresAt DateTime? @map("expires_at")
-  isActive Boolean @default(true) @map("is_active")
-  memo String?
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @default(now()) @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
+  id              BigInt
+  historySeq      BigInt    @map("history_seq")
+  eventType       String    @map("event_type") @db.Char(1)
+  eventAt         DateTime  @default(now()) @map("event_at") @db.Timestamptz(6)
+  postId          BigInt    @map("post_id")
+  requesterUserId BigInt    @map("requester_user_id")
+  requestedRole   String    @default("read") @map("requested_role")
+  statusCode      String    @default("pending") @map("status_code")
+  requestMessage  String    @map("request_message")
+  decidedBy       BigInt?   @map("decided_by")
+  decidedAt       DateTime? @map("decided_at")
+  decisionMessage String?   @map("decision_message")
+  expiresAt       DateTime? @map("expires_at")
+  isActive        Boolean   @default(true) @map("is_active")
+  memo            String?
+  createdBy       BigInt?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedBy       BigInt?   @map("updated_by")
+  updatedAt       DateTime  @default(now()) @map("updated_at")
+  lastSource      String?   @map("last_source")
+  lastActivity    String?   @map("last_activity")
+  transactionId   String?   @map("transaction_id") @db.Uuid
+
   @@id([id, historySeq])
   @@map("sns_post_access_request_h")
   @@schema("sns")
 }
 
 model IntegrationSetting {
-  kind String @id @map("kind") @db.VarChar(40)
-  config Json @map("config_jsonb") @db.JsonB
-  secretsCiphertext String? @map("secrets_ciphertext")
-  secretsNonce String? @map("secrets_nonce")
-  secretsTag String? @map("secrets_tag")
-  activatedAt DateTime? @map("activated_at")
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
+  kind              String    @id @map("kind") @db.VarChar(40)
+  config            Json      @map("config_jsonb") @db.JsonB
+  secretsCiphertext String?   @map("secrets_ciphertext")
+  secretsNonce      String?   @map("secrets_nonce")
+  secretsTag        String?   @map("secrets_tag")
+  activatedAt       DateTime? @map("activated_at")
+  createdBy         BigInt?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedBy         BigInt?   @map("updated_by")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+  lastSource        String?   @map("last_source")
+  lastActivity      String?   @map("last_activity")
+  transactionId     String?   @map("transaction_id") @db.Uuid
+
   @@map("cm_integration_setting_m")
   @@schema("common")
 }
 
 model IntegrationSettingHistory {
-  kind String @map("kind") @db.VarChar(40)
-  config Json @map("config_jsonb") @db.JsonB
-  secretsCiphertext String? @map("secrets_ciphertext")
-  secretsNonce String? @map("secrets_nonce")
-  secretsTag String? @map("secrets_tag")
-  activatedAt DateTime? @map("activated_at")
-  createdBy BigInt? @map("created_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedBy BigInt? @map("updated_by")
-  updatedAt DateTime @default(now()) @map("updated_at")
-  lastSource String? @map("last_source")
-  lastActivity String? @map("last_activity")
-  transactionId String? @map("transaction_id") @db.Uuid
-  historySeq BigInt @map("history_seq")
-  eventType String @map("event_type") @db.Char(1)
-  eventAt DateTime @map("event_at")
+  kind              String    @map("kind") @db.VarChar(40)
+  config            Json      @map("config_jsonb") @db.JsonB
+  secretsCiphertext String?   @map("secrets_ciphertext")
+  secretsNonce      String?   @map("secrets_nonce")
+  secretsTag        String?   @map("secrets_tag")
+  activatedAt       DateTime? @map("activated_at")
+  createdBy         BigInt?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedBy         BigInt?   @map("updated_by")
+  updatedAt         DateTime  @default(now()) @map("updated_at")
+  lastSource        String?   @map("last_source")
+  lastActivity      String?   @map("last_activity")
+  transactionId     String?   @map("transaction_id") @db.Uuid
+  historySeq        BigInt    @map("history_seq")
+  eventType         String    @map("event_type") @db.Char(1)
+  eventAt           DateTime  @map("event_at")
+
   @@id([kind, historySeq])
   @@map("cm_integration_setting_h")
   @@schema("common")

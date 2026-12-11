@@ -79,6 +79,29 @@ describe('Admin participation lifecycle', () => {
     expect(changes[0].args).toEqual(expect.objectContaining({ data: expect.objectContaining({ effectiveTo: record.effectiveTo }) }));
   });
 
+  it('accepts only an active ORG_DUTY code as a new duty and keeps an unchanged legacy value', async () => {
+    const { service, writer, tx } = setup();
+    const duties: string[] = [];
+    Object.assign(tx, { cmCode: { count: async ({ where }: { where: { codeGroup: string; codeValue: string; isActive: boolean } }) => {
+      duties.push(`${where.codeGroup}:${where.codeValue}:${where.isActive}`);
+      return where.codeValue === 'AM' ? 1 : 0;
+    } } });
+    writer.createMembership.mockResolvedValue({ userOrgRelationId: 7n });
+    const membership = { userId: '9', organizationId: '3', isPrimary: false, isLeader: false, reason: '겸직' };
+    await expect(service.createMembership(2n, { ...membership, positionCode: '팀장' })).rejects.toThrow('ORG_DUTY');
+    expect(writer.createMembership).not.toHaveBeenCalled();
+    await expect(service.createMembership(2n, { ...membership, positionCode: 'AM' })).resolves.toEqual({ id: '7' });
+    await expect(service.createMembership(2n, membership)).resolves.toEqual({ id: '7' });
+    expect(duties).toEqual(['ORG_DUTY:팀장:true', 'ORG_DUTY:AM:true']);
+    Object.assign(tx.userOrganizationRelation, { findUnique: async () => ({ userOrgRelationId: 5n, userId: 9n, orgId: 3n, isActive: true, isPrimary: true, updatedAt: revision, positionCode: 'PRINCIPAL' }) });
+    await expect(service.updateMembership(5n, 2n, { isPrimary: true, isLeader: false, positionCode: '팀장', expectedUpdatedAt: revision.toISOString(), reason: '직책 변경' })).rejects.toThrow('ORG_DUTY');
+    expect(duties).toHaveLength(3);
+    // An unchanged pre-code value is not looked up; the update goes on to the next checks (not mocked here).
+    const unchanged = await service.updateMembership(5n, 2n, { isPrimary: true, isLeader: false, positionCode: 'PRINCIPAL', expectedUpdatedAt: revision.toISOString(), reason: '기간 정정' }).catch((error: Error) => error);
+    expect(String(unchanged)).not.toMatch('ORG_DUTY');
+    expect(duties).toHaveLength(3);
+  });
+
   it('requires a nonblank operation reason', async () => {
     const { service, changes } = setup();
     await expect(service.endMembership(5n, 2n, { expectedUpdatedAt: revision.toISOString(), reason: '   ' })).rejects.toThrow('변경 사유');

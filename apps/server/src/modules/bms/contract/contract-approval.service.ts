@@ -157,9 +157,9 @@ export class ContractApprovalService {
 
   async inbox(user: TokenPayload, cursor?: string): Promise<BmsContractApprovalInbox> {
     const actor = await this.reader(user);
-    const scope = await this.bmsAccess.businessOrganizationScope(actor);
+    const visible = await this.bmsAccess.recordVisibility(actor, 'contract');
     const rows = await this.db.client.bmsContractApproval.findMany({
-      where: { approverId: BigInt(actor.userId), statusCode: 'pending', isActive: true, contract: { isActive: true, ...(scope === null ? {} : { ownerOrganizationId: { in: scope } }) }, ...(cursor ? { id: { lt: positiveId(cursor) } } : {}) },
+      where: { approverId: BigInt(actor.userId), statusCode: 'pending', isActive: true, contract: { isActive: true, ...(visible === null ? {} : { OR: [{ ownerOrganizationId: { in: visible.divisionIds } }, { contractCode: { in: visible.keys } }] }) }, ...(cursor ? { id: { lt: positiveId(cursor) } } : {}) },
       include: { contract: true }, orderBy: { id: 'desc' }, take: PAGE_SIZE + 1,
     });
     const items = [];

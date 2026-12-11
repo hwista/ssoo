@@ -3,6 +3,7 @@ import type { PermissionResolutionTrace } from '@ssoo/types/common';
 import type { DatabaseService } from '../../../database/database.service.js';
 import type { AccessFoundationService } from '../../common/access/access-foundation.service.js';
 import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.js';
+import type { PlatformAdmissionService } from '../../common/onboarding/platform-admission.service.js';
 import { BmsAccessService } from './access.service.js';
 
 const basePolicy = (patch: Partial<PermissionResolutionTrace> = {}): PermissionResolutionTrace => ({
@@ -69,6 +70,9 @@ function createService(options?: {
           return customerRow;
         },
       },
+      userOrganizationRelation: { findMany: async () => [] },
+      organization: { findMany: async () => [] },
+      bmsOrgUnit: { findMany: async () => [] },
     },
   } as unknown as DatabaseService;
   const actionPermissionCodes = new Set(options?.actionPermissionCodes ?? []);
@@ -113,7 +117,7 @@ function createService(options?: {
   } as unknown as AccessFoundationService;
 
   return {
-    service: new BmsAccessService(db, accessFoundation),
+    service: new BmsAccessService(db, accessFoundation, { grants: async () => [] } as unknown as PlatformAdmissionService),
     calls,
   };
 }
