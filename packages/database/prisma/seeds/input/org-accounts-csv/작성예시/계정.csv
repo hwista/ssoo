@@ -1,4 +1,4 @@
-﻿로그인ID*,이름*,이메일*,주 소속 조직코드*,겸직 조직코드,직위,조직장,사번,연락처,로그인 방식*,공통 역할*,BMS 역할,PMS 역할,DMS 역할,SNS 역할,사용,비고
+﻿로그인ID*,이름*,이메일*,주 소속 조직 키*,겸직 조직 키,직위,조직장,사번,연락처,로그인 방식*,공통 역할*,BMS 역할,PMS 역할,DMS 역할,SNS 역할,사용,비고
 hong.gd,홍길동,hong.gd@example.com,EX-BU1,,책임,Y,E0001,,Microsoft,매니저,매니저,사용자,사용자,사용자,Y,사업부장
 kim.cs,김철수,kim.cs@example.com,EX-BU1-T1,EX-BU1,선임,N,E0002,,Microsoft,사용자,사용자,사용자,조회자,사용자,Y,"팀원, 사업부 겸직"
 ops.admin,운영관리자,ops.admin@example.com,EX-OPS,,,N,,,비밀번호,관리자,,,,,Y,시스템 운영자

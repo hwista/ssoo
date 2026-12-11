@@ -60,11 +60,12 @@ test('rejects structural problems instead of guessing', () => {
 test('rejects invalid organizations', () => {
   assert.match(errorsOf({ orgs: [...ORGS, ['EX-CO', '중복', '회사', '', '내부', 'Y', '']] }).join('\n'), /EX-CO가 중복/);
   assert.match(errorsOf({ orgs: withOrg(0, 0, 'ORG-000001') }).join('\n'), /ORG-로 시작/);
-  assert.match(errorsOf({ orgs: withOrg(2, 3, 'NOPE') }).join('\n'), /상위 조직코드 NOPE/);
+  assert.match(errorsOf({ orgs: withOrg(2, 3, 'NOPE') }).join('\n'), /상위 조직 키 NOPE/);
   assert.match(errorsOf({ orgs: withOrg(2, 4, '외부') }).join('\n'), /구분\(내부\/외부\)이 상위 조직/);
   assert.match(errorsOf({ orgs: withOrg(0, 3, 'EX-BU1-T1') }).join('\n'), /순환/);
   assert.match(errorsOf({ orgs: withOrg(1, 5, 'N') }).join('\n'), /상위 조직 EX-BU1가 사용 안 함/);
   assert.match(errorsOf({ orgs: withOrg(0, 2, '부서') }).join('\n'), /유형/);
+  assert.match(errorsOf({ orgs: withOrg(3, 0, 'SM') }).join('\n'), /SM는 비활성화할 데모 조직의 키/);
 });
 
 test('rejects invalid accounts', () => {
@@ -89,6 +90,10 @@ test('renders one guarded transaction with escaped literals and no usable passwo
   assert.ok(sql.indexOf("('EX-CO'") < sql.indexOf("('EX-BU1'") && sql.indexOf("('EX-BU1'") < sql.indexOf("('EX-BU1-T1'"), 'parents first');
   assert.match(sql, /ON CONFLICT \(user_id\) DO UPDATE SET login_id = excluded.login_id, account_status_code = excluded.account_status_code/);
   assert.doesNotMatch(sql.split('-- Login accounts')[1].split('-- Platform enrollment')[0], /password_hash = /, 'existing passwords are never replaced');
+  assert.match(sql, /INSERT INTO common.cm_organization_m \(source_code, org_name,/, 'the permanent org_code comes from the database sequence');
+  assert.doesNotMatch(sql.split('-- Organizations:')[1].split('-- Users')[0], /ON CONFLICT/, 'a re-run draws no sequence number for existing organizations');
+  assert.doesNotMatch(sql, /org_code\s*=|\(org_code,/, 'the converter never writes org_code');
+  assert.ok(sql.indexOf('AS input_key') < sql.lastIndexOf('COMMIT;'), 'issued codes are listed while the staging tables exist');
   assert.match(sql, /no usable platform administrator would remain/);
   assert.match(sql, /exactly one active primary organization/);
 });

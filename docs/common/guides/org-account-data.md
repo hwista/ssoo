@@ -8,7 +8,7 @@
 
 | 파일 | 역할 |
 |---|---|
-| `packages/database/prisma/seeds/input/org-accounts-input-template.xlsx` | 입력 양식 `SSOO-ORG-ACCOUNT-1`. 시트는 안내·조직·직위·계정·작성예시(반영 안 함)이다. |
+| `packages/database/prisma/seeds/input/org-accounts-input-template.xlsx` | 입력 양식 `SSOO-ORG-ACCOUNT-2`. 시트는 안내·조직·직위·계정·작성예시(반영 안 함)이다. |
 | `packages/database/prisma/seeds/input/org-accounts-csv/` | 같은 양식의 텍스트판(오피스 없는 PC용). `안내.md`(양식 버전 줄 포함)·`조직.csv`·`직위.csv`·`계정.csv`(UTF-8)와 `작성예시/`(반영 안 함)로 구성된다. |
 | `apps/server/scripts/org-accounts-seed.mjs` | 엑셀 파일 또는 텍스트판 폴더를 검증한 뒤 데이터 SQL을 작성한다. 두 입력은 같은 규칙으로 검증한다. 서버가 이미 쓰는 `xlsx`·`bcryptjs`만 사용 |
 | `apps/server/scripts/org-accounts-seed.test.mjs` | 검증 규칙·SQL 형태 회귀 시험(`pnpm db:org-accounts:test`) |
@@ -19,7 +19,15 @@
 
 ## 데이터 대응
 
-- 조직: 양식의 조직코드를 영구 `org_code`와 `source_code`로 쓴다. `source_code` 기준으로 갱신하고, 상위 조직은 코드로 연결한다. `ORG-`로 시작하는 코드는 자동 발급 코드라 받지 않는다. 내부/외부는 상위 조직과 같아야 한다.
+- 조직: 영구 조직코드(`org_code`)는 양식으로 받지 않는다. [조직 계층](../explanation/architecture/2026-12-02-organization-hierarchy.md)의 영구 코드 규칙대로, 새 조직은 DB 기본값 `common.next_organization_code()`가 `ORG-000001`부터 발급한다.
+  - 양식의 "조직 키"는 비공개 연계 키 `source_code`로 저장한다. 갱신 대상 찾기와 상위·소속 연결에 쓴다.
+  - 기존 조직은 발급된 코드를 그대로 유지한다.
+  - 갱신과 신규 등록은 별도 문장으로 처리한다. `ON CONFLICT` upsert는 기존 행에도 시퀀스 번호를 소비해 재실행마다 결번을 만들기 때문이다.
+  - 반영 SQL은 커밋 직전에 키별 발급 코드를 출력한다.
+  - 다음 키는 받지 않는다:
+    - `ORG-`로 시작하는 값(발급 코드와 혼동)
+    - 데모 조직 키(`SM`·`DEV`·`PM`·`SALES`·`AM`). 그대로 두면 데모 조직을 덮어쓴다.
+  - 내부/외부는 상위 조직과 같아야 한다.
 - 직위: 공통코드 `USER_POSITION`에 넣는다. 계정의 직위는 직위명으로 적고, 코드로 저장한다.
 - 계정: 이메일(대소문자 무시)로 기존 사용자를 찾는다. 로그인ID·이름·연락처·사번·직위·공통 역할·사용 여부는 양식 값으로 맞춘다. 플랫폼 등록은 `active`(출처 `migration`)이다.
 - 공통 역할 `관리자`는 `admin` 역할이다(`system.override`, 플랫폼 관리자). 플랫폼 관리자는 서비스 승인 없이 모든 서비스와 모든 활성 조직을 본다.
@@ -31,9 +39,13 @@
 
 ## 절차
 
-1. 양식을 채운다. 머리글은 바꾸지 않는다. 채운 파일은 `output/private/` 등 저장소 밖에 둔다.
+1. 양식을 채운다. 머리글은 바꾸지 않는다. 채운 파일은 저장소에 넣지 않는다.
    - 엑셀: 양식 파일을 복사해 채운다.
-   - 텍스트판: `org-accounts-csv/` 폴더를 복사해(예: `output/private/org-accounts-input/`) 메모장·VS Code로 채운다.
+   - 텍스트판: `org-accounts-csv/` 폴더를 복사해 메모장·VS Code로 채운다.
+     - 보안 정책 때문에 Windows 앱에서 `\\wsl.localhost\...` 경로로는 저장할 수 없다.
+     - WSL에서는 Windows의 바탕 화면·문서 폴더를 읽을 수 없다.
+     - 그래서 양쪽에서 쓸 수 있는 `C:\dev\ssoo-org-accounts-input`(WSL에서는 `/mnt/c/dev/ssoo-org-accounts-input`)을 쓴다.
+     - 저장 후 변환기가 읽지 못하면(UTF-8 오류 등) 파일이 보안 도구로 암호화됐는지 먼저 확인한다.
    - 텍스트판 작성 규칙:
      - UTF-8로 저장한다.
      - 쉼표가 든 값은 큰따옴표로 감싼다.
@@ -79,6 +91,13 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 - 유일한 관리자를 없애는 변형 SQL은 "no usable platform administrator" 오류로 전부 되돌려졌다.
 - 실제 개발 DB에는 반영하지 않았다.
 
+양식 v2(DB 발급 조직코드) 재검증은 같은 방식으로 했고, 근거는 `output/checkpoints/org-accounts-20261211/isolated-r2/`(`run.sh`, `apply-log.txt`, `issued-codes.txt`, `memberships.txt`)에 있다.
+
+- 예시 조직 6개가 `ORG-000001`~`ORG-000006`을 받았다. 소속은 키를 통해 발급 코드 조직에 연결됐다.
+- 2회째 반영의 이력 증가는 0이고, 조직 시퀀스는 6에 머물렀다.
+- 처음 만든 SQL(`ON CONFLICT` upsert)은 2회째에 시퀀스를 6에서 12로 소비했다. 그래서 갱신과 신규 등록을 분리했다(실패 근거 `r1-upsert-burns-sequence/`).
+- 데모 비활성화 2회 결과는 이전과 같다.
+
 ## Changelog
 
 - 2026-12-11: 입력 양식·변환기·데모 비활성화 SQL과 격리 검증 기록. 실제 데이터 생성·반영은 양식 수신과 결정 후 진행.
@@ -87,3 +106,7 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
   - 커밋한 작성예시는 그대로 유효한 입력이다.
   - 인코딩·따옴표·파일 누락·버전 오류를 검사한다.
   - 시험은 8건 모두 통과했다.
+- 2026-12-11: 양식 v2(`SSOO-ORG-ACCOUNT-2`)로 바꿨다.
+  - 조직코드 열을 "조직 키"로 바꿨다. 영구 조직코드는 DB가 발급한다(기존 설계 준수).
+  - 데모 조직 키는 거절한다. 조직 갱신·등록을 분리해 재실행 시 시퀀스를 소비하지 않게 했다.
+  - 편집 위치를 `C:\dev\ssoo-org-accounts-input`으로 옮겼다.

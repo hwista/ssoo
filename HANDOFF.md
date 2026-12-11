@@ -8,7 +8,13 @@
   - 변환기 `apps/server/scripts/org-accounts-seed.mjs`와 시험 5개, 데모 비활성화 `61_demo_accounts_deactivate.sql`을 추가했다. 절차는 `docs/common/guides/org-account-data.md`.
   - 격리 사본(`ssoo-qa-orgaccounts-20261211`, 삭제됨) 검증은 `output/checkpoints/org-accounts-20261211/isolated/`(`apply-log.txt`, `access-r2/access.json`, `guard-variant.out`)에 있다. access-r1은 비활성 데모 계정에서 BMS 작업자 거절 예외를 값으로 기록하지 않아 실패했다(예상 동작).
   - 사실 정정: Microsoft 로그인은 이메일이 아니라 tenant+oid 외부 식별로 찾는다. 시드 계정은 가입 신청 승인 때 같은 이메일로 연결된다. SMTP·Microsoft 연결은 보류 상태라, 비밀번호 계정은 관리자가 사용자 관리에서 초기 비밀번호를 정한다.
-- 텍스트판 양식: 사용자 PC에 오피스가 없어("cvc 든 뭐 플레인 텍스트류로") CSV 폴더 양식 `packages/database/prisma/seeds/input/org-accounts-csv/`를 추가했다. 변환기는 폴더도 받으며, 겸직 구분자로 `;`도 받는다. 시험 8/8 통과. 사용자 편집용 사본은 `output/private/org-accounts-input/`(Windows `\\wsl.localhost\Ubuntu\home\a0122024330\src\ssoo\output\private\org-accounts-input`)이다. 작성이 끝나면 `pnpm db:org-accounts output/private/org-accounts-input`으로 검증한다.
+- 텍스트판 양식: 사용자 PC에 오피스가 없어("cvc 든 뭐 플레인 텍스트류로") CSV 폴더 양식 `packages/database/prisma/seeds/input/org-accounts-csv/`를 추가했다. 변환기는 폴더도 받으며, 겸직 구분자로 `;`도 받는다. 시험 8/8 통과. 작성이 끝나면 `pnpm db:org-accounts /mnt/c/dev/ssoo-org-accounts-input`으로 검증한다(아래 v2 참고).
+- 양식 v2: 사용자 지적("조직코드는 내부에 채번 체계가 있지 않았나?")에 따라, 양식 코드를 영구 `org_code`로 쓰던 오류를 고쳤다.
+  - 조직코드는 DB가 `ORG-######`로 발급하고, 양식은 "조직 키"(`source_code`)만 받는다. 데모 조직 키는 거절한다.
+  - 격리 재검증 `output/checkpoints/org-accounts-20261211/isolated-r2/`에서 upsert의 시퀀스 소비(6→12)를 발견했다. r1은 보존했다. 갱신과 신규 등록을 분리한 뒤 6을 유지했다.
+  - 이전 xlsx와 생성기는 `*.r2.*`로 보존했다.
+  - 사용자 PC 보안 정책상 `\\wsl.localhost` 경로에 저장할 수 없다. 편집 폴더를 `C:\dev\ssoo-org-accounts-input`(`/mnt/c/dev/...`)으로 옮겼다. 이전 WSL 사본은 미편집 상태를 확인한 뒤 삭제했다.
+  - WSL에서는 Windows 바탕 화면·문서 폴더 접근이 거부된다.
 - 결정 대기(사용자): (1) 시스템 운영자 계정·소속 방식. (2) BMS 사업부를 주 소속(팀) 그대로 둘지, 상위 사업부로 올릴지. (3) `test.id`(관리 화면 생성, 개인 메일) 처리. (4) 데모 계정을 쓰는 검증 스크립트(`verify:access-smoke`/`verify-access-dms` 기본 `viewer.han`, BMS 실행본 검증 `pm.kim`·`am.park`·`viewer.han`)의 대체 계정. 실제 양식 수신 후 `60_org_accounts.sql` 생성 → 격리 반영 → 실제 반영 승인 순서로 진행한다.
 - push 대기: `d0aa969e` 이후 로컬 커밋들(승인 필요).
 

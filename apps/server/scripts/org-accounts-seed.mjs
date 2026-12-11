@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Converts the org/account input (version SSOO-ORG-ACCOUNT-1) into one idempotent data SQL for an existing database.
+ * Converts the org/account input (version SSOO-ORG-ACCOUNT-2) into one idempotent data SQL for an existing database.
  * The input is either the workbook packages/database/prisma/seeds/input/org-accounts-input-template.xlsx or a copy of
  * the plain-text folder packages/database/prisma/seeds/input/org-accounts-csv/ (안내.md + 조직.csv·직위.csv·계정.csv, UTF-8).
  *
@@ -19,10 +19,12 @@ import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
 import bcrypt from 'bcryptjs';
 
-export const TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-1';
-export const ORG_HEADERS = ['조직코드*', '조직명*', '유형*', '상위 조직코드', '구분*', '사용', '비고'];
+export const TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-2';
+/** Demo organizations retired by 61_demo_accounts_deactivate.sql: a real organization must not take over their key. */
+const DEMO_ORG_KEYS = new Set(['SM', 'DEV', 'PM', 'SALES', 'AM']);
+export const ORG_HEADERS = ['조직 키*', '조직명*', '유형*', '상위 조직 키', '구분*', '사용', '비고'];
 export const POSITION_HEADERS = ['직위코드*', '직위명*', '정렬순서', '사용'];
-export const ACCOUNT_HEADERS = ['로그인ID*', '이름*', '이메일*', '주 소속 조직코드*', '겸직 조직코드', '직위', '조직장', '사번', '연락처',
+export const ACCOUNT_HEADERS = ['로그인ID*', '이름*', '이메일*', '주 소속 조직 키*', '겸직 조직 키', '직위', '조직장', '사번', '연락처',
   '로그인 방식*', '공통 역할*', 'BMS 역할', 'PMS 역할', 'DMS 역할', 'SNS 역할', '사용', '비고'];
 const ORG_TYPES = { 회사: 'company', 본부: 'headquarters', 사업부: 'business_unit', 팀: 'team' };
 const SCOPES = { 내부: 'internal', 외부: 'external' };
@@ -96,7 +98,7 @@ function parseCsv(source) {
 }
 
 /**
- * Reads the plain-text input folder: 안내.md (holds "양식 버전: SSOO-ORG-ACCOUNT-1") and 조직.csv·직위.csv·계정.csv in UTF-8.
+ * Reads the plain-text input folder: 안내.md (holds "양식 버전: SSOO-ORG-ACCOUNT-2") and 조직.csv·직위.csv·계정.csv in UTF-8.
  * Values stay text (no number or date conversion). Returns readBook's result plus the bytes read, in a fixed order.
  */
 export function readCsvFolder(dir) {
@@ -137,9 +139,10 @@ function readBook(book) {
   const orgs = new Map();
   for (const { line, cells: [code, name, type, parent, scope, active, memo] } of rowsOf(book, '조직', ORG_HEADERS, errors)) {
     const at = `조직 ${line}행`;
-    if (!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(code)) errors.push(`${at}: 조직코드는 영문 대문자·숫자·-·_ 40자 이내입니다("${code}").`);
-    else if (code.startsWith('ORG-')) errors.push(`${at}: ORG-로 시작하는 코드는 시스템 자동 코드라 쓸 수 없습니다("${code}").`);
-    if (orgs.has(code)) errors.push(`${at}: 조직코드 ${code}가 중복됩니다.`);
+    if (!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(code)) errors.push(`${at}: 조직 키는 영문 대문자·숫자·-·_ 40자 이내입니다("${code}").`);
+    else if (code.startsWith('ORG-')) errors.push(`${at}: ORG-로 시작하는 값은 시스템이 발급하는 조직코드라 조직 키로 쓸 수 없습니다("${code}").`);
+    else if (DEMO_ORG_KEYS.has(code)) errors.push(`${at}: ${code}는 비활성화할 데모 조직의 키라 쓸 수 없습니다.`);
+    if (orgs.has(code)) errors.push(`${at}: 조직 키 ${code}가 중복됩니다.`);
     if (!name || name.length > 100) errors.push(`${at}: 조직명은 1~100자입니다.`);
     orgs.set(code, { line, code, name, type: pick(ORG_TYPES, type, `${at} 유형`, errors), parent: parent || null,
       scope: pick(SCOPES, scope, `${at} 구분`, errors), active: yesNo(active, true, `${at} 사용`, errors), memo: memo || null });
@@ -148,7 +151,7 @@ function readBook(book) {
     const at = `조직 ${org.line}행`;
     if (!org.parent) continue;
     const parent = orgs.get(org.parent);
-    if (!parent) { errors.push(`${at}: 상위 조직코드 ${org.parent}가 조직 시트에 없습니다.`); continue; }
+    if (!parent) { errors.push(`${at}: 상위 조직 키 ${org.parent}가 조직 시트에 없습니다.`); continue; }
     if (parent.scope && org.scope && parent.scope !== org.scope) errors.push(`${at}: 구분(내부/외부)이 상위 조직 ${parent.code}와 다릅니다.`);
     if (org.active && !parent.active) errors.push(`${at}: 사용 중인 조직의 상위 조직 ${parent.code}가 사용 안 함입니다.`);
     const seen = new Set([org.code]);
@@ -189,14 +192,14 @@ function readBook(book) {
     emails.add(email);
     const isActive = yesNo(active, true, `${at} 사용`, errors);
     const primaryOrg = orgs.get(primary);
-    if (!primaryOrg) errors.push(`${at}: 주 소속 조직코드 ${primary || '(빈 값)'}가 조직 시트에 없습니다.`);
+    if (!primaryOrg) errors.push(`${at}: 주 소속 조직 키 ${primary || '(빈 값)'}가 조직 시트에 없습니다.`);
     else if (primaryOrg.scope !== 'internal') errors.push(`${at}: 주 소속은 내부 조직이어야 합니다(${primary}).`);
     else if (isActive && !primaryOrg.active) errors.push(`${at}: 주 소속 ${primary}가 사용 안 함 조직입니다.`);
     const extra = concurrent ? concurrent.split(/[,;]/).map((code) => code.trim()).filter(Boolean) : [];
-    if (new Set(extra).size !== extra.length) errors.push(`${at}: 겸직 조직코드가 중복됩니다.`);
+    if (new Set(extra).size !== extra.length) errors.push(`${at}: 겸직 조직 키가 중복됩니다.`);
     for (const code of extra) {
       if (code === primary) errors.push(`${at}: 겸직 조직 ${code}가 주 소속과 같습니다.`);
-      else if (!orgs.has(code)) errors.push(`${at}: 겸직 조직코드 ${code}가 조직 시트에 없습니다.`);
+      else if (!orgs.has(code)) errors.push(`${at}: 겸직 조직 키 ${code}가 조직 시트에 없습니다.`);
       else if (isActive && !orgs.get(code).active) errors.push(`${at}: 겸직 조직 ${code}가 사용 안 함 조직입니다.`);
     }
     const position = positionName ? positionByName.get(positionName) : null;
@@ -253,7 +256,7 @@ CREATE TEMP TABLE seed_org (code text PRIMARY KEY, name text NOT NULL, org_type 
 CREATE TEMP TABLE seed_position (code text PRIMARY KEY, name text NOT NULL, sort int NOT NULL, active boolean NOT NULL) ON COMMIT DROP;
 CREATE TEMP TABLE seed_user (login text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, phone text, position_code text, employee_number text,
   role_code text NOT NULL, active boolean NOT NULL, memo text, password_hash text NOT NULL, login_method text NOT NULL, ord int NOT NULL) ON COMMIT DROP;
-CREATE TEMP TABLE seed_membership (login text NOT NULL, org_code text NOT NULL, is_primary boolean NOT NULL, is_leader boolean NOT NULL, PRIMARY KEY (login, org_code)) ON COMMIT DROP;
+CREATE TEMP TABLE seed_membership (login text NOT NULL, org_key text NOT NULL, is_primary boolean NOT NULL, is_leader boolean NOT NULL, PRIMARY KEY (login, org_key)) ON COMMIT DROP;
 CREATE TEMP TABLE seed_grant (login text NOT NULL, service text NOT NULL, role_code text NOT NULL, PRIMARY KEY (login, service)) ON COMMIT DROP;
 
 ${insertInto('seed_org', orgRows)}
@@ -268,13 +271,16 @@ SELECT 'USER_POSITION', code, name, sort, active, ${lit(SOURCE)}, ${lit(ACTIVITY
 ON CONFLICT (code_group, code_value) DO UPDATE SET display_name_ko = excluded.display_name_ko, sort_order = excluded.sort_order, is_active = excluded.is_active, ${audit}
 WHERE (cm_code_m.display_name_ko, cm_code_m.sort_order, cm_code_m.is_active) IS DISTINCT FROM (excluded.display_name_ko, excluded.sort_order, excluded.is_active);
 
--- Organizations: the workbook code is the permanent org_code and the source_code key.
-INSERT INTO common.cm_organization_m (org_code, source_code, org_name, org_type, org_class, scope, is_active, memo, last_source, last_activity)
-SELECT code, code, name, org_type, 'permanent', scope, active, memo, ${lit(SOURCE)}, ${lit(ACTIVITY)} FROM seed_org ORDER BY ord
-ON CONFLICT (source_code) DO UPDATE SET org_name = excluded.org_name, org_type = excluded.org_type, org_class = 'permanent', scope = excluded.scope,
-  is_active = excluded.is_active, memo = excluded.memo, ${audit}
-WHERE (cm_organization_m.org_name, cm_organization_m.org_type, cm_organization_m.org_class, cm_organization_m.scope, cm_organization_m.is_active, cm_organization_m.memo)
-  IS DISTINCT FROM (excluded.org_name, excluded.org_type, 'permanent', excluded.scope, excluded.is_active, excluded.memo);
+-- Organizations: the input key is the private source_code link. A new organization's permanent org_code is issued by the
+-- database default (common.next_organization_code(), ORG-000001 ...); an existing one keeps its code. Update and insert are
+-- separate statements: a single upsert would draw a sequence number for every existing row on each re-run.
+UPDATE common.cm_organization_m o SET org_name = s.name, org_type = s.org_type, org_class = 'permanent', scope = s.scope, is_active = s.active, memo = s.memo, ${audit}
+FROM seed_org s
+WHERE o.source_code = s.code
+  AND (o.org_name, o.org_type, o.org_class, o.scope, o.is_active, o.memo) IS DISTINCT FROM (s.name, s.org_type, 'permanent', s.scope, s.active, s.memo);
+INSERT INTO common.cm_organization_m (source_code, org_name, org_type, org_class, scope, is_active, memo, last_source, last_activity)
+SELECT code, name, org_type, 'permanent', scope, active, memo, ${lit(SOURCE)}, ${lit(ACTIVITY)} FROM seed_org s
+WHERE NOT EXISTS (SELECT 1 FROM common.cm_organization_m o WHERE o.source_code = s.code) ORDER BY ord;
 UPDATE common.cm_organization_m o SET parent_org_id = p.org_id, ${audit}
 FROM seed_org s LEFT JOIN common.cm_organization_m p ON p.source_code = s.parent_code
 WHERE o.source_code = s.code AND o.parent_org_id IS DISTINCT FROM p.org_id;
@@ -313,7 +319,7 @@ WHERE (cm_platform_enrollment_m.status_code, cm_platform_enrollment_m.is_active)
 -- Memberships: the workbook is authoritative for listed accounts.
 CREATE TEMP TABLE seed_membership_id ON COMMIT DROP AS
 SELECT i.user_id, o.org_id, m.is_primary, m.is_leader, s.position_code, s.employee_number
-FROM seed_membership m JOIN seed_user_id i USING (login) JOIN seed_user s USING (login) JOIN common.cm_organization_m o ON o.source_code = m.org_code;
+FROM seed_membership m JOIN seed_user_id i USING (login) JOIN seed_user s USING (login) JOIN common.cm_organization_m o ON o.source_code = m.org_key;
 UPDATE common.cm_user_org_r r SET is_active = false, effective_to = CURRENT_TIMESTAMP, ${audit}
 FROM seed_user_id i
 WHERE r.user_id = i.user_id AND r.is_active
@@ -369,6 +375,9 @@ DO $check$ BEGIN
     RAISE EXCEPTION 'org-accounts: an organization marked unused still has active members';
   END IF;
 END $check$;
+
+-- Issued permanent codes for the input keys (printed before COMMIT; the staging tables drop at COMMIT).
+SELECT s.code AS input_key, o.org_code, o.org_name, o.is_active FROM seed_org s JOIN common.cm_organization_m o ON o.source_code = s.code ORDER BY s.ord;
 
 COMMIT;
 `;
