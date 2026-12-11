@@ -17,6 +17,7 @@ import type { ManagedMembership, ParticipationFilter } from '@ssoo/types/common'
 import { Badge, Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { SsooGridText, SsooGridActions, SsooErrorNotice, SsooSearchInput, SsooDataWorkspacePage, SsooDataWorkspaceToolbar, SsooDataGrid, type SsooDataGridColumnDef } from '@ssoo/web-shell';
 import { useManagedMemberships, useParticipationCommand } from '@/hooks/queries/useParticipationManagement';
+import { useCodesByGroup } from '@/hooks/queries/useCodes';
 import { OperationHistoryButton } from './OperationHistoryButton';
 import { ParticipationTargets, toIsoInput, toLocalInput } from './ParticipationTargets';
 
@@ -72,6 +73,8 @@ function MembershipEditor({ action, row, userId: fixedUser, organizationId: fixe
   const [primary, setPrimary] = useState(row?.isPrimary ?? false);
   const [leader, setLeader] = useState(row?.isLeader ?? false);
   const [position, setPosition] = useState(row?.positionCode ?? '');
+  const dutyCodes = useCodesByGroup('ORG_DUTY');
+  const dutyOptions = (dutyCodes.data?.data ?? []).filter(code => code.isActive).sort((left, right) => left.sortOrder - right.sortOrder);
   const [from, setFrom] = useState(toLocalInput(action === 'create' ? null : row?.effectiveFrom ?? null));
   const [to, setTo] = useState(toLocalInput(action === 'create' ? null : row?.effectiveTo ?? null));
   const [reason, setReason] = useState('');
@@ -111,7 +114,13 @@ function MembershipEditor({ action, row, userId: fixedUser, organizationId: fixe
     <DialogForm onSubmit={submit}><DialogBody><SsooFormGrid>
       {action !== 'end' ? <ParticipationTargets userId={userId} organizationId={organizationId} onUser={value => { setUserId(value); setTargetErrors(current => ({ ...current, user: undefined })); }} onOrganization={value => { setOrganizationId(value); setTargetErrors(current => ({ ...current, organization: undefined })); }} userError={targetErrors.user} organizationError={targetErrors.organization} userTriggerRef={userTrigger} organizationTriggerRef={organizationTrigger} lockUser={Boolean(row || fixedUser)} lockOrganization={action === 'edit' || (action === 'create' && Boolean(fixedOrganization))} disabled={command.isPending} /> : null}{action === 'create' || action === 'edit' ? <>
         <SsooFormRegion><div className="flex flex-wrap gap-4 text-sm"><label className="flex items-center gap-2"><Checkbox checked={primary} disabled={command.isPending} onCheckedChange={(value) => setPrimary(value === true)} />주 소속</label><label className="flex items-center gap-2"><Checkbox checked={leader} disabled={command.isPending} onCheckedChange={(value) => setLeader(value === true)} />조직 리더</label></div></SsooFormRegion>
-        <SsooField label="직책·직급 코드 (선택)" hint="조직에서 사용하는 직책 코드가 있을 때만 입력합니다. 소속·앱 권한은 이 값으로 결정되지 않습니다."><Input value={position} maxLength={100} disabled={command.isPending} onChange={(event) => setPosition(event.target.value)} /></SsooField>
+        <SsooField label="조직 내 직책 (선택)" hint={<>{dutyCodes.isError ? <SsooErrorNotice as="span" compact error={dutyCodes.error} actions={[{ label: '직책 목록 다시 조회', onClick: () => { void dutyCodes.refetch(); } }]} /> : 'AM은 BMS에서 소속 사업부 전체를 봅니다. 직급은 사용자 정보에서 관리합니다.'}</>}>
+          {control => <NativeSelect {...control} value={position} disabled={command.isPending || dutyCodes.isLoading || dutyCodes.isError} onChange={(event) => setPosition(event.target.value)}>
+            <option value="">{dutyCodes.isLoading ? '직책 목록 확인 중…' : '직책 없음'}</option>
+            {position && !dutyOptions.some(code => code.codeValue === position) ? <option value={position}>{position} · 기존 값(목록에 없음)</option> : null}
+            {dutyOptions.map(code => <option key={code.codeValue} value={code.codeValue}>{code.displayNameKo}</option>)}
+          </NativeSelect>}
+        </SsooField>
         <><SsooField label="시작일시"><Input type="datetime-local" value={from} disabled={command.isPending} onChange={(event) => setFrom(event.target.value)} /></SsooField><SsooField label="종료일시"><Input type="datetime-local" value={to} disabled={command.isPending} onChange={(event) => setTo(event.target.value)} /></SsooField></>
       </> : <SsooFormRegion><p className="text-sm">기존 소속을 종료하고 해당 조직의 이용권과 승인 위임을 회수합니다.{action === 'transfer' ? ' 새 조직의 서비스 이용권은 별도로 부여해 주세요.' : ' 다른 조직 소속과 업무 기록은 유지합니다.'}</p></SsooFormRegion>}<SsooField span="full" label="처리 사유"><Textarea required maxLength={2000} value={reason} disabled={command.isPending} onChange={(event) => setReason(event.target.value)} /></SsooField>{dateIssue ? <SsooFormRegion><SsooErrorNotice message={dateIssue} /></SsooFormRegion> : null}
     </SsooFormGrid></DialogBody>

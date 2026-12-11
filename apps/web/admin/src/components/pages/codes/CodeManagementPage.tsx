@@ -40,7 +40,8 @@ const PLATFORM_CODE_LABELS: Record<string, string> = {
   USER_STATUS: '사용자 상태',
   USER_ROLE: '사용자 역할',
   USER_DEPARTMENT: '사용자 부서',
-  USER_POSITION: '직급·직책',
+  USER_POSITION: '직급',
+  ORG_DUTY: '조직 내 직책',
   UNIT: '단위',
 };
 
