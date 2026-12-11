@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Converts the org/account input workbook (packages/database/prisma/seeds/input/org-accounts-input-template.xlsx,
- * version SSOO-ORG-ACCOUNT-1) into one idempotent data SQL for an existing database.
+ * Converts the org/account input (version SSOO-ORG-ACCOUNT-1) into one idempotent data SQL for an existing database.
+ * The input is either the workbook packages/database/prisma/seeds/input/org-accounts-input-template.xlsx or a copy of
+ * the plain-text folder packages/database/prisma/seeds/input/org-accounts-csv/ (안내.md + 조직.csv·직위.csv·계정.csv, UTF-8).
  *
- *   node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx>                 # validate only
- *   node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx> --out <file.sql> # validate and write SQL
+ *   node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx|folder>                 # validate only
+ *   node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx|folder> --out <file.sql> # validate and write SQL
  *
  * The SQL runs in one transaction and re-checks its result (an active platform administrator remains,
  * every listed active account has exactly one active primary organization) before COMMIT.
@@ -63,9 +64,69 @@ function pick(map, value, where, errors, fallback) {
 
 /** Parses and validates the workbook. Returns { errors, orgs, positions, accounts }. */
 export function readWorkbook(buffer) {
-  const errors = [];
   let book;
   try { book = XLSX.read(buffer, { type: 'buffer', cellFormula: true }); } catch { return { errors: ['엑셀 파일을 읽을 수 없습니다.'] }; }
+  return readBook(book);
+}
+
+export const CSV_GUIDE = '안내.md';
+export const CSV_SHEETS = ['조직', '직위', '계정'];
+
+/** RFC 4180 records: comma separated, double quotes around a value that holds a comma, quote or line break. */
+function parseCsv(source) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch !== '"') field += ch;
+      else if (source[i + 1] === '"') { field += '"'; i += 1; } else quoted = false;
+    } else if (ch === '"' && field === '') quoted = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && source[i + 1] === '\n') i += 1;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += ch;
+  }
+  if (quoted) throw new Error('unclosed quote');
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+/**
+ * Reads the plain-text input folder: 안내.md (holds "양식 버전: SSOO-ORG-ACCOUNT-1") and 조직.csv·직위.csv·계정.csv in UTF-8.
+ * Values stay text (no number or date conversion). Returns readBook's result plus the bytes read, in a fixed order.
+ */
+export function readCsvFolder(dir) {
+  const errors = [];
+  const files = [];
+  const read = (name) => {
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file)) { errors.push(`${name} 파일이 없습니다.`); return null; }
+    const bytes = fs.readFileSync(file);
+    files.push({ name, bytes });
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, ''); } catch {
+      errors.push(`${name}을 UTF-8로 읽을 수 없습니다. 메모장 등에서 인코딩을 UTF-8로 골라 저장해 주세요.`);
+      return null;
+    }
+  };
+  const guide = read(CSV_GUIDE);
+  const book = { Sheets: { 안내: { B2: { v: guide?.match(/양식 버전:\s*(\S+)/)?.[1] ?? '' } } } };
+  for (const sheet of CSV_SHEETS) {
+    const source = read(`${sheet}.csv`);
+    if (source === null) continue;
+    try { book.Sheets[sheet] = XLSX.utils.aoa_to_sheet(parseCsv(source)); } catch {
+      errors.push(`${sheet}.csv에 닫히지 않은 큰따옴표가 있습니다.`);
+    }
+  }
+  if (errors.length) return { errors, files };
+  return { ...readBook(book), files };
+}
+
+function readBook(book) {
+  const errors = [];
   const version = text(book.Sheets['안내']?.B2?.v);
   if (version !== TEMPLATE_VERSION) errors.push(`양식 버전이 ${TEMPLATE_VERSION}이 아닙니다("${version}").`);
   for (const name of ['조직', '직위', '계정']) {
@@ -131,7 +192,7 @@ export function readWorkbook(buffer) {
     if (!primaryOrg) errors.push(`${at}: 주 소속 조직코드 ${primary || '(빈 값)'}가 조직 시트에 없습니다.`);
     else if (primaryOrg.scope !== 'internal') errors.push(`${at}: 주 소속은 내부 조직이어야 합니다(${primary}).`);
     else if (isActive && !primaryOrg.active) errors.push(`${at}: 주 소속 ${primary}가 사용 안 함 조직입니다.`);
-    const extra = concurrent ? concurrent.split(',').map((code) => code.trim()).filter(Boolean) : [];
+    const extra = concurrent ? concurrent.split(/[,;]/).map((code) => code.trim()).filter(Boolean) : [];
     if (new Set(extra).size !== extra.length) errors.push(`${at}: 겸직 조직코드가 중복됩니다.`);
     for (const code of extra) {
       if (code === primary) errors.push(`${at}: 겸직 조직 ${code}가 주 소속과 같습니다.`);
@@ -182,8 +243,8 @@ export function renderSql({ orgs, positions, accounts }, { sourceName, sourceSha
   const grantCount = accounts.reduce((sum, account) => sum + SERVICES.filter((service) => account.serviceRoles[service]).length * (1 + account.concurrent.length), 0);
   const audit = `last_source = ${lit(SOURCE)}, last_activity = ${lit(ACTIVITY)}, updated_at = CURRENT_TIMESTAMP`;
   return `-- Generated by apps/server/scripts/org-accounts-seed.mjs from ${sourceName} (sha256 ${sourceSha256}).
--- Do not edit by hand: change the workbook and regenerate. Applies to an existing database in one transaction;
--- re-running with the same workbook changes nothing. Not part of fresh provisioning (apply_all_seeds.sql).
+-- Do not edit by hand: change the input and regenerate. Applies to an existing database in one transaction;
+-- re-running with the same input changes nothing. Not part of fresh provisioning (apply_all_seeds.sql).
 -- Counts: organizations ${orgs.length}, positions ${positions.length}, accounts ${accounts.length}, memberships ${membershipRows.length}, service grants ${grantCount} (account x service x membership organization).
 \\set ON_ERROR_STOP on
 BEGIN;
@@ -318,11 +379,19 @@ function main(argv) {
   const outIndex = rest.indexOf('--out');
   const out = outIndex >= 0 ? rest[outIndex + 1] : null;
   if (!input || (outIndex >= 0 && !out)) {
-    console.error('usage: node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx> [--out <file.sql>]');
+    console.error('usage: node apps/server/scripts/org-accounts-seed.mjs <filled.xlsx|folder> [--out <file.sql>]');
     return 2;
   }
-  const buffer = fs.readFileSync(input);
-  const parsed = readWorkbook(buffer);
+  const digest = crypto.createHash('sha256');
+  let parsed;
+  if (fs.statSync(input).isDirectory()) {
+    parsed = readCsvFolder(input);
+    for (const { name, bytes } of parsed.files) digest.update(`${name}\0${bytes.length}\0`).update(bytes);
+  } else {
+    const buffer = fs.readFileSync(input);
+    digest.update(buffer);
+    parsed = readWorkbook(buffer);
+  }
   if (parsed.errors.length) {
     console.error(`[org-accounts] ${parsed.errors.length}건의 입력 오류:`);
     for (const error of parsed.errors) console.error(`  - ${error}`);
@@ -336,7 +405,7 @@ function main(argv) {
   if (!out) return 0;
   const sql = renderSql(parsed, {
     sourceName: path.basename(input),
-    sourceSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+    sourceSha256: digest.digest('hex'),
     // Unusable on purpose: nobody knows the value. Initial passwords are set by an administrator after applying.
     hash: () => bcrypt.hashSync(`seed-unusable:${crypto.randomBytes(32).toString('base64url')}`, 12),
   });

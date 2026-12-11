@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
-import { ACCOUNT_HEADERS, ORG_HEADERS, POSITION_HEADERS, TEMPLATE_VERSION, readWorkbook, renderSql } from './org-accounts-seed.mjs';
+import { ACCOUNT_HEADERS, ORG_HEADERS, POSITION_HEADERS, TEMPLATE_VERSION, readCsvFolder, readWorkbook, renderSql } from './org-accounts-seed.mjs';
+
+const CSV_TEMPLATE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/database/prisma/seeds/input/org-accounts-csv');
 
 const ORGS = [
   ['EX-CO', '예시회사', '회사', '', '내부', 'Y', ''],
@@ -85,4 +91,52 @@ test('renders one guarded transaction with escaped literals and no usable passwo
   assert.doesNotMatch(sql.split('-- Login accounts')[1].split('-- Platform enrollment')[0], /password_hash = /, 'existing passwords are never replaced');
   assert.match(sql, /no usable platform administrator would remain/);
   assert.match(sql, /exactly one active primary organization/);
+});
+
+const csvCell = (value) => /[",\r\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
+const csvText = (rows) => `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+function csvFolder({ guide = `# 안내\n\n양식 버전: ${TEMPLATE_VERSION}\n`, files = {} } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'org-accounts-csv-'));
+  tempDirs.push(dir);
+  const all = { '안내.md': guide, '조직.csv': csvText([ORG_HEADERS, ...ORGS]), '직위.csv': csvText([POSITION_HEADERS, ...POSITIONS]),
+    '계정.csv': csvText([ACCOUNT_HEADERS, ...ACCOUNTS]), ...files };
+  for (const [name, content] of Object.entries(all)) if (content !== null) fs.writeFileSync(path.join(dir, name), content);
+  return dir;
+}
+const tempDirs = [];
+test.after(() => { for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true }); });
+const strip = ({ errors, orgs, positions, accounts }) => ({ errors, orgs, positions, accounts });
+
+test('a CSV folder parses exactly like the same rows in the workbook', () => {
+  const dir = csvFolder();
+  const parsed = readCsvFolder(dir);
+  assert.deepEqual(strip(parsed), strip(readWorkbook(workbook())));
+  assert.deepEqual(parsed.files.map((file) => file.name), ['안내.md', '조직.csv', '직위.csv', '계정.csv']);
+  assert.equal(parsed.orgs[4].name, "고객's 회사");
+});
+
+test('the committed CSV template and its example are valid input', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'org-accounts-example-'));
+  tempDirs.push(dir);
+  fs.copyFileSync(path.join(CSV_TEMPLATE, '안내.md'), path.join(dir, '안내.md'));
+  for (const name of ['조직.csv', '직위.csv', '계정.csv']) fs.copyFileSync(path.join(CSV_TEMPLATE, '작성예시', name), path.join(dir, name));
+  const example = readCsvFolder(dir);
+  assert.deepEqual(example.errors, []);
+  assert.deepEqual([example.orgs.length, example.positions.length, example.accounts.length], [6, 3, 3]);
+  assert.equal(example.accounts[1].memo, '팀원, 사업부 겸직', 'a quoted comma stays inside the value');
+  assert.deepEqual(readCsvFolder(CSV_TEMPLATE).errors, ['계정 시트에 사용 중인 관리자(공통 역할 관리자)가 한 명 이상 있어야 합니다.'],
+    'the blank template has only headers');
+});
+
+test('CSV specifics: separators, encoding, quoting and version', () => {
+  const semicolon = ACCOUNTS.map((row, i) => i === 1 ? row.map((cell, c) => c === 4 ? 'EX-BU1; EX-OPS' : cell) : row);
+  assert.deepEqual(readCsvFolder(csvFolder({ files: { '계정.csv': csvText([ACCOUNT_HEADERS, ...semicolon]) } })).accounts[1].concurrent, ['EX-BU1', 'EX-OPS']);
+  const multiline = ACCOUNTS.map((row, i) => i === 0 ? row.map((cell, c) => c === 16 ? '첫 줄\n둘째 "줄"' : cell) : row);
+  assert.equal(readCsvFolder(csvFolder({ files: { '계정.csv': csvText([ACCOUNT_HEADERS, ...multiline]) } })).accounts[0].memo, '첫 줄\n둘째 "줄"');
+  const cp949Like = Buffer.concat([Buffer.from(ACCOUNT_HEADERS.join(',').slice(0, 3)), Buffer.from([0xb7, 0xce, 0xb1, 0xd7])]);
+  assert.match(readCsvFolder(csvFolder({ files: { '계정.csv': cp949Like } })).errors.join('\n'), /계정.csv을 UTF-8로 읽을 수 없습니다/);
+  assert.match(readCsvFolder(csvFolder({ files: { '조직.csv': `${ORG_HEADERS.join(',')}\nEX-CO,"예시회사,회사,,내부,Y,\n` } })).errors.join('\n'), /조직.csv에 닫히지 않은 큰따옴표/);
+  assert.match(readCsvFolder(csvFolder({ files: { '직위.csv': null } })).errors.join('\n'), /직위.csv 파일이 없습니다/);
+  assert.match(readCsvFolder(csvFolder({ guide: '# 안내\n' })).errors.join('\n'), /양식 버전/);
+  assert.match(readCsvFolder(csvFolder({ files: { '조직.csv': csvText([[...ORG_HEADERS, '추가'], ...ORGS]) } })).errors.join('\n'), /"조직" 시트 머리글이 양식과 다릅니다/);
 });

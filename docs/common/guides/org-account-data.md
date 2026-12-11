@@ -9,7 +9,8 @@
 | 파일 | 역할 |
 |---|---|
 | `packages/database/prisma/seeds/input/org-accounts-input-template.xlsx` | 입력 양식 `SSOO-ORG-ACCOUNT-1`. 시트는 안내·조직·직위·계정·작성예시(반영 안 함)이다. |
-| `apps/server/scripts/org-accounts-seed.mjs` | 양식 검증 후 데이터 SQL 작성. 서버가 이미 쓰는 `xlsx`·`bcryptjs`만 사용 |
+| `packages/database/prisma/seeds/input/org-accounts-csv/` | 같은 양식의 텍스트판(오피스 없는 PC용). `안내.md`(양식 버전 줄 포함)·`조직.csv`·`직위.csv`·`계정.csv`(UTF-8)와 `작성예시/`(반영 안 함)로 구성된다. |
+| `apps/server/scripts/org-accounts-seed.mjs` | 엑셀 파일 또는 텍스트판 폴더를 검증한 뒤 데이터 SQL을 작성한다. 두 입력은 같은 규칙으로 검증한다. 서버가 이미 쓰는 `xlsx`·`bcryptjs`만 사용 |
 | `apps/server/scripts/org-accounts-seed.test.mjs` | 검증 규칙·SQL 형태 회귀 시험(`pnpm db:org-accounts:test`) |
 | `packages/database/prisma/seeds/60_org_accounts.sql` | 작성한 실제 데이터 SQL(양식을 받은 뒤 생성·커밋) |
 | `packages/database/prisma/seeds/61_demo_accounts_deactivate.sql` | 데모 계정 9개·데모 내부 조직 6개 비활성화 |
@@ -31,8 +32,15 @@
 ## 절차
 
 1. 양식을 채운다. 머리글은 바꾸지 않는다. 채운 파일은 `output/private/` 등 저장소 밖에 둔다.
-2. 검증: `pnpm db:org-accounts <채운 파일.xlsx>`. 행 단위 오류를 모두 출력하고, 오류가 있으면 SQL을 만들지 않는다.
-3. 작성: `pnpm db:org-accounts <채운 파일.xlsx> --out packages/database/prisma/seeds/60_org_accounts.sql`
+   - 엑셀: 양식 파일을 복사해 채운다.
+   - 텍스트판: `org-accounts-csv/` 폴더를 복사해(예: `output/private/org-accounts-input/`) 메모장·VS Code로 채운다.
+   - 텍스트판 작성 규칙:
+     - UTF-8로 저장한다.
+     - 쉼표가 든 값은 큰따옴표로 감싼다.
+     - 겸직이 여럿이면 `;`로 구분한다. 엑셀 양식도 `,`와 `;`를 모두 받는다.
+2. 검증: `pnpm db:org-accounts <채운 파일.xlsx 또는 폴더>`. 행 단위 오류를 모두 출력하고, 오류가 있으면 SQL을 만들지 않는다.
+3. 작성: `pnpm db:org-accounts <채운 파일.xlsx 또는 폴더> --out packages/database/prisma/seeds/60_org_accounts.sql`
+   - SQL 머리글에 입력 해시를 기록한다. 폴더는 안내·조직·직위·계정 파일을 정해진 순서로 이어 계산한다.
 4. 격리 사본에서 먼저 반영한다: 개발 DB 읽기 전용 덤프 → 임시 PostgreSQL → 같은 SQL 2회 반영(2회째 이력 증가 0) → 서비스로 권한 확인. 그다음 실제 DB 반영 승인을 받는다.
 5. 실제 반영: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U ssoo -d ssoo_dev < packages/database/prisma/seeds/60_org_accounts.sql`. 이어 `61_demo_accounts_deactivate.sql`을 같은 방식으로 반영한다.
 6. 반영 후: 비밀번호 로그인 대상의 초기 비밀번호를 설정하고, 화면에서 소속·서비스·BMS 사업부를 확인한다.
@@ -74,3 +82,8 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 ## Changelog
 
 - 2026-12-11: 입력 양식·변환기·데모 비활성화 SQL과 격리 검증 기록. 실제 데이터 생성·반영은 양식 수신과 결정 후 진행.
+- 2026-12-11: 오피스가 없는 PC용 텍스트판 양식(CSV 폴더)을 추가하고, 변환기가 폴더 입력을 받게 했다. 겸직 구분자로 `;`도 받는다.
+  - 텍스트판은 같은 행의 엑셀과 파싱 결과가 같다(회귀 시험).
+  - 커밋한 작성예시는 그대로 유효한 입력이다.
+  - 인코딩·따옴표·파일 누락·버전 오류를 검사한다.
+  - 시험은 8건 모두 통과했다.

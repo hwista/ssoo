@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — 조직·계정 입력 양식 텍스트판(CSV 폴더)
+
+- 오피스가 없는 PC에서도 채울 수 있도록 같은 양식의 텍스트판 `packages/database/prisma/seeds/input/org-accounts-csv/`를 추가했다. 구성은 `안내.md`·`조직.csv`·`직위.csv`·`계정.csv`(UTF-8)와 `작성예시/`이다.
+- `pnpm db:org-accounts`가 엑셀 파일과 폴더를 모두 받고, 같은 규칙으로 검증한다. 겸직 조직 구분자로 `;`도 받는다.
+- 시험 8건이 모두 통과했다. 텍스트판과 엑셀은 같은 행에서 결과가 같고, 커밋한 작성예시는 유효한 입력이다. 인코딩·따옴표·파일 누락·버전 오류도 확인했다. 실제 데이터는 아직 반영하지 않았다.
+
 ## 2026-12-11 — 실제 조직·계정 입력 양식과 데이터 SQL 변환기 (반영 전)
 
 - 입력 양식 `packages/database/prisma/seeds/input/org-accounts-input-template.xlsx`(조직·직위·계정)과 변환기 `apps/server/scripts/org-accounts-seed.mjs`(`pnpm db:org-accounts`)를 추가했다. 변환기는 행 단위로 검증하고(중복·상위 코드·순환·내부/외부·관리자 존재 등) 한 트랜잭션의 데이터 SQL을 만든다. 같은 양식으로 다시 실행하면 바뀌는 것이 없다. 비밀번호는 쓰지 않는다. 커밋 전에 관리자 존재와 주 소속 1개를 확인한다.
