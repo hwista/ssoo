@@ -4,6 +4,12 @@
 
 - 사업부 첫 조회: 사업계획(등록·Preview)·원가/AMS가 사업부 칸에는 ADMIN을 보여 주면서 첫 조회는 무범위로 보내던 문제를 `useBmsDivisionQueryDefault`(`apps/web/bms/src/components/common/BusinessOrganizationField.tsx`)로 고쳤다. 사업부가 없는 경로에서는 기본 사업부를 확인할 때까지 첫 조회를 미루고 `router.replace`로 경로에 넣는다. 사업부 확인 불가 시 기존 동작을 유지한다. 로컬 빌드 3011(origin 3001 유지, 쓰기 차단): 무범위 요청 교체 전 10 → 0, 명시 사업부 경로 유지, 탭 중복·오류 0, 정상 로그아웃(`output/checkpoints/bms-division-query-20261211/`). 하네스 r1·r2는 Chromium 로컬망 차단 플래그·SSE 처리 누락으로 실패해 보존했고, PMS 하네스와 같은 설정으로 r3가 통과했다. 실행본 미반영(승인 필요). 실적 화면은 기존 필드 `onChange`→`router.replace` 방식이라 범위에서 제외했다.
 - 임포트 실제 DB 원자성: 격리 사본(`ssoo-qa-importdb-20261211`, tmpfs, 127.0.0.1:55433, 개발 DB 읽기 전용 덤프 복원, 실행 후 삭제)에서 서비스를 직접 호출하는 `output/checkpoints/bms-import-db-20261211/import-db.spec.ts`가 2/2 통과했다(r7). 3건 동시 임포트 ×3회는 매번 1건만 등록됐다(라인 9). 5번째 라인 쓰기를 실패시키면 라인·원장·이력이 그대로 유지되고, 주입을 제거한 재임포트는 정상이다. r1~r6은 jest ESM/타입 재수출/DI 설정 누락 등 하네스 문제였고 보존했다. 체크포인트 전용 jest/tsconfig를 썼으며 저장소 설정은 바꾸지 않았다.
+- 조직·계정: 양식을 실제 권한 모델에 맞게 고쳤다. 서비스별 관리자는 DB 제약상 없다(approval은 viewer/user/manager). 플랫폼 관리자는 공통 역할 `admin`이다. 직위 시트를 추가하고, 테이블에 없는 정렬순서 열은 뺐다. 이전 양식은 `output/checkpoints/org-accounts-20261211/*.r1.*`로 보존했다.
+  - 변환기 `apps/server/scripts/org-accounts-seed.mjs`와 시험 5개, 데모 비활성화 `61_demo_accounts_deactivate.sql`을 추가했다. 절차는 `docs/common/guides/org-account-data.md`.
+  - 격리 사본(`ssoo-qa-orgaccounts-20261211`, 삭제됨) 검증은 `output/checkpoints/org-accounts-20261211/isolated/`(`apply-log.txt`, `access-r2/access.json`, `guard-variant.out`)에 있다. access-r1은 비활성 데모 계정에서 BMS 작업자 거절 예외를 값으로 기록하지 않아 실패했다(예상 동작).
+  - 사실 정정: Microsoft 로그인은 이메일이 아니라 tenant+oid 외부 식별로 찾는다. 시드 계정은 가입 신청 승인 때 같은 이메일로 연결된다. SMTP·Microsoft 연결은 보류 상태라, 비밀번호 계정은 관리자가 사용자 관리에서 초기 비밀번호를 정한다.
+- 결정 대기(사용자): (1) 시스템 운영자 계정·소속 방식. (2) BMS 사업부를 주 소속(팀) 그대로 둘지, 상위 사업부로 올릴지. (3) `test.id`(관리 화면 생성, 개인 메일) 처리. (4) 데모 계정을 쓰는 검증 스크립트(`verify:access-smoke`/`verify-access-dms` 기본 `viewer.han`, BMS 실행본 검증 `pm.kim`·`am.park`·`viewer.han`)의 대체 계정. 실제 양식 수신 후 `60_org_accounts.sql` 생성 → 격리 반영 → 실제 반영 승인 순서로 진행한다.
+- push 대기: `d0aa969e` 이후 로컬 커밋들(승인 필요).
 
 ## 공간 확보·BMS 사업계획 임포트 실행본 반영 — 2026-12-11 (Claude)
 
