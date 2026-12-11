@@ -5,30 +5,36 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
-import { ACCOUNT_HEADERS, ORG_HEADERS, POSITION_HEADERS, TEMPLATE_VERSION, readCsvFolder, readWorkbook, renderSql } from './org-accounts-seed.mjs';
+import {
+  ACCOUNT_HEADERS, ORG_HEADERS, POSITION_HEADERS, PREVIOUS_TEMPLATE_VERSION, TEMPLATE_VERSION, V2_ACCOUNT_HEADERS, V2_ORG_HEADERS,
+  readCsvFolder, readWorkbook, renderSql,
+} from './org-accounts-seed.mjs';
 
 const CSV_TEMPLATE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../packages/database/prisma/seeds/input/org-accounts-csv');
 
 const ORGS = [
-  ['EX-CO', '예시회사', '회사', '', '내부', 'Y', ''],
-  ['EX-BU1', '예시1사업부', '사업부', 'EX-CO', '내부', '', ''],
-  ['EX-BU1-T1', '예시1팀', '팀', 'EX-BU1', '내부', 'Y', ''],
-  ['EX-OPS', '경영지원팀', '팀', 'EX-CO', '내부', 'Y', ''],
-  ['EX-CUST1', "고객's 회사", '회사', '', '외부', 'Y', '고객사'],
+  ['EX-CO', '예시회사', '회사', '', '내부', 'Y', '', ''],
+  ['EX-BU1', '예시1사업부', '사업부', 'EX-CO', '내부', '', 'EX-BU1', ''],
+  ['EX-BU1-T1', '예시1팀', '팀', 'EX-BU1', '내부', 'Y', 'EX-BU1', ''],
+  ['EX-OPS', '경영지원팀', '팀', 'EX-CO', '내부', 'Y', '', ''],
+  ['EX-CUST1', "고객's 회사", '회사', '', '외부', 'Y', '', '고객사'],
 ];
 const POSITIONS = [['STAFF', '사원', 10, 'Y'], ['SENIOR', '선임', 20, 'Y'], ['PRINCIPAL', '책임', '', 'Y']];
 const ACCOUNTS = [
-  ['hong.gd', '홍길동', 'Hong.GD@example.com', 'EX-BU1', '', '책임', 'Y', 'E0001', '', 'Microsoft', '매니저', '매니저', '사용자', '사용자', '사용자', 'Y', '사업부장'],
-  ['kim.cs', '김철수', 'kim.cs@example.com', 'EX-BU1-T1', 'EX-BU1', '선임', 'N', 'E0002', '', 'Microsoft', '사용자', '사용자', '사용자', '조회자', '', '', ''],
-  ['ops.admin', '운영관리자', 'ops.admin@example.com', 'EX-OPS', '', '', '', '', '', '비밀번호', '관리자', '', '', '', '', 'Y', ''],
+  ['hong.gd', '홍길동', 'Hong.GD@example.com', 'EX-BU1', '', '책임', 'Y', '', 'E0001', '', 'Microsoft', '매니저', '매니저', '사용자', '사용자', '사용자', 'Y', '사업부장'],
+  ['kim.cs', '김철수', 'kim.cs@example.com', 'EX-BU1-T1', 'EX-BU1', '선임', 'N', 'AM', 'E0002', '', 'Microsoft', '사용자', '사용자', '사용자', '조회자', '', '', ''],
+  ['ops.admin', '운영관리자', 'ops.admin@example.com', 'EX-OPS', '', '', '', '', '', '', '비밀번호', '관리자', '', '', '', '', 'Y', ''],
 ];
+/** The same rows in the version 2 layout (no BMS 사업부 키, no 직책). */
+const V2_ORGS = ORGS.map((row) => row.filter((_, index) => index !== 6));
+const V2_ACCOUNTS = ACCOUNTS.map((row) => row.filter((_, index) => index !== 7));
 
-function workbook({ version = TEMPLATE_VERSION, orgs = ORGS, positions = POSITIONS, accounts = ACCOUNTS, orgHeaders = ORG_HEADERS, mutate } = {}) {
+function workbook({ version = TEMPLATE_VERSION, orgs = ORGS, positions = POSITIONS, accounts = ACCOUNTS, orgHeaders = ORG_HEADERS, accountHeaders = ACCOUNT_HEADERS, mutate } = {}) {
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['SSOO 조직·계정 입력 양식', ''], ['양식 버전', version]]), '안내');
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([orgHeaders, ...orgs]), '조직');
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([POSITION_HEADERS, ...positions]), '직위');
-  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([ACCOUNT_HEADERS, ...accounts]), '계정');
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([accountHeaders, ...accounts]), '계정');
   mutate?.(book);
   return XLSX.write(book, { type: 'buffer', bookType: 'xlsx' });
 }
@@ -45,6 +51,9 @@ test('a valid workbook parses with normalized values', () => {
   const [hong, kim, ops] = parsed.accounts;
   assert.equal(hong.email, 'hong.gd@example.com');
   assert.equal(hong.positionCode, 'PRINCIPAL');
+  assert.equal(hong.duty, null);
+  assert.equal(kim.duty, 'AM');
+  assert.deepEqual(parsed.orgs.map((org) => org.bmsDivision), [null, 'EX-BU1', 'EX-BU1', null, null]);
   assert.deepEqual(kim.concurrent, ['EX-BU1']);
   assert.deepEqual(kim.serviceRoles, { bms: 'user', pms: 'user', dms: 'viewer', sns: null });
   assert.equal(ops.role, 'admin');
@@ -68,16 +77,35 @@ test('rejects invalid organizations', () => {
   assert.match(errorsOf({ orgs: withOrg(3, 0, 'SM') }).join('\n'), /SM는 비활성화할 데모 조직의 키/);
 });
 
+test('checks the BMS division of each organization', () => {
+  assert.match(errorsOf({ orgs: withOrg(3, 6, 'NOPE') }).join('\n'), /BMS 사업부 키 NOPE가 조직 시트에 없습니다/);
+  assert.match(errorsOf({ orgs: withOrg(3, 6, 'EX-BU1-T1') }).join('\n'), /자기 자신을 BMS 사업부 키로 적은 조직/);
+  assert.match(errorsOf({ orgs: withOrg(4, 6, 'EX-BU1') }).join('\n'), /내부 조직끼리만/);
+  assert.match(errorsOf({ orgs: withOrg(1, 6, '') }).join('\n'), /BMS 사업부 EX-BU1는 자기 자신을/, 'a team cannot point to an organization that left BMS');
+});
+
+test('accepts version 2 input without touching the BMS mapping', () => {
+  const v2 = readWorkbook(workbook({ version: PREVIOUS_TEMPLATE_VERSION, orgs: V2_ORGS, accounts: V2_ACCOUNTS, orgHeaders: V2_ORG_HEADERS, accountHeaders: V2_ACCOUNT_HEADERS }));
+  assert.deepEqual(v2.errors, []);
+  assert.deepEqual(v2.orgs.map((org) => org.bmsDivision), [null, null, null, null, null]);
+  assert.deepEqual(v2.accounts.map((account) => account.duty), [null, null, null]);
+  const sql = renderSql(v2, { sourceName: 'v2.xlsx', sourceSha256: 'abc', hash: () => 'HASH' });
+  assert.doesNotMatch(sql, /INSERT INTO bms\.bms_org_unit_m|UPDATE bms\.bms_org_unit_m/);
+  assert.match(sql, /BMS organization mapping: unchanged/);
+  assert.match(errorsOf({ version: PREVIOUS_TEMPLATE_VERSION }).join('\n'), /머리글이 양식과 다릅니다/, 'version 2 keeps its own columns');
+});
+
 test('rejects invalid accounts', () => {
-  assert.match(errorsOf({ accounts: [...ACCOUNTS, ['HONG.GD', '중복', 'x@example.com', 'EX-BU1', '', '', '', '', '', '비밀번호', '사용자', '', '', '', '', '', '']] }).join('\n'), /로그인ID HONG.GD가 중복/);
+  assert.match(errorsOf({ accounts: [...ACCOUNTS, ['HONG.GD', '중복', 'x@example.com', 'EX-BU1', '', '', '', '', '', '', '비밀번호', '사용자', '', '', '', '', '', '']] }).join('\n'), /로그인ID HONG.GD가 중복/);
   assert.match(errorsOf({ accounts: withAccount(1, 2, 'HONG.GD@EXAMPLE.COM') }).join('\n'), /이메일 hong.gd@example.com이 중복/);
   assert.match(errorsOf({ accounts: withAccount(0, 3, 'EX-CUST1') }).join('\n'), /주 소속은 내부 조직/);
   assert.match(errorsOf({ accounts: withAccount(1, 4, 'EX-BU1-T1') }).join('\n'), /주 소속과 같습니다/);
   assert.match(errorsOf({ accounts: withAccount(0, 5, '부장') }).join('\n'), /직위 부장이 직위 시트에 없습니다/);
-  assert.match(errorsOf({ accounts: withAccount(0, 11, '관리자') }).join('\n'), /BMS 역할: 미사용 \/ 조회자 \/ 사용자 \/ 매니저/);
-  assert.match(errorsOf({ accounts: withAccount(2, 10, '사용자') }).join('\n'), /관리자\(공통 역할 관리자\)가 한 명 이상/);
-  assert.match(errorsOf({ accounts: withAccount(2, 15, 'N') }).join('\n'), /관리자\(공통 역할 관리자\)가 한 명 이상/);
-  assert.match(errorsOf({ accounts: withAccount(0, 9, 'SSO') }).join('\n'), /로그인 방식/);
+  assert.match(errorsOf({ accounts: withAccount(0, 12, '관리자') }).join('\n'), /BMS 역할: 미사용 \/ 조회자 \/ 사용자 \/ 매니저/);
+  assert.match(errorsOf({ accounts: withAccount(2, 11, '사용자') }).join('\n'), /관리자\(공통 역할 관리자\)가 한 명 이상/);
+  assert.match(errorsOf({ accounts: withAccount(2, 16, 'N') }).join('\n'), /관리자\(공통 역할 관리자\)가 한 명 이상/);
+  assert.match(errorsOf({ accounts: withAccount(0, 10, 'SSO') }).join('\n'), /로그인 방식/);
+  assert.match(errorsOf({ accounts: withAccount(0, 7, '팀장') }).join('\n'), /직책은 AM 중 하나이거나 빈 칸/);
 });
 
 test('renders one guarded transaction with escaped literals and no usable password', () => {
@@ -96,6 +124,12 @@ test('renders one guarded transaction with escaped literals and no usable passwo
   assert.ok(sql.indexOf('AS input_key') < sql.lastIndexOf('COMMIT;'), 'issued codes are listed while the staging tables exist');
   assert.match(sql, /no usable platform administrator would remain/);
   assert.match(sql, /exactly one active primary organization/);
+  assert.match(sql, /\('kim.cs', 'EX-BU1-T1', true, false, 'AM'\),\n  \('kim.cs', 'EX-BU1', false, false, NULL\)/, 'the duty applies to the primary organization');
+  assert.match(sql, /m\.duty AS position_code/);
+  assert.match(sql, /a duty is not an active ORG_DUTY code/);
+  const mapping = sql.split('-- BMS organization mapping (template v3)')[1].split('-- Service grants')[0];
+  assert.ok(mapping.indexOf('INSERT INTO bms.bms_org_unit_m') < mapping.indexOf('UPDATE bms.bms_org_unit_m'), 'new divisions exist before rows are re-pointed');
+  assert.match(sql, /no longer a BMS division/);
 });
 
 const csvCell = (value) => /[",\r\n]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : String(value);
@@ -136,11 +170,11 @@ test('the committed CSV template and its example are valid input', () => {
 test('CSV specifics: separators, encoding, quoting and version', () => {
   const semicolon = ACCOUNTS.map((row, i) => i === 1 ? row.map((cell, c) => c === 4 ? 'EX-BU1; EX-OPS' : cell) : row);
   assert.deepEqual(readCsvFolder(csvFolder({ files: { '계정.csv': csvText([ACCOUNT_HEADERS, ...semicolon]) } })).accounts[1].concurrent, ['EX-BU1', 'EX-OPS']);
-  const multiline = ACCOUNTS.map((row, i) => i === 0 ? row.map((cell, c) => c === 16 ? '첫 줄\n둘째 "줄"' : cell) : row);
+  const multiline = ACCOUNTS.map((row, i) => i === 0 ? row.map((cell, c) => c === 17 ? '첫 줄\n둘째 "줄"' : cell) : row);
   assert.equal(readCsvFolder(csvFolder({ files: { '계정.csv': csvText([ACCOUNT_HEADERS, ...multiline]) } })).accounts[0].memo, '첫 줄\n둘째 "줄"');
   const cp949Like = Buffer.concat([Buffer.from(ACCOUNT_HEADERS.join(',').slice(0, 3)), Buffer.from([0xb7, 0xce, 0xb1, 0xd7])]);
   assert.match(readCsvFolder(csvFolder({ files: { '계정.csv': cp949Like } })).errors.join('\n'), /계정.csv을 UTF-8로 읽을 수 없습니다/);
-  assert.match(readCsvFolder(csvFolder({ files: { '조직.csv': `${ORG_HEADERS.join(',')}\nEX-CO,"예시회사,회사,,내부,Y,\n` } })).errors.join('\n'), /조직.csv에 닫히지 않은 큰따옴표/);
+  assert.match(readCsvFolder(csvFolder({ files: { '조직.csv': `${ORG_HEADERS.join(',')}\nEX-CO,"예시회사,회사,,내부,Y,,\n` } })).errors.join('\n'), /조직.csv에 닫히지 않은 큰따옴표/);
   assert.match(readCsvFolder(csvFolder({ files: { '직위.csv': null } })).errors.join('\n'), /직위.csv 파일이 없습니다/);
   assert.match(readCsvFolder(csvFolder({ guide: '# 안내\n' })).errors.join('\n'), /양식 버전/);
   assert.match(readCsvFolder(csvFolder({ files: { '조직.csv': csvText([[...ORG_HEADERS, '추가'], ...ORGS]) } })).errors.join('\n'), /"조직" 시트 머리글이 양식과 다릅니다/);

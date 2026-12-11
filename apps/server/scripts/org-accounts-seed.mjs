@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Converts the org/account input (version SSOO-ORG-ACCOUNT-2) into one idempotent data SQL for an existing database.
+ * Converts the org/account input (version SSOO-ORG-ACCOUNT-3, or the earlier -2) into one idempotent data SQL for an existing database.
  * The input is either the workbook packages/database/prisma/seeds/input/org-accounts-input-template.xlsx or a copy of
  * the plain-text folder packages/database/prisma/seeds/input/org-accounts-csv/ (안내.md + 조직.csv·직위.csv·계정.csv, UTF-8).
  *
@@ -19,13 +19,19 @@ import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
 import bcrypt from 'bcryptjs';
 
-export const TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-2';
+export const TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-3';
+/** Version 2 has no BMS division or duty columns: its input leaves the BMS mapping as it is and sets no duty. */
+export const PREVIOUS_TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-2';
 /** Demo organizations retired by 61_demo_accounts_deactivate.sql: a real organization must not take over their key. */
 const DEMO_ORG_KEYS = new Set(['SM', 'DEV', 'PM', 'SALES', 'AM']);
-export const ORG_HEADERS = ['조직 키*', '조직명*', '유형*', '상위 조직 키', '구분*', '사용', '비고'];
+export const ORG_HEADERS = ['조직 키*', '조직명*', '유형*', '상위 조직 키', '구분*', '사용', 'BMS 사업부 키', '비고'];
 export const POSITION_HEADERS = ['직위코드*', '직위명*', '정렬순서', '사용'];
-export const ACCOUNT_HEADERS = ['로그인ID*', '이름*', '이메일*', '주 소속 조직 키*', '겸직 조직 키', '직위', '조직장', '사번', '연락처',
+export const ACCOUNT_HEADERS = ['로그인ID*', '이름*', '이메일*', '주 소속 조직 키*', '겸직 조직 키', '직위', '조직장', '직책', '사번', '연락처',
   '로그인 방식*', '공통 역할*', 'BMS 역할', 'PMS 역할', 'DMS 역할', 'SNS 역할', '사용', '비고'];
+export const V2_ORG_HEADERS = ORG_HEADERS.filter((header) => header !== 'BMS 사업부 키');
+export const V2_ACCOUNT_HEADERS = ACCOUNT_HEADERS.filter((header) => header !== '직책');
+/** 조직 내 직책 (common code ORG_DUTY, migration 20261211120000_bms_organization_scope). The SQL re-checks the database. */
+const DUTIES = new Set(['AM']);
 const ORG_TYPES = { 회사: 'company', 본부: 'headquarters', 사업부: 'business_unit', 팀: 'team' };
 const SCOPES = { 내부: 'internal', 외부: 'external' };
 const BASE_ROLES = { 조회자: 'viewer', 사용자: 'user', 매니저: 'manager', 관리자: 'admin' };
@@ -98,7 +104,7 @@ function parseCsv(source) {
 }
 
 /**
- * Reads the plain-text input folder: 안내.md (holds "양식 버전: SSOO-ORG-ACCOUNT-2") and 조직.csv·직위.csv·계정.csv in UTF-8.
+ * Reads the plain-text input folder: 안내.md (holds "양식 버전: SSOO-ORG-ACCOUNT-3") and 조직.csv·직위.csv·계정.csv in UTF-8.
  * Values stay text (no number or date conversion). Returns readBook's result plus the bytes read, in a fixed order.
  */
 export function readCsvFolder(dir) {
@@ -130,14 +136,18 @@ export function readCsvFolder(dir) {
 function readBook(book) {
   const errors = [];
   const version = text(book.Sheets['안내']?.B2?.v);
-  if (version !== TEMPLATE_VERSION) errors.push(`양식 버전이 ${TEMPLATE_VERSION}이 아닙니다("${version}").`);
+  const v3 = version === TEMPLATE_VERSION;
+  if (!v3 && version !== PREVIOUS_TEMPLATE_VERSION) errors.push(`양식 버전이 ${TEMPLATE_VERSION}이 아닙니다("${version}").`);
+  const orgHeaders = v3 ? ORG_HEADERS : V2_ORG_HEADERS;
+  const accountHeaders = v3 ? ACCOUNT_HEADERS : V2_ACCOUNT_HEADERS;
   for (const name of ['조직', '직위', '계정']) {
     const sheet = book.Sheets[name];
     if (sheet && Object.keys(sheet).some((key) => !key.startsWith('!') && sheet[key].f)) errors.push(`"${name}" 시트에 수식이 있습니다. 값만 입력해 주세요.`);
   }
 
   const orgs = new Map();
-  for (const { line, cells: [code, name, type, parent, scope, active, memo] } of rowsOf(book, '조직', ORG_HEADERS, errors)) {
+  for (const { line, cells } of rowsOf(book, '조직', orgHeaders, errors)) {
+    const [code, name, type, parent, scope, active, bmsDivision, memo] = v3 ? cells : [...cells.slice(0, 6), '', cells[6]];
     const at = `조직 ${line}행`;
     if (!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(code)) errors.push(`${at}: 조직 키는 영문 대문자·숫자·-·_ 40자 이내입니다("${code}").`);
     else if (code.startsWith('ORG-')) errors.push(`${at}: ORG-로 시작하는 값은 시스템이 발급하는 조직코드라 조직 키로 쓸 수 없습니다("${code}").`);
@@ -145,7 +155,17 @@ function readBook(book) {
     if (orgs.has(code)) errors.push(`${at}: 조직 키 ${code}가 중복됩니다.`);
     if (!name || name.length > 100) errors.push(`${at}: 조직명은 1~100자입니다.`);
     orgs.set(code, { line, code, name, type: pick(ORG_TYPES, type, `${at} 유형`, errors), parent: parent || null,
-      scope: pick(SCOPES, scope, `${at} 구분`, errors), active: yesNo(active, true, `${at} 사용`, errors), memo: memo || null });
+      scope: pick(SCOPES, scope, `${at} 구분`, errors), active: yesNo(active, true, `${at} 사용`, errors), bmsDivision: bmsDivision || null, memo: memo || null });
+  }
+  // BMS 사업부: an organization acting as a division names itself; others name a division listed here. Blank: no BMS.
+  for (const org of orgs.values()) {
+    if (!org.bmsDivision) continue;
+    const at = `조직 ${org.line}행`;
+    const division = orgs.get(org.bmsDivision);
+    if (!division) errors.push(`${at}: BMS 사업부 키 ${org.bmsDivision}가 조직 시트에 없습니다.`);
+    else if (division.bmsDivision !== division.code) errors.push(`${at}: BMS 사업부 ${division.code}는 자기 자신을 BMS 사업부 키로 적은 조직이어야 합니다.`);
+    else if (org.scope !== 'internal' || division.scope !== 'internal') errors.push(`${at}: BMS 사업부는 내부 조직끼리만 지정합니다.`);
+    else if (org.active && !division.active) errors.push(`${at}: BMS 사업부 ${division.code}가 사용 안 함 조직입니다.`);
   }
   for (const org of orgs.values()) {
     const at = `조직 ${org.line}행`;
@@ -179,8 +199,9 @@ function readBook(book) {
   const accounts = [];
   const logins = new Set();
   const emails = new Set();
-  for (const { line, cells } of rowsOf(book, '계정', ACCOUNT_HEADERS, errors)) {
-    const [login, name, rawEmail, primary, concurrent, positionName, leader, employeeNumber, phone, method, baseRole, bms, pms, dms, sns, active, memo] = cells;
+  for (const { line, cells } of rowsOf(book, '계정', accountHeaders, errors)) {
+    const [login, name, rawEmail, primary, concurrent, positionName, leader, duty, employeeNumber, phone, method, baseRole, bms, pms, dms, sns, active, memo] = v3
+      ? cells : [...cells.slice(0, 7), '', ...cells.slice(7)];
     const at = `계정 ${line}행`;
     const email = rawEmail.toLowerCase();
     if (!/^[A-Za-z0-9][A-Za-z0-9._@-]{1,99}$/.test(login)) errors.push(`${at}: 로그인ID는 영문·숫자·._@- 2~100자입니다("${login}").`);
@@ -205,9 +226,10 @@ function readBook(book) {
     const position = positionName ? positionByName.get(positionName) : null;
     if (positionName && !position) errors.push(`${at}: 직위 ${positionName}이 직위 시트에 없습니다.`);
     else if (position && isActive && !position.active) errors.push(`${at}: 직위 ${positionName}이 사용 안 함 직위입니다.`);
+    if (duty && !DUTIES.has(duty)) errors.push(`${at}: 직책은 ${[...DUTIES].join(' / ')} 중 하나이거나 빈 칸입니다("${duty}").`);
     const serviceRoles = Object.fromEntries(SERVICES.map((service, i) => [service, pick(SERVICE_ROLES, [bms, pms, dms, sns][i], `${at} ${service.toUpperCase()} 역할`, errors, '미사용')]));
     accounts.push({
-      line, login, name, email, primary, concurrent: extra, positionCode: position?.code ?? null, leader: yesNo(leader, false, `${at} 조직장`, errors),
+      line, login, name, email, primary, concurrent: extra, positionCode: position?.code ?? null, leader: yesNo(leader, false, `${at} 조직장`, errors), duty: duty || null,
       employeeNumber: employeeNumber || null, phone: phone || null, method: pick(LOGIN_METHODS, method, `${at} 로그인 방식`, errors),
       role: pick(BASE_ROLES, baseRole, `${at} 공통 역할`, errors), serviceRoles, active: isActive, memo: memo || null,
     });
@@ -215,7 +237,7 @@ function readBook(book) {
   if (!accounts.some((account) => account.active && account.role === 'admin')) {
     errors.push('계정 시트에 사용 중인 관리자(공통 역할 관리자)가 한 명 이상 있어야 합니다.');
   }
-  return { errors, orgs: [...orgs.values()], positions: [...positions.values()], accounts };
+  return { errors, version, orgs: [...orgs.values()], positions: [...positions.values()], accounts };
 }
 
 const lit = (value) => value === null || value === undefined ? 'NULL'
@@ -233,14 +255,16 @@ function topological(orgs) {
   return ordered;
 }
 
-export function renderSql({ orgs, positions, accounts }, { sourceName, sourceSha256, hash }) {
-  const orgRows = topological(orgs).map((org, index) => [org.code, org.name, org.type, org.parent, org.scope, org.active, org.memo, index]);
+export function renderSql({ version = TEMPLATE_VERSION, orgs, positions, accounts }, { sourceName, sourceSha256, hash }) {
+  const managesBms = version === TEMPLATE_VERSION;
+  const orgRows = topological(orgs).map((org, index) => [org.code, org.name, org.type, org.parent, org.scope, org.active, org.bmsDivision ?? null, org.memo, index]);
   const positionRows = positions.map((position) => [position.code, position.name, position.sort, position.active]);
   const userRows = accounts.map((account, index) => [account.login, account.name, account.email, account.phone, account.positionCode,
     account.employeeNumber, account.role, account.active, account.memo, hash(account), account.method, index]);
+  // 조직장 and 직책 apply to the primary organization.
   const membershipRows = accounts.flatMap((account) => [
-    [account.login, account.primary, true, account.leader],
-    ...account.concurrent.map((code) => [account.login, code, false, false]),
+    [account.login, account.primary, true, account.leader, account.duty ?? null],
+    ...account.concurrent.map((code) => [account.login, code, false, false, null]),
   ]);
   const grantRows = accounts.flatMap((account) => SERVICES.filter((service) => account.serviceRoles[service]).map((service) => [account.login, service, account.serviceRoles[service]]));
   const grantCount = accounts.reduce((sum, account) => sum + SERVICES.filter((service) => account.serviceRoles[service]).length * (1 + account.concurrent.length), 0);
@@ -252,11 +276,11 @@ export function renderSql({ orgs, positions, accounts }, { sourceName, sourceSha
 \\set ON_ERROR_STOP on
 BEGIN;
 
-CREATE TEMP TABLE seed_org (code text PRIMARY KEY, name text NOT NULL, org_type text NOT NULL, parent_code text, scope text NOT NULL, active boolean NOT NULL, memo text, ord int NOT NULL) ON COMMIT DROP;
+CREATE TEMP TABLE seed_org (code text PRIMARY KEY, name text NOT NULL, org_type text NOT NULL, parent_code text, scope text NOT NULL, active boolean NOT NULL, bms_division text, memo text, ord int NOT NULL) ON COMMIT DROP;
 CREATE TEMP TABLE seed_position (code text PRIMARY KEY, name text NOT NULL, sort int NOT NULL, active boolean NOT NULL) ON COMMIT DROP;
 CREATE TEMP TABLE seed_user (login text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, phone text, position_code text, employee_number text,
   role_code text NOT NULL, active boolean NOT NULL, memo text, password_hash text NOT NULL, login_method text NOT NULL, ord int NOT NULL) ON COMMIT DROP;
-CREATE TEMP TABLE seed_membership (login text NOT NULL, org_key text NOT NULL, is_primary boolean NOT NULL, is_leader boolean NOT NULL, PRIMARY KEY (login, org_key)) ON COMMIT DROP;
+CREATE TEMP TABLE seed_membership (login text NOT NULL, org_key text NOT NULL, is_primary boolean NOT NULL, is_leader boolean NOT NULL, duty text, PRIMARY KEY (login, org_key)) ON COMMIT DROP;
 CREATE TEMP TABLE seed_grant (login text NOT NULL, service text NOT NULL, role_code text NOT NULL, PRIMARY KEY (login, service)) ON COMMIT DROP;
 
 ${insertInto('seed_org', orgRows)}
@@ -316,9 +340,15 @@ SELECT user_id, CASE WHEN active THEN 'active' ELSE 'suspended' END, 'migration'
 ON CONFLICT (user_id) DO UPDATE SET status_code = excluded.status_code, is_active = true, ${audit}
 WHERE (cm_platform_enrollment_m.status_code, cm_platform_enrollment_m.is_active) IS DISTINCT FROM (excluded.status_code, true);
 
--- Memberships: the workbook is authoritative for listed accounts.
+-- Memberships: the workbook is authoritative for listed accounts. position_code holds the 조직 내 직책 (ORG_DUTY).
+DO $check$ BEGIN
+  IF EXISTS (SELECT 1 FROM seed_membership m WHERE m.duty IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM common.cm_code_m c WHERE c.code_group = 'ORG_DUTY' AND c.code_value = m.duty AND c.is_active)) THEN
+    RAISE EXCEPTION 'org-accounts: a duty is not an active ORG_DUTY code';
+  END IF;
+END $check$;
 CREATE TEMP TABLE seed_membership_id ON COMMIT DROP AS
-SELECT i.user_id, o.org_id, m.is_primary, m.is_leader, s.position_code, s.employee_number
+SELECT i.user_id, o.org_id, m.is_primary, m.is_leader, m.duty AS position_code, s.employee_number
 FROM seed_membership m JOIN seed_user_id i USING (login) JOIN seed_user s USING (login) JOIN common.cm_organization_m o ON o.source_code = m.org_key;
 UPDATE common.cm_user_org_r r SET is_active = false, effective_to = CURRENT_TIMESTAMP, ${audit}
 FROM seed_user_id i
@@ -335,7 +365,24 @@ SELECT d.user_id, d.org_id, d.is_primary, d.is_leader, d.position_code, d.employ
 FROM seed_membership_id d
 WHERE NOT EXISTS (SELECT 1 FROM common.cm_user_org_r r WHERE r.user_id = d.user_id AND r.org_id = d.org_id AND r.is_active);
 
--- Service grants: an approved role in every membership organization; other grants of listed accounts end.
+${managesBms ? `-- BMS organization mapping (template v3): listed organizations are authoritative; a blank BMS 사업부 키 ends the mapping.
+CREATE TEMP TABLE seed_bms_unit ON COMMIT DROP AS
+SELECT o.org_id, d.org_id AS division_org_id
+FROM seed_org s JOIN common.cm_organization_m o ON o.source_code = s.code LEFT JOIN common.cm_organization_m d ON d.source_code = s.bms_division;
+-- New rows first: an existing row may be re-pointed to a division that this input adds.
+INSERT INTO bms.bms_org_unit_m (org_id, division_org_id, last_source, last_activity)
+SELECT org_id, division_org_id, ${lit(SOURCE)}, ${lit(ACTIVITY)} FROM seed_bms_unit b
+WHERE b.division_org_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM bms.bms_org_unit_m u WHERE u.org_id = b.org_id);
+UPDATE bms.bms_org_unit_m u SET division_org_id = b.division_org_id, is_active = true, ${audit}
+FROM seed_bms_unit b
+WHERE u.org_id = b.org_id AND b.division_org_id IS NOT NULL AND (u.division_org_id, u.is_active) IS DISTINCT FROM (b.division_org_id, true);
+UPDATE bms.bms_org_unit_m u SET is_active = false, ${audit}
+FROM seed_bms_unit b
+WHERE u.org_id = b.org_id AND b.division_org_id IS NULL AND u.is_active;
+
+` : `-- BMS organization mapping: unchanged (template ${version} has no BMS 사업부 키).
+
+`}-- Service grants: an approved role in every membership organization; other grants of listed accounts end.
 CREATE TEMP TABLE seed_grant_id ON COMMIT DROP AS
 SELECT d.user_id, d.org_id, g.service, g.role_code
 FROM seed_grant g JOIN seed_user_id i USING (login) JOIN seed_membership_id d ON d.user_id = i.user_id;
@@ -374,10 +421,15 @@ DO $check$ BEGIN
     WHERE r.is_active AND (r.effective_to IS NULL OR r.effective_to > CURRENT_TIMESTAMP)) THEN
     RAISE EXCEPTION 'org-accounts: an organization marked unused still has active members';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM bms.bms_org_unit_m u WHERE u.is_active AND NOT EXISTS (
+      SELECT 1 FROM bms.bms_org_unit_m d WHERE d.org_id = u.division_org_id AND d.is_active AND d.division_org_id = d.org_id)) THEN
+    RAISE EXCEPTION 'org-accounts: a BMS mapping points to an organization that is no longer a BMS division';
+  END IF;
 END $check$;
 
 -- Issued permanent codes for the input keys (printed before COMMIT; the staging tables drop at COMMIT).
-SELECT s.code AS input_key, o.org_code, o.org_name, o.is_active FROM seed_org s JOIN common.cm_organization_m o ON o.source_code = s.code ORDER BY s.ord;
+SELECT s.code AS input_key, o.org_code, o.org_name, o.is_active, s.bms_division AS bms_division_key FROM seed_org s JOIN common.cm_organization_m o ON o.source_code = s.code ORDER BY s.ord;
 
 COMMIT;
 `;
@@ -406,7 +458,8 @@ function main(argv) {
     for (const error of parsed.errors) console.error(`  - ${error}`);
     return 1;
   }
-  const summary = { organizations: parsed.orgs.length, positions: parsed.positions.length, accounts: parsed.accounts.length,
+  const summary = { version: parsed.version, organizations: parsed.orgs.length, positions: parsed.positions.length, accounts: parsed.accounts.length,
+    bmsDivisions: parsed.orgs.filter((org) => org.bmsDivision === org.code).map((org) => org.code),
     admins: parsed.accounts.filter((a) => a.active && a.role === 'admin').map((a) => a.login),
     passwordLogins: parsed.accounts.filter((a) => a.active && a.method === 'password').map((a) => a.login),
     microsoftLogins: parsed.accounts.filter((a) => a.active && a.method === 'microsoft').map((a) => a.login) };
