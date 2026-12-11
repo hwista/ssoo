@@ -16,6 +16,39 @@ export function isBmsDivisionFormReady(form: HTMLFormElement): boolean {
   return field instanceof HTMLInputElement && !field.disabled && Boolean(field.value);
 }
 
+/**
+ * Workspace queries default to the account's division (2026-12-04), the same value the filter shows.
+ * While an unscoped query waits for that division it returns true so the caller holds its first load;
+ * `bind` then moves the query to the division. Without a resolvable division the unscoped query proceeds
+ * as before (server-side scope) and the filter keeps showing its own error and retry.
+ */
+export function useBmsDivisionQueryDefault({ active, ownerOrganizationId, bind }: {
+  active: boolean; ownerOrganizationId?: string; bind: (divisionId: string) => void;
+}): boolean {
+  const accessToken = useAuthStore(state => state.accessToken);
+  const pending = active && Boolean(accessToken) && !ownerOrganizationId;
+  const [resolved, setResolved] = useState<{ token: string; divisionId: string | null } | null>(null);
+  const current = resolved?.token === accessToken ? resolved : null;
+  const bindRef = useRef(bind);
+  bindRef.current = bind;
+  useEffect(() => {
+    if (!pending || !accessToken || current) return;
+    const controller = new AbortController();
+    void fetch('/api/bms/business-division', { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json().catch(() => null);
+        return response.ok && payload?.success && Array.isArray(payload.data) && payload.data.length === 1 ? String(payload.data[0].id) : null;
+      })
+      .catch(() => null)
+      .then(divisionId => { if (!controller.signal.aborted) setResolved({ token: accessToken, divisionId }); });
+    return () => controller.abort();
+  }, [pending, accessToken, current]);
+  useEffect(() => {
+    if (pending && current?.divisionId) bindRef.current(current.divisionId);
+  }, [pending, current]);
+  return pending && (!current || Boolean(current.divisionId));
+}
+
 export function BusinessOrganizationFilter({ value = '', onOptionsChange }: {
   value?: string;
   onOptionsChange?: (snapshot: BmsBusinessOrganizationOptionsSnapshot) => void;

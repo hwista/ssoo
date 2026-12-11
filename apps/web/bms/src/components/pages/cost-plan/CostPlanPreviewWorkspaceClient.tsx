@@ -30,7 +30,7 @@ import type {
 } from '@ssoo/types/bms';
 import { Badge, Button, Checkbox, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
-import { BusinessOrganizationFilter, BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
+import { BusinessOrganizationFilter, BusinessOrganizationField, isBmsDivisionFormReady, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -131,6 +131,13 @@ function buildApiHref(query: CostPlanPreviewWorkspaceQuery) {
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
   return `/api/bms/cost-plan/preview?${params.toString()}`;
+}
+
+/** Same route shape the filter submit produces, for binding the default division into an unscoped query. */
+function buildWorkspaceHref(query: CostPlanPreviewWorkspaceQuery, ownerOrganizationId: string) {
+  const params = new URLSearchParams(buildApiHref({ ...query, ownerOrganizationId }).split('?')[1]);
+  if (query.sourceSurface) params.set('sourceSurface', query.sourceSurface);
+  return `/cost-plan?${params.toString()}`;
 }
 
 function buildAccountingPaymentApiHref(query: CostPlanPreviewWorkspaceQuery) {
@@ -234,6 +241,10 @@ export function CostPlanPreviewWorkspaceClient({
   const router = useRouter();
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.userId);
+  const holdUnscopedLoad = useBmsDivisionQueryDefault({
+    active, ownerOrganizationId: query.ownerOrganizationId,
+    bind: (divisionId) => router.replace(buildWorkspaceHref(query, divisionId), { scroll: false }),
+  });
   const { access: domainAccess, error: domainAccessError, retry: retryDomainAccess, isLoading: domainAccessLoading } = useBmsDomainAccess(accessToken, query.ownerOrganizationId, active);
   const canWriteCostPlan = domainAccess?.features.canWriteCostPlan === true;
   const canConfirmCostPlan = domainAccess?.features.canConfirmCostPlan === true;
@@ -1302,22 +1313,24 @@ export function CostPlanPreviewWorkspaceClient({
   }, [accessToken, accountingPaymentPreview?.latestHandoff, accountingPaymentApiHref, previewOwner, query, userId, reloadOwnedPreview, reloadOwnedAccountingPreview]);
 
   useEffect(() => {
+    if (holdUnscopedLoad) return;
     const abortController = new AbortController();
     void loadPreview(abortController.signal);
     return () => {
       abortController.abort();
       previewRequestId.current += 1;
     };
-  }, [loadPreview]);
+  }, [loadPreview, holdUnscopedLoad]);
 
   useEffect(() => {
+    if (holdUnscopedLoad) return;
     const abortController = new AbortController();
     void loadAccountingPaymentPreview(abortController.signal);
     return () => {
       abortController.abort();
       accountingRequestId.current += 1;
     };
-  }, [loadAccountingPaymentPreview]);
+  }, [loadAccountingPaymentPreview, holdUnscopedLoad]);
 
   const submitSourceConditions = (form: HTMLFormElement) => {
     if (!isBmsDivisionFormReady(form)) return;

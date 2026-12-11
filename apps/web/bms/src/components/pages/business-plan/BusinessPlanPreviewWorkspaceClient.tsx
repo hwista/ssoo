@@ -21,7 +21,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 import { BusinessPlanImport } from './BusinessPlanImport';
 import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
 import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
-import { BusinessOrganizationFilter, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
+import { BusinessOrganizationFilter, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
@@ -91,6 +91,13 @@ function buildApiHref(query: BusinessPlanPreviewWorkspaceQuery) {
   return `/api/bms/business-plan/preview?${params.toString()}`;
 }
 
+/** Same route shape the filter submit produces, for binding the default division into an unscoped query. */
+function buildWorkspaceHref(query: BusinessPlanPreviewWorkspaceQuery, ownerOrganizationId: string) {
+  const params = new URLSearchParams(buildApiHref({ ...query, ownerOrganizationId }).split('?')[1]);
+  if (query.mode === 'source-compatible') params.set('mode', 'source-compatible');
+  return `/business-plan?${params.toString()}`;
+}
+
 function buildPlansApiHref(query: BusinessPlanPreviewWorkspaceQuery) {
   const params = new URLSearchParams();
   if (query.ownerOrganizationId) params.set('ownerOrganizationId', query.ownerOrganizationId);
@@ -122,8 +129,13 @@ export function BusinessPlanPreviewWorkspaceClient({
   active?: boolean;
 }) {
   const isMobileViewport = useSsooMobileViewport();
+  const router = useRouter();
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.userId);
+  const holdUnscopedLoad = useBmsDivisionQueryDefault({
+    active, ownerOrganizationId: query.ownerOrganizationId,
+    bind: (divisionId) => router.replace(buildWorkspaceHref(query, divisionId), { scroll: false }),
+  });
   const workspaceId = useId();
   const [workspaceLocation, setWorkspaceLocation] = useState('ledger');
   const moveToWorkspaceLocation = (id: string) => {
@@ -377,15 +389,17 @@ export function BusinessPlanPreviewWorkspaceClient({
   }, [accessToken, beginPlanMutation, setPlanNotice]);
 
   useEffect(() => {
+    if (holdUnscopedLoad) return;
     const abortController = new AbortController();
     void loadPreview(abortController.signal);
     return () => { abortController.abort(); previewSequence.current += 1; };
-  }, [data, loadPreview]);
+  }, [data, loadPreview, holdUnscopedLoad]);
   useEffect(() => {
+    if (holdUnscopedLoad) return;
     const abortController = new AbortController();
     void loadPlans(abortController.signal);
     return () => { abortController.abort(); loadSequence.current += 1; };
-  }, [loadPlans]);
+  }, [loadPlans, holdUnscopedLoad]);
 
   if (query.mode === 'source-compatible') {
     return (
