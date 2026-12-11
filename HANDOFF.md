@@ -1,3 +1,15 @@
+## 공간 확보·BMS 사업계획 임포트 실행본 반영 — 2026-12-11 (Claude)
+
+사용자 지시("실행본 반영하고 화면 검수까지 해. 근데 그 전에 … 실제 압축까지 진행해서 용량 확보부터 하자. 이후 원격 양쪽에 모두 푸시까지").
+
+- 공간: 빌드 캐시 정리(`docker builder prune -a --filter until=20h`, 32GB)를 먼저 했다. 이어 Docker 디스크만 관리자 예약 작업 `SSOO-Storage-GridUxReclaim-20261112`로 압축했다(Ubuntu·이 세션 유지). VHDX 94.6→65.3GB, C: 여유 13.8→39.8GiB, 컨테이너 36개·실행 19개 복원, 6개 health 200. 근거: `output/checkpoints/space-reclaim-20261211/`(`result.json`, `verified.json`).
+- 현재 기준: `output/checkpoints/ui-layer-bmsplan-20261211/runtime-admission.json`(SHA `961afe5af1c12beb4dfbe7e7f65b131eff8ba70bc1aa8fc42aca6fbc09e52248`). 동결본 `output/private/ui-layer-bmsplan-20261211/build-context`는 직전 8789 동결본을 HEAD `b0f40881` 빌드 입력과 맞춘 것이다(26파일 변경, 8798개, manifest `281c45d4…`). 로컬 도구 파일(`.tmp-bin`, `.vscode`, `output/`, `.env.production.example`)은 계속 제외한다.
+- 검사: guard 13단계 통과(사업계획 서버 시험 53, 정확 원 5, 금액 표시 9, 프록시 13, bms-template, frame, pattern/design, docs, sync, preflight). platform-guard도 통과했다.
+- 빌드: 1차 서버 빌드는 동결본에 `.env`가 없어 `SSOO_TLS_CA_CERT_FILE`이 `/dev/null`이 되었고, 사내 TLS 중계(LSITC_ePrism) 때문에 `cdn.sheetjs.com` xlsx 다운로드가 실패했다(`build-r1-tls-ca-missing/`). 이전 웹 빌드는 캐시에 xlsx가 있어서 통과했고, 오늘 캐시 정리 후 드러났다. 원본 `.env`의 같은 공개 CA 경로만 `build-images.py`에 넘겨 2차 빌드가 통과했다. 이후 동결본 빌드에는 이 값을 넘겨야 한다.
+- 교체: 서버도 교체할 수 있도록 `activate.py`(release `bmsplan-20261211`)를 썼다. 서버 복제본은 기존 6개 bind/volume 마운트·별칭·포트를 그대로 쓰고, 바뀐 환경값은 `SSOO_RELEASE_SHA` 하나뿐이다. 결과 complete/passed/retentionPassed. 이전 서버·BMS는 `ssoo-{server,bms}-before-bmsplan-20261211`로 정지 보존했다. 서버는 마운트가 있어 보존 이력의 자동 만료에서 빠진다(수동 정리 대상). 만료된 `ssoo-bms-before-bms-empty-scroll-20261209` 1개만 정리됐고 보호 33개는 바뀌지 않았다. DB는 변경하지 않았다.
+- 화면 검수: `ui-layer-bmsplan-20261211/qa/bmsplan.mjs`로 BMS 사업계획 1280/390 화면을 교체 전·후 비교했고 값이 같으며 오류는 0이다. 새 import template/validate 경로는 교체 전 웹 404였고, 교체 후 서버 JSON 404 "BMS business plan not found"(없는 ID 999999999, 쓰기 없음)를 받는다. 서버 교체 회귀로 `observer-delivery-20261210/qa/shell5.mjs` 5앱을 돌렸다. 직전 실행과 같은 조건(글꼴 설정 없음)에서 admin·PMS 차이 0이고, 글꼴 설정을 켠 실행의 차이는 사용자 메뉴 글자 폭 등 글꼴 차이다. BMS 설정 1280 첫 캡처에서 이력 표가 3회 중 2회 아직 로딩 중이었다. 원인은 변경 없는 `/api/bms/operations/overview`(약 1.7초)가 캡처 대기(1.8초) 경계에 걸린 것이며, 같은 실행의 이후 캡처와 3회차는 일치한다. 정상 로그아웃, 남은 브라우저 0, 6개 health 200.
+- 남은 것: (1) 현재 DB에 사업계획이 없고 admin은 전체 조직 범위라 임포트 영역이 표시되지 않는다. 실제 양식 받기·검증·등록·중복 거절·복구 흐름과 DB 원자성은 전용 사업부 계정·빈 계획 데이터 승인 후 검수한다. (2) 교체 후 C: 여유가 약 20GiB로 다음 guard 시작 기준(28GiB)에 못 미친다. (3) admin 세션은 12/16에 자연 만료된다.
+
 ## 관찰 콜백 수정 실행본 교체·5앱 검수 — 2026-12-11 (Claude)
 
 사용자 승인("실행본 교체 진행하고 5앱 검수까지 해")으로 `4ec406e7`의 공용 관찰 콜백 4곳 수정을 5웹 실행본에 반영했다. push 없음, 서버·DB 변경 없음.
