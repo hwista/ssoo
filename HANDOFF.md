@@ -1,3 +1,13 @@
+## 관찰 콜백 수정 실행본 교체·5앱 검수 — 2026-12-11 (Claude)
+
+사용자 승인("실행본 교체 진행하고 5앱 검수까지 해")으로 `4ec406e7`의 공용 관찰 콜백 4곳 수정을 5웹 실행본에 반영했다. push 없음, 서버·DB 변경 없음.
+
+- 현재 기준: `output/checkpoints/ui-layer-observer-20261210/runtime-admission.json`(SHA `74dd07d6296fcaefdc67de37586e2452bf62101dc7ee9739317b3da7ef55eb75`). 동결본 `output/private/ui-layer-observer-20261210/build-context`(직전 8788 동결본 + web-shell 4파일·`package.json`·`scripts/verify-observer-state-delivery.test.mjs`, 8789, manifest `01632d4d…`). HEAD 미배포 BMS 사업계획 변경은 계속 제외.
+- 동결본 guard 1차는 C: 여유 21.8GiB < 시작 기준 28GiB로 시작 전 중단(`guard-r1-start-reserve/`, 변경 없음). 사용자 지시("니가해")로 Windows `%TEMP%`의 Visual Studio 설치 다운로드 캐시 `lajwt0ft`·`1mnl1tnc`(8.3GB, 설치 프로그램 미실행, 12/09 13:54 이후 미변경)만 삭제해 29.7GiB 확보(`space-recovery/temp-cleanup.json`). WSL swap·원격 데스크톱 추적 로그(사용 중)는 유지. 그 뒤 guard 9단계·platform-guard·관리형 빌드 통과.
+- 교체(`activation/`, release `observer-20261210`) complete/passed/retentionPassed. 이전 5웹은 `ssoo-*-before-observer-20261210`로 정지 보존. 보존 이력 현재+이전3(observer·tabbar-r2·bms-empty-scroll·rounding-scroll 이미지)=4. record-release가 이전 이미지(롤백 포함)와 현재 이미지를 각각 기록하므로 같은 receipt 해시 2건은 정상. 만료된 `ssoo-*-before-rounding-scroll-20261209` 5개만 삭제, 보호 26개 불변. 교체 후 C: 여유 약 15GiB.
+- 실제 실행본 검수: 5앱 `observer-delivery-20261210/qa/shell5.mjs` 교체 전·후 13/13씩 65개 값 동일(목록 카드/표, 템플릿 영역, 사용자 메뉴, 알림 패널이 헤더 아래 정렬), 오류 0, 정상 로그아웃·익명 확인. DMS 방문 경로에는 목록 없음, DMS `POST /api/home/seen` 1건은 검수 쓰기 차단. 탭바 `tabbar5.mjs`는 오전과 같은 글꼴 설정(`FONTCONFIG_FILE`)에서 판정·폭 25/25 동일(`after-observer-font-*`). 글꼴 설정 없이 돌린 `after-observer-*`는 자체 판정은 통과했고 폭 차이는 글꼴 차이다. PMS 수행 목록→상세→복귀 일반 0/10·trace 0/3, 대상·복귀·로그아웃 10/10. 남은 브라우저 0, 6개 health 200.
+- 남은 것: (1) admin 세션 활성 15개(진단 10개 포함)는 사용자 전체 일괄 회수만 가능해 보류, 12/16 자연 만료. (2) C: 여유 약 15GiB로 다음 교체 시작 기준(28GiB)에 못 미친다. 다음 교체 전 Windows 유지보수(VHDX 압축, WSL 종료 필요) 또는 다른 공간 확보가 필요하다. (3) 이번 검수는 공용 shell 소비 화면·탭바·상세 전환 범위다.
+
 ## 남은 일 정리 — 2026-12-10 오후 (Claude)
 
 사용자 지시("1차 후보 컨테이너 5개 정리해 남은 일까지 모두 정리하고"). push·실행본 교체 없음.

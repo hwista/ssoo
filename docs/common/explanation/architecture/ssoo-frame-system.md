@@ -425,6 +425,7 @@ PMS는 SSOO 플랫폼의 workbench 기준 앱이다. 여기서 말하는 100%는
 
 | 날짜 | 변경 내용 |
 |------|-----------|
+| 2026-12-11 | 위 관찰 콜백 수정을 5웹 실행본에 반영. 실제 실행본 5앱 목록 카드/표·페이지 템플릿·사용자 메뉴·알림 패널 65개 값과 탭바 25개 값이 교체 전과 같고 오류 0 |
 | 2026-12-10 | `SsooDataGrid`·`SsooContentPageTemplate`·`SsooAppHeader`·`SsooHeaderNotificationCenter`의 크기 관찰 콜백도 React 상태 변경을 다음 animation frame으로 미룸(첫 측정은 즉시, cleanup 시 취소). 회귀 `scripts/verify-observer-state-delivery.test.mjs`를 `verify:ssoo-frame`에 연결. |
 | 2026-12-10 | 탭바 관찰 콜백 지연 수정을 5웹 실행본에 반영. 실제 실행본에서 PMS 수행 상세 전환 오류 일반 0/10·trace 0/3, Admin·BMS·PMS·DMS·SNS 탭 스크롤 버튼·active 노출·화면 크기 왕복·탭 전환 판정이 교체 전 기준선과 동일 |
 | 2026-12-09 | PMS 수행 목록→상세에서 발생한 ResizeObserver 오류 알림의 원인을 탭바 크기 관찰 콜백의 동기 상태 변경으로 확정해 다음 frame으로 미룸. 브라우저 trace 4/4에서 탭바 콜백 직후 대기 중 상세 렌더가 관찰 전달 중 커밋됨을 확인했고, 같은 로컬 빌드 경로 비교에서 수정 전 trace 6/6·일반 3/10 재현, 수정 후 0/6·0/10. 탭 스크롤 버튼·active reveal 값은 기존 실행본과 6지점 동일. 5앱 공용 변경이며 실행본 반영은 별도 승인 |
