@@ -15,6 +15,14 @@
   - 이전 xlsx와 생성기는 `*.r2.*`로 보존했다.
   - 사용자 PC 보안 정책상 `\\wsl.localhost` 경로에 저장할 수 없다. 편집 폴더를 `C:\dev\ssoo-org-accounts-input`(`/mnt/c/dev/...`)으로 옮겼다. 이전 WSL 사본은 미편집 상태를 확인한 뒤 삭제했다.
   - WSL에서는 Windows 바탕 화면·문서 폴더 접근이 거부된다.
+- 실조직 입력 진행: `C:\dev\ssoo-org-accounts-input\조직.csv`에 사용자 메시지 기준으로 8개 조직을 채웠다.
+  - LS ITC > 운영본부 > 전선/기계ITO사업부 > 전선사업팀·엠트론사업팀·FCM운영팀·SCM운영팀·Ext.ERP운영1팀
+  - 키는 `LSITC`, `OPS-HQ`, `CM-ITO-BU`, `*-TEAM`이다. 계정은 아직 없다.
+- BMS 범위 재설계: 사용자 결정으로, 사업부를 조직별 명시 매핑과 직책(AM·조직장) 기준으로 정한다.
+  - 상위 조직장은 조회만 하고, 팀원은 목표 조회가 가능하다.
+  - 업무 권한은 신청 후 허용하는 방식이다. 참여 조직·매출 배분은 따로 다룬다.
+  - 설계안 `docs/bms/planning/2026-12-11-organization-scope-design.md`는 승인 대기다. 남은 질문은 참여 조직 조회·배분 단위와 업무 권한 승인자다.
+  - 이 설계가 확정되면 양식 v3가 필요하다.
 - 결정 대기(사용자): (1) 시스템 운영자 계정·소속 방식. (2) BMS 사업부를 주 소속(팀) 그대로 둘지, 상위 사업부로 올릴지. (3) `test.id`(관리 화면 생성, 개인 메일) 처리. (4) 데모 계정을 쓰는 검증 스크립트(`verify:access-smoke`/`verify-access-dms` 기본 `viewer.han`, BMS 실행본 검증 `pm.kim`·`am.park`·`viewer.han`)의 대체 계정. 실제 양식 수신 후 `60_org_accounts.sql` 생성 → 격리 반영 → 실제 반영 승인 순서로 진행한다.
 - push 대기: `d0aa969e` 이후 로컬 커밋들(승인 필요).
 
