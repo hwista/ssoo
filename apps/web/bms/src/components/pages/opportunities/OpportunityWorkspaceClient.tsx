@@ -8,6 +8,8 @@ import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwne
 import { SsooWorkspacePicker, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, ssooToast, SsooProgramLink, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceDialogContent, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceSection, SsooWorkspacePage, SsooWorkspaceResults, SsooGridLink, SsooErrorNotice, showSsooErrorAlert, SsooSearchInput, SsooEntitySearch } from '@ssoo/web-shell';
 
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
+import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
+import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 
 import { getSourceOpportunityRevenue, getSourceOpportunityCost, formatSourceListAmount } from '@/lib/sourceOpportunityTotals';
 
@@ -432,6 +434,7 @@ type OpportunityDraftTextField =
   | 'customerName'
   | 'opportunityName'
   | 'ownerOrganizationId'
+  | 'executionOrgId'
   | 'ownerName'
   | 'ownerUserId'
   | 'clientContactName'
@@ -466,6 +469,8 @@ interface OpportunityDraft {
   customerName: string;
   opportunityName: string;
   ownerOrganizationId: string;
+  /** Execution team chosen on creation (record access manages it afterwards). */
+  executionOrgId: string;
   ownerName: string;
   ownerUserId: string;
   clientContactName: string;
@@ -557,6 +562,7 @@ function createEmptyDraft(): OpportunityDraft {
     customerName: '',
     opportunityName: '',
     ownerOrganizationId: '',
+    executionOrgId: '',
     ownerName: '',
     ownerUserId: '',
     clientContactName: '',
@@ -582,6 +588,7 @@ function createDraftFromOpportunity(item: BmsOpportunity): OpportunityDraft {
     customerName: item.customerName,
     opportunityName: item.opportunityName,
     ownerOrganizationId: item.ownerOrganizationId ?? '',
+    executionOrgId: '',
     ownerName: item.ownerName,
     ownerUserId: item.ownerUserId ?? '',
     clientContactName: item.clientContactName ?? '',
@@ -810,6 +817,7 @@ function toUpsertPayload(draft: OpportunityDraft): BmsOpportunityUpsertRequest {
     customerName: draft.customerName.trim(),
     opportunityName: draft.opportunityName.trim(),
     ownerOrganizationId: draft.ownerOrganizationId || undefined,
+    executionOrgId: draft.executionOrgId || undefined,
     ownerName: draft.ownerName.trim(),
     ownerUserId: draft.ownerUserId.trim() || undefined,
     clientContactName: draft.clientContactName.trim() || undefined,
@@ -3383,6 +3391,8 @@ function OpportunityDetail({
             )}
           </DetailSection>
 
+          <RecordAccessPanel key={item.groupId} targetType="opportunity" targetKey={item.groupId} />
+
           <DetailSection title="차수 이력">
             {isVersionLoading ? (
               <div className="rounded-md border border-ssoo-info-border bg-ssoo-info-bg px-3 py-2 text-xs text-ssoo-info">차수 목록을 조회하는 중입니다.</div>
@@ -4041,6 +4051,7 @@ function OpportunityEditor({
 
             <SsooFormGrid columns={2}>
               <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} autoSelect={mode === 'create'} />
+              {mode === 'create' ? <ExecutionTeamField divisionId={draft.ownerOrganizationId} value={draft.executionOrgId} onChange={value => onTextFieldChange('executionOrgId', value)} readOnly={readOnly} /> : null}
               <SourceEditorField label="고객명 *" htmlFor={`${fieldId}-customer`}>
                 <Input id={`${fieldId}-customer`} required placeholder="고객사명 입력" value={draft.customerName} onChange={(event) => onTextFieldChange('customerName', event.target.value)} />
               </SourceEditorField>
@@ -4179,7 +4190,10 @@ function OpportunityEditor({
           ) : null}
 
           <EditorSection title="기본 정보">
-            <SsooFormGrid><BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} autoSelect={mode === 'create'} /></SsooFormGrid>
+            <SsooFormGrid>
+              <BusinessOrganizationField value={draft.ownerOrganizationId} onChange={value => onTextFieldChange('ownerOrganizationId', value)} readOnly={readOnly || mode !== 'create'} autoSelect={mode === 'create'} />
+              {mode === 'create' ? <ExecutionTeamField divisionId={draft.ownerOrganizationId} value={draft.executionOrgId} onChange={value => onTextFieldChange('executionOrgId', value)} readOnly={readOnly} /> : null}
+            </SsooFormGrid>
             <SsooFormGrid columns={2}>
               <EditorField label="고객사">
                 <Input required value={draft.customerName} onChange={(event) => onTextFieldChange('customerName', event.target.value)} />

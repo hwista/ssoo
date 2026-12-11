@@ -60,7 +60,13 @@
     "apps/web/admin/src/components/pages/users/UserManagementPage.tsx": {
       "SsooFormGrid": 1
     },
+    "apps/web/bms/src/components/common/RecordAccessPanel.tsx": {
+      "SsooFormGrid": 2
+    },
     "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx": {
+      "SsooFormGrid": 1
+    },
+    "apps/web/bms/src/components/pages/business-plan/BusinessPlanImport.tsx": {
       "SsooFormGrid": 1
     },
     "apps/web/bms/src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx": {
@@ -249,9 +255,6 @@
     },
     "packages/web-auth/src/user-surface.tsx": {
       "SsooFormGrid": 4
-    },
-    "apps/web/bms/src/components/pages/business-plan/BusinessPlanImport.tsx": {
-      "SsooFormGrid": 1
     }
   },
   "entries": [
@@ -1168,6 +1171,17 @@
       },
       "browserStatus": "pending",
       "reviewBasis": "docs/bms/planning/2026-12-07-business-plan-xlsx-import.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/common/RecordAccessPanel.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "일반 입력은 공용 열/span을 사용한다. 실행 팀 변경과 공유 추가(대상 종류·접근 수준 Select, 참여 조직/할당 직원 EntityPicker readonly 선택)는 BMS 자료 공유 API가 후보 적격·관리 권한·저장 검증을 소유한다. 해제는 공용 확인 대화로 묻는다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
     }
   ]
 }

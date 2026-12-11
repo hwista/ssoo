@@ -3187,6 +3187,21 @@
           "status": "implemented-awaiting-browser",
           "gridId": "bms-codes",
           "browserVerification": "코드유형/상태 변경 → 정보수정/비활성화/참조이력 글자버튼 유지 → 열보기 저장 → 다른 코드그룹 전환 ID문맥 유지; 변경이벤트/사용처/사유 검증"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/settings/BmsOrganizationMapping.tsx",
+          "line": 76,
+          "program": "BMS 조직 매핑",
+          "route": "/operations/settings",
+          "dataSource": "rows; GET /api/bms/organization-units",
+          "rowId": "row.orgId",
+          "classification": "shared-grid-candidate",
+          "rationale": "사용 중인 내부 조직마다 BMS 사업부를 고르고 행별로 저장하는 기준 정보 목록(2026-12-11 조직 범위 1단계).",
+          "preserve": "canManage 아니면 조회만; 행별 저장과 저장 중 잠금; 연결 조직이 남은 사업부 해제·변경은 서버 거절을 오류로 표시; 실패 시 매핑 다시 조회",
+          "dataMode": "complete-returned-array-no-server-pagination-contract",
+          "status": "implemented-awaiting-browser",
+          "gridId": "bms-organization-units",
+          "browserVerification": "격리 QA 2026-12-11: PC 1280 표 열(조직/유형/상위 조직/BMS 사업부/연결 조직/저장), 390px 카드 요약(조직·BMS 사업부·저장) 가로 넘침 없음. 저장 흐름은 서비스 통합 시험으로 확인, 화면 저장은 미검수"
         }
       ],
       "rawHtmlPrintTables": [
@@ -6063,6 +6078,9 @@
     },
     "apps/web/bms/src/components/pages/settings/BmsCodeManagement.tsx": {
       "workspace-table": 1
+    },
+    "apps/web/bms/src/components/pages/settings/BmsOrganizationMapping.tsx": {
+      "SsooDataGrid": 1
     },
     "apps/web/bms/src/components/pages/settings/BmsSettingsWorkspaceClient.tsx": {
       "SsooDataGrid": 1

@@ -7,6 +7,7 @@ import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwne
 
 import { useAuthStore } from '@/stores/auth.store';
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
+import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
 
@@ -48,6 +49,8 @@ interface ContractHeaderDraft {
   customerName: string;
   contractName: string;
   ownerOrganizationId: string;
+  /** Execution team of a stand-alone contract on creation; a contract from an opportunity follows the opportunity. */
+  executionOrgId: string;
   ownerName: string;
   clientContactName: string;
   ownerUserId: string;
@@ -146,6 +149,7 @@ function createBlankHeader(source = false): ContractHeaderDraft {
     customerName: '',
     contractName: '',
     ownerOrganizationId: '',
+    executionOrgId: '',
     ownerName: '',
     clientContactName: '',
     ownerUserId: '',
@@ -290,6 +294,7 @@ function createHeaderFromContract(contract: BmsContract): ContractHeaderDraft {
     customerName: contract.customerName,
     contractName: contract.contractName,
     ownerOrganizationId: contract.ownerOrganizationId ?? '',
+    executionOrgId: '',
     ownerName: contract.ownerName,
     clientContactName: contract.clientContactName ?? '',
     ownerUserId: contract.ownerUserId ?? '',
@@ -658,6 +663,8 @@ export function ContractUpsertPanel({
     setFormError(null);
     setFormMessage(null);
   }, [setFormMessage]);
+  const setExecutionOrgId = useCallback((value: string) => setHeaderField('executionOrgId', value), [setHeaderField]);
+  const showExecutionTeam = mode !== 'edit' && !header.sourceOpportunityCode.trim();
 
   const setOwnerUserId = useCallback((ownerUserId: string, expectedScope = ownerScope) => {
     const current = ownerAdmission.current;
@@ -785,6 +792,7 @@ export function ContractUpsertPanel({
       customerName: header.customerName.trim(),
       contractName: header.contractName.trim(),
       ownerOrganizationId: header.ownerOrganizationId || undefined,
+      executionOrgId: header.sourceOpportunityCode.trim() ? undefined : header.executionOrgId || undefined,
       ownerName: header.ownerName.trim(),
       clientContactName: header.clientContactName.trim() || undefined,
       ownerUserId: header.ownerUserId || undefined,
@@ -1071,7 +1079,10 @@ export function ContractUpsertPanel({
             </div>
           ) : null}
 
-          <SsooFormGrid><BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} /></SsooFormGrid>
+          <SsooFormGrid>
+            <BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} />
+            {showExecutionTeam ? <ExecutionTeamField divisionId={header.ownerOrganizationId} value={header.executionOrgId} onChange={setExecutionOrgId} readOnly={isReadOnly} /> : null}
+          </SsooFormGrid>
           <SourceHeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
 
           <div className="my-6 border-t" />
@@ -1178,7 +1189,10 @@ export function ContractUpsertPanel({
 
       <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <SsooFormGrid><BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} /></SsooFormGrid>
+          <SsooFormGrid>
+            <BusinessOrganizationField value={header.ownerOrganizationId} onChange={value => setHeaderField('ownerOrganizationId', value)} readOnly={isReadOnly || mode === 'edit'} autoSelect={mode !== 'edit'} />
+            {showExecutionTeam ? <ExecutionTeamField divisionId={header.ownerOrganizationId} value={header.executionOrgId} onChange={setExecutionOrgId} readOnly={isReadOnly} /> : null}
+          </SsooFormGrid>
           <HeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
           <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} />
           <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} />

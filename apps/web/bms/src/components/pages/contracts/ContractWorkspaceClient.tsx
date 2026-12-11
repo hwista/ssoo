@@ -42,6 +42,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import { ContractApprovalInbox, ContractApprovalPanel } from './ContractApprovalPanel';
+import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 import { ContractUpsertPanel, type ContractEditorState } from './ContractUpsertPanel';
 
 export interface ContractWorkspaceQuery {
@@ -1199,6 +1200,7 @@ export function ContractWorkspaceClient({
               onExecuteLifecycle={executeDmsDocumentLifecycle}
             />
             {selected && <ContractApprovalPanel key={selected.id} contractCode={selected.id} revision={JSON.stringify([selected.updatedAt, dmsDocumentDraft, dmsDocumentLifecycleExecution])} />}
+            {selected && <RecordAccessPanel key={`access:${selected.id}`} targetType="contract" targetKey={selected.id} />}
             <BillingActualPanel
               owner={billingOwner}
               sectionId={`${workspaceId}-billing`}

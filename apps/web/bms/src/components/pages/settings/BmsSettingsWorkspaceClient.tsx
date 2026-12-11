@@ -26,6 +26,7 @@ import {
 
 import { useTabStore } from '@/stores/tab.store';
 import { useAuthStore } from '@/stores/auth.store';
+import { BmsOrganizationMapping } from './BmsOrganizationMapping';
 
 interface BackendSuccessResponse<T> {
   success: true;
@@ -240,6 +241,8 @@ export function BmsSettingsWorkspaceClient() {
               </div>
               <Button asChild variant="outline" size="sm"><a href="/quote-settings">견적 설정 열기 <ArrowUpRight className="h-4 w-4" /></a></Button>
             </section>
+
+            <BmsOrganizationMapping canManage={canManage} gridPreferenceScope={gridPreferenceScope} />
 
               <SsooWorkspaceSection surface="panel" >
               <div className="border-b px-5 py-4">
