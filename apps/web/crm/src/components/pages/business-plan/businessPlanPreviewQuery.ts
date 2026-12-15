@@ -1,6 +1,7 @@
 import type { CrmBusinessPlanPreviewQuery, CrmBusinessPlanPreviewRegion } from '@ssoo/types/crm';
 
 export interface BusinessPlanPreviewWorkspaceQuery {
+  /** undefined = 조회 조건 없음(본인 주 소속 조직을 기본값으로 사용), '' = 조직을 비우고 조회 */
   ownerOrganizationId?: string;
   baseYear: number;
   businessType: string;
@@ -17,7 +18,7 @@ export function normalizeBusinessPlanPreviewQuery(path: string): BusinessPlanPre
   const region = searchParams.get('region') as CrmBusinessPlanPreviewRegion | null;
   return {
     baseYear: Number.isFinite(baseYear) && baseYear >= 2000 ? Math.trunc(baseYear) : new Date().getFullYear(),
-    ownerOrganizationId: (searchParams.get('ownerOrganizationId') ?? '').trim(),
+    ownerOrganizationId: searchParams.has('ownerOrganizationId') ? (searchParams.get('ownerOrganizationId') ?? '').trim() : undefined,
     businessType: (searchParams.get('businessType') ?? '').trim(),
     industryLine: (searchParams.get('industryLine') ?? '').trim(),
     region: region && ['all', 'domestic', 'overseas', 'unspecified'].includes(region) ? region : 'all',
@@ -50,7 +51,7 @@ export function normalizeBusinessPlanPreviewQueryRecord(
   const region = value('region') as CrmBusinessPlanPreviewRegion;
   return {
     baseYear: Number.isFinite(baseYear) && baseYear >= 2000 ? Math.trunc(baseYear) : new Date().getFullYear(),
-    ownerOrganizationId: value('ownerOrganizationId').trim(),
+    ownerOrganizationId: query.ownerOrganizationId === undefined ? undefined : value('ownerOrganizationId').trim(),
     businessType: value('businessType').trim(),
     industryLine: value('industryLine').trim(),
     region: ['all', 'domestic', 'overseas', 'unspecified'].includes(region) ? region : 'all',

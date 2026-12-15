@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 사업계획 등록 업무 조직 기본 선택
+
+- 사업계획 등록(과 사업계획 Preview)을 메뉴로 처음 열면 업무 조직에 본인의 주 소속 조직이 선택된 상태로 열리고, 차수·미리보기도 그 조직 기준으로 조회한다. 주 소속 조직이 없거나 CRM 이용 승인 조직에 없으면 이용 가능한 조직이 하나일 때만 그 조직을 고르고, 그 밖에는 이전처럼 비워 둔다.
+- 사용자가 업무 조직을 비우고 '조회'한 경우(`ownerOrganizationId=`)는 기본값으로 바꾸지 않고 빈 조건을 그대로 쓴다.
+- 서버: `GET /api/onboarding/business-organizations` 응답 항목에 `isPrimary`(본인의 활성 주 소속 조직 여부)를 추가했다(`PlatformAdmissionService.primaryOrganizationId`). 기존 `id`·`name`은 그대로다.
+- CRM: `useCrmDefaultBusinessOrganization` 훅을 추가했다. 다른 CRM 화면의 업무 조직 필드 동작은 바꾸지 않았다.
+
 ## 2026-12-15 업무 조직을 사업부 하나로 통합
 
 - 업무 조직은 사업부를 뜻한다(인사 이동이 있어도 업무 자료는 사업부에 남는다). 이에 맞춰 조직을 사업부 하나(코드 1000, 전선/기계ITO사업부)로 정리한다.

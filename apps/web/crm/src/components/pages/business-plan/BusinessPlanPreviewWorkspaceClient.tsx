@@ -21,6 +21,7 @@ import { BusinessOrganizationFilter } from '@/components/common/BusinessOrganiza
 import { useAuthStore } from '@/stores/auth.store';
 import { useCrmBusinessYearOptions } from '@/lib/useCrmBusinessYears';
 import { useCrmDomainAccess } from '@/lib/useCrmDomainAccess';
+import { useCrmDefaultBusinessOrganization } from '@/lib/useCrmDefaultBusinessOrganization';
 import {
   normalizeBusinessPlanPreviewQuery,
   toRequiredBusinessPlanPreviewQuery,
@@ -112,12 +113,18 @@ function getYearOptions(baseYear: number) {
 
 export function BusinessPlanPreviewWorkspaceClient({
   data,
-  query,
+  query: requestedQuery,
 }: {
   data: CrmBusinessPlanPreviewResponse;
   query: BusinessPlanPreviewWorkspaceQuery;
 }) {
   const accessToken = useAuthStore((state) => state.accessToken);
+  const defaultOrganization = useCrmDefaultBusinessOrganization(accessToken, requestedQuery.ownerOrganizationId);
+  const organizationReady = defaultOrganization.ready;
+  const query = useMemo(
+    () => ({ ...requestedQuery, ownerOrganizationId: defaultOrganization.ownerOrganizationId }),
+    [requestedQuery, defaultOrganization.ownerOrganizationId],
+  );
   const { access: domainAccess, error: domainAccessError, retry: retryDomainAccess } = useCrmDomainAccess(accessToken, query.ownerOrganizationId);
   const canWriteBusinessPlan = domainAccess?.features.canWriteBusinessPlan === true;
   const canConfirmBusinessPlan = domainAccess?.features.canConfirmBusinessPlan === true;
@@ -310,11 +317,12 @@ export function BusinessPlanPreviewWorkspaceClient({
   }, [accessToken, loadPlans]);
 
   useEffect(() => {
+    if (!organizationReady) return;
     const abortController = new AbortController();
     void loadPreview(abortController.signal);
     void loadPlans(abortController.signal);
     return () => abortController.abort();
-  }, [loadPlans, loadPreview]);
+  }, [loadPlans, loadPreview, organizationReady]);
 
   if (query.mode === 'source-compatible') {
     return (
@@ -328,7 +336,7 @@ export function BusinessPlanPreviewWorkspaceClient({
         canConfirm={canConfirmBusinessPlan}
         canDelete={canDeleteBusinessPlan}
         planData={planData}
-        isLoading={isPlanLoading}
+        isLoading={isPlanLoading || !organizationReady}
         isSnapshotSaving={isSnapshotSaving}
         isCarryForwardSaving={isCarryForwardSaving}
         busyPlanId={busyPlanId}
@@ -384,7 +392,7 @@ export function BusinessPlanPreviewWorkspaceClient({
           canConfirm={canConfirmBusinessPlan}
           canDelete={canDeleteBusinessPlan}
           planData={planData}
-          isLoading={isPlanLoading}
+          isLoading={isPlanLoading || !organizationReady}
           isSnapshotSaving={isSnapshotSaving}
           isCarryForwardSaving={isCarryForwardSaving}
           busyPlanId={busyPlanId}

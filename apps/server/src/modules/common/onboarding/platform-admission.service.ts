@@ -99,6 +99,12 @@ export class PlatformAdmissionService {
     return tx.organization.findMany({ where: { orgId: { in: orgIds }, isActive: true, orgClass: 'permanent' }, orderBy: { orgName: 'asc' } });
   }
 
+  /** 사용자의 활성 주 소속 조직. 업무 화면의 업무 조직 기본값으로 쓴다. */
+  async primaryOrganizationId(userId: bigint, tx: OnboardingTransaction = this.db.client): Promise<bigint | null> {
+    const relation = await tx.userOrganizationRelation.findFirst({ where: { ...activeMembershipWhere(userId), isPrimary: true }, select: { orgId: true } });
+    return relation?.orgId ?? null;
+  }
+
   async resolveBusinessOrganization(userId: bigint, service: OnboardingServiceCode, requestedId?: string | null, tx: OnboardingTransaction = this.db.client): Promise<bigint> {
     const organizations = await this.businessOrganizations(userId, service, tx);
     if (requestedId === undefined && organizations.length === 1) requestedId = organizations[0].orgId.toString();
