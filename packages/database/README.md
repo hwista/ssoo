@@ -275,7 +275,7 @@ TLS 인증서 검증 비활성화는 사용하지 않습니다. 사내 프록시
 | `09_project_request_sample.sql` | pms | PMS 프로젝트/요청 샘플 |
 | `10_project_member_task_issue_code.sql` | common | PMS 멤버/태스크/이슈 코드 |
 | `11_demo_users_customers.sql` | common+pms | 데모 사용자/고객사 및 로그인 계정 |
-| `12_org_foundation_bridge.sql` | **common** | legacy user/customer 기준 조직 foundation bridge |
+| `12_org_foundation_bridge.sql` | **common** | 데모 업무 조직(사업부 1000 전선/기계ITO사업부) 하나와 내부 데모 사용자 소속 |
 | `12_demo_project_members.sql` | pms | 프로젝트별 데모 멤버 배정 |
 | `13_permission_foundation.sql` | **common** | permission/role foundation vocabulary 및 admin baseline |
 | `13_demo_tasks.sql` | pms | 프로젝트별 데모 태스크 |
@@ -374,6 +374,7 @@ CRM_TRANSACTION_RESET_CONFIRM=<host:port/db> pnpm db:crm-transaction-reset -- --
 ## Changelog
 
 - 2026-12-08: `59_crm_demo_code_values.sql`(apply_all_seeds 전용) 추가. 데모 거래 데이터의 이전 사업구분·계열·수금조건 값(예: 내부SI→SI, 삼성→Z, monthly→L)을 확정 업무 코드값으로 바꾼다. crm 스키마의 이력(_h)이 아닌 모든 테이블의 business_type·industry_line·payment_term_code 열이 대상.
+- 2026-12-15: 업무 조직을 사업부 하나로 통합하는 운영 스크립트 `scripts/consolidate-business-organization.sql` 추가(미리보기 기본, `-v apply=true` 반영, `-v target_code`·`-v target_name` 필수, 반영 전 pg_dump 백업 필수). 데모 시드 12·17·59가 조직 1000 하나만 쓰도록 변경.
 - 2026-12-08: `20261208090000_crm_quote_seller_seal`로 `crm.crm_quote_seller_profile_m/_h.seal_storage_ref`(VARCHAR(300), nullable) 추가. 견적서 대표이사 옆 직인 이미지 저장소 참조. 이력 트리거 함수에 새 컬럼 반영(`73_crm_quote_seller_profile_h_trigger.sql` 동기화).
 - 2026-12-07: `20261207090000_crm_business_codes`로 CRM 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 목록 밖 코드는 삭제(cm_code_h 이력 남음). `57_crm_launch_operations.sql`은 원장 값에서 코드를 모으던 방식 대신 같은 목록을 넣고, `58_crm_source_uiux_reference.sql`은 코드를 따로 등록하지 않아 새 환경(db:setup, bootstrap, demo)도 이 목록만 갖는다. 두 목록이 같은지 `db:contract:test`(TC-DB-10)가 확인.
 - 2026-12-07: CRM 거래 데이터 초기화 스크립트 `scripts/crm-transaction-reset.mjs`(`pnpm db:crm-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.

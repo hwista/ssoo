@@ -2,6 +2,7 @@
 -- CRM demo code values
 -- Purpose: 데모 거래 데이터(52·54·55·56·58)에 저장된 이전 업무 값(예: 내부SI, monthly, 삼성)을
 -- 확정 업무 코드(57_crm_launch_operations.sql)의 코드값으로 바꾼다. 개발·데모 환경(apply_all_seeds)에만 쓴다.
+-- 업무 조직이 비어 있는 데모 CRM 자료는 데모 사업부(12_org_foundation_bridge.sql 의 1000)로 채운다.
 -- 이력(_h) 테이블은 바꾸지 않는다. 같은 값으로 합쳐져 유일 인덱스가 겹치면 실패한다(데모 자료는 해당 테이블을 채우지 않음).
 -- =========================================================
 
@@ -66,6 +67,26 @@ begin
       'update crm.%I t set %I = m.new_value from crm_demo_code_map m where m.column_name = %L and t.%I = m.old_value',
       target.table_name, target.column_name, target.column_name, target.column_name
     );
+  end loop;
+end
+$$;
+
+-- 데모 CRM 자료의 빈 업무 조직을 데모 사업부(1000)로 채운다 (업무 조직 = 사업부 정책).
+do $$
+declare
+  business_org_id bigint := (select org_id from common.cm_organization_m where org_code = '1000');
+  table_name text;
+begin
+  if business_org_id is null then
+    return;
+  end if;
+  foreach table_name in array array[
+    'crm_business_plan_m', 'crm_business_plan_performance_actual_d', 'crm_contract_m',
+    'crm_cost_plan_accounting_handoff_m', 'crm_cost_plan_ams_external_monthly_d', 'crm_cost_plan_ams_source_vendor_m',
+    'crm_cost_plan_ams_vendor_wbs_r', 'crm_cost_plan_internal_item_monthly_d', 'crm_cost_plan_internal_monthly_d',
+    'crm_customer_m', 'crm_opportunity_m', 'crm_report_confirmation_m'
+  ] loop
+    execute format('update crm.%I set owner_organization_id = $1 where owner_organization_id is null', table_name) using business_org_id;
   end loop;
 end
 $$;

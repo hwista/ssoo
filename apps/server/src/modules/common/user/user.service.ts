@@ -418,42 +418,14 @@ export class UserService {
     return customer ?? null;
   }
 
-  private async ensureOrganization(params: {
-    orgCode: string;
-    orgName: string;
-    orgType: 'internal' | 'external';
-    scope: PrimaryAffiliationType;
-    levelType?: 'corporation' | 'middle' | 'department' | null;
-    memo: string;
-  }) {
-    return this.db.client.organization.upsert({
-      where: { orgCode: params.orgCode },
-      update: {
-        orgName: params.orgName,
-        orgType: params.orgType,
-        orgClass: 'permanent',
-        scope: params.scope,
-        levelType: params.levelType ?? null,
-        isActive: true,
-        memo: params.memo,
-        lastSource: this.organizationBridgeSource,
-        lastActivity: this.organizationBridgeActivity,
-      },
-      create: {
-        orgCode: params.orgCode,
-        orgName: params.orgName,
-        orgType: params.orgType,
-        orgClass: 'permanent',
-        scope: params.scope,
-        levelType: params.levelType ?? null,
-        isActive: true,
-        memo: params.memo,
-        lastSource: this.organizationBridgeSource,
-        lastActivity: this.organizationBridgeActivity,
-      },
-      select: {
-        orgId: true,
-      },
+  /**
+   * 레거시 부서·고객 코드와 같은 코드의 활성 조직만 찾는다. 조직은 admin 회사·조직 관리에서만 만들고,
+   * 사용자 동기화가 조직을 새로 만들거나 이름을 바꾸지 않는다(업무 조직 = 사업부 정책, 2026-12-15).
+   */
+  private async findBridgeOrganization(orgCode: string): Promise<{ orgId: bigint } | null> {
+    return this.db.client.organization.findFirst({
+      where: { orgCode, isActive: true },
+      select: { orgId: true },
     });
   }
 
@@ -549,16 +521,8 @@ export class UserService {
     const externalIsPrimary = hasExternalAffiliation && primaryAffiliationType === 'external';
     const internalIsPrimary = Boolean(departmentCode) && primaryAffiliationType === 'internal';
 
-    if (departmentCode) {
-      const internalOrg = await this.ensureOrganization({
-        orgCode: departmentCode,
-        orgName: departmentCode,
-        orgType: 'internal',
-        scope: 'internal',
-        levelType: 'department',
-        memo: 'Legacy department bridge organization',
-      });
-
+    const internalOrg = departmentCode ? await this.findBridgeOrganization(departmentCode) : null;
+    if (internalOrg) {
       activeOrgIds.push(internalOrg.orgId);
       await this.upsertOrganizationRelation({
         userId,
@@ -573,18 +537,10 @@ export class UserService {
       });
     }
 
-    if (customer || companyName) {
-      const externalOrg = await this.ensureOrganization({
-        orgCode: customer?.customerCode ?? this.toFallbackExternalOrgCode(companyName ?? 'external'),
-        orgName: customer?.customerName ?? companyName ?? 'External Organization',
-        orgType: 'external',
-        scope: 'external',
-        levelType: null,
-        memo: customer
-          ? 'Backfilled from legacy customer organization'
-          : 'Backfilled from legacy company affiliation',
-      });
-
+    const externalOrg = customer || companyName
+      ? await this.findBridgeOrganization(customer?.customerCode ?? this.toFallbackExternalOrgCode(companyName ?? 'external'))
+      : null;
+    if (externalOrg) {
       activeOrgIds.push(externalOrg.orgId);
       await this.upsertOrganizationRelation({
         userId,

@@ -7,12 +7,12 @@ begin;
 
 with resolved(project_id, owner_user_id, owner_org_code) as (
   values
-    (900001::bigint, 3::bigint, 'DEV'::text),
-    (900002::bigint, 2::bigint, 'PM'::text),
-    (900003::bigint, 5::bigint, 'SM'::text),
-    (900004::bigint, 2::bigint, 'PM'::text),
-    (900005::bigint, 5::bigint, 'SM'::text),
-    (900006::bigint, 4::bigint, 'SALES'::text)
+    (900001::bigint, 3::bigint, '1000'::text),
+    (900002::bigint, 2::bigint, '1000'::text),
+    (900003::bigint, 5::bigint, '1000'::text),
+    (900004::bigint, 2::bigint, '1000'::text),
+    (900005::bigint, 5::bigint, '1000'::text),
+    (900006::bigint, 4::bigint, '1000'::text)
 ),
 resolved_org as (
   select
