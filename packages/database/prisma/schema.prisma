@@ -5709,6 +5709,7 @@ model BmsQuoteSellerProfile {
   email                  String? @db.VarChar(200)
   ciStatusCode           String  @default("dms-planned") @map("ci_status_code") @db.VarChar(40)
   ciStorageRef           String? @map("ci_storage_ref") @db.VarChar(300)
+  sealStorageRef         String? @map("seal_storage_ref") @db.VarChar(300)
 
   isActive      Boolean  @default(true) @map("is_active")
   memo          String?
@@ -5747,6 +5748,7 @@ model BmsQuoteSellerProfileHistory {
   email                  String? @db.VarChar(200)
   ciStatusCode           String  @map("ci_status_code") @db.VarChar(40)
   ciStorageRef           String? @map("ci_storage_ref") @db.VarChar(300)
+  sealStorageRef         String? @map("seal_storage_ref") @db.VarChar(300)
 
   isActive      Boolean  @map("is_active")
   memo          String?

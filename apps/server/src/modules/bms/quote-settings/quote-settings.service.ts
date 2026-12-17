@@ -23,6 +23,7 @@ interface BmsQuoteSellerProfileRow {
   email: string | null;
   ciStatusCode: string;
   ciStorageRef: string | null;
+  sealStorageRef: string | null;
   memo: string | null;
   updatedAt: Date;
   lastActivity: string | null;
@@ -53,6 +54,7 @@ export class QuoteSettingsService {
       email: this.optionalText(dto.email, 200),
       ciStatusCode: this.toCiStatus(dto.ciStatus),
       ciStorageRef: this.optionalText(dto.ciStorageRef, 300),
+      sealStorageRef: this.optionalText(dto.sealStorageRef, 300),
       memo: this.optionalText(dto.memo, 4000),
       isActive: true,
       updatedBy: currentUserId,
@@ -123,6 +125,7 @@ export class QuoteSettingsService {
       email: row.email ?? undefined,
       ciStatus: this.toCiStatus(row.ciStatusCode),
       ciStorageRef: row.ciStorageRef ?? undefined,
+      sealStorageRef: row.sealStorageRef ?? undefined,
       memo: row.memo ?? undefined,
       updatedAt: row.updatedAt.toISOString(),
       lastActivity: row.lastActivity ?? undefined,

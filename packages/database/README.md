@@ -373,6 +373,7 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-12-17: `20261217140000_bms_quote_seller_seal`로 `bms.bms_quote_seller_profile_m/_h.seal_storage_ref`(VARCHAR(300), nullable) 추가. 이력 함수 `bms.fn_bms_quote_seller_profile_h_record`와 `73_bms_quote_seller_profile_h_trigger.sql`에 반영. GitLab CRM 작업 이식.
 - 2026-12-17: `20261217130000_bms_business_plan_customer_name`로 `bms.bms_business_plan_line_d.customer_name`(VARCHAR(200), NOT NULL DEFAULT '') 추가. 사업계획 행의 선택 입력 '고객사'. 라인 이력 테이블은 없어 트리거 변경 없음. GitLab CRM 작업 이식.
 - 2026-12-17: `20261217120000_bms_contract_dates`로 `bms.bms_opportunity_m/_h.expected_contract_date`, `bms.bms_contract_m/_h.contract_date`(DATE, nullable) 추가. 이력 함수 `public.fn_bms_opportunity_h_trigger`(`66_bms_opportunity_h_trigger.sql` 동기화)와 `bms.fn_bms_contract_h_record`에 새 컬럼 반영. 기존 행은 비어 있다. GitLab CRM 작업 이식.
 - 2026-12-17: `20261217110000_bms_labor_unit_prices`로 BMS 내부인력 단가 `bms.bms_labor_unit_price_m`/`bms_labor_unit_price_h`, 이력 함수 `bms.fn_bms_labor_unit_price_h_record`와 트리거(`93_bms_labor_unit_price_h_trigger.sql`), `bms.labor-unit-price.read/manage` 권한(시드 18에도 반영)을 추가. 사업연도·인력등급 유일 인덱스. 거래 초기화 스크립트는 이 표를 기준정보로 남긴다. [기능 계약](../../docs/bms/reference/labor-unit-price.md). GitLab CRM 작업 이식.

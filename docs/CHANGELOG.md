@@ -17,6 +17,9 @@
 - BMS 사업계획 행 고객사(서버·DB): 선택 입력, 최대 200자.
   - Launch migration `20261217130000_bms_business_plan_customer_name`이 `bms.bms_business_plan_line_d.customer_name`(기본 빈 값)을 추가한다.
   - 사업계획 행 API 요청·응답에 `customerName`을 넣고, 차수 추가·이월 시 복사하고, 이월 계약 후보 행에는 계약의 고객사를 채운다. XLSX 일괄 등록 양식은 바꾸지 않았고 가져온 행의 고객사는 빈 값이다. 웹 입력 열은 아직 없다.
+- BMS 견적서 공급자 직인(서버·DB): CI 이미지와 같은 방식으로 직인 이미지를 저장한다.
+  - Launch migration `20261217140000_bms_quote_seller_seal`이 `seal_storage_ref`를 견적 공급자 마스터·이력에 추가하고 이력 함수에 반영한다. 기존 공급자 정보는 직인이 비어 있다.
+  - 서버 `GET/POST /api/bms/quote-seller-profile/seal`(조회 권한 `canReadQuoteSettings`, 업로드 `canManageQuoteSettings`, PNG·JPEG·GIF·WEBP 5MB, DMS 저장 경로 `bms/company-seal`), 공급자 정보 저장의 `sealStorageRef`. CI 조회·업로드는 같은 검증 함수를 공유하도록 정리했고 동작은 그대로다. 견적서 양식·직인 업로드 화면은 아직 없다.
 - 개발 도구: 연결된 작업 트리(git worktree)에서 커밋하면 pre-commit의 `scripts/repository-worktree-identity.mjs --self-test`가 훅이 넘긴 저장소 변수(GIT_DIR, GIT_INDEX_FILE)를 그대로 써서 임시 저장소 대신 작업 중인 저장소에 "self-test baseline" 커밋을 만들던 문제를 고쳤다. git 호출에서 저장소 위치 변수를 빼고 지정한 경로 기준으로 동작한다.
 
 ## 2026-12-17 — BMS 조직 범위 1단계 실행본 반영
