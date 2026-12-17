@@ -53,3 +53,7 @@ Launch migration `20261217110000_bms_labor_unit_prices`가 테이블, 이력 테
 - `pnpm --filter @ssoo/database db:contract:test`: launch migration 목록과 트리거 96개 계약.
 - 실제 DB 복원본(격리 컨테이너)에 migration을 적용해 등록·수정·삭제 이력 C/U/D와 역할 연결 5건을 확인했다.
 - 웹 이식(2026-12-17): `pnpm --filter web-bms exec tsc --noEmit`, `pnpm run verify:ssoo-frame:raw -- --skip-runtime`(양식·그리드 목록에 새 화면 등록) 통과. 브라우저 검수는 통합 확인에서 수행한다.
+
+## 메뉴
+
+BMS 사이드바 '내부인력 단가'(`bms.labor-unit-price`, `/labor-unit-prices`)는 `bms.labor-unit-price.read` 권한이 있는 사용자에게 보인다. Launch migration `20261217150000_bms_labor_unit_price_menu`와 시드 `41_platform_navigation.sql`이 등록한다.

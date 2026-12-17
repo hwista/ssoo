@@ -35,6 +35,7 @@
 
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 (서버·DB)
 
+- BMS 사이드바 '내부인력 단가' 메뉴: Launch migration `20261217150000_bms_labor_unit_price_menu`와 시드 41이 `bms.labor-unit-price` 메뉴(`/labor-unit-prices`, 필요 권한 `bms.labor-unit-price.read`)를 '사업계획대비실적 Preview' 다음, '내부원가 등록' 앞(sort_order 20, 기존 메뉴 순서 변경 없음)에 추가한다.
 - BMS 업무 코드 확정 목록: 수금조건 A~U(21), 사업구분 A AMS·SI SI/대내·SO SI/대외·M 유지보수·G 상품, 계열구분 A 전선계열·B 엠트론계열·Z 기타계열, 인력등급 초급·중급·고급·특2급·특1급.
   - Launch migration `20261217100000_bms_business_codes`가 저장된 사업구분·계열·수금조건 값을 먼저 코드값으로 바꾼다(예: SI 구축→SI, NET30→G, 목록 밖 계열→Z). 대응이 없는 사업구분·수금조건이 남으면 중단한다. 그 뒤 목록 밖 코드를 지운다. 이력 테이블의 기존 행은 고치지 않는다.
   - 시드 57은 원장 값 수집 대신 같은 목록을 넣고, 58은 데모 코드를 등록하지 않는다. 데모 전용 시드 59가 데모 거래 값을 바꾼다.
