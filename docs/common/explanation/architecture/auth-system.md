@@ -299,7 +299,7 @@ PMS는 SNS/DMS처럼 feature boolean snapshot 하나로 shell 을 여는 구조�
 
 현재 `/api/menus/my` 의 일반 메뉴 baseline 은 더 이상 `cm_role_menu_r.role_code` join 을 정본으로 삼지 않고, legacy seed 와 같은 역할 기준선(`admin/manager = full`, `user = read`, `viewer = dashboard read`)을 코드로 해석한 뒤 active `cm_role_menu_r` row 를 **공식 role override layer** 로 덧씌웁니다. 마지막으로 `cm_user_menu_r` 의 grant/revoke 예외가 적용되어 runtime snapshot 이 완성됩니다.
 
-공통 사용자/조직 bridge 도 Phase 2 기준으로 `CreateUserDto` / `UpdateUserDto` / PMS `UserManagementPage` 에 `primaryAffiliationType`, `employeeNumber`, `companyName`, `customerId` 를 명시적으로 받도록 확장되었습니다. `syncOrganizationFoundation()` 은 이제 **명시적 primary 소속 선택 → 현재 active primary organization relation → 데이터 기반 단일 소속 판단** 순서로 internal/external primary affiliation 을 결정합니다. dual-affiliation 데이터에서 explicit 값이나 current primary relation 이 없으면 internal 을 기본 primary 로 선택하고, legacy `user_type_code` mirror 는 제거되었습니다.
+공통 사용자/조직 bridge 도 Phase 2 기준으로 `CreateUserDto` / `UpdateUserDto` / PMS `UserManagementPage` 에 `primaryAffiliationType`, `employeeNumber`, `companyName`, `customerId` 를 명시적으로 받도록 확장되었습니다. `syncOrganizationFoundation()` 은 이제 **명시적 primary 소속 선택 → 현재 active primary organization relation → 데이터 기반 단일 소속 판단** 순서로 internal/external primary affiliation 을 결정합니다. dual-affiliation 데이터에서 explicit 값이나 current primary relation 이 없으면 internal 을 기본 primary 로 선택하고, legacy `user_type_code` mirror 는 제거되었습니다. 2026-12-17 부터 이 동기화는 조직을 새로 만들거나 바꾸지 않고, 부서 코드·고객사 코드와 같은 연계 키(`source_code`)의 **활성 조직이 있을 때만** 소속을 잇습니다. 조직은 조직·계정 반영과 Admin 조직 관리에서만 만듭니다([조직·계정 실데이터](../../guides/org-account-data.md)).
 
 PMS project detail 은 이 navigation snapshot 위에 `GET /api/projects/:id/access` 를 별도로 조회합니다. 이 object snapshot 은 `pr_project_m.owner_organization_id`, 공통 `cm_role_permission_r`의 프로젝트 관계 역할, `cm_user_permission_exception_r(exception_axis = 'object', target_object_type = 'pms.project')` 를 합성해 `canEditProject`, `canManageMembers`, `canManageTasks`, `canManageDeliverables`, `canAdvanceStage` 같은 object-level capability 를 계산합니다.
 
@@ -693,6 +693,7 @@ Admin의 권한 확인에서 403을 받으면 로그인 성공과 관리자 권�
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-17 | 사용자 동기화가 조직을 새로 만들지 않고 같은 연계 키의 활성 조직이 있을 때만 소속을 잇도록 변경(팀원 `87dd0dd6`의 해당 부분) |
 | 2026-11-05 | 재접속 시 저장된 로그인 표시와 실제 인증을 구분하고 중복 이동·15초 초과 요청을 차단. 세션 확인/로그아웃 실패 후 로그인·재시도 동선 유지 |
 | 2026-11-05 | 공용 로그아웃에서 쿠키 세션 확인 후 서버 회수를 수행하고 비활동 종료 실패의 복구 안내와 인증 세대 경합 보호를 명시 |
 | 2026-09-30 | Admin 접근 제한 화면에 권한 기반 서비스 홈 이동·서버 로그아웃 후 계정 전환·조회 및 로그아웃 실패 재시도 동선을 추가 |
