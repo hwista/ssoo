@@ -1179,7 +1179,7 @@ function BusinessPlanSourceGrid({
     setGridNotice(null);
     try {
       const rows = drafts.map((draft, index) => {
-        try { return { ...toBusinessPlanRowRequest(draft, unit), ...(draft.rowCode ? { rowCode: draft.rowCode } : {}) }; }
+        try { return { ...toBusinessPlanRowRequest(draft, unit, plan.baseYear), ...(draft.rowCode ? { rowCode: draft.rowCode } : {}) }; }
         catch (validationError) { throw new Error(`${index + 1}행: ${validationError instanceof Error ? validationError.message : '입력값을 확인해 주세요.'}`); }
       });
       const response = await fetch(`/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/rows`, {
