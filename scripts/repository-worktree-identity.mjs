@@ -151,9 +151,21 @@ function assertIdentityShape(value, label) {
   }
 }
 
+// Inside a git hook of a linked worktree git exports absolute repository variables
+// (GIT_DIR, GIT_INDEX_FILE, ...). Drop them so every call resolves the repository from repoRoot;
+// otherwise the self-test's temporary repository would write to the hook's repository.
+const GIT_REPOSITORY_ENV_KEYS = ['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_PREFIX'];
+
+function repositoryNeutralEnv() {
+  const env = { ...process.env };
+  for (const key of GIT_REPOSITORY_ENV_KEYS) delete env[key];
+  return env;
+}
+
 function runGit(repoRoot, args) {
   const result = spawnSync('git', args, {
     cwd: repoRoot,
+    env: repositoryNeutralEnv(),
     encoding: null,
     maxBuffer: 64 * 1024 * 1024,
   });

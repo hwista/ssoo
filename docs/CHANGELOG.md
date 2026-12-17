@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-17 — GitLab CRM 작업 BMS 통합 (서버·DB)
+
+- 개발 도구: 연결된 작업 트리(git worktree)에서 커밋하면 pre-commit의 `scripts/repository-worktree-identity.mjs --self-test`가 훅이 넘긴 저장소 변수(GIT_DIR, GIT_INDEX_FILE)를 그대로 써서 임시 저장소 대신 작업 중인 저장소에 "self-test baseline" 커밋을 만들던 문제를 고쳤다. git 호출에서 저장소 위치 변수를 빼고 지정한 경로 기준으로 동작한다.
 ## 2026-12-17 — BMS 조직 범위 1단계 실행본 반영
 
 - 로컬 실제 DB에 launch migration `20261211120000_bms_organization_scope`를 적용했다. 적용 전 백업은 복원 리허설에서 237개 테이블 지문이 같았다.
