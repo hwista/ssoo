@@ -131,10 +131,10 @@ try {
   const seedEvidence = await verifySeedIdempotency(client);
 
   const [adminToken, managerToken, userToken, viewerToken] = await Promise.all([
-    login('admin', process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
-    login('pm.kim', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
-    login('am.park', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
-    login('viewer.han', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
+    login(process.env.BMS_RUNTIME_ADMIN_LOGIN_ID || 'admin', process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
+    login(process.env.BMS_RUNTIME_MANAGER_LOGIN_ID || 'qa.pm', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
+    login(process.env.BMS_RUNTIME_USER_LOGIN_ID || 'qa.am', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
+    login(process.env.BMS_RUNTIME_VIEWER_LOGIN_ID || 'qa.viewer', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
   ]);
 
   const access = {};

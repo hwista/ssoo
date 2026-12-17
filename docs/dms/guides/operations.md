@@ -40,6 +40,8 @@ ssoo-admin      Up ... (healthy)
 | `pm.kim`  | `user123!`  | manager  |
 | `dev.lee` | `user123!`  | user     |
 | `viewer.han` | `user123!` | viewer |
+| `qa.pm` | `user123!` | manager(검증 전용, DMS e2e 편집자 기본 계정) |
+| `qa.viewer` | `user123!` | viewer(검증 전용, 접근 검사 기본 계정) |
 
 ```bash
 TOKEN=$(curl -s http://localhost:4000/api/auth/login \
@@ -216,5 +218,6 @@ docker ps --format '{{.Names}}\t{{.Status}}' | grep ssoo \
 
 ## Changelog
 
+- 2026-12-17: 검증 전용 계정(`qa.pm`·`qa.viewer`)을 계정 표에 추가(DMS e2e·접근 검사 기본 계정)
 - 2026-06-05: DMS 서버 자동화 테스트와 access live gate 현황에 맞춰 알려진 제약 설명을 갱신
 - 2026-04-28: 초안 작성 (Phase A-1 / A-3 / A-4 종단 검증 절차)

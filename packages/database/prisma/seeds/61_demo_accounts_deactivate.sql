@@ -3,21 +3,53 @@
 -- apps/server/scripts/org-accounts-seed.mjs) has been applied. One transaction; re-running changes nothing.
 -- Not part of fresh provisioning (apply_all_seeds.sql / db-seed). See docs/common/guides/org-account-data.md.
 --
--- Kept active on purpose until decided: login `admin` and organization `ADMIN` (system operator model),
--- login `test.id` (created in the admin screen, not by a seed), external customer companies CUST-*.
+-- User decisions (2026-12-17): the demo administrator `admin`, the demo organization `ADMIN` and the
+-- admin-screen account `test.id` are deactivated too. The shared operator account (`ssoo.admin`) takes over.
+-- Its seeded password is unusable, so the operator first sets it (signed in as the demo admin), signs in
+-- with it, and only then runs this file with that login:
+--   psql -v ON_ERROR_STOP=1 -v operator_verified=ssoo.admin ... -f 61_demo_accounts_deactivate.sql
+-- The file refuses to run without operator_verified, and refuses unless that login is a usable platform
+-- administrator outside the demo list that has signed in at least once (cm_user_auth_m.last_login_at).
+-- External customer companies CUST-* stay active.
 -- Data owned by the demo organizations stays in place; it is hidden with its inactive owner organization.
--- Verification scripts that log in as viewer.han / pm.kim / am.park need other accounts afterwards.
+-- Verification scripts log in as the verification accounts (qa.viewer / qa.pm / qa.am), not demo accounts.
 \set ON_ERROR_STOP on
+\if :{?operator_verified}
+\else
+DO $guard$ BEGIN
+  RAISE EXCEPTION 'demo-deactivate: run with -v operator_verified=<administrator login> after signing in with that account';
+END $guard$;
+\endif
 BEGIN;
 
+CREATE TEMP TABLE operator_login (login text PRIMARY KEY) ON COMMIT DROP;
+INSERT INTO operator_login VALUES (:'operator_verified');
+
 CREATE TEMP TABLE demo_login (login text PRIMARY KEY) ON COMMIT DROP;
-INSERT INTO demo_login VALUES ('pm.kim'), ('dev.lee'), ('am.park'), ('sm.choi'), ('con.jung'), ('dev.park'), ('viewer.han'),
-  ('crm.uiux.kim'), ('crm.uiux.lee');
+INSERT INTO demo_login VALUES ('admin'), ('test.id'), ('pm.kim'), ('dev.lee'), ('am.park'), ('sm.choi'), ('con.jung'),
+  ('dev.park'), ('viewer.han'), ('crm.uiux.kim'), ('crm.uiux.lee'), ('bms.uiux.kim'), ('bms.uiux.lee');
 CREATE TEMP TABLE demo_org (code text PRIMARY KEY) ON COMMIT DROP;
-INSERT INTO demo_org VALUES ('SM'), ('DEV'), ('PM'), ('SALES'), ('AM'), ('영업1팀');
+INSERT INTO demo_org VALUES ('ADMIN'), ('SM'), ('DEV'), ('PM'), ('SALES'), ('AM'), ('영업1팀');
 
 CREATE TEMP TABLE demo_user ON COMMIT DROP AS
 SELECT a.user_id FROM common.cm_user_auth_m a JOIN demo_login d ON d.login = a.login_id;
+
+DO $check$ BEGIN
+  IF EXISTS (SELECT 1 FROM operator_login o JOIN demo_login d ON d.login = o.login) THEN
+    RAISE EXCEPTION 'demo-deactivate: operator_verified must not be a demo account';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM operator_login o
+    JOIN common.cm_user_auth_m a ON a.login_id = o.login AND a.account_status_code = 'active' AND a.last_login_at IS NOT NULL
+      AND (a.locked_until IS NULL OR a.locked_until <= CURRENT_TIMESTAMP)
+    JOIN common.cm_user_m u ON u.user_id = a.user_id AND u.is_active
+    JOIN common.cm_platform_enrollment_m e ON e.user_id = u.user_id AND e.status_code = 'active' AND e.is_active
+    JOIN common.cm_role_m r ON r.role_code = u.role_code AND r.application_code IS NULL AND r.is_active
+    JOIN common.cm_role_permission_r rp ON rp.role_id = r.role_id AND rp.is_active
+    JOIN common.cm_permission_m p ON p.permission_id = rp.permission_id AND p.permission_code = 'system.override' AND p.is_active) THEN
+    RAISE EXCEPTION 'demo-deactivate: operator_verified is not a usable platform administrator that has signed in';
+  END IF;
+END $check$;
 
 DO $check$ BEGIN
   IF EXISTS (

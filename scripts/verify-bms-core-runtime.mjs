@@ -63,8 +63,8 @@ try {
       statuses: [401],
     });
     [adminToken, viewerToken] = await Promise.all([
-      login('admin', process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
-      login('viewer.han', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
+      login(process.env.BMS_RUNTIME_ADMIN_LOGIN_ID || 'admin', process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
+      login(process.env.BMS_RUNTIME_VIEWER_LOGIN_ID || 'qa.viewer', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
     ]);
     return { anonymousStatus: 401, invalidLoginStatus: 401, roles: ['admin', 'viewer'] };
   });

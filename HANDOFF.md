@@ -1,3 +1,12 @@
+## 3번 결정 구현: 운영·검증 계정·데모 관리자 비활성화·로그인 조직 처리 — 2026-12-17 저녁 (Claude)
+
+- 사용자 결정: 공용 운영 계정 `ssoo.admin`(LS ITC), `test.id` 비활성화, 검증 전용 계정·조직 신설(**검사 전부** 검증 계정으로), 로그인 조직 자동 생성 중단, 실제 계정 SQL은 **같은 GitLab의 독립 브랜치**, 운영·검증 계정 이메일은 **발송 안 되는 예약 주소**(`@ssoo.invalid`).
+- 구현: 서버 사용자 동기화(조직 생성 제거), 데모 시드 `23_demo_verification_accounts.sql`, `61`에 `admin`·`ADMIN`·`test.id`·운영자 확인값, 검사 스크립트·DMS e2e 기본 계정 교체, 입력 폴더에 `ssoo.admin`·`QA` 조직·검증 계정 추가(원본 백업 `output/checkpoints/org-accounts-20261217/*.v3-before-qa.csv`), 데이터 저장소 `~/src/ssoo-org-data`(브랜치 `private/org-data`, GitLab만).
+- 검증(`output/checkpoints/qa-accounts-20261217/`): 서버 시험 156묶음 1,324건, 격리 데모 DB 계정 쌍 비교 일치, 실제 DB 사본 리허설 통과(가이드 "검증 기록"). 리허설 DB·덤프·비밀번호는 삭제했다.
+- **기존 검사 스크립트 기대값 문제 4건(계정과 무관, 데모 계정도 같은 실패)**: `verify-access-smoke`(`/users/profile`의 `roleCode`를 예전 필드로 판정), `verify-access-dms`(DMS 파일 트리 시험 문서 노출 판정), `verify-bms-core-runtime`(BMS 등록 업무 조직 필수 미반영), `verify-bms-domain-access-runtime`(기능 수 14→18 미반영). 고치지 않았다.
+- **남은 일(승인 필요)**: 실제 로컬 실행본 DB 반영 — 60 반영 → 데모 admin으로 `ssoo.admin` 비밀번호 설정·로그인 → 검증 계정 비밀번호 → `61`(`-v operator_verified=ssoo.admin`). 서버 코드 변경(로그인 조직 처리)은 실행본 이미지에 아직 없다. 준운영은 데모 DB라 61 대상이 아니다.
+- 매출 배분(3단계)은 설계 문서를 따로 써서 승인받는다.
+
 ## 통합분 로컬 실행본 반영·공간 정리·준운영 전환 준비 — 2026-12-17 오후 (Claude)
 
 - 정리(사용자 승인 "예전 빌드 사본 등 없애도 돼"): 이전 동결 빌드 사본 16개(`output/private/*/build-context`, bmsscope 제외)와 로컬 Postgres의 이전 QA DB 27개를 지웠다(남은 DB: `ssoo_dev`). `output/private` 82G→11G. **C: 여유는 변하지 않았다**: Ubuntu `ext4.vhdx`가 191G(내부 사용 95G)이고 sparse가 아니라 WSL 안에서 지운 공간이 C:로 돌아오지 않는다. 반환하려면 이 세션을 끝낸 뒤 Windows에서 `wsl --shutdown` → `wsl --manage Ubuntu --set-sparse true` → Ubuntu에서 `sudo /usr/sbin/fstrim -av`가 필요하다(12-07 압축 시도는 독점 열기 실패, `docs/common/guides/storage-maintenance.md`). 이미지 빌드 뒤 C: 여유 약 24G.

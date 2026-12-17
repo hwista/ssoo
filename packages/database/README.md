@@ -276,6 +276,7 @@ TLS 인증서 검증 비활성화는 사용하지 않습니다. 사내 프록시
 | `10_project_member_task_issue_code.sql` | common | PMS 멤버/태스크/이슈 코드 |
 | `11_demo_users_customers.sql` | common+pms | 데모 사용자/고객사 및 로그인 계정 |
 | `12_org_foundation_bridge.sql` | **common** | legacy user/customer 기준 조직 foundation bridge |
+| `23_demo_verification_accounts.sql` | **common** | 검증 전용 조직 `QA`와 검증 계정 `qa.viewer`·`qa.pm`·`qa.am`(검증 스크립트 기본 계정, 개발·데모 DB 전용) |
 | `12_demo_project_members.sql` | pms | 프로젝트별 데모 멤버 배정 |
 | `13_permission_foundation.sql` | **common** | permission/role foundation vocabulary 및 admin baseline |
 | `13_demo_tasks.sql` | pms | 프로젝트별 데모 태스크 |
@@ -376,6 +377,7 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 - 2026-12-17: `20261217140000_bms_quote_seller_seal`로 `bms.bms_quote_seller_profile_m/_h.seal_storage_ref`(VARCHAR(300), nullable) 추가. 이력 함수 `bms.fn_bms_quote_seller_profile_h_record`와 `73_bms_quote_seller_profile_h_trigger.sql`에 반영. GitLab CRM 작업 이식.
 - 2026-12-17: `20261217130000_bms_business_plan_customer_name`로 `bms.bms_business_plan_line_d.customer_name`(VARCHAR(200), NOT NULL DEFAULT '') 추가. 사업계획 행의 선택 입력 '고객사'. 라인 이력 테이블은 없어 트리거 변경 없음. GitLab CRM 작업 이식.
 - 2026-12-17: `20261217120000_bms_contract_dates`로 `bms.bms_opportunity_m/_h.expected_contract_date`, `bms.bms_contract_m/_h.contract_date`(DATE, nullable) 추가. 이력 함수 `public.fn_bms_opportunity_h_trigger`(`66_bms_opportunity_h_trigger.sql` 동기화)와 `bms.fn_bms_contract_h_record`에 새 컬럼 반영. 기존 행은 비어 있다. GitLab CRM 작업 이식.
+- 2026-12-17: 검증 전용 조직·계정 시드 `23_demo_verification_accounts.sql`(개발·데모 DB, `apply_all_seeds.sql`·`db-seed.sh`·DMS e2e 스택 목록에 추가)와 `61_demo_accounts_deactivate.sql`의 데모 `admin`·`ADMIN`·`test.id` 비활성화·운영자 확인값(`-v operator_verified`).
 - 2026-12-17: `20261217110000_bms_labor_unit_prices`로 BMS 내부인력 단가 `bms.bms_labor_unit_price_m`/`bms_labor_unit_price_h`, 이력 함수 `bms.fn_bms_labor_unit_price_h_record`와 트리거(`93_bms_labor_unit_price_h_trigger.sql`), `bms.labor-unit-price.read/manage` 권한(시드 18에도 반영)을 추가. 사업연도·인력등급 유일 인덱스. 거래 초기화 스크립트는 이 표를 기준정보로 남긴다. [기능 계약](../../docs/bms/reference/labor-unit-price.md). GitLab CRM 작업 이식.
 - 2026-12-17: `20261217100000_bms_business_codes`로 BMS 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 먼저 bms 스키마의 이력이 아닌 테이블에 저장된 business_type·industry_line·payment_term_code 값을 대응표(예: SI 구축→SI, NET30→G)로 바꾸고, 대응표 밖 계열은 Z(기타계열)로, 대응표 밖 사업구분·수금조건이 남으면 중단한다. 그 뒤 목록 밖 코드를 삭제(cm_code_h 이력 남음). `57_bms_launch_operations.sql`은 같은 목록을 넣고 `58_bms_source_uiux_reference.sql`은 코드를 등록하지 않는다. `59_bms_demo_code_values.sql`(apply_all_seeds 전용)이 데모 거래 값을 같은 대응표로 바꾼다. 목록·대응표 일치는 `db:contract:test`(TC-DB-11·12). GitLab CRM 작업 이식.
 - 2026-12-17: BMS 거래 데이터 초기화 스크립트 `scripts/bms-transaction-reset.mjs`(`pnpm db:bms-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.

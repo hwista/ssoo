@@ -137,7 +137,7 @@ export function createDmsGoLiveGatePlan({
             DMS_GO_LIVE_API_URL: `${localServerUrl}/api`,
             DMS_GO_LIVE_ADMIN_LOGIN_ID: 'admin',
             DMS_GO_LIVE_ADMIN_PASSWORD: 'admin123!',
-            DMS_GO_LIVE_EDITOR_LOGIN_ID: 'pm.kim',
+            DMS_GO_LIVE_EDITOR_LOGIN_ID: 'qa.pm',
             DMS_GO_LIVE_EDITOR_PASSWORD: 'user123!',
             ADMIN_OPERATIONAL_MUTATIONS: '1',
             DMS_OPERATIONAL_MUTATIONS: '1',

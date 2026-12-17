@@ -390,7 +390,8 @@ done
 **시드 계정 (개발 전용):**
 - 관리자: ID `admin` / Password `admin123!` (`99_user_initial_admin.sql`)
 - 데모 사용자(`pm.kim`, `am.park` 등)와 BMS UI/UX 참조 계정(`bms.uiux.*`): Password `user123!` (`11_demo_users_customers.sql`, `58_bms_source_uiux_reference.sql`)
-- `40_platform_onboarding_bootstrap.sql`은 `admin`과 데모 사용자 8개만 플랫폼 이용 상태로 등록하고 BMS/PMS/DMS/SNS 이용권을 부여합니다. `bms.uiux.*`와 새로 만든 계정은 온보딩 신청·승인을 거칩니다. 이 시드가 빠지면 `admin`도 승인 대기 상태가 되어 `/?onboarding=1` 승인함이 보이지 않습니다.
+- 검증 전용 계정(`qa.viewer`·`qa.pm`·`qa.am`, 검증 스크립트 기본 계정): Password `user123!` (`23_demo_verification_accounts.sql`)
+- `40_platform_onboarding_bootstrap.sql`은 `admin`과 데모 사용자 8개·검증 계정 3개만 플랫폼 이용 상태로 등록하고 BMS/PMS/DMS/SNS 이용권을 부여합니다. `bms.uiux.*`와 새로 만든 계정은 온보딩 신청·승인을 거칩니다. 이 시드가 빠지면 `admin`도 승인 대기 상태가 되어 `/?onboarding=1` 승인함이 보이지 않습니다.
 
 ---
 
@@ -742,6 +743,7 @@ cat .npmrc
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-17 | 검증 전용 계정(`qa.viewer`·`qa.pm`·`qa.am`) 시드 안내 추가 |
 | 2026-11-03 | `db:setup`의 pgvector 확장 생성, `db:seed`와 `apply_all_seeds.sql` 목록 일치, 시드 계정 비밀번호(`admin123!`/`user123!`)와 온보딩 부트스트랩 안내 정정 |
 | 2026-04-07 | DMS workspace env/runtime (`.env.local`, `dev:web-dms`, port 3001) 안내를 현재 구조 기준으로 추가 |
 | 2026-02-05 | **코드 품질 보장** 섹션 추가 (자동 검증 체계, 커밋 규칙, AI 협업 가이드) |

@@ -1,8 +1,8 @@
 # 실제 조직·계정 데이터 반영
 
-> 기준일: 2026-12-11 · 대상: 플랫폼 관리자와 배포 담당자
+> 기준일: 2026-12-17 · 대상: 플랫폼 관리자와 배포 담당자
 
-데모 조직(SM·DEV·PM·ADMIN 등)과 데모 계정을 실제 조직도·직원 계정으로 바꾸는 절차다. 사용자 결정(2026-12-11): 실제 데이터를 넣는다. 데모는 삭제하지 않고 비활성화한다. 실제 계정이 담긴 데이터 SQL은 저장소에 커밋한다. 조직도는 입력 양식으로 받는다.
+데모 조직(SM·DEV·PM·ADMIN 등)과 데모 계정을 실제 조직도·직원 계정으로 바꾸는 절차다. 사용자 결정(2026-12-11): 실제 데이터를 넣는다. 데모는 삭제하지 않고 비활성화한다. 조직도는 입력 양식으로 받는다. 실제 계정이 담긴 데이터 SQL은 사내 GitLab 전용 브랜치에 둔다(2026-12-17 결정, 아래 "보관").
 
 ## 구성
 
@@ -12,8 +12,9 @@
 | `packages/database/prisma/seeds/input/org-accounts-csv/` | 같은 양식의 텍스트판(오피스 없는 PC용). `안내.md`(양식 버전 줄 포함)·`조직.csv`·`직위.csv`·`계정.csv`(UTF-8)와 `작성예시/`(반영 안 함)로 구성된다. |
 | `apps/server/scripts/org-accounts-seed.mjs` | 엑셀 파일 또는 텍스트판 폴더를 검증한 뒤 데이터 SQL을 작성한다. 두 입력은 같은 규칙으로 검증한다. 서버가 이미 쓰는 `xlsx`·`bcryptjs`만 사용 |
 | `apps/server/scripts/org-accounts-seed.test.mjs` | 검증 규칙·SQL 형태 회귀 시험(`pnpm db:org-accounts:test`) |
-| `packages/database/prisma/seeds/60_org_accounts.sql` | 작성한 실제 데이터 SQL(양식을 받은 뒤 생성·커밋) |
-| `packages/database/prisma/seeds/61_demo_accounts_deactivate.sql` | 데모 계정 9개·데모 내부 조직 6개 비활성화 |
+| GitLab `LSITC_WEB/LSWIKI`의 `private/org-data` 브랜치 `60_org_accounts.sql` | 작성한 실제 데이터 SQL과 입력 사본(`input/`). 이 저장소에는 두지 않는다(아래 "보관"). |
+| `packages/database/prisma/seeds/61_demo_accounts_deactivate.sql` | 데모 `admin`·`test.id`·데모 계정·UI/UX 참조 계정과 데모 내부 조직 7개(`ADMIN` 포함) 비활성화. 운영자 확인값(`operator_verified`) 없이는 실행되지 않는다. |
+| `packages/database/prisma/seeds/23_demo_verification_accounts.sql` | 개발·데모 DB의 검증 전용 조직(`QA`)·계정(`qa.viewer`·`qa.pm`·`qa.am`). 실제 DB에는 쓰지 않는다. |
 
 두 SQL은 기존 DB에 한 번 반영하는 데이터 정리용이다. 새 DB 구성(`apply_all_seeds.sql`, `pnpm db:seed`, db-init)에는 넣지 않는다. 이 경로는 데모 계정을 전제로 한 개발·검증 동선을 그대로 쓴다.
 
@@ -59,11 +60,16 @@
      - 쉼표가 든 값은 큰따옴표로 감싼다.
      - 겸직이 여럿이면 `;`로 구분한다. 엑셀 양식도 `,`와 `;`를 모두 받는다.
 2. 검증: `pnpm db:org-accounts <채운 파일.xlsx 또는 폴더>`. 행 단위 오류를 모두 출력하고, 오류가 있으면 SQL을 만들지 않는다.
-3. 작성: `pnpm db:org-accounts <채운 파일.xlsx 또는 폴더> --out packages/database/prisma/seeds/60_org_accounts.sql`
+3. 작성: `pnpm db:org-accounts <채운 파일.xlsx 또는 폴더> --out <데이터 저장소>/60_org_accounts.sql`(아래 "보관"). 이 저장소의 `packages/database/prisma/seeds/`에는 쓰지 않는다.
    - SQL 머리글에 입력 해시를 기록한다. 폴더는 안내·조직·직위·계정 파일을 정해진 순서로 이어 계산한다.
 4. 격리 사본에서 먼저 반영한다: 개발 DB 읽기 전용 덤프 → 임시 PostgreSQL → 같은 SQL 2회 반영(2회째 이력 증가 0) → 서비스로 권한 확인. 그다음 실제 DB 반영 승인을 받는다.
-5. 실제 반영: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U ssoo -d ssoo_dev < packages/database/prisma/seeds/60_org_accounts.sql`. 이어 `61_demo_accounts_deactivate.sql`을 같은 방식으로 반영한다.
-6. 반영 후: 비밀번호 로그인 대상의 초기 비밀번호를 설정하고, 화면에서 소속·서비스·BMS 사업부를 확인한다.
+5. 실제 반영: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U ssoo -d ssoo_dev < <데이터 저장소>/60_org_accounts.sql`.
+6. 운영자 전환(순서를 지킨다. 새 계정의 비밀번호는 아무도 모르는 값이라, 데모 `admin`을 먼저 끄면 아무도 관리자로 로그인할 수 없다):
+   1. 데모 `admin`으로 로그인해 사용자 관리에서 `ssoo.admin`의 비밀번호를 정한다.
+   2. 로그아웃하고 `ssoo.admin`으로 로그인한다. 이 로그인이 `last_login_at`에 남는다.
+   3. 검증 계정(`qa.viewer`·`qa.pm`·`qa.am`)과 비밀번호 로그인 직원의 초기 비밀번호를 정한다.
+   4. `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -v operator_verified=ssoo.admin -U ssoo -d ssoo_dev < packages/database/prisma/seeds/61_demo_accounts_deactivate.sql`
+7. 반영 후: 데모 `admin`·`test.id` 로그인이 거절되는지, 화면에서 소속·서비스·BMS 사업부를 확인한다.
 
 SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라도 어긋나면 전부 되돌린다.
 
@@ -73,11 +79,13 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 
 데모 비활성화도 커밋 전에 확인한다.
 
+- `operator_verified`가 주어졌고, 그 로그인이 데모 목록 밖의 사용 가능한 플랫폼 관리자이며 한 번 이상 로그인했다.
+
 - 데모가 아닌 활성 계정이 데모 조직에 속해 있지 않다.
 - 데모가 아닌 조직이 데모 조직 아래에 없다.
 - 관리자가 남는다.
 
-## 반영 전 결정이 필요한 항목
+## 결정과 반영 상태
 
 사용자 결정(2026-12-17):
 
@@ -89,7 +97,15 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 - BMS 사업부: 조직별 명시 매핑과 직책(AM·조직장)으로 정한다([BMS 조직 매핑·직책 기반 조회 범위](../../bms/planning/2026-12-11-organization-scope-design.md), 1단계 로컬 실행본 반영). 양식 v3(조직 "BMS 사업부 키"·계정 "직책" 열)로 반영했다.
 - 데모 조직 소유 업무 자료(BMS 계약 5·고객 2, 2026-12-11 기준)는 그대로 두며, 소유 조직이 비활성이면 보이지 않는다.
 
-위 결정의 구현(운영·검증 계정 시드, 데모·`test.id` 비활성화 목록, 검증 스크립트 기본 계정, 로그인 조직 처리, GitLab 전용 계정 SQL 구성)은 아직 하지 않았다.
+구현(2026-12-17):
+
+- 운영·검증 계정: 입력 폴더(`C:\dev\ssoo-org-accounts-input`)에 `ssoo.admin`(LS ITC, 관리자)과 검증 전용 조직 `QA`(자기 자신을 BMS 사업부로 매핑, 실제 업무 자료 없음)·검증 계정 3개를 넣었다. 이메일은 발송되지 않는 예약 주소(`@ssoo.invalid`)다. 실제 DB의 검증 계정 권한은 `QA` 조직 범위이므로 실제 업무 자료를 보지 않는다.
+- 데모 비활성화: `61_demo_accounts_deactivate.sql`에 데모 `admin`·`ADMIN`·`test.id`를 넣고 운영자 확인값을 요구한다(위 절차 6).
+- 검증 스크립트: `verify-access-smoke`·`verify-access-dms`·`verify-bms-core-runtime`·`verify-bms-domain-access-runtime`·`verify-bms-secret-masking`·DMS e2e(`dms-launch-smoke`·`dms-operational-settings`·`ws021`)·DMS go-live 계약의 기본 계정을 `qa.viewer`·`qa.pm`·`qa.am`으로 바꿨다. 개발·데모 DB에는 `23_demo_verification_accounts.sql`이 같은 계정을 만든다(비밀번호 `user123!`, 교체한 데모 계정과 같은 역할·플랫폼 권한, 주 소속 `QA` + 교체한 계정의 데모 조직 겸직). 관리자 로그인ID는 환경변수(`ACCESS_VERIFY_ADMIN_LOGIN_ID`, `BMS_RUNTIME_ADMIN_LOGIN_ID`, `BMS_SECRET_AUDIT_ADMIN_LOGIN_ID`)로 바꿀 수 있다. 실제 DB에서는 관리 화면에서 정한 비밀번호를 환경변수로 넘긴다. BMS 검사 3개는 원래대로 격리 `ssoo_bms_ralph_*` DB에서만 돈다.
+- 로그인 조직 처리: `UserService.syncOrganizationFoundation`이 조직을 만들지 않고 같은 연계 키(`source_code`)의 활성 조직이 있을 때만 소속을 잇는다(`apps/server/test/common/user-organization-sync.spec.ts`).
+- 보관: 실제 계정 SQL과 입력 사본은 사내 GitLab `LSITC_WEB/LSWIKI`의 독립 브랜치 `private/org-data`에 둔다. 메인 이력과 이어지지 않으며 공개 GitHub에는 push하지 않는다. 로컬 작업 사본은 별도 저장소 `~/src/ssoo-org-data`(GitHub 원격 없음)이고, 갱신 방법은 그 브랜치의 `README.md`에 있다.
+- 실제 DB 반영(절차 5~7)은 하지 않았다. 사용자 승인 후 진행한다.
+
 
 ## 검증 기록
 
@@ -119,8 +135,21 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 - 시험 중 해제한 팀 매핑은 같은 SQL을 다시 반영해 1건만 복원됐다.
 - 사용자의 작성 폴더(`C:\dev\ssoo-org-accounts-input`, v2)는 변환기 검증을 통과한다. 남은 오류는 계정이 비어 있어 생기는 "관리자 1명 이상" 하나다.
 
+2026-12-17, 결정 구현을 두 격리 환경에서 확인했다. 근거는 `output/checkpoints/qa-accounts-20261217/`(`checks/`, `rehearsal/`)에 있다.
+
+- 개발·데모 DB(격리 `ssoo_bms_ralph_qa_accounts_20261217`, 마이그레이션 37 + 시드 43): 검증 계정 3개가 의도한 소속(주 `QA` + DEV/PM/SALES 겸직)과 서비스 권한 12개로 만들어졌다.
+  - 데모 계정과 검증 계정을 쌍으로 비교했다. `/bms/access/me`·`/dms/access/me`·`/menus/my`와 BMS 영업기회 8·계약 7·고객 6건이 세 쌍 모두 같았다. PMS 프로젝트 목록은 `viewer.han`/`qa.viewer`가 같고, `pm.kim`(6)·`am.park`(4)은 사용자 ID로 지정된 데모 프로젝트 소유·멤버 때문에 `qa.pm`(2)·`qa.am`(1)보다 많다. 이 차이에 기대는 검사는 없다.
+  - 검사 스크립트 5개를 데모 계정과 검증 계정으로 각각 실행했다. 결과는 계정과 상관없이 같았다: 비밀 마스킹 통과, 나머지 4개는 둘 다 같은 지점에서 실패했다. 실패는 계정 교체 이전부터 있던 스크립트 기대값 문제다(`/users/profile`의 `roleCode`를 예전 필드로 판정, DMS 파일 트리 시험 문서 노출 판정, BMS 등록의 업무 조직 필수, BMS 기능 수 14→18).
+- 실제 DB 사본(격리 `ssoo_bms_ralph_orgacc_rehearsal`, 실행본 `ssoo_dev` 덤프 복원, 리허설 후 삭제):
+  - 계정 SQL 2회 반영: 1회째 이력 51건 증가, 2회째 0건. 조직 9개가 `ORG-000001`~`ORG-000009`를 받았다.
+  - 61은 확인값 없이, `ssoo.admin` 로그인 전에, 데모 `admin`을 확인값으로 줬을 때 모두 거부됐다(변경 없음).
+  - 데모 `admin`으로 `ssoo.admin`·검증 계정 비밀번호를 정하고(관리 화면 API) 각 계정 로그인을 확인했다. 관리자 수정 뒤에도 소속은 그대로였다.
+  - 61을 `operator_verified=ssoo.admin`으로 2회 반영했다(2회째 변경 없음). 활성 계정은 `ssoo.admin`·검증 계정 3개, 활성 내부 조직은 실제 조직 8개 + `QA`다. 데모 `admin`·`test.id` 로그인은 401(비활성)이고 `ssoo.admin`은 관리 API를 쓴다. 데모 조직 소유 BMS 자료는 보이지 않는다(소유 조직 비활성).
+  - 덤프·리허설 비밀번호·문서 사본은 리허설 후 지웠다.
+
 ## Changelog
 
+- 2026-12-17: 결정 구현 — 운영·검증 계정 입력, 데모 `admin`·`ADMIN`·`test.id` 비활성화와 운영자 확인값, 검증 스크립트 기본 계정 교체·개발용 검증 계정 시드, 로그인 조직 자동 생성 중단, 실제 계정 SQL의 GitLab 전용 브랜치 보관. 격리 검증 기록 추가.
 - 2026-12-17: 반영 전 결정 사용자 확정 — 공용 운영 계정 `ssoo.admin`(LS ITC 소속), `test.id` 비활성화, 검증 전용 계정·조직 신설, 로그인 조직 자동 생성 중단 반영, 실제 계정 SQL은 GitLab 전용. 구현은 아직.
 - 2026-12-11: 입력 양식·변환기·데모 비활성화 SQL과 격리 검증 기록. 실제 데이터 생성·반영은 양식 수신과 결정 후 진행.
 - 2026-12-11: 오피스가 없는 PC용 텍스트판 양식(CSV 폴더)을 추가하고, 변환기가 폴더 입력을 받게 했다. 겸직 구분자로 `;`도 받는다.

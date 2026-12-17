@@ -65,7 +65,8 @@
 
 기본 runtime persona:
 
-- `viewer.han` / `user123!`
+- `qa.viewer` / `user123!`(검증 전용 계정, `23_demo_verification_accounts.sql`). 2026-12-17 이전 기본값은 `viewer.han`이었다. 같은 역할·권한이며, 주 소속은 검증 조직 `QA`이고 `DEV`를 겸직한다.
+- 실제 조직·계정이 반영된 DB에서는 데모 계정이 비활성이다. 관리 화면에서 정한 비밀번호와 운영 관리자 로그인ID를 환경변수로 넘긴다(`ACCESS_VERIFY_ADMIN_LOGIN_ID`·`ACCESS_VERIFY_ADMIN_PASSWORD`·`ACCESS_VERIFY_RUNTIME_PASSWORD`). 실제 DB의 검증 계정은 `QA` 조직 범위만 보므로 PMS 프로젝트 allow path 는 `ACCESS_VERIFY_RUNTIME_PROJECT_ID` 없이는 실패한다.
 
 의도:
 
@@ -98,6 +99,7 @@
 | 관리자 inspect | `admin` | 기본 관리자 계정 |
 | 표준 사용자 | `dev.park` | `11_demo_users_customers.sql` |
 | 조회 전용 사용자 | `viewer.han` | `11_demo_users_customers.sql` |
+| 검증 전용(조회자·매니저·사용자) | `qa.viewer`, `qa.pm`, `qa.am` | `23_demo_verification_accounts.sql`(실제 DB는 조직·계정 입력 양식) |
 | 일반 업무 사용자 | `sm.choi`, `am.park` | `11_demo_users_customers.sql` |
 
 ---
@@ -169,7 +171,7 @@ curl -s \
 ### Step 0. smoke script 선검증
 
 1. 서버가 떠 있으면 먼저 `pnpm verify:access-smoke` 를 실행합니다.
-2. 기본 demo runtime persona(`viewer.han`)가 없거나 cross-domain runtime 검증을 잠시 제외해야 하면 `pnpm verify:access-smoke --skip-runtime` 으로 baseline(admin/profile/inspect)만 먼저 확인합니다.
+2. 기본 runtime persona(`qa.viewer`)가 없거나 cross-domain runtime 검증을 잠시 제외해야 하면 `pnpm verify:access-smoke --skip-runtime` 으로 baseline(admin/profile/inspect)만 먼저 확인합니다.
 3. admin user CRUD, org bridge parity, PMS role-menu operator semantics 까지 함께 보려면 `pnpm verify:access-admin` 을 추가로 실행합니다.
 4. DMS domain regression gate 를 fixture-driven 으로 닫으려면 `pnpm verify:access-dms` 를 이어서 실행합니다.
 5. smoke script 가 실패하면 수동 inspect 전에 auth/session, PMS foreign project deny, 또는 feature guard 부터 다시 확인합니다.
@@ -330,6 +332,7 @@ deny 사례가 나오면 아래 순서로 기록합니다.
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-17 | 기본 runtime persona 를 검증 전용 계정 `qa.viewer`로 바꾸고, 실제 조직·계정 DB에서 쓰는 환경변수와 PMS allow path 제약을 추가 |
 | 2026-06-10 | DMS settings 검증 기준을 일반 사용자 personal allow + admin-only system/runtime deny 로 보정 |
 | 2026-04-15 | `pnpm verify:access-dms` fixture-driven DMS regression script 를 추가하고, temp probe document/image/attachment/local storage fixture 기반으로 `files/file/content/raw/serve-attachment/search/ask/settings/git/storage/open` matrix 를 검증하는 절차를 runbook 에 반영 |
 | 2026-04-15 | `pnpm verify:access-admin` repo-native admin regression script 를 추가하고, PMS role-menu read/update/reset semantics + admin user CRUD/org bridge parity + temp user inspect/organizationIds 검증 절차를 runbook 에 반영 |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — 조직·계정 결정 구현: 운영·검증 계정, 데모 관리자 비활성화, 로그인 조직 자동 생성 중단
+
+- **server:** `UserService.syncOrganizationFoundation`이 레거시 부서·고객사 코드로 조직을 만들지 않고, 같은 연계 키의 활성 조직이 있을 때만 소속을 잇는다(팀원 `87dd0dd6`의 해당 부분, 사용자 결정). 시험 `test/common/user-organization-sync.spec.ts` 추가.
+- **database:** 개발·데모 DB용 검증 전용 조직·계정 시드 `23_demo_verification_accounts.sql`(`qa.viewer`·`qa.pm`·`qa.am`, 교체한 데모 계정과 같은 역할·권한). `61_demo_accounts_deactivate.sql`이 데모 `admin`·`ADMIN`·`test.id`도 비활성화하고, 로그인 기록이 있는 운영 관리자를 `-v operator_verified`로 받아야 실행된다. 변환기의 데모 조직 키에 `ADMIN` 추가.
+- **ci/scripts:** 접근·BMS·DMS 검증 스크립트와 DMS e2e의 기본 계정을 검증 계정으로 바꾸고, 관리자 로그인ID 환경변수를 추가했다.
+- **docs:** [조직·계정 실데이터 가이드](common/guides/org-account-data.md)에 운영자 전환 순서, GitLab 전용 보관(`private/org-data`), 두 격리 환경의 검증 기록을 남겼다. 접근 검증 runbook·getting-started·DMS 운영·auth-system·database README·통합 인수인계를 갱신했다.
+- 검증: 격리 데모 DB에서 데모·검증 계정 쌍의 권한·메뉴·BMS 자료 목록이 같고, 검사 스크립트 결과도 계정과 상관없이 같다(기존 기대값 문제 4건은 둘 다 실패). 실제 DB 사본에서 계정 SQL 2회(2회째 변경 0)·운영자 전환·61 거부 3종·반영 2회를 확인했다. 실제 DB에는 반영하지 않았다.
+
 ## 2026-12-17 — 통합 인수인계 2절 보강
 
 - **docs:** [GitLab CRM → BMS 통합 인수인계](bms/guides/gitlab-crm-integration-handover.md) 2절을 고쳤다. 로컬 작업이 없으면 `git pull --ff-only`로 받고(팀원 커밋은 통합본 이력에 포함), 있으면 보관 후 원격에 맞춘다. 개발 DB는 `pnpm db:setup`으로 새로 만들고, 로그인·조직 시드 변경은 조율하며, 준운영 로그인은 데모 계정임을 추가했다.

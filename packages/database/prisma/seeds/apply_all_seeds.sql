@@ -83,6 +83,10 @@
 \echo 'Applying 12_org_foundation_bridge.sql...'
 \i 12_org_foundation_bridge.sql
 
+-- 23: 검증 전용 조직·계정(qa.viewer·qa.pm·qa.am, 검증 스크립트 기본 계정)
+\echo 'Applying 23_demo_verification_accounts.sql...'
+\i 23_demo_verification_accounts.sql
+
 -- 13: common permission/role foundation
 \echo 'Applying 13_permission_foundation.sql...'
 \i 13_permission_foundation.sql

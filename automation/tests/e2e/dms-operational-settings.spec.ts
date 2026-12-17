@@ -18,7 +18,7 @@ const dmsUrl = process.env.DMS_GO_LIVE_DMS_URL ?? 'http://127.0.0.1:3003';
 const apiUrl = process.env.DMS_GO_LIVE_API_URL ?? 'http://127.0.0.1:4000/api';
 const adminLoginId = process.env.DMS_GO_LIVE_ADMIN_LOGIN_ID ?? 'admin';
 const adminPassword = process.env.DMS_GO_LIVE_ADMIN_PASSWORD ?? 'admin123!';
-const editorLoginId = process.env.DMS_GO_LIVE_EDITOR_LOGIN_ID ?? 'pm.kim';
+const editorLoginId = process.env.DMS_GO_LIVE_EDITOR_LOGIN_ID ?? 'qa.pm';
 const editorPassword = process.env.DMS_GO_LIVE_EDITOR_PASSWORD ?? 'user123!';
 const mutationMode = process.env.DMS_OPERATIONAL_MUTATIONS === '1';
 

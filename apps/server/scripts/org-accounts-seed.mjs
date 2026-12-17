@@ -23,7 +23,7 @@ export const TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-3';
 /** Version 2 has no BMS division or duty columns: its input leaves the BMS mapping as it is and sets no duty. */
 export const PREVIOUS_TEMPLATE_VERSION = 'SSOO-ORG-ACCOUNT-2';
 /** Demo organizations retired by 61_demo_accounts_deactivate.sql: a real organization must not take over their key. */
-const DEMO_ORG_KEYS = new Set(['SM', 'DEV', 'PM', 'SALES', 'AM']);
+const DEMO_ORG_KEYS = new Set(['ADMIN', 'SM', 'DEV', 'PM', 'SALES', 'AM']);
 export const ORG_HEADERS = ['조직 키*', '조직명*', '유형*', '상위 조직 키', '구분*', '사용', 'BMS 사업부 키', '비고'];
 export const POSITION_HEADERS = ['직위코드*', '직위명*', '정렬순서', '사용'];
 export const ACCOUNT_HEADERS = ['로그인ID*', '이름*', '이메일*', '주 소속 조직 키*', '겸직 조직 키', '직위', '조직장', '직책', '사번', '연락처',

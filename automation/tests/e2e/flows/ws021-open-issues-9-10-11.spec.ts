@@ -52,7 +52,7 @@ interface StorageUploadResult {
 
 const USERS = {
   admin: { loginId: 'admin', password: 'admin123!' },
-  viewer: { loginId: 'viewer.han', password: 'user123!' },
+  viewer: { loginId: 'qa.viewer', password: 'user123!' },
 } satisfies Record<string, LaunchUser>;
 
 const DMS_BASE_URL = `http://127.0.0.1:${process.env.PLAYWRIGHT_DMS_PORT ?? '3003'}`;

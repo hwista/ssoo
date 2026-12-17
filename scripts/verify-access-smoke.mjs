@@ -123,7 +123,7 @@ const options = {
   adminLoginId: readOption('admin-login-id', 'ACCESS_VERIFY_ADMIN_LOGIN_ID', 'admin'),
   adminPassword: readOption('admin-password', 'ACCESS_VERIFY_ADMIN_PASSWORD', 'admin123!'),
   subjectLoginId: readOption('subject-login-id', 'ACCESS_VERIFY_SUBJECT_LOGIN_ID', 'admin'),
-  runtimeLoginId: readOption('runtime-login-id', 'ACCESS_VERIFY_RUNTIME_LOGIN_ID', 'viewer.han'),
+  runtimeLoginId: readOption('runtime-login-id', 'ACCESS_VERIFY_RUNTIME_LOGIN_ID', 'qa.viewer'),
   runtimePassword: readOption('runtime-password', 'ACCESS_VERIFY_RUNTIME_PASSWORD', 'user123!'),
   runtimeProjectId: readOption('runtime-project-id', 'ACCESS_VERIFY_RUNTIME_PROJECT_ID'),
   communityRoutePrefix: readOption(
@@ -1119,7 +1119,7 @@ Options:
   --admin-login-id=admin
   --admin-password=admin123!
   --subject-login-id=admin
-  --runtime-login-id=viewer.han
+  --runtime-login-id=qa.viewer
   --runtime-password=user123!
   --runtime-project-id=<projectId>
   --community-route-prefix=<chs|sns>

@@ -21,8 +21,8 @@ interface LaunchUser {
 
 const LAUNCH_USERS = {
   admin: { loginId: 'admin', password: 'admin123!' },
-  viewer: { loginId: 'viewer.han', password: 'user123!' },
-  editor: { loginId: 'pm.kim', password: 'user123!' },
+  viewer: { loginId: 'qa.viewer', password: 'user123!' },
+  editor: { loginId: 'qa.pm', password: 'user123!' },
 } satisfies Record<string, LaunchUser>;
 const socketFrames = new WeakMap<Page, string[]>();
 const browserFailures = new WeakMap<Page, string[]>();

@@ -38,8 +38,8 @@ async function login(loginId, password, app = 'bms') {
 }
 
 const [adminToken, viewerToken] = await Promise.all([
-  login('admin', process.env.BMS_SECRET_AUDIT_ADMIN_PASSWORD || 'admin123!', 'admin'),
-  login('viewer.han', process.env.BMS_SECRET_AUDIT_VIEWER_PASSWORD || 'user123!', 'bms'),
+  login(process.env.BMS_SECRET_AUDIT_ADMIN_LOGIN_ID || 'admin', process.env.BMS_SECRET_AUDIT_ADMIN_PASSWORD || 'admin123!', 'admin'),
+  login(process.env.BMS_SECRET_AUDIT_VIEWER_LOGIN_ID || 'qa.viewer', process.env.BMS_SECRET_AUDIT_VIEWER_PASSWORD || 'user123!', 'bms'),
 ]);
 const adminHeaders = { Authorization: `Bearer ${adminToken}`, 'x-ssoo-app': 'admin' };
 const viewerHeaders = { Authorization: `Bearer ${viewerToken}`, 'x-ssoo-app': 'bms' };

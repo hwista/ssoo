@@ -25,6 +25,7 @@ seed_files=(
   11_demo_users_customers.sql
   19_pms_asset_master.sql
   12_org_foundation_bridge.sql
+  23_demo_verification_accounts.sql
   13_permission_foundation.sql
   14_pms_project_policy_foundation.sql
   15_dms_access_policy_foundation.sql

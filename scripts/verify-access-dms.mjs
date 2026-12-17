@@ -106,7 +106,7 @@ const options = {
   baseUrl: readOption('base-url', 'ACCESS_VERIFY_BASE_URL', 'http://localhost:4000/api'),
   adminLoginId: readOption('admin-login-id', 'ACCESS_VERIFY_ADMIN_LOGIN_ID', 'admin'),
   adminPassword: readOption('admin-password', 'ACCESS_VERIFY_ADMIN_PASSWORD', 'admin123!'),
-  runtimeLoginId: readOption('runtime-login-id', 'ACCESS_VERIFY_RUNTIME_LOGIN_ID', 'viewer.han'),
+  runtimeLoginId: readOption('runtime-login-id', 'ACCESS_VERIFY_RUNTIME_LOGIN_ID', 'qa.viewer'),
   runtimePassword: readOption('runtime-password', 'ACCESS_VERIFY_RUNTIME_PASSWORD', 'user123!'),
   fixtureDir: readOption('fixture-dir', 'ACCESS_VERIFY_DMS_FIXTURE_DIR', 'verify-access'),
 };
@@ -2643,7 +2643,7 @@ Options:
   --base-url=http://localhost:4000/api
   --admin-login-id=admin
   --admin-password=admin123!
-  --runtime-login-id=viewer.han
+  --runtime-login-id=qa.viewer
   --runtime-password=user123!
   --fixture-dir=verify-access
 
