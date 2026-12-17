@@ -11,6 +11,7 @@ export interface BusinessPlanGridDraft {
   carriedContractId?: string;
   businessType: string;
   industryLine: string;
+  customerName: string;
   ownerName: string;
   region: Exclude<BmsBusinessPlanPreviewRegion, 'all'>;
   businessName: string;
@@ -22,6 +23,7 @@ export function createEmptyBusinessPlanGridDraft(): BusinessPlanGridDraft {
   return {
     businessType: '',
     industryLine: '',
+    customerName: '',
     ownerName: '담당 미지정',
     region: 'unspecified',
     businessName: '',
@@ -47,6 +49,7 @@ export function toBusinessPlanGridDraft(row: BmsBusinessPlanRow, baseYear: numbe
     rowCode: row.rowCode,
     businessType: row.businessType,
     industryLine: row.industryLine,
+    customerName: row.customerName ?? '',
     ownerName: row.ownerName,
     region: row.region,
     businessName: row.businessName,
@@ -183,6 +186,7 @@ export function toBusinessPlanRowRequest(draft: BusinessPlanGridDraft, unit = 1,
     ownerName: draft.ownerName.trim(),
     region: draft.region,
     businessName: draft.businessName.trim(),
+    customerName: draft.customerName.trim(),
     ...(draft.wbsCode.trim() ? { wbsCode: draft.wbsCode.trim() } : {}),
     monthlyRevenueAmounts: Array.from({ length: 12 }, (_, index) => amounts[index * 2] ?? 0),
     monthlyExternalCostAmounts: Array.from({ length: 12 }, (_, index) => amounts[(index * 2) + 1] ?? 0),
