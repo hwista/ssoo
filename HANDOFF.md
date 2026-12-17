@@ -1,3 +1,38 @@
+## 입력 폴더 v3·공간 확보·BMS 조직 범위 실행본 반영·push — 2026-12-17 (Claude)
+
+사용자 지시("4번을 먼저 진행하고 1번과 2번까지 진행해. 그리고 3번 진행할 거야. 필요하다면 당장 c드라이브 공간 확보까지 진행해. 특히, c드라이브의 실제 용량을 확보하도록 해."). 번호는 12-11 오후 인계의 "승인이나 결정이 필요한 일" 순서다.
+
+- 4번 입력 폴더 v3:
+  - `C:\dev\ssoo-org-accounts-input`을 v3 열로 바꿨다. v2 원본은 `output/checkpoints/org-accounts-20261217/user-input-v2-backup/`에 있다.
+  - "BMS 사업부 키"는 전선/기계ITO사업부에 자기 키, 그 아래 팀 5개에 `CM-ITO-BU`를 넣었고, LS ITC·운영본부는 비웠다.
+  - 안내·작성예시는 저장소 v3로 바꿨다. 계정은 아직 없다.
+  - `pnpm db:org-accounts /mnt/c/dev/ssoo-org-accounts-input`의 오류는 "사용 중인 관리자 계정 없음" 1건뿐이다(3번 결정 대기).
+- C: 공간: Docker 전용 압축을 반영 전·후 두 번 했다. C: 여유는 20.35 → 47.56GiB(반영 전) → 반영 후 24.16 → 36.27GiB다.
+  - 첫 압축 뒤 `ssoo-server`가 인증서 bind 준비 전에 시작해 실패했고, 공식 Recover로 복원했다.
+  - 상세는 `docs/common/guides/storage-maintenance.md`의 2026-12-17 절.
+  - 목표 60GiB 미달. 남은 큰 항목은 이전 동결 빌드 사본(`output/private/*/build-context`)과 Postgres의 이전 QA DB들이다. 삭제와 Ubuntu 디스크 압축은 사용자 확인 대상이다.
+- 1번 실행본 반영(release `bmsscope-20261217`, HEAD `89acedb9`):
+  - 마이그레이션 `20261211120000_bms_organization_scope`를 적용하고 서버·BMS·Admin을 교체했다.
+  - 근거와 화면 결과는 `docs/bms/planning/2026-12-11-organization-scope-design.md`의 "1단계 실행본 반영"과 `output/checkpoints/bmsscope-20261217/`에 있다.
+  - 이전 컨테이너는 `ssoo-{server,bms,admin}-before-bmsscope-20261217`로 정지 보존했다. 반영 전 DB 백업은 `output/private/bmsscope-20261217/activation/database-before.dump`다.
+  - 정리 단계가 등록된 만료 웹 롤백 5개(`*-before-tabbar-ro-20261210-r2`)를 지웠다.
+  - 하네스 문제와 보존 기록:
+    - 가드 r1은 manifest 사본 누락으로 실패했다.
+    - 플랫폼 가드 r1은 install/generate 없이 돌아 Prisma 타입 오류가 났다(`r1-harness/`).
+    - 빌드 기록은 `build-images.py`의 문장 위치 오류로 이미지 3개가 빠졌다. 빌드 4개는 모두 exit 0이었고, 태그에서 다시 확인해 기록했다(`build/result.r1-record-bug.json`, `finalize-build-record.py`).
+  - 서버 컨테이너 레이어의 DMS 협업 상태 파일(`.dms-collaboration-state.json`, system 템플릿 push-failed 상태)은 새 서버로 옮겼다. 이 파일을 볼륨으로 옮기는 것은 남은 과제다.
+  - 남은 것:
+    - `runtime-admission.json`(다음 반영의 기준 파일)은 만들지 않았다. 이전 절차는 `reviewed-source-overlay.json`에 `approved: true`를 요구하는데, 별도 검토 없이 이를 쓰는 것을 도구가 막았다. 사용자가 검토 기록 방식을 정해야 한다.
+    - 그때까지 다음 반영의 기준은 `output/checkpoints/bmsscope-20261217/activation/result.json`과 `plan.json`이다.
+    - 실행본에서 저장 흐름(매핑·공유·실행 팀 변경)과 다른 계정 범위는 검수하지 않았다.
+    - `ssoo-db-init` 컨테이너는 이전 이미지 그대로다.
+- 2번 push: 사용자 결정("그대로 양쪽 push", 실제 조직명 공개 허용)으로 GitHub·GitLab에 올린다. 결과는 아래 줄에 적는다.
+- 3번 결정 대기:
+  - (1) 시스템 운영자 계정·소속 방식
+  - (3) `test.id` 처리
+  - (4) 데모 계정을 쓰는 검증 스크립트의 대체 계정
+  - 매출 배분 단위
+
 ## 남은 점 처리·조직/계정 실데이터 준비 — 2026-12-11 오후 (Claude)
 
 사용자 지시("남은 점 모두 처리하도록 하고 … 조직 구조와 계정쪽을 실제 데이터에 맞게 넣고 시드 데이터 스크립트 등도 만들어서 데이터 한번 정리"). 답변: 실계정은 시드 SQL에 넣어 커밋, 데모는 비활성(삭제 아님), 운영자 계정 방식은 검토 필요, 조직도는 입력 양식부터. push·실행본 교체 없음.

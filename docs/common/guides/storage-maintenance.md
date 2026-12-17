@@ -1,6 +1,6 @@
 # Docker 및 Windows 공간 관리
 
-> 최종 업데이트: 2026-12-09
+> 최종 업데이트: 2026-12-17
 
 ## 실행 주체와 완료 기준
 
@@ -115,6 +115,7 @@ Get-ScheduledTask -TaskName 'SSOO-Storage-*'
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-17 | BMS 조직 범위 반영 전·후 두 차례 Docker 전용 압축 결과와 압축 후 서버 인증서 bind 복원 실패·Recover 기록 |
 | 2026-12-09 | 별도 로컬 교체 경로의 검증된 배포 등록과 명시 소유한 만료 웹 롤백·별칭 정리를 공용 보존 이력에 연결. 실제 데이터·미등록 컨테이너는 보호 |
 | 2026-12-07 | 예약 압축 조건을 매시간 재확인하도록 수정하고 trim 절대 경로 및 복원 후 완료 기록을 적용. 설치본 갱신·실제 압축 결과는 별도 실행 증거로 확인 |
 | 2026-12-02 | 통합 QA 이미지 생성 후 C: 사후 검사 실패를 보존하고, 승인된 구 웹 QA44개·미사용 캐시 정리 및 Docker 전용 압축·51개 컨테이너 복구 기록 |
@@ -126,6 +127,20 @@ Get-ScheduledTask -TaskName 'SSOO-Storage-*'
 | 2026-10-26 | 로컬·CI 필수 Docker 정리, 배포 묶음 보존·만료, Windows 유휴 유지보수와 놓친 일정 재시도 추가 |
 | 2026-10-26 | 최신 GitLab의 AI 리뷰 작업 제거와 검증 이미지 10GiB 검사 위에 자동 정리 변경 통합 |
 
+
+## 2026-12-17 BMS 조직 범위 반영 전·후 공간 반환
+
+사용자 지시("c드라이브의 실제 용량을 확보")에 따라 Ubuntu를 유지한 채 Docker 전용 압축을 두 번 실행했다. 두 번 모두 기존 관리자 예약 작업 `SSOO-Storage-GridUxReclaim-20261112`를 썼다. Ubuntu 디스크(`ext4.vhdx` 약 193GB, sparse 아님)는 압축하려면 WSL을 종료해야 하고 12-07 시도가 실패했으므로 이번에는 다루지 않았다.
+
+- 반영 전: 사용하지 않는 빌드 캐시 31.83GB를 정리했다(Docker 내부 수치). 이어서 압축해 VHDX가 75.20 → 43.05GB가 되었고, C: 여유는 21,852,049,408 → 51,066,396,672bytes(20.35 → 47.56GiB)가 되었다.
+  - 예약 작업의 복원 단계에서 `ssoo-server`만 시작에 실패해 `recovery-required`가 남았다. 원인은 Docker 재시작 직후 Ubuntu 파일 bind(`/run/secrets/ssoo_tls_ca`)가 아직 없던 것이다.
+  - 잠시 뒤 같은 bind가 정상임을 확인하고 공식 `maintain.ps1 -Mode Recover`로 `recovered`를 받았다. marker는 자동으로 지워졌다.
+  - 압축 전 기준과 비교해 37개 컨테이너의 ID·이미지·실행 상태 차이가 0이었고, 6개 health가 200이었다.
+- 반영 후: 빌드가 만든 캐시 16.78GB를 정리하고 다시 압축했다. VHDX는 59.42 → 45.89GB가 되었고, C: 여유는 25,945,841,664 → 38,950,305,792bytes(24.16 → 36.27GiB, 실제 반환 13,004,464,128bytes)가 되었다. 이번에는 복원까지 자동으로 끝났다(`runtimeRestored=true`). 35개 컨테이너 차이 0, health 6개 200.
+- 목표 60GiB에는 못 미친다(`targetMet=false`).
+  - 남은 큰 항목은 Ubuntu VHDX 안의 이전 동결 빌드 사본(`output/private/*/build-context`, 각 5~8GB)과 Postgres의 이전 QA 데이터베이스들이다.
+  - 둘 다 지워도 Ubuntu 압축이나 다음 Docker 압축 없이는 C:로 돌아오지 않는다. 삭제는 사용자 확인 대상이다.
+- 근거: `output/checkpoints/space-reclaim-20261217/`(`result.json`, `recover.log`, `verified.json`), `output/checkpoints/space-reclaim-20261217-post/`(`result.json`, `verified.json`).
 
 ## 2026-12-07 재부팅 복구와 공간 반환 결과
 
