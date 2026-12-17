@@ -71,7 +71,7 @@
 의도:
 
 1. 관리자 로그인 자동화
-2. `GET /api/users/profile` legacy field contract 확인
+2. `GET /api/users/profile` legacy field contract 확인 (`userTypeCode`·`isAdmin`은 없어야 하고, 계정 화면의 시스템 역할 표시용 `roleCode`는 있어야 함)
 3. `GET /api/access/ops/inspect` 성공 경로 확인
 4. PMS runtime 경계 확인 (`/api/menus/my`, 접근 가능한 프로젝트 allow, foreign project deny)
 5. SNS runtime 경계 확인 (`/api/sns/access/me`, `/api/sns/feed`, post create deny)
@@ -332,6 +332,7 @@ deny 사례가 나오면 아래 순서로 기록합니다.
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-17 | 검사 기대값을 현재 계약에 맞춤: 프로필 `roleCode` 허용, 견적 미지원 작업 없음, DMS 숨김 경로는 서버 `instanceEnv`가 `local-test`면 적용하지 않음(서버와 같은 규칙) |
 | 2026-12-17 | 기본 runtime persona 를 검증 전용 계정 `qa.viewer`로 바꾸고, 실제 조직·계정 DB에서 쓰는 환경변수와 PMS allow path 제약을 추가 |
 | 2026-06-10 | DMS settings 검증 기준을 일반 사용자 personal allow + admin-only system/runtime deny 로 보정 |
 | 2026-04-15 | `pnpm verify:access-dms` fixture-driven DMS regression script 를 추가하고, temp probe document/image/attachment/local storage fixture 기반으로 `files/file/content/raw/serve-attachment/search/ask/settings/git/storage/open` matrix 를 검증하는 절차를 runbook 에 반영 |

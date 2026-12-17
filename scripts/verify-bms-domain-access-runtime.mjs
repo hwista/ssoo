@@ -118,14 +118,49 @@ async function cleanup(client) {
     select
       (select count(*)::int from bms.bms_cost_plan_ams_external_monthly_d where target_year = $1 and vendor_name = $2) as extended,
       (select count(*)::int from bms.bms_cost_plan_ams_vendor_wbs_r where target_year = $1 and vendor_name = $2) as mapping,
-      (select count(*)::int from bms.bms_cost_plan_ams_source_vendor_m where target_year = $1 and vendor_name = $2) as source_vendor
+      (select count(*)::int from bms.bms_cost_plan_ams_source_vendor_m where target_year = $1 and vendor_name = $2) as source_vendor,
+      (select count(*)::int from bms.bms_contract_m where customer_name = $2 and is_active = true) as contracts
   `, [targetYear, marker]);
-  assert(Number(residue.rows[0].extended) === 0 && Number(residue.rows[0].mapping) === 0 && Number(residue.rows[0].source_vendor) === 0, 'disposable AMS runtime rows were not cleaned');
+  assert(Number(residue.rows[0].extended) === 0 && Number(residue.rows[0].mapping) === 0 && Number(residue.rows[0].source_vendor) === 0 && Number(residue.rows[0].contracts) === 0, 'disposable AMS runtime rows were not cleaned');
 }
 
 const client = new Client({ connectionString: targetUrl.toString() });
 await client.connect();
 let sourceVendorId;
+let fixtureAdminToken;
+const fixtureContractIds = [];
+
+// AMS source WBS come from confirmed AMS contracts the owner organization can see. Demo contracts have no owner
+// organization, so the check creates its own two contracts in the chosen organization and removes them afterwards.
+function amsContractPayload(ownerOrganizationId, index) {
+  return {
+    ownerOrganizationId,
+    customerName: marker,
+    contractName: `${marker} AMS ${index}`,
+    ownerName: 'S8 Runtime',
+    businessType: 'A',
+    industryLine: marker,
+    region: 'domestic',
+    status: 'review',
+    contractDate: `${targetYear}-01-01`,
+    contractStartDate: `${targetYear}-01-01`,
+    contractEndDate: `${targetYear}-12-31`,
+    wbsCode: `WBS-${targetYear}-AMS-${index}`,
+    specialDiscountType: 'amount',
+    specialDiscountValue: 0,
+    revenueLines: [{ category: 'service', label: `${marker} AMS 매출 ${index}`, quantity: 1, unitPrice: 12_000_000, serviceType: 'external' }],
+    costLines: [{ category: 'external-cost', label: `${marker} AMS 외부원가 ${index}`, quantity: 1, unitPrice: 6_000_000, serviceType: 'external' }],
+    billingPlan: [{ billingYm: `${targetYear}/01`, revenueAmount: 12_000_000, externalCostAmount: 6_000_000 }],
+  };
+}
+
+async function removeFixtureContracts() {
+  while (fixtureContractIds.length) {
+    const id = fixtureContractIds.pop();
+    await request(`/bms/contracts/${id}/reopen`, { token: fixtureAdminToken, method: 'POST', statuses: [200, 201, 400, 404] }).catch(() => undefined);
+    await request(`/bms/contracts/${id}`, { token: fixtureAdminToken, method: 'DELETE', statuses: [200, 201, 404] }).catch(() => undefined);
+  }
+}
 try {
   await cleanup(client);
   const seedEvidence = await verifySeedIdempotency(client);
@@ -137,20 +172,51 @@ try {
     login(process.env.BMS_RUNTIME_VIEWER_LOGIN_ID || 'qa.viewer', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
   ]);
 
+  // The writer may belong to several approved organizations, so owned AMS writes name one explicitly.
+  const userOrganizations = (await request('/onboarding/business-organizations?service=bms', { token: userToken })).payload?.data;
+  const requestedOwner = process.env.BMS_RUNTIME_USER_OWNER_ORGANIZATION_ID?.trim();
+  const userOwner = Array.isArray(userOrganizations)
+    ? (requestedOwner ? userOrganizations.find((item) => item.id === requestedOwner) : userOrganizations[0])
+    : undefined;
+  assert(userOwner?.id, requestedOwner ? `user is not approved for owner organization ${requestedOwner}` : 'user has no approved BMS organization');
+  const ownerOrganizationId = userOwner.id;
+
+  fixtureAdminToken = adminToken;
+  for (const index of [1, 2]) {
+    const fixture = (await request('/bms/contracts', { token: adminToken, method: 'POST', body: amsContractPayload(ownerOrganizationId, index), statuses: [200, 201] })).payload?.data;
+    assert(fixture?.id, `AMS fixture contract ${index} was not created`);
+    fixtureContractIds.push(fixture.id);
+    const confirmedFixture = (await request(`/bms/contracts/${fixture.id}/confirm`, { token: adminToken, method: 'POST', statuses: [200, 201] })).payload?.data;
+    assert(confirmedFixture?.confirmed === true, `AMS fixture contract ${index} was not confirmed`);
+  }
+
   const access = {};
   for (const [role, token] of Object.entries({ admin: adminToken, manager: managerToken, user: userToken, viewer: viewerToken })) {
     access[role] = (await request('/bms/access/me', { token })).payload?.data;
   }
+  // Same key set as buildDomainFeatures in apps/server/src/modules/bms/access/access.service.ts.
+  const expectedFeatureKeys = [
+    'canReadBusinessYear', 'canManageBusinessYear', 'canReadLaborUnitPrice', 'canManageLaborUnitPrice',
+    'canReadContract', 'canWriteContract', 'canConfirmContract',
+    'canReadBusinessPlan', 'canWriteBusinessPlan', 'canConfirmBusinessPlan', 'canDeleteBusinessPlan',
+    'canReadCostPlan', 'canWriteCostPlan', 'canConfirmCostPlan',
+    'canReadReport', 'canConfirmReport', 'canReadQuoteSettings', 'canManageQuoteSettings',
+  ];
   const featureKeys = Object.keys(access.viewer?.features || {});
-  assert(featureKeys.length === 14, `BMS domain feature denominator expected 14, got ${featureKeys.length}`);
+  assert(
+    featureKeys.length === expectedFeatureKeys.length && expectedFeatureKeys.every((key) => featureKeys.includes(key)),
+    `BMS domain feature keys expected [${expectedFeatureKeys.join(', ')}], got [${featureKeys.join(', ')}]`,
+  );
   assertFeatures('admin', access.admin?.features, Object.fromEntries(featureKeys.map((key) => [key, true])));
   assertFeatures('manager', access.manager?.features, {
+    canReadBusinessYear: true, canManageBusinessYear: false, canReadLaborUnitPrice: true, canManageLaborUnitPrice: false,
     canWriteContract: true, canConfirmContract: true,
     canWriteBusinessPlan: true, canConfirmBusinessPlan: true, canDeleteBusinessPlan: false,
     canWriteCostPlan: true, canConfirmCostPlan: true,
     canConfirmReport: true, canManageQuoteSettings: false,
   });
   assertFeatures('user', access.user?.features, {
+    canReadBusinessYear: true, canManageBusinessYear: false, canReadLaborUnitPrice: true, canManageLaborUnitPrice: false,
     canWriteContract: true, canConfirmContract: false,
     canWriteBusinessPlan: true, canConfirmBusinessPlan: false, canDeleteBusinessPlan: false,
     canWriteCostPlan: true, canConfirmCostPlan: false,
@@ -183,7 +249,7 @@ try {
   const created = await request('/bms/cost-plan/ams/source/vendors', {
     token: userToken,
     method: 'POST',
-    body: { targetYear, vendorName: marker },
+    body: { ownerOrganizationId, targetYear, vendorName: marker },
     statuses: [200, 201],
   });
   const sourceWorkspace = created.payload?.data?.workspace;
@@ -196,7 +262,7 @@ try {
   const mapped = await request(`/bms/cost-plan/ams/source/vendors/${sourceVendorId}/wbs`, {
     token: userToken,
     method: 'PUT',
-    body: { targetYear, wbsCodes: eligibleWbs },
+    body: { ownerOrganizationId, targetYear, wbsCodes: eligibleWbs },
   });
   assert(mapped.payload?.data?.workspace?.externalCostRows?.length === 2, 'two-WBS mapping did not produce two AMS source grid rows');
   const plan = Array.from({ length: 12 }, (_, index) => 101 + index);
@@ -205,6 +271,7 @@ try {
     token: userToken,
     method: 'POST',
     body: {
+      ownerOrganizationId,
       targetYear,
       rows: eligibleWbs.map((wbsCode, index) => ({
         vendorId: sourceVendorId,
@@ -220,8 +287,9 @@ try {
   assert(sourceRows[0].monthlyPlanAmounts?.[0] === 101 && sourceRows[1].monthlyActualAmounts?.[11] === 103, 'AMS source annual grid values did not round-trip');
 
   const basis = {
+    ownerOrganizationId,
     targetYear,
-    businessType: 'AMS',
+    businessType: 'A',
     industryLine: marker,
     ownerName: 'S8 Runtime',
     region: 'domestic',
@@ -263,16 +331,18 @@ try {
   assert(!deleted.payload?.data?.workspace?.externalCostRows?.some((item) => item.vendorId === sourceVendorId), 'AMS source vendor delete did not cascade associated source cost rows');
   sourceVendorId = undefined;
 
+  await removeFixtureContracts();
   await cleanup(client);
   process.stdout.write(`${JSON.stringify({
     status: 'PASS',
     databaseName,
+    ownerOrganization: { id: userOwner.id, name: userOwner.name },
     domainFeatureCount: featureKeys.length,
     catalogPermissionCount: bmsCatalog.length,
     seedEvidence,
     roleMatrix: {
-      admin: 'all 14 domain capabilities',
-      manager: 'read/write/confirm; no business-plan delete or quote-settings manage',
+      admin: `all ${expectedFeatureKeys.length} domain capabilities`,
+      manager: 'read/write/confirm; no business-plan delete, quote-settings, business-year or labor-unit-price manage',
       user: 'read/write; confirm denied',
       viewer: 'read-only; mutation denied',
     },
@@ -281,6 +351,7 @@ try {
   }, null, 2)}\n`);
 } finally {
   try {
+    await removeFixtureContracts();
     await cleanup(client);
   } finally {
     await client.end();

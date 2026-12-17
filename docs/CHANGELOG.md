@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — 검사 스크립트 4개 기대값 정비
+
+- **scripts, docs:** 계정과 상관없이 실패하던 `verify-access-smoke`, `verify-access-dms`, `verify-bms-core-runtime`, `verify-bms-domain-access-runtime`의 기대값을 현재 서버 계약(프로필 `roleCode`, 견적 작업 지원, DMS `local-test` 숨김 규칙, BMS 소유 조직 지정·확정 시 상태 보존·기능 18개·AMS 코드)에 맞췄다. 격리 실행본에서 네 개 모두 통과했다. 근거는 [조직·계정 실데이터 가이드](common/guides/org-account-data.md) 검증 기록.
+
 ## 2026-12-17 — 로컬 실행본에 실제 조직·계정 반영, 데모 계정 비활성화
 
 - **docs:** 로컬 실행본 DB에 조직 9개·운영/검증 계정 4개를 반영하고, 운영자 전환 후 데모 `admin`·`test.id`·데모 계정과 데모 조직을 비활성화했다(백업 2회, 사용자 승인). 결과를 [조직·계정 실데이터 가이드](common/guides/org-account-data.md)와 HANDOFF에 기록했다.

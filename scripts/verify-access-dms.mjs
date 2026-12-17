@@ -100,6 +100,9 @@ const DEFAULT_USER_SURFACE_HIDDEN_PREFIXES = [
   'verify-access/',
 ];
 
+// Mirrors DmsConfigService.getUserSurfaceHiddenPathPrefixes: a local-test instance hides nothing.
+let serverInstanceEnv = null;
+
 const options = {
   dryRun: argv.includes('--dry-run'),
   help: argv.includes('--help'),
@@ -148,6 +151,8 @@ async function main(config) {
 
   try {
     adminAccessToken = await login(config.baseUrl, config.adminLoginId, config.adminPassword);
+    serverInstanceEnv = await readServerInstanceEnv(config.baseUrl, adminAccessToken);
+    console.log(`→ DMS instanceEnv: ${serverInstanceEnv}`);
     probe = await prepareProbeFixtures(
       config.baseUrl,
       adminAccessToken,
@@ -2608,13 +2613,29 @@ function parsePathPrefixList(value) {
 }
 
 function getVerificationUserSurfaceHiddenPrefixes() {
-  const configuredValue = process.env.ACCESS_VERIFY_DMS_HIDDEN_PREFIXES
-    ?? process.env.DMS_GIT_PUBLISH_IGNORED_PATH_PREFIXES;
-  if (configuredValue !== undefined) {
-    return parsePathPrefixList(configuredValue);
+  if (process.env.ACCESS_VERIFY_DMS_HIDDEN_PREFIXES !== undefined) {
+    return parsePathPrefixList(process.env.ACCESS_VERIFY_DMS_HIDDEN_PREFIXES);
+  }
+  if (serverInstanceEnv === 'local-test') {
+    return [];
+  }
+  if (process.env.DMS_GIT_PUBLISH_IGNORED_PATH_PREFIXES !== undefined) {
+    return parsePathPrefixList(process.env.DMS_GIT_PUBLISH_IGNORED_PATH_PREFIXES);
   }
 
   return DEFAULT_USER_SURFACE_HIDDEN_PREFIXES;
+}
+
+async function readServerInstanceEnv(baseUrl, adminAccessToken) {
+  const { response, data } = await requestJson(`${baseUrl}/dms/settings?includeRuntime=1`, {
+    headers: authHeaders(adminAccessToken),
+  });
+  assertStatus(response, 200, '/dms/settings GET (instanceEnv)');
+  const instanceEnv = data?.data?.runtime?.git?.instanceEnv;
+  if (typeof instanceEnv !== 'string' || !instanceEnv) {
+    throw new Error('/dms/settings GET (instanceEnv) 응답에 runtime.git.instanceEnv 가 없습니다.');
+  }
+  return instanceEnv;
 }
 
 function isVerificationUserSurfaceHiddenPath(pathValue) {

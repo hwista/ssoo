@@ -215,10 +215,15 @@ async function verifyProfileContract(baseUrl, accessToken) {
     throw new Error('/users/profile 응답이 비어 있습니다.');
   }
 
-  for (const field of ['roleCode', 'userTypeCode', 'isAdmin']) {
+  // Contract (docs/common/explanation/architecture/auth-system.md): roleCode is the read-only
+  // "system role" shown on the account page; userTypeCode and isAdmin stay removed.
+  for (const field of ['userTypeCode', 'isAdmin']) {
     if (field in profile) {
       throw new Error(`/users/profile 응답에 제거되어야 할 legacy field(${field})가 남아 있습니다.`);
     }
+  }
+  if (typeof profile.roleCode !== 'string' || !profile.roleCode) {
+    throw new Error('/users/profile 응답에 계정 화면의 시스템 역할 표시용 roleCode 가 없습니다.');
   }
 }
 
@@ -895,17 +900,11 @@ function assertBmsQuotePreview(quotePreview, opportunityId) {
     throw new Error(`/bms/opportunities/${opportunityId}/quote-preview 는 readOnly=true 여야 합니다.`);
   }
 
+  // Since 2026-08-27 every quote action (print/PDF, DMS template document, DMS save, contract conversion) is
+  // supported, so the server reports none as unavailable (docs/bms/README.md).
   assertArray(quotePreview.workflow.unavailableActions, 'BMS quote preview unavailableActions');
-  for (const action of ['BMS 직접 PDF 저장', 'BMS 직접 Word 견적서 생성']) {
-    if (!quotePreview.workflow.unavailableActions.includes(action)) {
-      throw new Error(`/bms/opportunities/${opportunityId}/quote-preview unavailableActions 에 ${action} 이 없습니다.`);
-    }
-  }
-
-  for (const action of ['DMS 저장', '계약 전환']) {
-    if (quotePreview.workflow.unavailableActions.includes(action)) {
-      throw new Error(`/bms/opportunities/${opportunityId}/quote-preview unavailableActions 에 현재 지원하는 ${action} 이 포함되어 있습니다.`);
-    }
+  if (quotePreview.workflow.unavailableActions.length > 0) {
+    throw new Error(`/bms/opportunities/${opportunityId}/quote-preview unavailableActions 에 현재 지원하는 작업이 포함되어 있습니다: ${quotePreview.workflow.unavailableActions.join(', ')}`);
   }
 
   if (!isPlainObject(quotePreview.summary) || typeof quotePreview.summary.quoteTotal !== 'number') {

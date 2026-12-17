@@ -45,6 +45,9 @@ const cleanupEvidence = {};
 let failure = null;
 let adminToken;
 let viewerToken;
+// The admin may write to several divisions, so every owned write names one explicitly.
+let ownerOrganizationId;
+const adminLoginId = process.env.BMS_RUNTIME_ADMIN_LOGIN_ID || 'admin';
 let opportunityId;
 let versionOpportunityId;
 let contractId;
@@ -63,15 +66,21 @@ try {
       statuses: [401],
     });
     [adminToken, viewerToken] = await Promise.all([
-      login(process.env.BMS_RUNTIME_ADMIN_LOGIN_ID || 'admin', process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
+      login(adminLoginId, process.env.BMS_RUNTIME_ADMIN_PASSWORD || 'admin123!'),
       login(process.env.BMS_RUNTIME_VIEWER_LOGIN_ID || 'qa.viewer', process.env.BMS_RUNTIME_USER_PASSWORD || 'user123!'),
     ]);
-    return { anonymousStatus: 401, invalidLoginStatus: 401, roles: ['admin', 'viewer'] };
+    const divisions = dataOf(await request('/bms/access/division-options', { token: adminToken }));
+    const writable = Array.isArray(divisions) ? divisions.filter((division) => division?.canWrite) : [];
+    const requested = process.env.BMS_RUNTIME_OWNER_ORGANIZATION_ID?.trim();
+    const owner = requested ? writable.find((division) => division.id === requested) : writable[0];
+    assert(owner?.id, requested ? `admin cannot write to owner organization ${requested}` : 'admin has no writable BMS division');
+    ownerOrganizationId = owner.id;
+    return { anonymousStatus: 401, invalidLoginStatus: 401, roles: ['admin', 'viewer'], ownerOrganization: { id: owner.id, name: owner.name } };
   });
 
   await check('BT-02-profile-and-shared-settings', 'Authenticated profile and shared BMS seller settings are readable from the current runtime.', async () => {
     const profile = dataOf(await request('/users/profile', { token: adminToken }));
-    assert(profile?.loginId === 'admin', `admin profile loginId mismatch: ${profile?.loginId}`);
+    assert(profile?.loginId === adminLoginId, `admin profile loginId mismatch: ${profile?.loginId}`);
     for (const key of ['userName', 'displayName', 'email', 'departmentCode', 'positionCode', 'roleCode']) {
       assert(Object.hasOwn(profile, key), `admin profile is missing ${key}`);
     }
@@ -127,7 +136,8 @@ try {
     assert(quote?.summary?.quoteTotal === 157_000_000, 'quote preview final total does not match opportunity calculation');
 
     const confirmed = dataOf(await request(`/bms/opportunities/${opportunityId}/confirm`, { token: adminToken, method: 'POST' }));
-    assert(confirmed.confirmed === true && confirmed.status === 'won', 'opportunity confirm did not lock/win the opportunity');
+    // FORM-08 (docs/bms/planning/2026-09-30-menu-functional-audit.md): confirmation locks the record and keeps the sales status.
+    assert(confirmed.confirmed === true && confirmed.status === updated.status, `opportunity confirm must lock and keep status ${updated.status}, got ${confirmed.status}`);
     await request(`/bms/opportunities/${opportunityId}`, { token: adminToken, method: 'PUT', body: updatedPayload, statuses: [400] });
     await request(`/bms/opportunities/${opportunityId}`, { token: adminToken, method: 'DELETE', statuses: [400] });
 
@@ -182,7 +192,8 @@ try {
     assert(Array.isArray(split?.lines) && split.lines.length === 2, 'billing split preview did not return two months');
 
     const confirmed = dataOf(await request(`/bms/contracts/${contractId}/confirm`, { token: adminToken, method: 'POST' }));
-    assert(confirmed.confirmed === true && confirmed.status === 'active', 'contract confirmation semantics mismatch');
+    // CTFORM-08: confirmation locks the contract and keeps the user-selected contract status.
+    assert(confirmed.confirmed === true && confirmed.status === updated.status, `contract confirm must lock and keep status ${updated.status}, got ${confirmed.status}`);
     await request(`/bms/contracts/${contractId}`, { token: adminToken, method: 'PUT', body: updatedPayload, statuses: [400] });
     await request(`/bms/contracts/${contractId}`, { token: adminToken, method: 'DELETE', statuses: [400] });
     return { contractId, lineCount: 5, billingMonths: 2, invalidBillingStatus: 400, lockedMutationStatuses: [400, 400] };
@@ -215,7 +226,7 @@ try {
     const snapshot = dataOf(await request('/bms/business-plan/plans/snapshot', {
       token: adminToken,
       method: 'POST',
-      body: { baseYear: targetYear, search: marker, planName: `${marker} 사업계획`, memo: 'current demo runtime proof' },
+      body: { ownerOrganizationId, baseYear: targetYear, search: marker, planName: `${marker} 사업계획`, memo: 'current demo runtime proof' },
     }));
     sourcePlanId = snapshot?.id;
     assert(sourcePlanId, 'business-plan snapshot did not return an id');
@@ -267,7 +278,7 @@ try {
     const carried = dataOf(await request('/bms/business-plan/plans/carry-forward', {
       token: adminToken,
       method: 'POST',
-      body: { baseYear: targetYear + 1, sourceBaseYear: targetYear, search: marker, planName: `${marker} 이월` },
+      body: { ownerOrganizationId, baseYear: targetYear + 1, sourceBaseYear: targetYear, search: marker, planName: `${marker} 이월` },
     }));
     carriedPlanId = carried?.id;
     assert(carriedPlanId && carried.baseYear === targetYear + 1 && carried.confirmed === false, 'business-plan carry-forward semantics mismatch');
@@ -305,10 +316,10 @@ try {
       token: viewerToken, method: 'POST', body: { targetYear, items }, statuses: [403],
     });
     await request('/bms/cost-plan/internal-cost/source-grid', {
-      token: adminToken, method: 'POST', body: { targetYear, items: items.slice(0, 4) }, statuses: [400],
+      token: adminToken, method: 'POST', body: { ownerOrganizationId, targetYear, items: items.slice(0, 4) }, statuses: [400],
     });
     const saved = dataOf(await request('/bms/cost-plan/internal-cost/source-grid', {
-      token: adminToken, method: 'POST', body: { targetYear, items },
+      token: adminToken, method: 'POST', body: { ownerOrganizationId, targetYear, items },
     }));
     const grid = saved?.grid?.items ?? [];
     assert(grid.length === 5, `internal-cost source grid expected five items, got ${grid.length}`);
@@ -326,7 +337,7 @@ try {
       token: viewerToken, method: 'POST', body: { year: targetYear, search: marker }, statuses: [403],
     });
     const confirmed = dataOf(await request('/bms/reports/confirm', {
-      token: adminToken, method: 'POST', body: { year: targetYear, search: marker, memo: 'current demo runtime proof' },
+      token: adminToken, method: 'POST', body: { ownerOrganizationId, year: targetYear, search: marker, memo: 'current demo runtime proof' },
     }));
     const confirmationId = confirmed?.confirmation?.id;
     assert(confirmationId && confirmed.confirmation.status === 'confirmed', 'report confirmation did not return a confirmed ledger row');
@@ -431,6 +442,7 @@ function dataOf(result) {
 
 function opportunityPayload(suffix) {
   return {
+    ownerOrganizationId,
     customerName: marker,
     opportunityName: `${marker} ${suffix}`,
     ownerName: 'Ralph Core',
@@ -461,6 +473,7 @@ function opportunityPayload(suffix) {
 
 function contractPayload(suffix) {
   return {
+    ownerOrganizationId,
     customerName: marker,
     contractName: `${marker} ${suffix}`,
     ownerName: 'Ralph Core',

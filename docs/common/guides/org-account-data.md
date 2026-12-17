@@ -140,13 +140,27 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 
 - 개발·데모 DB(격리 `ssoo_bms_ralph_qa_accounts_20261217`, 마이그레이션 37 + 시드 43): 검증 계정 3개가 의도한 소속(주 `QA` + DEV/PM/SALES 겸직)과 서비스 권한 12개로 만들어졌다.
   - 데모 계정과 검증 계정을 쌍으로 비교했다. `/bms/access/me`·`/dms/access/me`·`/menus/my`와 BMS 영업기회 8·계약 7·고객 6건이 세 쌍 모두 같았다. PMS 프로젝트 목록은 `viewer.han`/`qa.viewer`가 같고, `pm.kim`(6)·`am.park`(4)은 사용자 ID로 지정된 데모 프로젝트 소유·멤버 때문에 `qa.pm`(2)·`qa.am`(1)보다 많다. 이 차이에 기대는 검사는 없다.
-  - 검사 스크립트 5개를 데모 계정과 검증 계정으로 각각 실행했다. 결과는 계정과 상관없이 같았다: 비밀 마스킹 통과, 나머지 4개는 둘 다 같은 지점에서 실패했다. 실패는 계정 교체 이전부터 있던 스크립트 기대값 문제다(`/users/profile`의 `roleCode`를 예전 필드로 판정, DMS 파일 트리 시험 문서 노출 판정, BMS 등록의 업무 조직 필수, BMS 기능 수 14→18).
+  - 검사 스크립트 5개를 데모 계정과 검증 계정으로 각각 실행했다. 결과는 계정과 상관없이 같았다: 비밀 마스킹 통과, 나머지 4개는 둘 다 같은 지점에서 실패했다. 실패는 계정 교체 이전부터 있던 스크립트 기대값 문제다(`/users/profile`의 `roleCode`를 예전 필드로 판정, DMS 파일 트리 시험 문서 노출 판정, BMS 등록의 업무 조직 필수, BMS 기능 수 14→18). 이 4개는 같은 날 기대값을 고쳐 격리 실행본에서 모두 통과했다(아래 `검사 스크립트 기대값 정비`).
 - 실제 DB 사본(격리 `ssoo_bms_ralph_orgacc_rehearsal`, 실행본 `ssoo_dev` 덤프 복원, 리허설 후 삭제):
   - 계정 SQL 2회 반영: 1회째 이력 51건 증가, 2회째 0건. 조직 9개가 `ORG-000001`~`ORG-000009`를 받았다.
   - 61은 확인값 없이, `ssoo.admin` 로그인 전에, 데모 `admin`을 확인값으로 줬을 때 모두 거부됐다(변경 없음).
   - 데모 `admin`으로 `ssoo.admin`·검증 계정 비밀번호를 정하고(관리 화면 API) 각 계정 로그인을 확인했다. 관리자 수정 뒤에도 소속은 그대로였다.
   - 61을 `operator_verified=ssoo.admin`으로 2회 반영했다(2회째 변경 없음). 활성 계정은 `ssoo.admin`·검증 계정 3개, 활성 내부 조직은 실제 조직 8개 + `QA`다. 데모 `admin`·`test.id` 로그인은 401(비활성)이고 `ssoo.admin`은 관리 API를 쓴다. 데모 조직 소유 BMS 자료는 보이지 않는다(소유 조직 비활성).
   - 덤프·리허설 비밀번호·문서 사본은 리허설 후 지웠다.
+
+### 검사 스크립트 기대값 정비 (2026-12-17)
+
+계정 교체와 상관없이 실패하던 검사 4개를 서버의 현재 계약에 맞췄다. 제품 코드는 바꾸지 않았다. 격리 실행본(`ssoo_bms_ralph_scriptfix_20261217`, 검증 계정 기본값)에서 네 개 모두 통과했다.
+
+| 검사 | 실패 원인 | 근거 | 바꾼 기대값 |
+|---|---|---|---|
+| `verify-access-smoke` | 프로필의 `roleCode`를 제거 대상으로 판정 | `auth-system.md`: 계정 화면 시스템 역할 표시에 `roleCode` 허용 | `userTypeCode`·`isAdmin`만 금지하고 `roleCode`는 필수 |
+| `verify-access-smoke` | 견적 미지원 작업에 PDF·Word 저장이 있어야 한다고 판정 | 2026-08-27부터 서버 목록이 비어 있음(인쇄/PDF·DMS 문서 지원, `docs/bms/README.md`) | 미지원 작업 목록이 비어 있어야 함 |
+| `verify-access-dms` | 시험 문서가 파일 트리에 보이면 실패 | 서버는 `instanceEnv=local-test`이면 숨김 경로를 적용하지 않음(`dms-config.service.ts`, 2026-06-08) | 관리자 설정 응답의 `instanceEnv`를 읽어 서버와 같은 규칙 적용 |
+| `verify-bms-core-runtime` | 등록에 소유 조직이 없어 `BUSINESS_ORGANIZATION_REQUIRED`, 확정 시 상태가 `won`/`active`로 바뀐다고 판정 | 조직 범위 설계(12-11), FORM-08·CTFORM-08(확정은 잠금만, 상태 보존) | 쓰기마다 관리자가 쓸 수 있는 사업부를 명시, 확정 후 상태가 수정 때 값과 같아야 함 |
+| `verify-bms-domain-access-runtime` | 기능 수 14 기대, AMS 쓰기 조직 없음, AMS 후보 WBS 0건 | 사업연도·내부인력 단가 권한 4개 추가(조회 전 역할, 관리 admin), 데모 계약은 소유 조직 없음, AMS 코드 `A` | 기능 18개를 키 목록으로 대조, 사용자 승인 조직을 명시, 확정 AMS 계약 2건을 직접 만들고 끝나면 해제·삭제 |
+
+소유 조직은 환경변수 `BMS_RUNTIME_OWNER_ORGANIZATION_ID`(핵심 검사), `BMS_RUNTIME_USER_OWNER_ORGANIZATION_ID`(도메인 검사)로 고를 수 있다. 지정하지 않으면 각 계정이 쓸 수 있는 첫 조직을 쓴다.
 
 ## Changelog
 
