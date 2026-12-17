@@ -35,6 +35,7 @@ import {
   Badge,
 } from '@ssoo/web-ui';
 
+import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { useAuthStore } from '@/stores/auth.store';
 
 export interface CustomerWorkspaceQuery {
@@ -841,6 +842,7 @@ function CustomerTable({
   isLoading: boolean;
   onNavigate: (href: string) => void;
 }) {
+  const codeLabel = useBmsCodeLabel(['group_type']);
   const gridPreferenceScope = useAuthStore((state) => state.user?.userId);
   const followCustomer = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -853,7 +855,7 @@ function CustomerTable({
         { id: 'customerName', dataType: 'text', header: "고객명", size: 180, minSize: 180, flex: 1, accessorFn: (item) => item.customerName, cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{item.customerName}</Link></SsooGridLink></div>); } },
         { id: 'type', dataType: 'text', header: "유형", size: 120, minSize: 110, accessorFn: (item) => customerTypeLabels[item.type], cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}><Badge variant={customerTypeBadgeVariant[item.type]}>{customerTypeLabels[item.type]}</Badge></Link></SsooGridLink></div>); } },
         { id: 'ownerName', dataType: 'text', header: "담당자", size: 150, accessorFn: (item) => item.ownerName, cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-muted-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{item.ownerName}</Link></SsooGridLink></div>); } },
-        { id: 'industryLine', dataType: 'text', header: "산업", size: 140, accessorFn: (item) => item.industryLine, cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-muted-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{item.industryLine}</Link></SsooGridLink></div>); } },
+        { id: 'industryLine', dataType: 'text', header: "산업", size: 140, accessorFn: (item) => codeLabel('group_type', item.industryLine), cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-muted-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{codeLabel('group_type', item.industryLine)}</Link></SsooGridLink></div>); } },
         { id: 'latestActivityAt', dataType: 'dateString', header: "최근 활동", size: 140, accessorFn: (item) => item.latestActivityAt, cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-muted-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{formatDate(item.latestActivityAt)}</Link></SsooGridLink></div>); } },
         { id: 'nextAction', dataType: 'text', header: "다음 액션", size: 220, minSize: 220, flex: 1, accessorFn: (item) => item.nextAction, cell: ({ row: { original: item } }) => { const href = buildHref(query, { selected: item.id, view: 'customer' }); const linkClass = 'w-full'; return (<div className="text-muted-foreground"><SsooGridLink asChild><Link onClick={followCustomer} className={linkClass} href={href}>{item.nextAction || '-'}</Link></SsooGridLink></div>); } },
         { id: 'actions', align: 'left', header: "작업", size: 120, enableSorting: false, enableHiding: false, cell: ({ row: { original: item } }) => {
@@ -870,6 +872,7 @@ function CustomerTable({
 }
 
 function CustomerDetail({ customer }: { customer: BmsCustomer | null }) {
+  const codeLabel = useBmsCodeLabel(['group_type']);
   if (!customer) {
     return <div className="min-w-0 rounded-md border bg-card p-6 text-sm text-muted-foreground">선택된 고객이 없습니다.</div>;
   }
@@ -884,7 +887,7 @@ function CustomerDetail({ customer }: { customer: BmsCustomer | null }) {
             <span className="rounded bg-ssoo-content-bg px-2 py-1 text-xs font-medium text-muted-foreground">{customer.adminBoundary === 'shared-admin' ? '공용 Admin 경계' : customer.adminBoundary}</span>
           </div>
           <h2 className="mt-2 break-words text-lg font-semibold text-foreground">{customer.customerName}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{customer.code} · {customer.ownerName} · {customer.industryLine}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{customer.code} · {customer.ownerName} · {codeLabel('group_type', customer.industryLine)}</p>
         </div>
         <div className="text-right text-sm">
           <div className="font-semibold text-foreground">{customer.activityCount.toLocaleString('ko-KR')}건</div>

@@ -20,7 +20,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 
 import { BusinessPlanImport } from './BusinessPlanImport';
 import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
-import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { BusinessOrganizationFilter, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
@@ -134,6 +134,7 @@ export function BusinessPlanPreviewWorkspaceClient({
 }) {
   const isMobileViewport = useSsooMobileViewport();
   const router = useRouter();
+  const codeLabel = useBmsCodeLabel();
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.userId);
   const holdUnscopedLoad = useBmsDivisionQueryDefault({
@@ -530,11 +531,11 @@ export function BusinessPlanPreviewWorkspaceClient({
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="사업구분"><NativeSelect name="businessType" defaultValue={query.businessType} >
                 <option value="">전체</option>
-                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="계열/산업"><NativeSelect name="industryLine" defaultValue={query.industryLine} >
                 <option value="">전체</option>
-                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="국내/해외"><NativeSelect name="region" defaultValue={query.region} >
                 {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -1607,6 +1608,7 @@ function BusinessPlanTable({
   isLoading: boolean;
 }) {
   const columnCount = 4 + (years.length * 4) + 4;
+  const codeLabel = useBmsCodeLabel();
   return (
     <div className="overflow-auto">
       <Table density="compact" className="w-full min-w-[1840px]">
@@ -1638,7 +1640,7 @@ function BusinessPlanTable({
               <TableCell layout="empty" className="text-left text-muted-foreground" colSpan={columnCount}>조회된 사업계획 후보가 없습니다.</TableCell>
             </TableRow>
           ) : null}
-          {!isLoading ? rows.map((row) => <BusinessPlanRow key={row.key} row={row} years={years} />) : null}
+          {!isLoading ? rows.map((row) => <BusinessPlanRow key={row.key} row={row} years={years} codeLabel={codeLabel} />) : null}
         </TableBody>
       </Table>
     </div>
@@ -1659,14 +1661,16 @@ function AmountHeads() {
 function BusinessPlanRow({
   row,
   years,
+  codeLabel,
 }: {
   row: BmsBusinessPlanPreviewRow;
   years: BmsBusinessPlanPreviewYear[];
+  codeLabel: BmsCodeLabel;
 }) {
   return (
     <TableRow>
-      <TableCell className="font-medium text-foreground">{row.businessType}</TableCell>
-      <TableCell className="text-muted-foreground">{row.industryLine}</TableCell>
+      <TableCell className="font-medium text-foreground">{codeLabel('biz_type', row.businessType)}</TableCell>
+      <TableCell className="text-muted-foreground">{codeLabel('group_type', row.industryLine)}</TableCell>
       <TableCell className="text-muted-foreground">{row.ownerName}</TableCell>
       <TableCell className="text-muted-foreground">{regionLabels[row.region]}</TableCell>
       {years.map((year) => {

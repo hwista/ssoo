@@ -32,6 +32,7 @@ import { Badge, Button, Checkbox, Input, NativeSelect, Table, TableBody, TableCe
 
 import { BusinessOrganizationFilter, BusinessOrganizationField, isBmsDivisionFormReady, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
+import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import {
@@ -239,6 +240,7 @@ export function CostPlanPreviewWorkspaceClient({
 }) {
   const isMobileViewport = useSsooMobileViewport();
   const router = useRouter();
+  const codeLabel = useBmsCodeLabel();
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.userId);
   const holdUnscopedLoad = useBmsDivisionQueryDefault({
@@ -1537,11 +1539,11 @@ export function CostPlanPreviewWorkspaceClient({
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="사업구분"><NativeSelect name="businessType" value={filters.businessType} onChange={(event) => setFilters((current) => ({ ...current, businessType: event.target.value }))} >
                 <option value="">전체</option>
-                {businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="계열/산업"><NativeSelect name="industryLine" value={filters.industryLine} onChange={(event) => setFilters((current) => ({ ...current, industryLine: event.target.value }))} >
                 <option value="">전체</option>
-                {industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="국내/해외"><NativeSelect name="region" value={filters.region} onChange={(event) => setFilters((current) => ({ ...current, region: event.target.value as BmsCostPlanPreviewRegion }))} >
                 {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -2566,6 +2568,7 @@ function AccountingPaymentHandoffPanel({
   onSave: () => void;
   onExecute: () => void;
 }) {
+  const codeLabel = useBmsCodeLabel();
   const visibleLines = preview?.lines.slice(0, 6) ?? [];
   const latestEvidence = preview?.latestHandoff?.executionEvidence ?? [];
   const statusLabels: Record<NonNullable<BmsCostPlanAccountingPaymentPreview['latestHandoff']>['status'], string> = {
@@ -2673,12 +2676,12 @@ function AccountingPaymentHandoffPanel({
           <div key={line.key} className="rounded-md border bg-ssoo-content-bg px-3 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm font-semibold text-foreground">
-                {accountingPaymentSourceLabels[line.source]} · {line.businessType}
+                {accountingPaymentSourceLabels[line.source]} · {codeLabel('biz_type', line.businessType)}
               </div>
               <div className="min-w-0 break-words text-sm font-semibold text-ssoo-info">{formatWon(line.settlementAmount)}</div>
             </div>
             <div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-              <span>{line.industryLine} / {line.ownerName}</span>
+              <span>{codeLabel('group_type', line.industryLine)} / {line.ownerName}</span>
               <span className="sm:text-right">{line.wbsCode ?? 'WBS 미지정'}</span>
               <span>{line.vendorName ?? '내부 원가'}</span>
               <span className="sm:text-right">{line.confirmedAt ? new Date(line.confirmedAt).toLocaleString('ko-KR') : '확정 시각 없음'}</span>
@@ -2701,14 +2704,15 @@ function InputMetric({ label, value, tone }: { label: string; value: string; ton
 }
 
 function CostPlanTable({ rows, isLoading }: { rows: BmsCostPlanPreviewRow[]; isLoading: boolean }) {
+  const codeLabel = useBmsCodeLabel();
   const gridPreferenceScope = useAuthStore((state) => state.user?.userId);
 
   return (
     <SsooWorkspaceSection title="원가 상세" description="금액 단위: 억원" aria-label="원가 상세 표">
     <div className="overflow-auto">
       <SsooDataGrid<BmsCostPlanPreviewRow, unknown> fitViewport heightMode="bounded" density="compact" gridId="bms-cost-plan-diagnostics" preferenceScope={gridPreferenceScope} getRowId={(row) => row.key} selectionScopeKey={"bms-cost-plan-diagnostics"} data={rows} columns={[
-        { id: 'businessType', dataType: 'text', header: "사업구분", size: 120, minSize: 110, accessorFn: (row) => row.businessType, cell: ({ row: { original: row } }) => (<div className="font-medium text-foreground">{row.businessType}</div>) },
-        { id: 'industryLine', dataType: 'text', header: "계열/산업", size: 140, accessorFn: (row) => row.industryLine, cell: ({ row: { original: row } }) => (<div className="text-muted-foreground">{row.industryLine}</div>) },
+        { id: 'businessType', dataType: 'text', header: "사업구분", size: 120, minSize: 110, accessorFn: (row) => codeLabel('biz_type', row.businessType), cell: ({ row: { original: row } }) => (<div className="font-medium text-foreground">{codeLabel('biz_type', row.businessType)}</div>) },
+        { id: 'industryLine', dataType: 'text', header: "계열/산업", size: 140, accessorFn: (row) => codeLabel('group_type', row.industryLine), cell: ({ row: { original: row } }) => (<div className="text-muted-foreground">{codeLabel('group_type', row.industryLine)}</div>) },
         { id: 'ownerName', dataType: 'text', header: "담당자", size: 220, accessorFn: (row) => row.ownerName, cell: ({ row: { original: row } }) => (<div className="text-muted-foreground">{row.ownerName}</div>) },
         { id: 'wbsCode', dataType: 'text', header: "WBS", size: 140, accessorFn: (row) => row.wbsCode, cell: ({ row: { original: row } }) => (<div className="text-muted-foreground">{row.wbsCode ?? '-'}</div>) },
         { id: 'amsReadiness', dataType: 'text', filterValues: Object.values(amsReadinessLabels).map(value => ({ label: value, value })), header: "AMS", size: 140, accessorFn: (row) => amsReadinessLabels[row.amsReadiness], cell: ({ row: { original: row } }) => (<div>

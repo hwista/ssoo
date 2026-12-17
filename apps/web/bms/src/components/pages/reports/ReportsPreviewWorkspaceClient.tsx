@@ -20,6 +20,7 @@ import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 
 import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
+import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import { toRequiredReportsPreviewQuery, type ReportsPreviewWorkspaceQuery } from './reportsPreviewQuery';
@@ -117,6 +118,7 @@ export function ReportsPreviewWorkspaceClient({
   active?: boolean;
 }) {
   const isMobileViewport = useSsooMobileViewport();
+  const codeLabel = useBmsCodeLabel();
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.userId);
   const { access: domainAccess, error: domainAccessError, retry: retryDomainAccess, isLoading: domainAccessLoading } = useBmsDomainAccess(accessToken, query.ownerOrganizationId, active);
@@ -357,11 +359,11 @@ export function ReportsPreviewWorkspaceClient({
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="사업구분"><NativeSelect name="businessType" value={filters.businessType} onChange={(event) => setFilters((current) => ({ ...current, businessType: event.target.value }))} >
                 <option value="">전체</option>
-                {businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="계열/산업"><NativeSelect name="industryLine" value={filters.industryLine} onChange={(event) => setFilters((current) => ({ ...current, industryLine: event.target.value }))} >
                 <option value="">전체</option>
-                {industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="국내/해외"><NativeSelect name="region" value={filters.region} onChange={(event) => setFilters((current) => ({ ...current, region: event.target.value as BmsReportsPreviewRegion }))} >
                 {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -410,6 +412,7 @@ function MonthlyTrend({ months }: { months: BmsReportsMonthlyTrend[] }) {
 }
 
 function BreakdownTable({ rows, isLoading }: { rows: BmsReportsBreakdown[]; isLoading: boolean }) {
+  const codeLabel = useBmsCodeLabel(['biz_type']);
   const gridPreferenceScope = useAuthStore((state) => state.user?.userId);
 
   if (isLoading && rows.length === 0) {
@@ -423,8 +426,8 @@ function BreakdownTable({ rows, isLoading }: { rows: BmsReportsBreakdown[]; isLo
     <div className="overflow-auto">
       <SsooDataGrid<BmsReportsBreakdown, unknown> fitViewport heightMode="content" density="compact" gridId="bms-reports-breakdown" preferenceScope={gridPreferenceScope} getRowId={(row) => row.id} selectionScopeKey={"bms-reports-breakdown"} data={rows} columns={[
         { id: 'kind', dataType: 'text', filterValues: Object.values(breakdownKindLabels).map(value => ({ label: value, value })), header: "구분", size: 120, minSize: 110, accessorFn: (row) => breakdownKindLabels[row.kind], cell: ({ row: { original: row } }) => (<div className="text-muted-foreground">{breakdownKindLabels[row.kind]}</div>) },
-        { id: 'label', dataType: 'text', header: "라벨", size: 200, minSize: 200, flex: 1, accessorFn: (row) => row.label, cell: ({ row: { original: row } }) => (<div className="font-medium text-foreground">
-                <SsooGridLink asChild><Link className="text-ssoo-primary hover:underline" href={row.href}>{row.label}</Link></SsooGridLink>
+        { id: 'label', dataType: 'text', header: "라벨", size: 200, minSize: 200, flex: 1, accessorFn: (row) => row.kind === 'business-type' ? codeLabel('biz_type', row.label) : row.label, cell: ({ row: { original: row } }) => (<div className="font-medium text-foreground">
+                <SsooGridLink asChild><Link className="text-ssoo-primary hover:underline" href={row.href}>{row.kind === 'business-type' ? codeLabel('biz_type', row.label) : row.label}</Link></SsooGridLink>
               </div>) },
         { id: 'opportunityCount', dataType: 'number', align: 'right', header: "Pipeline", size: 140, accessorFn: (row) => row.opportunityCount, cell: ({ row: { original: row } }) => (<div>{row.opportunityCount}</div>) },
         { id: 'contractCount', dataType: 'number', align: 'right', header: "계약", size: 140, accessorFn: (row) => row.contractCount, cell: ({ row: { original: row } }) => (<div>{row.contractCount}</div>) },

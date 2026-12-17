@@ -6,7 +6,7 @@ import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { AlertCircle, RefreshCw, Search } from 'lucide-react';
 import type {
   BmsContractPerformanceMonth,
@@ -103,6 +103,7 @@ export function ContractPerformanceWorkspaceClient({
   const isMobileViewport = useSsooMobileViewport();
   const router = useRouter();
   const commonCodes = useBmsCommonCodeOptions(['biz_type', 'group_type']);
+  const codeLabel = useBmsCodeLabel();
   const [searchValue, setSearchValue] = useState(query.search);
   const submittedSearch = useRef<string | null>(null);
   useEffect(() => {
@@ -244,11 +245,11 @@ export function ContractPerformanceWorkspaceClient({
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="사업구분"><NativeSelect name="businessType" defaultValue={query.businessType} >
                 <option value="">전체</option>
-                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.businessTypeOptions.map((option) => <option key={option} value={option}>{codeLabel('biz_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="계열/산업"><NativeSelect name="industryLine" defaultValue={query.industryLine} >
                 <option value="">전체</option>
-                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                {currentData.summary.industryLineOptions.map((option) => <option key={option} value={option}>{codeLabel('group_type', option)}</option>)}
             </NativeSelect></SsooWorkspaceFilterField>
             <SsooWorkspaceFilterField label="국내/해외"><NativeSelect name="region" defaultValue={query.region} >
                 {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -288,6 +289,7 @@ function sourceColumn(index: number, enabled: boolean) {
 }
 
 function PerformanceTable({ items, isLoading, sourceCompatible = false }: { items: BmsContractPerformanceRow[]; isLoading: boolean; sourceCompatible?: boolean }) {
+  const codeLabel = useBmsCodeLabel();
   return (
     <div className="overflow-auto">
       <Table density="compact" className={sourceCompatible ?'w-full min-w-[3144px] table-fixed':'w-full min-w-[2920px]'}>
@@ -329,7 +331,7 @@ function PerformanceTable({ items, isLoading, sourceCompatible = false }: { item
               <TableCell layout="empty" className="text-left text-muted-foreground" colSpan={sourceCompatible ? 46 : 44}>조회된 계약대비실적이 없습니다.</TableCell>
             </TableRow>
           ) : null}
-          {!isLoading ? items.map((item) => <PerformanceRowGroup key={item.contractId} item={item} sourceCompatible={sourceCompatible} />) : null}
+          {!isLoading ? items.map((item) => <PerformanceRowGroup key={item.contractId} item={item} sourceCompatible={sourceCompatible} codeLabel={codeLabel} />) : null}
           {!isLoading && items.length > 0 ? <PerformanceTotals items={items} sourceCompatible={sourceCompatible} /> : null}
         </TableBody>
       </Table>
@@ -347,7 +349,7 @@ function MonthAmountHeads() {
   );
 }
 
-function PerformanceRowGroup({ item, sourceCompatible = false }: { item: BmsContractPerformanceRow; sourceCompatible?: boolean }) {
+function PerformanceRowGroup({ item, codeLabel, sourceCompatible = false }: { item: BmsContractPerformanceRow; codeLabel: BmsCodeLabel; sourceCompatible?: boolean }) {
   const rows = [
     { key: 'plan', label: '계획', className: 'bg-card', values: item.months.map(toPlanValues), total: toPlanValues(item.total) },
     { key: 'actual', label: '실적', className: 'bg-ssoo-info-bg', values: item.months.map(toActualValues), total: toActualValues(item.total) },
@@ -361,8 +363,8 @@ function PerformanceRowGroup({ item, sourceCompatible = false }: { item: BmsCont
           {index === 0 ? (
             <>
               {sourceCompatible ? <>
-                <TableCell style={sourceColumn(0, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{item.businessType}</TableCell>
-                <TableCell style={sourceColumn(1, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{item.industryLine}</TableCell>
+                <TableCell style={sourceColumn(0, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{codeLabel('biz_type', item.businessType)}</TableCell>
+                <TableCell style={sourceColumn(1, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{codeLabel('group_type', item.industryLine)}</TableCell>
                 <TableCell style={sourceColumn(2, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{regionLabels[item.region]}</TableCell>
                 <TableCell style={sourceColumn(3, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{item.contractName}</TableCell>
                 <TableCell style={sourceColumn(4, true)} className="lg:sticky z-10 bg-card align-top break-words" rowSpan={rows.length}>{item.wbsCode ?? '-'}</TableCell>
@@ -373,7 +375,7 @@ function PerformanceRowGroup({ item, sourceCompatible = false }: { item: BmsCont
                 </TableCell>
                 <TableCell className="align-top text-muted-foreground" rowSpan={rows.length}>
                   <div className="truncate" title={item.customerName}>{item.customerName}</div>
-                  <div className="mt-1 text-caption-2xs text-muted-foreground">{item.businessType} · {item.industryLine}</div>
+                  <div className="mt-1 text-caption-2xs text-muted-foreground">{codeLabel('biz_type', item.businessType)} · {codeLabel('group_type', item.industryLine)}</div>
                 </TableCell>
                 <TableCell className="align-top text-muted-foreground" rowSpan={rows.length}>{item.wbsCode ?? '-'}</TableCell>
               </>}
