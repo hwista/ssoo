@@ -84,6 +84,7 @@
 | [BMS·DMS·Admin readiness snapshot 계약](reference/bms-readiness-snapshot-contract.md) | owner/Admin snapshot identity, freshness, failure fallback 정본 |
 | [BMS 운영 실패 복구·비밀정보 마스킹 계약](reference/bms-operation-recovery-and-secret-masking-contract.md) | attempt correlation/retry chain, owner recovery, secret redaction, BT-21/22 정본 |
 | [BMS·DMS production runtime 계약](reference/bms-production-runtime-contract.md) | URL-first route, public/internal API, CORS, DMS Socket.IO, standard/mapped origin 정본 |
+| [GitLab CRM 작업 → BMS 통합 인수인계](guides/gitlab-crm-integration-handover.md) | 2026-12-17 팀원 CRM 커밋 23개의 BMS 대응 위치, 이름·마이그레이션 대응표, 사용자 확정 사항, 이어서 작업하는 방법, 스테이징 전환 상태 |
 | [S15 외부 입력 적용·실환경 런칭 검증 가이드](guides/go-live-external-inputs.md) | EXT-01/02 승인 packet, 실제 적용, credential-free live evidence와 최종 browser 판정 |
 | [마이그레이션 백로그](planning/backlog.md) | P0~P3 실행 항목과 완료 기준 |
 | [직접 테스트 가이드](reference/source-demo-test-guide.md) | 원천 seed, 실행 주소, 핵심 수치와 사용자 검증 순서 |

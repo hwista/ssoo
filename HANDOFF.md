@@ -1,6 +1,6 @@
 ## GitLab CRM 작업 BMS 통합·양쪽 push — 2026-12-17 (Claude)
 
-push 사전검사에서 GitLab `development`(`b5894b23`)가 로컬과 갈라져 있었다. 팀원(seulki.kim)의 커밋 26개(11-10~12-15)가 CRM 이름 기준(`bb783855`)으로 올라가 있었고, 12-11에 올린 `98b7b3a8`은 그 브랜치에 없었다. 사용자 지시("머지 해야돼 통합 진행해야 함")로 통합했다.
+push 사전검사에서 GitLab `development`(`b5894b23`)가 로컬과 갈라져 있었다. 팀원(seulki.kim)의 커밋 23개(11-10~12-15; 병합 커밋 메시지의 26은 잘못 센 숫자)가 CRM 이름 기준(`bb783855`)으로 올라가 있었고, 12-11에 올린 `98b7b3a8`은 그 브랜치에 없었다. 사용자 지시("머지 해야돼 통합 진행해야 함")로 통합했다.
 
 - 방식: 팀원 변경을 BMS 코드에 기능별로 옮긴 커밋(`343976a8`..`3507d204`, 각 커밋에 `Ported-from`)을 쌓고, `d52fd896`(strategy ours)로 GitLab 이력을 병합했다. 강제 push 없이 GitLab이 fast-forward된다.
 - 사용자 결정(2026-12-17):
@@ -22,6 +22,8 @@ push 사전검사에서 GitLab `development`(`b5894b23`)가 로컬과 갈라져 
   - 관찰(팀원 버전과 같음): 사업계획에 직접 입력한 금액은 저장·재조회 뒤에 천 단위 구분이 붙는다. 사업명이 빈 데모 행은 실적 화면 사업명 칸에 계열 코드가 보인다(서버 대체값).
   - 미검수: 견적 parity 스크립트(BT-06 고정 fixture 필요), 계정별 권한 범위, 모바일 화면.
 - 팀원 안내 필요: 팀원 작업은 통합 브랜치(`development` = 이번 push)에서 이어야 한다. CRM 이름 경로(`apps/web/crm` 등)는 더 이상 없다.
+- 인수인계 문서: [GitLab CRM 작업 → BMS 통합 인수인계](docs/bms/guides/gitlab-crm-integration-handover.md) — 팀원 커밋별 처리, CRM↔BMS 이름·마이그레이션 대응표, 이어서 작업하는 방법, 스테이징 전환 상태. `87dd0dd6`의 로그인 조직 처리 변경(조직 자동 생성 중단)은 사용자 결정 대기.
+- 스테이징: 파이프라인 #232가 verify에서 멈춤(`[release] Manifest must contain all seven services`, 스테이징 배포 기록의 `crm` 서비스). 스테이징은 팀원 CRM 버전(#231)으로 정상. 사용자 결정 "전환 계획 후 진행": 스테이징 DB 읽기 전용 조사 → CI 전환 코드 → 스테이징 DB 사본 리허설 → 보고 후 배포. 전환 전 `development` push는 verify에서 계속 멈춘다.
 
 ## 입력 폴더 v3·공간 확보·BMS 조직 범위 실행본 반영·push — 2026-12-17 (Claude)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — GitLab CRM 작업 BMS 통합 인수인계 문서
+
+- **docs:** [GitLab CRM 작업 → BMS 통합 인수인계](bms/guides/gitlab-crm-integration-handover.md)를 추가했다. 팀원 CRM 커밋 23개가 BMS의 어느 커밋·경로로 옮겨졌는지(또는 왜 반영하지 않았는지), CRM↔BMS 이름·마이그레이션 대응표, 사용자 확정 사항 4건, 통합된 `development`에서 이어 작업하는 방법, 사내 스테이징 전환 상태를 정리했다. 병합 커밋 메시지와 HANDOFF의 "26개"는 23개로 바로잡았다. `87dd0dd6`의 로그인 조직 처리 변경은 사용자 결정 전까지 보류로 기록했다.
+
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 (BMS 화면: 사업계획·실적, Admin)
 
 - 사업계획 등록 그리드(원천 호환) 원 단위 입력과 엑셀 붙여넣기 보완(사용자 결정):
