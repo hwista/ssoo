@@ -13,9 +13,10 @@ import { QuoteSettingsModule } from '../quote-settings/quote-settings.module.js'
 import { BmsOperationAttemptModule } from '../operations/operation-attempt.module.js';
 import { ContractController } from './contract.controller.js';
 import { ContractService } from './contract.service.js';
+import { VendorQuoteModule } from '../vendor-quote/vendor-quote.module.js';
 
 @Module({
-  imports: [BmsOwnerLookupModule, DmsAccessModule, AccessFoundationModule, DatabaseModule, BmsAccessModule, QuoteSettingsModule, FileModule, TemplatesModule, DmsBmsContractLifecycleModule, BmsOperationAttemptModule],
+  imports: [BmsOwnerLookupModule, DmsAccessModule, AccessFoundationModule, DatabaseModule, BmsAccessModule, QuoteSettingsModule, FileModule, TemplatesModule, DmsBmsContractLifecycleModule, BmsOperationAttemptModule, VendorQuoteModule],
   controllers: [ContractController, ContractApprovalController],
   providers: [ContractService, ContractApprovalService],
   exports: [ContractService],

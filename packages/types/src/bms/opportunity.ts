@@ -42,6 +42,8 @@ export interface BmsOpportunityLine {
   revenueLinked?: boolean;
   linkedCostLineId?: string;
   revenueUnitPrice?: number;
+  /** 라인 메모(예: 출처 업체 견적서 파일명) */
+  memo?: string;
 }
 
 export interface BmsOpportunityUpsertLine {
@@ -60,6 +62,8 @@ export interface BmsOpportunityUpsertLine {
   revenueLinked?: boolean;
   linkedCostLineId?: string;
   revenueUnitPrice?: number;
+  /** 라인 메모(예: 출처 업체 견적서 파일명) */
+  memo?: string;
 }
 
 export interface BmsOpportunityUpsertRequest {

@@ -1,7 +1,7 @@
 import type { BmsOwnerLookupQuery } from '@ssoo/types/bms';
 import { BmsOwnerLookupService } from '../owner-lookup/owner-lookup.service.js';
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import type { BmsContractListQuery } from '@ssoo/types/bms';
 import type { Response as ExpressResponse } from 'express';
 import { success } from '../../../common/index.js';
@@ -12,6 +12,7 @@ import { formatContentDisposition } from '../../dms/file/file.constants.js';
 import { BmsDomainFeatureGuard } from '../access/bms-domain-feature.guard.js';
 import { RequireBmsDomainFeature } from '../access/require-bms-domain-feature.decorator.js';
 import { ContractService } from './contract.service.js';
+import { type UploadedVendorQuoteFile, VendorQuoteExtractService, VendorQuoteFileInterceptor } from '../vendor-quote/vendor-quote-extract.service.js';
 import {
   BmsBillingSplitPreviewDto,
   BmsContractBillingActualUpsertDto,
@@ -30,6 +31,7 @@ export class ContractController {
   constructor(
     private readonly contractService: ContractService,
     private readonly ownerLookup: BmsOwnerLookupService,
+    private readonly vendorQuoteExtractService: VendorQuoteExtractService,
   ) {}
 
   @Get('owners/lookup')
@@ -76,6 +78,16 @@ export class ContractController {
   @ApiOkResponse({ description: '계약 기간과 총액 기준 청구계획 분할 후보' })
   async billingSplitPreview(@Body() body: BmsBillingSplitPreviewDto) {
     return success(this.contractService.previewBillingSplit(body));
+  }
+
+  @Post('vendor-quote-extract')
+  @RequireBmsDomainFeature('canWriteContract')
+  @UseInterceptors(VendorQuoteFileInterceptor)
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: '업체 견적서에서 원가 품목 추출 (저장하지 않음)' })
+  @ApiOkResponse({ description: '미리보기용 견적 품목, 공급업체, 합계 비교 안내' })
+  async extractVendorQuote(@UploadedFile() file: UploadedVendorQuoteFile | undefined) {
+    return success(await this.vendorQuoteExtractService.extract(file));
   }
 
   @Post()

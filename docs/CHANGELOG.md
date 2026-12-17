@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — BMS 업체 견적서 불러오기와 원가 라인 메모
+
+- 영업기회 등록·수정의 예상원가와 계약 등록·수정의 원가 영역에 '업체 견적서 불러오기' 버튼을 추가했다. 매입 업체 견적서(PDF·Word(docx)·Excel(xlsx·xls)·CSV, 10MB 이하)를 올리면 서버가 글자를 뽑고 사내 Azure AI가 품목·수량·단가·금액·공급업체·견적일자·합계를 정리한다.
+- 결과는 미리보기 표로 보여 준다. 사용자는 품목마다 상품원가/외부용역원가를 고르고, 품목명·수량·단가·금액을 고치거나 품목을 빼고 '원가에 추가'를 누른다. 선택 품목 합계와 견적서 합계(VAT 별도)가 다르거나 할인(음수) 행을 뺐으면 안내 문구를 보여 준다. 원가 라인은 화면의 '저장'을 눌러야 저장된다.
+- 서버는 견적서를 저장하지 않는다: `POST /api/bms/opportunities/vendor-quote-extract`(`canCreateOpportunity`), `POST /api/bms/contracts/vendor-quote-extract`(`canWriteContract`)가 multipart `file`을 받아 품목 후보만 돌려준다(`VendorQuoteExtractService`, 글자 추출은 DMS `extractTextFromFile` 재사용). 보안이 적용된 문서, 글자가 없는 스캔본·사진, AI 연결 실패는 각각 안내 오류로 돌려준다. 견적서 안의 지시문은 따르지 않도록 AI에 지시한다.
+- 원가 라인에 메모를 추가했다. 불러온 품목은 메모에 `업체 견적서: {공급업체} · {파일명}`을 채우고, 영업기회·계약 원가 표의 '메모' 칸에서 보고 고칠 수 있다. API 라인 타입(`BmsOpportunityLine`·`BmsContractLine`·upsert line)에 `memo`(500자 이하)를 추가했고, 기존 `bms_opportunity_line_d`·`bms_contract_line_d.memo` 컬럼을 쓰므로 DB 마이그레이션은 없다.
+- GitLab CRM 작업 `f73d7723`을 BMS 경로로 다시 적용했다(통합 인수인계 3절 대응표). 계약 원가 불러오기도 행 추가와 같이 계약일자를 먼저 요구한다.
+- 로컬 확인: 견적서 대화상자·미리보기·원가에 추가 흐름과 메모 저장·조회를 확인했다. 로컬 `.env`의 Azure 자격 증명으로는 AI 토큰을 받을 수 없어 실제 AI 정리 결과는 운영(또는 자격 증명이 있는 환경)에서 확인해야 한다.
 ## 2026-12-18 — 로그인 조직 처리 서버를 로컬 실행본에 반영
 
 - **docs:** 로그인·사용자 동기화가 기존 조직에만 소속을 잇는 서버 코드(HEAD `542ba767`)를 로컬 실행본에 반영했다. 서버 컨테이너만 바꿨고 마이그레이션은 없다. 교체 중 DB를 백업하고 복원을 증명했으며 표 변경은 0이다. 웹 5개와 db-init은 그대로이고 이전 서버는 정지 상태로 보존했다. [조직·계정 실데이터 가이드](common/guides/org-account-data.md)와 HANDOFF에 기록했다.

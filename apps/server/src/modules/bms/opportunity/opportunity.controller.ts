@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import type { BmsOpportunityListQuery, BmsOpportunityOwnerLookupQuery } from '@ssoo/types/bms';
 import type { Response as ExpressResponse } from 'express';
 import { success } from '../../../common/index.js';
@@ -22,6 +22,7 @@ import {
   BmsQuoteDmsDocumentLifecycleExecutionDto,
 } from './dto/opportunity.dto.js';
 import { OpportunityService } from './opportunity.service.js';
+import { type UploadedVendorQuoteFile, VendorQuoteExtractService, VendorQuoteFileInterceptor } from '../vendor-quote/vendor-quote-extract.service.js';
 
 @ApiTags('bms-opportunities')
 @ApiBearerAuth()
@@ -31,6 +32,7 @@ export class OpportunityController {
   constructor(
     private readonly opportunityService: OpportunityService,
     private readonly accessService: BmsAccessService,
+    private readonly vendorQuoteExtractService: VendorQuoteExtractService,
   ) {}
 
   @Get()
@@ -228,6 +230,16 @@ export class OpportunityController {
   @ApiOkResponse({ description: 'BMS 영업기회 상세' })
   async detail(@Param('id') id: string) {
     return success(await this.opportunityService.getOpportunity(id));
+  }
+
+  @Post('vendor-quote-extract')
+  @RequireBmsOpportunityFeature('canCreateOpportunity')
+  @UseInterceptors(VendorQuoteFileInterceptor)
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: '업체 견적서에서 원가 품목 추출 (저장하지 않음)' })
+  @ApiOkResponse({ description: '미리보기용 견적 품목, 공급업체, 합계 비교 안내' })
+  async extractVendorQuote(@UploadedFile() file: UploadedVendorQuoteFile | undefined) {
+    return success(await this.vendorQuoteExtractService.extract(file));
   }
 
   @Post()

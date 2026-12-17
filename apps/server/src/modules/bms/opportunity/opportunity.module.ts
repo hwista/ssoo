@@ -11,12 +11,13 @@ import { TemplatesModule } from '../../dms/templates/templates.module.js';
 import { BmsAccessModule } from '../access/access.module.js';
 import { ContractModule } from '../contract/contract.module.js';
 import { QuoteSettingsModule } from '../quote-settings/quote-settings.module.js';
+import { VendorQuoteModule } from '../vendor-quote/vendor-quote.module.js';
 import { BmsOperationAttemptModule } from '../operations/operation-attempt.module.js';
 import { OpportunityController } from './opportunity.controller.js';
 import { OpportunityService } from './opportunity.service.js';
 
 @Module({
-  imports: [BmsOwnerLookupModule, DatabaseModule, CommonAiIndexModule, UserModule, CodeModule, FileModule, TemplatesModule, DmsBmsQuoteLifecycleModule, DmsBmsOpportunityContractLifecycleModule, BmsAccessModule, ContractModule, QuoteSettingsModule, BmsOperationAttemptModule],
+  imports: [BmsOwnerLookupModule, DatabaseModule, CommonAiIndexModule, UserModule, CodeModule, FileModule, TemplatesModule, DmsBmsQuoteLifecycleModule, DmsBmsOpportunityContractLifecycleModule, BmsAccessModule, ContractModule, QuoteSettingsModule, BmsOperationAttemptModule, VendorQuoteModule],
   controllers: [OpportunityController],
   providers: [OpportunityService],
   exports: [OpportunityService],

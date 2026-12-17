@@ -2659,7 +2659,7 @@
       "counts": {
         "newSharedGridSites": 10,
         "existingSharedGridImproved": 1,
-        "retainedJsxTables": 23,
+        "retainedJsxTables": 24,
         "retainedPrintHtmlTables": 4
       },
       "verification": {
@@ -3274,6 +3274,22 @@
           "status": "implemented-awaiting-browser",
           "gridId": "bms-labor-unit-prices",
           "browserVerification": "연도 선택 → 등급/표준원가/SI판가/메모/수정·삭제 확인 → 추가 대화상자 등록 후 목록 반영; 조회 전용 권한에서 버튼 비활성; 모바일 행 대상/버튼 확인"
+        },
+        {
+          "file": "apps/web/bms/src/components/common/VendorQuoteImport.tsx",
+          "line": 204,
+          "program": "업체 견적서 불러오기 미리보기",
+          "route": "/opportunities?sourceSurface=form, /contracts?sourceSurface=form",
+          "dataSource": "vendor-quote-extract 응답 품목(local state)",
+          "rowId": "row.key",
+          "classification": "retain-simple",
+          "rationale": "대화상자 안 확인용 입력 표(포함 체크, 원가 구분, 품목·수량·단가·금액 편집). 최대 100행이고 정렬·필터·열 조작이 필요 없음.",
+          "preserve": "선택 행만 원가에 추가; 수량·단가가 있으면 금액 자동 계산; 원가 저장은 화면 저장으로만",
+          "dataMode": "local-draft-array",
+          "originalLine": 204,
+          "status": "retained-specialized",
+          "gridId": null,
+          "browserVerification": "2026-12-17 로컬 BMS 영업기회·계약 등록에서 stub 응답으로 대화상자 → 행 선택 해제 → 원가에 추가 → 원가 탭·메모 반영 확인"
         }
       ],
       "rawHtmlPrintTables": [
@@ -6107,6 +6123,9 @@
       "SsooDataGrid": 1,
       "workspace-table": 1
     },
+    "apps/web/bms/src/components/common/VendorQuoteImport.tsx": {
+      "Table": 1
+    },
     "apps/web/bms/src/components/pages/business-plan/BusinessPlanCarryContracts.tsx": {
       "SsooDataGrid": 1
     },
@@ -6134,6 +6153,9 @@
       "SsooDataGrid": 1
     },
     "apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx": {
+      "SsooDataGrid": 1
+    },
+    "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx": {
       "SsooDataGrid": 1
     },
     "apps/web/bms/src/components/pages/operations/LaunchOperationsSurface.tsx": {
@@ -6271,9 +6293,6 @@
       "SsooDataGrid": 1
     },
     "packages/web-auth/src/application-navigation-management.tsx": {
-      "SsooDataGrid": 1
-    },
-    "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx": {
       "SsooDataGrid": 1
     }
   },

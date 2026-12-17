@@ -8,6 +8,7 @@ import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwne
 import { SsooWorkspacePicker, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, ssooToast, SsooProgramLink, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceDialogContent, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceSection, SsooWorkspacePage, SsooWorkspaceResults, SsooGridLink, SsooErrorNotice, showSsooErrorAlert, SsooSearchInput, SsooEntitySearch } from '@ssoo/web-shell';
 
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
+import { VendorQuoteImportButton, type VendorQuoteCostLine } from '@/components/common/VendorQuoteImport';
 import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
 import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 
@@ -515,6 +516,8 @@ interface OpportunityDraftLine {
   revenueLinked: boolean;
   linkedCostLineId: string;
   revenueUnitPrice: string;
+  /** 라인 메모(예: 출처 업체 견적서) */
+  memo: string;
 }
 
 interface OpportunityDraft {
@@ -609,6 +612,7 @@ function createDraftLine(kind: OpportunityDraftLineKind, seed?: Partial<Opportun
     revenueLinked: seed?.revenueLinked ?? false,
     linkedCostLineId: seed?.linkedCostLineId ?? '',
     revenueUnitPrice: seed?.revenueUnitPrice ?? '',
+    memo: seed?.memo ?? '',
   };
 }
 
@@ -677,6 +681,7 @@ function createDraftFromOpportunity(item: BmsOpportunity): OpportunityDraft {
         revenueLinked: line.revenueLinked,
         linkedCostLineId: line.linkedCostLineId,
         revenueUnitPrice: line.revenueUnitPrice === undefined ? undefined : String(line.revenueUnitPrice),
+        memo: line.memo,
       }))
       : [],
     costLines: item.costLines.length > 0
@@ -696,6 +701,7 @@ function createDraftFromOpportunity(item: BmsOpportunity): OpportunityDraft {
         revenueLinked: line.revenueLinked,
         linkedCostLineId: line.linkedCostLineId,
         revenueUnitPrice: line.revenueUnitPrice === undefined ? undefined : String(line.revenueUnitPrice),
+        memo: line.memo,
       }))
       : [],
   };
@@ -868,6 +874,7 @@ function toUpsertPayload(draft: OpportunityDraft): BmsOpportunityUpsertRequest {
       revenueUnitPrice: kind === 'costLines' && line.revenueLinked
         ? parseDraftAmount(line.revenueUnitPrice) || undefined
         : undefined,
+      memo: line.memo.trim() || undefined,
     }));
 
   return {
@@ -1871,6 +1878,25 @@ export function OpportunityWorkspaceClient({
     if (!draftAdmission.current || mutationInFlight.current) return;
     setDraft((current) => current ? { ...current, [kind]: [...current[kind], createDraftLine(kind, { category })] } : current);
   };
+  // 업체 견적서에서 확인한 품목을 원가 라인 뒤에 붙인다. 저장은 화면의 '저장'으로 한다.
+  const importDraftCostLines = (lines: VendorQuoteCostLine[]) => {
+    if (!draftAdmission.current || mutationInFlight.current) return;
+    setDraft((current) => current ? {
+      ...current,
+      costLines: [
+        ...current.costLines,
+        ...lines.map((line) => createDraftLine('costLines', {
+          category: line.category,
+          label: line.label,
+          quantity: line.quantity === undefined ? undefined : String(line.quantity),
+          unitPrice: line.unitPrice === undefined ? undefined : String(line.unitPrice),
+          amount: String(line.amount),
+          serviceType: 'external',
+          memo: line.memo,
+        })),
+      ],
+    } : current);
+  };
   const removeDraftLine = (kind: OpportunityDraftLineKind, index: number) => {
     if (!draftAdmission.current || mutationInFlight.current) return;
     setDraft((current) => {
@@ -2425,6 +2451,7 @@ export function OpportunityWorkspaceClient({
               onOwnerLookupReload={() => searchOwners(submittedOwnerLookupSearch)}
               onLineChange={updateDraftLine}
               onAddLine={addDraftLine}
+              onImportCostLines={importDraftCostLines}
               onRemoveLine={removeDraftLine}
             />
           </Fragment>
@@ -2568,6 +2595,7 @@ export function OpportunityWorkspaceClient({
               onOwnerLookupReload={() => searchOwners(submittedOwnerLookupSearch)}
               onLineChange={updateDraftLine}
               onAddLine={addDraftLine}
+              onImportCostLines={importDraftCostLines}
               onRemoveLine={removeDraftLine}
             />
           ) : (
@@ -4031,6 +4059,7 @@ function OpportunityEditor({
   onOwnerLookupReload,
   onLineChange,
   onAddLine,
+  onImportCostLines,
   onRemoveLine,
 }: {
   mode: OpportunityEditorMode;
@@ -4063,6 +4092,7 @@ function OpportunityEditor({
     patch: Partial<Pick<OpportunityDraftLine, OpportunityDraftLineField>>,
   ) => void;
   onAddLine: (kind: OpportunityDraftLineKind, category?: BmsOpportunityLineCategory) => void;
+  onImportCostLines: (lines: VendorQuoteCostLine[]) => void;
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
 }) {
   const fieldId = useId();
@@ -4095,6 +4125,7 @@ function OpportunityEditor({
     onLineChange(kind, index, { ...patch, ...resolved.patch });
   };
   const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
+  const vendorQuoteImport = readOnly ? undefined : <VendorQuoteImportButton endpoint="/api/bms/opportunities/vendor-quote-extract" onApply={onImportCostLines} />;
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine);
   const paymentOptions = withCurrentCodeOption(
@@ -4245,6 +4276,7 @@ function OpportunityEditor({
               title="예상원가"
               kind="costLines"
               lines={draft.costLines}
+              action={vendorQuoteImport}
               groups={[
                 { category: 'product', label: '상품원가' },
                 { category: 'internal-cost', label: '내부용역원가' },
@@ -4436,6 +4468,7 @@ function OpportunityEditor({
             title="원가 라인"
             kind="costLines"
             lines={draft.costLines}
+            action={vendorQuoteImport}
             groups={[
               { category: 'product', label: '상품 원가' },
               { category: 'internal-cost', label: '내부용역 원가' },
@@ -4490,11 +4523,14 @@ function LineEditorGroups({
   gradeOptions,
   sourceCompatible = false,
   tabbed = false,
+  action,
 }: {
   title: string;
   kind: OpportunityDraftLineKind;
   lines: OpportunityDraftLine[];
   groups: Array<{ category: BmsOpportunityLineCategory; label: string }>;
+  /** 섹션 머리 오른쪽 버튼(예: 업체 견적서 불러오기) */
+  action?: ReactNode;
   onAddLine: (kind: OpportunityDraftLineKind, category?: BmsOpportunityLineCategory) => void;
   onLineChange: (
     kind: OpportunityDraftLineKind,
@@ -4512,7 +4548,7 @@ function LineEditorGroups({
     ? groups.filter((group) => group.category === activeCategory).slice(0, 1)
     : groups;
   return (
-    <EditorSection title={title} semanticLabel={sourceCompatible}>
+    <EditorSection title={title} action={action} semanticLabel={sourceCompatible}>
       {tabbed ? (
         <SegmentedControl aria-label={`${title.replace(' *', '')} 구분`} className="mb-3">
           {groups.map((group) => {
@@ -4586,7 +4622,7 @@ function LineEditorGroup({
   const isCost = kind === 'costLines';
   // 원가 탭은 내부/외부 용역원가를 이미 나누므로 '구분' 열을 숨긴다. 새 행은 구분 기본 serviceType을 그대로 쓴다.
   const showServiceType = isServiceLike && !(isCost && tabbed);
-  const emptyColSpan = (isServiceLike ? isCost ? 12 : 11 : isCost ? 8 : 7) - (isServiceLike && !showServiceType ? 1 : 0);
+  const emptyColSpan = (isServiceLike ? isCost ? 13 : 11 : isCost ? 9 : 7) - (isServiceLike && !showServiceType ? 1 : 0);
   const groupAmount = indexedLines.reduce((sum, { line }) => sum + getDraftLineAmount(line), 0);
 
   return (
@@ -4617,6 +4653,7 @@ function LineEditorGroup({
               {isCost ? <TableHead align="center" className="w-[128px] min-w-[128px]">매출</TableHead> : null}
               {isCost ? <TableHead align="right" className="w-[128px] min-w-[128px]">매출단가</TableHead> : null}
               <TableHead align="right" className="w-[128px] min-w-[128px]">금액</TableHead>
+              {isCost ? <TableHead className="w-[160px] min-w-[160px]">메모</TableHead> : null}
               <TableHead className="w-[64px] min-w-[64px]"><span className="sr-only">삭제</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -4680,6 +4717,11 @@ function LineEditorGroup({
                   </TableCell>
                 ) : null}
                 <TableCell className="text-right font-medium text-foreground whitespace-nowrap">{formatWon(getDraftLineAmount(line))}</TableCell>
+                {isCost ? (
+                  <TableCell layout="control">
+                    <Input variant="gridCell" aria-label="메모" value={line.memo} placeholder="메모" title={line.memo || undefined} onChange={(event) => onLineChange(kind, index, { memo: event.target.value })} />
+                  </TableCell>
+                ) : null}
                 <TableCell layout="control">
                   <Button variant="ghost" size="gridIcon" type="button" disabled={kind === 'revenueLines' && Boolean(line.linkedCostLineId)} title={line.linkedCostLineId ? '원가 연동 행' : '라인 삭제'} onClick={() => onRemoveLine(kind, index)}>
                     <Trash2 className="h-3.5 w-3.5" />

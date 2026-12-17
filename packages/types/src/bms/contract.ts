@@ -52,6 +52,8 @@ export interface BmsContractLine {
   revenueLinked?: boolean;
   linkedCostLineId?: string;
   revenueUnitPrice?: number;
+  /** 라인 메모(예: 출처 업체 견적서 파일명) */
+  memo?: string;
 }
 
 export interface BmsContractBillingPlanLine {
@@ -84,6 +86,8 @@ export interface BmsContractUpsertLine {
   revenueLinked?: boolean;
   linkedCostLineId?: string;
   revenueUnitPrice?: number;
+  /** 라인 메모(예: 출처 업체 견적서 파일명) */
+  memo?: string;
 }
 
 export interface BmsContractBillingPlanUpsertLine {

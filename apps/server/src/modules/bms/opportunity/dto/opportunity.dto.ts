@@ -121,6 +121,12 @@ export class BmsOpportunityUpsertLineDto implements BmsOpportunityUpsertLine {
   @Min(0)
   @IsOptional()
   revenueUnitPrice?: number;
+
+  @ApiPropertyOptional({ description: '라인 메모(예: 출처 업체 견적서 파일명)', maxLength: 500 })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  memo?: string;
 }
 
 export class BmsOpportunityUpsertDto implements BmsOpportunityUpsertRequest {

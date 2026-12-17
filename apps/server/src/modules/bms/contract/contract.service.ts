@@ -152,6 +152,7 @@ interface BmsContractLineLedgerRow {
   revenueLinked: boolean;
   linkedCostLineCode: string | null;
   revenueUnitPrice: bigint | null;
+  memo: string | null;
   sortOrder: number;
 }
 
@@ -273,6 +274,7 @@ interface NormalizedContractLine {
   revenueLinked: boolean;
   linkedCostLineCode: string | null;
   revenueUnitPrice: bigint | null;
+  memo: string | null;
 }
 
 interface NormalizedContractBillingPlanLine {
@@ -2565,14 +2567,14 @@ export class ContractService {
         contract_id, line_code, line_kind_code, category_code, line_label,
         quantity, unit_price, amount, margin_rate, trunc_unit,
         department, member_name, grade, service_type_code,
-        revenue_linked, linked_cost_line_code, revenue_unit_price,
+        revenue_linked, linked_cost_line_code, revenue_unit_price, memo,
         sort_order, created_by, updated_by, last_source, last_activity
       )
       values (
         ${params.contractId}, ${params.lineCode}, ${params.lineKindCode}, ${params.line.category}, ${params.line.label},
         ${params.line.quantity}, ${params.line.unitPrice}, ${params.line.amount}, ${params.line.marginRate}, ${params.line.truncUnit},
         ${params.line.department}, ${params.line.memberName}, ${params.line.grade}, ${params.line.serviceTypeCode},
-        ${params.line.revenueLinked}, ${params.linkedCostLineCode}, ${params.line.revenueUnitPrice},
+        ${params.line.revenueLinked}, ${params.linkedCostLineCode}, ${params.line.revenueUnitPrice}, ${params.line.memo},
         ${params.sortOrder}, ${params.currentUserId ?? null}, ${params.currentUserId ?? null}, 'bms.contract', 'replace-lines'
       )
     `;
@@ -2740,6 +2742,7 @@ export class ContractService {
           revenueLinked: line.revenueLinked === true,
           linkedCostLineCode: this.optionalText(line.linkedCostLineId, 80),
           revenueUnitPrice: this.normalizeOptionalBigInt(line.revenueUnitPrice, '매출 연동 단가'),
+          memo: this.optionalText(line.memo, 500),
         };
       })
       .filter((line) => line.label.length > 0 || line.amount > 0n);
@@ -2853,6 +2856,7 @@ export class ContractService {
         l.revenue_linked as "revenueLinked",
         l.linked_cost_line_code as "linkedCostLineCode",
         l.revenue_unit_price as "revenueUnitPrice",
+        l.memo as "memo",
         l.sort_order as "sortOrder"
       from bms.bms_contract_line_d l
       join bms.bms_contract_m c on c.contract_id = l.contract_id
@@ -3112,6 +3116,7 @@ export class ContractService {
       revenueLinked: row.revenueLinked || undefined,
       linkedCostLineId: row.linkedCostLineCode ?? undefined,
       revenueUnitPrice: row.revenueUnitPrice === null ? undefined : this.toNumber(row.revenueUnitPrice),
+      memo: row.memo ?? undefined,
     };
   }
 

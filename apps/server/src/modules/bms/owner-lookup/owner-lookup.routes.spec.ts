@@ -12,6 +12,7 @@ import { ContractController } from '../contract/contract.controller.js';
 import { ContractService } from '../contract/contract.service.js';
 import { OpportunityController } from '../opportunity/opportunity.controller.js';
 import { OpportunityService } from '../opportunity/opportunity.service.js';
+import { VendorQuoteExtractService } from '../vendor-quote/vendor-quote-extract.service.js';
 import { BmsOwnerLookupService } from './owner-lookup.service.js';
 
 // Real route/feature guards; only the existing capability service is stubbed here.
@@ -33,6 +34,7 @@ describe('owner lookup business capability routing', () => {
         { provide: CustomerService, useValue: {} }, { provide: ContractService, useValue: {} },
         { provide: OpportunityService, useValue: { findOwnerLookup: (query: unknown) => lookup.findCandidates(query) } },
         { provide: BmsOwnerLookupService, useValue: lookup }, { provide: BmsAccessService, useValue: access },
+        { provide: VendorQuoteExtractService, useValue: {} },
         BmsCustomerFeatureGuard, BmsDomainFeatureGuard, BmsOpportunityFeatureGuard,
       ],
     }).overrideGuard(RolesGuard).useValue({ canActivate: (context: ExecutionContext) => {

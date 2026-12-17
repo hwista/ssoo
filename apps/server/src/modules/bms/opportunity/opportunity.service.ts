@@ -144,6 +144,7 @@ interface BmsOpportunityLineLedgerRow {
   revenueLinked: boolean;
   linkedCostLineCode: string | null;
   revenueUnitPrice: bigint | null;
+  memo: string | null;
   sortOrder: number;
 }
 
@@ -228,6 +229,7 @@ interface NormalizedOpportunityLine {
   revenueLinked: boolean;
   linkedCostLineCode: string | null;
   revenueUnitPrice: bigint | null;
+  memo: string | null;
 }
 
 interface NormalizedOpportunityPayload {
@@ -278,6 +280,7 @@ interface OpportunityLineWriter {
         revenueLinked: boolean;
         linkedCostLineCode: string | null;
         revenueUnitPrice: bigint | null;
+        memo: string | null;
         sortOrder: number;
       }>;
     }): Promise<unknown>;
@@ -1446,6 +1449,7 @@ export class OpportunityService {
           ? costLineCodesByClientId.get(line.linkedCostLineCode) ?? line.linkedCostLineCode
           : null,
         revenueUnitPrice: line.revenueUnitPrice,
+        memo: line.memo,
         sortOrder: (index + 1) * 10,
       })),
       ...payload.costLines.map((line, index) => ({
@@ -1466,6 +1470,7 @@ export class OpportunityService {
         revenueLinked: line.revenueLinked,
         linkedCostLineCode: line.linkedCostLineCode,
         revenueUnitPrice: line.revenueUnitPrice,
+        memo: line.memo,
         sortOrder: (index + 1) * 10,
       })),
     ];
@@ -1503,6 +1508,7 @@ export class OpportunityService {
         revenueLinked: line.revenueLinked,
         linkedCostLineCode: line.linkedCostLineCode,
         revenueUnitPrice: line.revenueUnitPrice,
+        memo: line.memo ?? null,
         sortOrder: line.sortOrder,
       })),
     });
@@ -1570,6 +1576,7 @@ export class OpportunityService {
       revenueLinked: line.revenueLinked,
       linkedCostLineId: line.linkedCostLineCode ?? undefined,
       revenueUnitPrice: this.toOptionalBigIntNumber(line.revenueUnitPrice),
+      memo: line.memo ?? undefined,
     };
   }
 
@@ -3402,6 +3409,7 @@ export class OpportunityService {
       revenueLinked: line.revenueLinked,
       linkedCostLineId: line.linkedCostLineCode ?? undefined,
       revenueUnitPrice: this.toOptionalBigIntNumber(line.revenueUnitPrice),
+      memo: line.memo ?? undefined,
     };
   }
 
@@ -3567,6 +3575,7 @@ export class OpportunityService {
           revenueLinked: line.revenueLinked === true,
           linkedCostLineCode: this.optionalText(line.linkedCostLineId, 80),
           revenueUnitPrice: this.normalizeOptionalBigInt(line.revenueUnitPrice, '매출 연동 단가'),
+          memo: this.optionalText(line.memo, 500),
         };
       })
       .filter((line) => line.label.length > 0 || line.amount > 0n);

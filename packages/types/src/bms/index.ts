@@ -1,5 +1,10 @@
 export type { BmsOwnerLookupItem, BmsOwnerLookupQuery } from './owner-lookup.js';
 export type {
+  BmsVendorQuoteCostCategory,
+  BmsVendorQuoteExtractResult,
+  BmsVendorQuoteItem,
+} from './vendor-quote.js';
+export type {
   BmsDmsDocumentTemplateOption,
   BmsDmsDocumentTemplateTaskKey,
 } from './document-template.js';

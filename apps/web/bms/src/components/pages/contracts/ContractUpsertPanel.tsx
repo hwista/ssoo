@@ -8,6 +8,7 @@ import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwne
 import { useAuthStore } from '@/stores/auth.store';
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
+import { VendorQuoteImportButton, type VendorQuoteCostLine } from '@/components/common/VendorQuoteImport';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
 
@@ -100,6 +101,8 @@ interface CostLineDraft {
   serviceType: BmsOpportunityServiceType;
   revenueLinked: boolean;
   revenueUnitPrice: string;
+  /** 라인 메모(예: 출처 업체 견적서) */
+  memo: string;
 }
 
 interface BillingLineDraft {
@@ -204,6 +207,7 @@ function createBlankCostLine(patch: Partial<CostLineDraft> = {}): CostLineDraft 
     serviceType: 'external',
     revenueLinked: false,
     revenueUnitPrice: '',
+    memo: '',
     ...patch,
   };
 }
@@ -354,6 +358,7 @@ function createCostLineFromContractLine(line: BmsContract['costLines'][number]):
     serviceType: line.serviceType ?? (category === 'external-cost' ? 'external' : 'internal'),
     revenueLinked: line.revenueLinked ?? false,
     revenueUnitPrice: line.revenueUnitPrice === undefined ? '' : String(line.revenueUnitPrice),
+    memo: line.memo ?? '',
   });
 }
 
@@ -379,6 +384,7 @@ function toUpsertLine(line: RevenueLineDraft | CostLineDraft): BmsContractUpsert
   } else {
     base.revenueLinked = line.revenueLinked;
     base.revenueUnitPrice = line.revenueUnitPrice.trim() ? parseNumber(line.revenueUnitPrice) : undefined;
+    base.memo = line.memo.trim() || undefined;
   }
 
   return base;
@@ -762,7 +768,24 @@ export function ContractUpsertPanel({
   const addCostLine = (patch?: Partial<CostLineDraft>) => {
     if (hasContractDate()) setCostLines((current) => [...current, createBlankCostLine(patch)]);
   };
+  // 업체 견적서에서 확인한 품목을 원가 라인 뒤에 붙인다(내용 없는 빈 행은 정리). 저장은 화면의 '저장'으로 한다.
+  const importCostLines = (lines: VendorQuoteCostLine[]) => {
+    if (!hasContractDate()) return;
+    setCostLines((current) => [
+      ...current.filter((line) => line.label.trim() || line.quantity.trim() || line.unitPrice.trim() || line.amount.trim() || line.memberName.trim() || line.department.trim()),
+      ...lines.map((line) => createBlankCostLine({
+        category: line.category,
+        label: line.label,
+        quantity: line.quantity === undefined ? '' : String(line.quantity),
+        unitPrice: line.unitPrice === undefined ? '' : String(line.unitPrice),
+        amount: line.quantity !== undefined && line.unitPrice !== undefined ? '' : String(line.amount),
+        serviceType: 'external',
+        memo: line.memo,
+      })),
+    ]);
+  };
   const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
+  const vendorQuoteImport = isReadOnly ? undefined : <VendorQuoteImportButton endpoint="/api/bms/contracts/vendor-quote-extract" onApply={importCostLines} />;
 
   const updateBillingLine = useCallback((id: string, patch: Partial<BillingLineDraft>) => {
     setBillingLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
@@ -1130,6 +1153,7 @@ export function ContractUpsertPanel({
               ]}
               lines={costLines}
               isReadOnly={isReadOnly}
+              action={vendorQuoteImport}
               onAdd={(category: CostCategory) => addCostLine({ category, serviceType: category === 'external-cost' ? 'external' : 'internal' })}
               renderTable={(category, lines) => <SourceCostLineTable category={category} lines={lines} isReadOnly={isReadOnly} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />}
             />
@@ -1233,7 +1257,7 @@ export function ContractUpsertPanel({
           <HeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
           {laborPriceNoticeView}
           <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} />
-          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />
+          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} action={vendorQuoteImport} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />
           <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} />
         </div>
 
@@ -1480,6 +1504,7 @@ function SourceLineGroups<C extends string, L extends { category: string; quanti
   isReadOnly,
   onAdd,
   renderTable,
+  action,
 }: {
   title: string;
   groups: Array<{ category: C; label: string }>;
@@ -1487,6 +1512,8 @@ function SourceLineGroups<C extends string, L extends { category: string; quanti
   isReadOnly: boolean;
   onAdd: (category: C) => void;
   renderTable: (category: C, lines: L[]) => ReactNode;
+  /** 섹션 머리 오른쪽 버튼(예: 업체 견적서 불러오기) */
+  action?: ReactNode;
 }) {
   const [activeCategory, setActiveCategory] = useState<C>(groups[0].category);
   const active = groups.find((group) => group.category === activeCategory) ?? groups[0];
@@ -1497,8 +1524,9 @@ function SourceLineGroups<C extends string, L extends { category: string; quanti
 
   return (
     <SsooWorkspaceSection surface="panel">
-      <div className="flex min-h-10 items-center border-b border-border bg-muted px-3 py-2">
+      <div className="flex min-h-10 items-center justify-between border-b border-border bg-muted px-3 py-2">
         <h2 className="text-xs font-semibold text-muted-foreground"><label>{title}</label></h2>
+        {action}
       </div>
       <div className="p-3">
         <SegmentedControl aria-label={`${title} 구분`} className="mb-3">
@@ -1643,6 +1671,7 @@ function SourceCostLineTable({
           <TableHead align="center" className="w-[72px] min-w-[72px]">매출</TableHead>
           <TableHead align="right" className="w-[120px] min-w-[120px]">매출단가</TableHead>
           <TableHead align="right" className="w-[128px] min-w-[128px]">금액</TableHead>
+          <TableHead className="w-[160px] min-w-[160px]">메모</TableHead>
           <TableHead className="w-[64px] min-w-[64px]"><span className="sr-only">삭제</span></TableHead>
         </TableRow>
       </TableHeader>
@@ -1659,6 +1688,7 @@ function SourceCostLineTable({
             <TableCell layout="control" className="text-center"><Checkbox aria-label="매출연동" checked={line.revenueLinked} disabled={isReadOnly} onCheckedChange={(checked) => onUpdate(line.id, { revenueLinked: checked === true })} /></TableCell>
             <TableCell layout="control"><Input className="text-right" variant="gridCell" aria-label="매출단가" value={line.revenueUnitPrice} placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { revenueUnitPrice: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
             <TableCell className="text-right font-medium text-foreground whitespace-nowrap">{formatWon(calculateLineAmount(line))}</TableCell>
+            <TableCell layout="control"><Input variant="gridCell" aria-label="메모" value={line.memo} placeholder="메모" title={line.memo || undefined} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memo: event.currentTarget.value })} /></TableCell>
             <TableCell layout="control">
               <Button variant="ghost" size="gridIcon" type="button" onClick={() => onRemove(line.id)} aria-label="원가 행 삭제" title="라인 삭제" disabled={isReadOnly}>
                 <Trash2 className="h-3.5 w-3.5" />
@@ -1668,7 +1698,7 @@ function SourceCostLineTable({
         ))}
         {lines.length === 0 ? (
           <TableRow>
-            <TableCell layout="empty" className="text-center text-muted-foreground" colSpan={isService ? 11 : 8}>{SOURCE_LINE_CATEGORY_LABELS[category]} 내역 없음</TableCell>
+            <TableCell layout="empty" className="text-center text-muted-foreground" colSpan={isService ? 12 : 9}>{SOURCE_LINE_CATEGORY_LABELS[category]} 내역 없음</TableCell>
           </TableRow>
         ) : null}
       </TableBody>
@@ -1753,6 +1783,7 @@ function CostLineEditor({
   onRemove,
   onUpdate,
   gradeOptions,
+  action,
 }: {
   gradeOptions: BmsCommonCodeOption[];
   lines: CostLineDraft[];
@@ -1760,10 +1791,11 @@ function CostLineEditor({
   onAdd: () => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<CostLineDraft>) => void;
+  action?: ReactNode;
 }) {
   return (
-    <LineSection title="원가 라인" onAdd={onAdd} isReadOnly={isReadOnly}>
-      <Table density="compact" className="min-w-[1060px]">
+    <LineSection title="원가 라인" onAdd={onAdd} isReadOnly={isReadOnly} action={action}>
+      <Table density="compact" className="min-w-[1220px]">
         <TableHeader className="bg-ssoo-content-bg text-left text-muted-foreground">
           <TableRow>
             <TableHead className="w-[90px] min-w-[90px]">매출연동</TableHead>
@@ -1778,6 +1810,7 @@ function CostLineEditor({
             <TableHead className="w-[100px] min-w-[100px]">등급</TableHead>
             <TableHead className="w-[104px] min-w-[104px]">용역 구분</TableHead>
             <TableHead align="right" className="w-[128px] min-w-[128px]">금액</TableHead>
+            <TableHead className="w-[160px] min-w-[160px]">메모</TableHead>
             <TableHead className="w-[64px] min-w-[64px]"><span className="sr-only">삭제</span></TableHead>
           </TableRow>
         </TableHeader>
@@ -1812,6 +1845,7 @@ function CostLineEditor({
               <TableCell layout="control"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly || line.category === 'product'} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell>
               <TableCell layout="control"><NativeSelect variant="gridCell" aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly || true} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as BmsOpportunityServiceType })}><option value="internal">내부</option><option value="external">외부</option></NativeSelect></TableCell>
               <TableCell className="text-right font-medium text-foreground whitespace-nowrap">{formatWon(calculateLineAmount(line))}</TableCell>
+              <TableCell layout="control"><Input variant="gridCell" aria-label="메모" value={line.memo} placeholder="메모" title={line.memo || undefined} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memo: event.currentTarget.value })} /></TableCell>
               <TableCell layout="control">
                 <Button variant="ghost" size="gridIcon" type="button" onClick={() => onRemove(line.id)} aria-label="원가 행 삭제" disabled={isReadOnly}>
                   <Trash2 className="h-4 w-4" />
@@ -1880,20 +1914,25 @@ function LineSection({
   children,
   onAdd,
   isReadOnly,
+  action,
 }: {
   title: string;
   children: ReactNode;
   onAdd: () => void;
   isReadOnly: boolean;
+  action?: ReactNode;
 }) {
   return (
     <div className="rounded-md border">
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <h3 className="text-sm font-semibold text-foreground"><label>{title}</label></h3>
-        <Button variant="outline" size="sm" type="button" onClick={onAdd} disabled={isReadOnly}>
-          <Plus className="mr-2 h-4 w-4" />
-          행 추가
-        </Button>
+        <div className="flex items-center gap-2">
+          {action}
+          <Button variant="outline" size="sm" type="button" onClick={onAdd} disabled={isReadOnly}>
+            <Plus className="mr-2 h-4 w-4" />
+            행 추가
+          </Button>
+        </div>
       </div>
       <div className="overflow-auto">{children}</div>
     </div>

@@ -68,6 +68,7 @@
 - DMS 실행 evidence 수신은 초안 handoff가 존재할 때만 허용하며, active handoff row를 교체해 이전 snapshot을 `replaced`로 남깁니다.
 - 계정, 권한, 법인, 조직, 관리자 운영은 BMS 내부가 아니라 공용 Admin/공용 권한 모델로 관리하는 전제를 반영했고, `/operations` 운영 기준 Preview에서 BMS이 소유하지 않는 항목을 명시합니다.
 - 소개자료 보호 여부는 데모 실행 코드 이식과 런칭 운영 준비의 범위·분모·잔여 과제에서 제외합니다.
+- 영업기회·계약 원가 영역의 '업체 견적서 불러오기'는 `/api/bms/opportunities/vendor-quote-extract`·`/api/bms/contracts/vendor-quote-extract`로 매입 업체 견적서(PDF·docx·xlsx·xls·CSV)의 품목을 사내 Azure AI로 정리해 미리보기로 돌려주며 저장하지 않습니다. 사용자가 확인한 품목만 상품원가/외부용역원가 라인으로 추가되고, 라인 메모에 출처 견적서가 남습니다.
 
 ## 문서
 
