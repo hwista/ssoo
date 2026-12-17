@@ -441,6 +441,7 @@ type OpportunityDraftTextField =
   | 'businessType'
   | 'industryLine'
   | 'specialDiscountValue'
+  | 'expectedContractDate'
   | 'expectedStartDate'
   | 'expectedEndDate'
   | 'nextAction';
@@ -482,6 +483,8 @@ interface OpportunityDraft {
   paymentTermCode: string;
   specialDiscountType: BmsOpportunityDiscountType;
   specialDiscountValue: string;
+  /** 예상 계약일자(YYYY-MM-DD). 필수이며 내부인력 단가 적용 연도의 기준이다. */
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   nextAction: string;
@@ -574,6 +577,7 @@ function createEmptyDraft(): OpportunityDraft {
     paymentTermCode: '',
     specialDiscountType: 'amount',
     specialDiscountValue: '',
+    expectedContractDate: '',
     expectedStartDate: '',
     expectedEndDate: '',
     nextAction: '',
@@ -600,6 +604,7 @@ function createDraftFromOpportunity(item: BmsOpportunity): OpportunityDraft {
     paymentTermCode: item.paymentTermCode ?? '',
     specialDiscountType: item.specialDiscountType,
     specialDiscountValue: item.specialDiscountValue > 0 ? String(item.specialDiscountValue) : '',
+    expectedContractDate: item.expectedContractDate ?? '',
     expectedStartDate: item.expectedStartDate,
     expectedEndDate: item.expectedEndDate,
     nextAction: item.nextAction,
@@ -829,6 +834,7 @@ function toUpsertPayload(draft: OpportunityDraft): BmsOpportunityUpsertRequest {
     paymentTermCode: draft.paymentTermCode || undefined,
     specialDiscountType: draft.specialDiscountType,
     specialDiscountValue: parseDraftNumber(draft.specialDiscountValue) || undefined,
+    expectedContractDate: draft.expectedContractDate || undefined,
     expectedStartDate: draft.expectedStartDate || undefined,
     expectedEndDate: draft.expectedEndDate || undefined,
     nextAction: draft.nextAction.trim(),
@@ -1809,6 +1815,10 @@ export function OpportunityWorkspaceClient({
     }
     if (draft.specialDiscountType === 'rate' && parseDraftNumber(draft.specialDiscountValue) > 100) {
       setSaveError('특별할인율은 0 이상 100 이하의 숫자여야 합니다.');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.expectedContractDate)) {
+      setSaveError('예상 계약일자는 필수입니다.');
       return;
     }
     const owner: OpportunitySaveOwner = { scope: saveScope, mode: editorMode, draftId: draft.id, accepted: false };
@@ -4091,6 +4101,9 @@ function OpportunityEditor({
                   {Object.entries(regionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </NativeSelect>
               </SourceEditorField>
+              <SourceEditorField label="예상 계약일자 *" htmlFor={`${fieldId}-expected-contract-date`}>
+                <Input id={`${fieldId}-expected-contract-date`} type="date" required value={draft.expectedContractDate} onChange={(event) => onTextFieldChange('expectedContractDate', event.target.value)} />
+              </SourceEditorField>
             </SsooFormGrid>
 
             <EditorSection title="예상계약기간" semanticLabel>
@@ -4263,6 +4276,9 @@ function OpportunityEditor({
                   placeholder="0"
                   onChange={(event) => onTextFieldChange('specialDiscountValue', event.target.value)}
                 />
+              </EditorField>
+              <EditorField label="예상 계약일자 *">
+                <Input type="date" required value={draft.expectedContractDate} onChange={(event) => onTextFieldChange('expectedContractDate', event.target.value)} />
               </EditorField>
               <EditorField label="예상 시작">
                 <Input type="date" value={draft.expectedStartDate} onChange={(event) => onTextFieldChange('expectedStartDate', event.target.value)} />

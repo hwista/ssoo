@@ -58,6 +58,8 @@ interface ContractHeaderDraft {
   industryLine: string;
   region: 'domestic' | 'overseas' | 'unspecified';
   status: BmsContractStatus;
+  /** 계약일자(YYYY-MM-DD). 필수이며 내부인력 단가 적용 연도의 기준이다. */
+  contractDate: string;
   contractStartDate: string;
   contractEndDate: string;
   wbsCode: string;
@@ -157,6 +159,7 @@ function createBlankHeader(source = false): ContractHeaderDraft {
     industryLine: '',
     region: 'unspecified',
     status: source ? 'active' : 'review',
+    contractDate: '',
     contractStartDate: '',
     contractEndDate: '',
     wbsCode: '',
@@ -302,6 +305,7 @@ function createHeaderFromContract(contract: BmsContract): ContractHeaderDraft {
     industryLine: contract.industryLine,
     region: contract.region,
     status: contract.status,
+    contractDate: contract.contractDate ?? '',
     contractStartDate: contract.contractStartDate,
     contractEndDate: contract.contractEndDate,
     wbsCode: contract.wbsCode ?? '',
@@ -749,6 +753,7 @@ export function ContractUpsertPanel({
       return '담당자명은 필수입니다.';
     }
     if (!header.businessType.trim()) return '사업구분은 필수입니다.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(header.contractDate)) return '계약일자는 필수입니다.';
     if (new Date(header.contractEndDate).getTime() < new Date(header.contractStartDate).getTime()) {
       return '계약 종료일은 시작일 이후여야 합니다.';
     }
@@ -800,6 +805,7 @@ export function ContractUpsertPanel({
       industryLine: header.industryLine.trim(),
       region: header.region,
       status: header.status,
+      contractDate: header.contractDate,
       contractStartDate: header.contractStartDate,
       contractEndDate: header.contractEndDate,
       wbsCode: header.wbsCode.trim() || undefined,
@@ -1334,6 +1340,9 @@ function HeaderFields({ header, isReadOnly, onChange, ownerPicker }: {
             <option value="terminated">해지</option>
           </NativeSelect>
         </Field>
+        <Field label="계약일자 *">
+          <Input type="date" required value={header.contractDate} disabled={isReadOnly} onChange={(event) => onChange('contractDate', event.currentTarget.value)} />
+        </Field>
         <Field label="시작일">
           <Input type="date" value={header.contractStartDate} disabled={isReadOnly} onChange={(event) => onChange('contractStartDate', event.currentTarget.value)} />
         </Field>
@@ -1409,6 +1418,7 @@ function SourceHeaderFields({ header, isReadOnly, onChange, ownerPicker }: {
           <option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option>
         </NativeSelect>
       </SourceField>
+      <SourceField label="계약일자 *" htmlFor={fieldId('ct-contract-date')}><Input id={fieldId('ct-contract-date')} type="date" required value={header.contractDate} disabled={isReadOnly} onChange={(event) => onChange('contractDate', event.currentTarget.value)} /></SourceField>
       <SsooFormRegion><fieldset>
         <legend className="text-sm font-medium text-muted-foreground"><label>계약기간</label></legend>
         <SsooFormGrid>

@@ -15,6 +15,8 @@ const check = (actual, expected, message) => { assert.equal(actual, expected, me
 let draft = ctx.createEmptyDraft();
 check(draft.region, 'unspecified', 'new opportunity does not assume domestic');
 check(draft.revenueLines.length, 0, 'new form has no phantom revenue row');
+check(draft.expectedContractDate, '', 'new form starts without an expected contract date');
+check(ctx.toUpsertPayload({ ...draft, expectedContractDate: '2026-12-17' }).expectedContractDate, '2026-12-17', 'expected contract date is sent on save');
 draft.costLines = [ctx.createDraftLine('costLines', { id: 'a', category: 'product', label: 'A', quantity: '3', unitPrice: '12345' })];
 draft = ctx.patchDraftLine(draft, 'costLines', 0, { revenueLinked: true });
 check(draft.revenueLines[0].unitPrice, '12345', 'empty linked price follows cost');
