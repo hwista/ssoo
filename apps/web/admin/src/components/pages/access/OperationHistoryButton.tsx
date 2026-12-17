@@ -124,7 +124,7 @@ export function OperationHistoryPanel({ initialFilter, onNavigate, standalone = 
     {history.data ? <p className="text-xs text-muted-foreground">조회 기준 {date(history.data.snapshotAt)} · 이후 기록은 이력 새로고침으로 확인합니다.</p> : null}
     {users.isError || organizations.isError ? <SsooErrorNotice message="대상 이름을 불러오지 못했습니다. 이력의 식별자는 그대로 표시됩니다." actions={[{ label: '대상 다시 조회', onClick: () => Promise.all([users.refetch(), organizations.refetch()]) }]} /> : null}
   </div>;
-  const bmsCode = selected?.category === 'code' && ['payment_term', 'biz_type', 'group_type'].includes(selected.details.code_group ?? '');
+  const bmsCode = selected?.category === 'code' && ['payment_term', 'biz_type', 'group_type', 'labor_grade'].includes(selected.details.code_group ?? '');
   const relatedProgramPath = () => {
     if (!selected) return '/operation-history';
     if (bmsCode) {

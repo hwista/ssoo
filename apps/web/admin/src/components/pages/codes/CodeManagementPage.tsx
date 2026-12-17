@@ -33,6 +33,7 @@ const SOURCE_CODE_GROUPS = [
   { value: 'biz_type', label: '사업구분' },
   { value: 'group_type', label: '계열구분' },
   { value: 'payment_term', label: '수금조건' },
+  { value: 'labor_grade', label: '인력등급' },
 ] as const;
 
 const PLATFORM_CODE_LABELS: Record<string, string> = {
@@ -93,6 +94,7 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   const businessTypeQuery = useCodesByGroup(sourceCompatible ? 'biz_type' : '');
   const groupTypeQuery = useCodesByGroup(sourceCompatible ? 'group_type' : '');
   const paymentTermQuery = useCodesByGroup(sourceCompatible ? 'payment_term' : '');
+  const laborGradeQuery = useCodesByGroup(sourceCompatible ? 'labor_grade' : '');
   const createMutation = useCreateCode();
   const updateMutation = useUpdateCode();
   const deactivateMutation = useDeactivateCode();
@@ -110,7 +112,8 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
     ...(businessTypeQuery.data?.data ?? []),
     ...(groupTypeQuery.data?.data ?? []),
     ...(paymentTermQuery.data?.data ?? []),
-  ].sort((left, right) => left.codeGroup.localeCompare(right.codeGroup) || left.sortOrder - right.sortOrder || left.codeValue.localeCompare(right.codeValue)), [businessTypeQuery.data, groupTypeQuery.data, paymentTermQuery.data]);
+    ...(laborGradeQuery.data?.data ?? []),
+  ].sort((left, right) => left.codeGroup.localeCompare(right.codeGroup) || left.sortOrder - right.sortOrder || left.codeValue.localeCompare(right.codeValue)), [businessTypeQuery.data, groupTypeQuery.data, paymentTermQuery.data, laborGradeQuery.data]);
 
   const codes = useMemo(() => {
     const source = sourceCompatible && selectedGroup === 'all'
@@ -126,11 +129,11 @@ export function CodeManagementPage({ path }: CodeManagementPageProps) {
   }, [codesQuery.data, selectedGroup, sourceCodes, sourceCompatible, statusFilter]);
 
   const codesLoading = sourceCompatible && selectedGroup === 'all'
-    ? businessTypeQuery.isLoading || groupTypeQuery.isLoading || paymentTermQuery.isLoading
+    ? businessTypeQuery.isLoading || groupTypeQuery.isLoading || paymentTermQuery.isLoading || laborGradeQuery.isLoading
     : codesQuery.isLoading;
 
   const activeQueries = sourceCompatible && selectedGroup === 'all'
-    ? [businessTypeQuery, groupTypeQuery, paymentTermQuery] : [codesQuery];
+    ? [businessTypeQuery, groupTypeQuery, paymentTermQuery, laborGradeQuery] : [codesQuery];
   const loadError = groupsQuery.error ?? activeQueries.find((query) => query.error)?.error;
   const fetching = groupsQuery.isFetching || activeQueries.some((query) => query.isFetching);
 

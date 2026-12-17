@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — GitLab CRM 작업 BMS 통합 (BMS 화면: 사업계획·실적, Admin)
+
+- Admin 코드 관리 원천 호환 전체 목록에 인력등급(`labor_grade`)을 추가해 BMS 네 그룹을 함께 표시한다. 운영 이력에서 `labor_grade` 코드 변경을 고르면 다른 BMS 코드와 같이 BMS 업무 코드 설정으로 이동한다.
+
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 (서버·DB)
 
 - BMS 업무 코드 확정 목록: 수금조건 A~U(21), 사업구분 A AMS·SI SI/대내·SO SI/대외·M 유지보수·G 상품, 계열구분 A 전선계열·B 엠트론계열·Z 기타계열, 인력등급 초급·중급·고급·특2급·특1급.
