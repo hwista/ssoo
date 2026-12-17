@@ -36,6 +36,7 @@
 
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 (서버·DB)
 
+- 데모 시드 `62_bms_demo_org_units.sql`: 시드로 만든 데모 내부 사업 조직(SM·DEV·PM·ADMIN·SALES·AM)을 각자 BMS 사업부로 매핑한다. BMS 조직 범위 마이그레이션(12-11)은 실행 시점의 조직만 매핑하므로, 새로 시드한 DB(`pnpm db:setup`, BMS Ralph 격리 실행)에서는 사업부가 없어 BMS 등록이 막혔다. `apply_all_seeds.sql`·`db-seed.sh`에 59 다음으로 등록했고 실제 조직 입력 양식 경로에는 쓰지 않는다.
 - BMS 사이드바 '내부인력 단가' 메뉴: Launch migration `20261217150000_bms_labor_unit_price_menu`와 시드 41이 `bms.labor-unit-price` 메뉴(`/labor-unit-prices`, 필요 권한 `bms.labor-unit-price.read`)를 '사업계획대비실적 Preview' 다음, '내부원가 등록' 앞(sort_order 20, 기존 메뉴 순서 변경 없음)에 추가한다.
 - 생성 문서 갱신: `pnpm docs:openapi`(BMS 142 operations, 내부인력 단가·직인·조직 범위·사업계획 임포트 포함), `pnpm docs:db`(BMS 단가·조직 매핑·자료 공유 테이블). OpenAPI 생성기는 `apps/server/dist`를 읽으므로 Prisma client 생성·서버 빌드 뒤에 실행해야 한다.
 - BMS 업무 코드 확정 목록: 수금조건 A~U(21), 사업구분 A AMS·SI SI/대내·SO SI/대외·M 유지보수·G 상품, 계열구분 A 전선계열·B 엠트론계열·Z 기타계열, 인력등급 초급·중급·고급·특2급·특1급.

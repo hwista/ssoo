@@ -147,6 +147,10 @@
 \echo 'Applying 59_bms_demo_code_values.sql...'
 \i 59_bms_demo_code_values.sql
 
+-- 62: 데모 내부 사업 조직을 BMS 사업부로 매핑
+\echo 'Applying 62_bms_demo_org_units.sql...'
+\i 62_bms_demo_org_units.sql
+
 -- 17: PMS demo project access context (owner/org baseline)
 \echo 'Applying 17_demo_project_access_context.sql...'
 \i 17_demo_project_access_context.sql
