@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — 준운영 DB 초기화·통합 BMS 배포 완료
+
+- **ci, docs:** 파이프라인 #234에서 준운영 1회 DB 초기화와 통합 BMS 배포가 성공했다(server·5웹 200, `releaseSha=acd9ee0a`). 사용이 끝난 마커 `scripts/ci/staging-db-reset-from`을 지웠다. [배포 가이드](dms/guides/deployment.md)·[통합 인수인계](bms/guides/gitlab-crm-integration-handover.md)·HANDOFF에 결과를 기록했다.
+
 ## 2026-12-17 — 조직·계정 실데이터 반영 전 결정 확정
 
 - **docs:** [조직·계정 실데이터 가이드](common/guides/org-account-data.md)의 결정 항목을 사용자 확정으로 바꿨다: 공용 운영 계정 `ssoo.admin`(LS ITC 소속, 데모 `admin`·`ADMIN` 비활성화), `test.id` 비활성화, 검증 전용 계정·조직 신설과 검증 스크립트 기본 계정 교체, 로그인 시 조직 자동 생성·개명 중단(팀원 `87dd0dd6`의 해당 부분), 실제 계정 SQL은 사내 GitLab 전용(공개 GitHub 제외, 12-11 결정 변경). [BMS 조직 범위 설계](bms/planning/2026-12-11-organization-scope-design.md) 3단계 매출 배분은 계약별 금액을 기본으로 모든 형태를 지원하는 방향으로 기록했다. 구현은 아직이다.

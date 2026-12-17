@@ -5,7 +5,9 @@
 - 인수인계 문서: [GitLab CRM 작업 → BMS 통합 인수인계](docs/bms/guides/gitlab-crm-integration-handover.md)(`b035274f`). 팀원 커밋 수는 23개(병합 메시지의 26은 오기).
 - 준운영(lsiddms01) 조사: 진단에 읽기 전용 DB 형태를 추가(`023d4da1`)해 파이프라인 #233 진단으로 확인. compat DB, 팀원 CRM 마이그레이션 5개 기록, 저장 값 미변환, 변환표에 없는 `업무 시스템` 1건, 조직은 이전 유형 13개, `cms` 스키마 21개 표.
 - 사용자 결정: **준운영 DB 전체 새로 구성**("기존 데이터 다 버려도 되는데" → "DB 전체 새로 구성"). CI에 1회 초기화와 이전 이름 release 기록 처리를 넣었다(마커 `scripts/ci/staging-db-reset-from` = `231-b5894b23…`, 배포 가이드 "1회 DB 초기화"). push 뒤 파이프라인이 verify→plan→build→db_check(빈 DB 리허설)까지 자동 실행한다. **`deploy_dev`(실제 초기화)는 결과 보고 후 사용자 승인으로만 누른다.**
-- 보류: `87dd0dd6`의 로그인 조직 처리 변경(조직 자동 생성 중단) 반영 여부, 3번 결정 항목(운영자 계정·소속, `test.id`, 검증 스크립트 대체 계정, 매출 배분 단위).
+- **준운영 전환 완료(사용자 승인 "진행해")**: 파이프라인 #234 verify→plan→build→db_check(reset, 빈 DB 구성+업그레이드 2회 통과)→`deploy_dev` 성공. 백업 `~/.local/state/ssoo/releases/234-acd9ee0a…/staging-backup`(50M), 이전 `crm` 컨테이너 제거, DB 재생성. 직접 확인: server·3000~3004 모두 200, `releaseSha=acd9ee0a`, 3001 제목 `SSOOT Business`, 데모 `admin` 로그인 200, `/api/bms/labor-unit-prices` 200. 화면별 기능은 브라우저로 확인하지 않았다. **준운영 로그인은 이제 데모 계정이다(팀원 안내 필요).** 마커 파일은 사용 후 삭제했다.
+- 결정 확정(3번, 2026-12-17): 공용 운영 계정 `ssoo.admin`(LS ITC), `test.id` 비활성화, 검증 전용 계정·조직 신설, 로그인 조직 자동 생성 중단(`87dd0dd6` 해당 부분 반영), 실제 계정 SQL은 GitLab 전용, 매출 배분은 계약별 금액 기본+모든 형태 지원. 기록: `docs/common/guides/org-account-data.md`. **구현은 아직.**
+- (이전 보류 항목, 위 결정으로 대체) `87dd0dd6`의 로그인 조직 처리 변경(조직 자동 생성 중단) 반영 여부, 3번 결정 항목(운영자 계정·소속, `test.id`, 검증 스크립트 대체 계정, 매출 배분 단위).
 
 ## GitLab CRM 작업 BMS 통합·양쪽 push — 2026-12-17 (Claude)
 
