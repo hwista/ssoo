@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — 통합 인수인계 2절 보강
+
+- **docs:** [GitLab CRM → BMS 통합 인수인계](bms/guides/gitlab-crm-integration-handover.md) 2절을 고쳤다. 로컬 작업이 없으면 `git pull --ff-only`로 받고(팀원 커밋은 통합본 이력에 포함), 있으면 보관 후 원격에 맞춘다. 개발 DB는 `pnpm db:setup`으로 새로 만들고, 로그인·조직 시드 변경은 조율하며, 준운영 로그인은 데모 계정임을 추가했다.
+
 ## 2026-12-17 — 준운영 DB 초기화·통합 BMS 배포 완료
 
 - **ci, docs:** 파이프라인 #234에서 준운영 1회 DB 초기화와 통합 BMS 배포가 성공했다(server·5웹 200, `releaseSha=acd9ee0a`). 사용이 끝난 마커 `scripts/ci/staging-db-reset-from`을 지웠다. [배포 가이드](dms/guides/deployment.md)·[통합 인수인계](bms/guides/gitlab-crm-integration-handover.md)·HANDOFF에 결과를 기록했다.

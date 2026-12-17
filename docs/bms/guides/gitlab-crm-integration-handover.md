@@ -14,18 +14,32 @@
 
 ## 2. 이어서 작업하는 방법
 
-1. 아직 push하지 않은 CRM 기준 로컬 작업이 있으면 먼저 별도 브랜치로 보관한다(`git branch keep/crm-local`).
-2. 통합된 브랜치를 받는다.
+팀원 커밋 23개는 통합된 `development` 이력에 그대로 들어 있다(팀원 마지막 커밋 `b5894b23`이 통합본의 조상). 코드만 CRM→BMS 개명에 맞춰 다른 위치로 옮겨졌다.
+
+1. 받기
+   - **push하지 않은 로컬 작업이 없으면** 빨리 감기로 받는다.
+     ```bash
+     git switch development
+     git pull --ff-only
+     ```
+   - **push하지 않은 CRM 기준 커밋이나 수정이 있으면** 먼저 보관한 뒤 원격에 맞춘다(`--ff-only`가 실패하는 경우도 같다).
+     ```bash
+     git switch development
+     git add -A && git commit -m "wip: crm local"   # 커밋하지 않은 수정이 있을 때만
+     git branch keep/crm-local
+     git fetch origin
+     git reset --hard origin/development
+     ```
+2. 의존성과 Prisma Client를 다시 만든다.
    ```bash
-   git fetch origin
-   git switch development
-   git reset --hard origin/development   # 보관한 브랜치가 있을 때만 실행
    pnpm install
    pnpm db:generate
    ```
-3. 보관한 CRM 작업은 rebase하지 말고, 아래 대응표로 경로를 바꿔 BMS 파일에 다시 적용한다. 개명 때문에 rebase는 대부분 충돌한다.
-4. 새 작업은 `apps/web/bms`, `apps/server/src/modules/bms`, `packages/types/src/bms`, DB `bms` 스키마에서 한다. 커밋 scope는 `web-bms`, `server`, `database`, `types`, `docs`를 쓴다.
-5. 로컬 개발 DB는 `pnpm db:setup`으로 다시 만들거나, 기존 DB에 `pnpm --filter @ssoo/database db:migrate:deploy`를 실행한다. CRM 이름 마이그레이션이 적용된 DB는 4절을 먼저 확인한다.
+3. 로컬 개발 DB는 새로 만든다: `pnpm db:setup`(데모 데이터). CRM 이름 마이그레이션 5개가 적용된 기존 DB에 통합본 마이그레이션을 올리면 같은 표를 다시 만들다가 충돌한다(4절). 사내 준운영도 같은 이유로 새로 구성했다(7절).
+4. 보관한 CRM 작업(`keep/crm-local`)은 rebase하지 말고, 3절 대응표로 경로를 바꿔 BMS 파일에 다시 적용한다. 개명 때문에 rebase는 대부분 충돌한다. 적용이 끝나면 보관 브랜치는 지워도 된다.
+5. 새 작업은 `apps/web/bms`, `apps/server/src/modules/bms`, `packages/types/src/bms`, DB `bms` 스키마에서 한다. 커밋 scope는 `web-bms`, `server`, `database`, `types`, `docs`를 쓴다.
+6. 로그인·사용자 동기화(`user.service.ts`)나 조직·계정 시드를 고칠 계획이면 먼저 맞춘다. 조직·계정 실데이터 작업([조직·계정 실데이터 가이드](../../common/guides/org-account-data.md)의 결정 항목)이 같은 곳을 바꾼다.
+7. 사내 준운영(lsiddms01)은 2026-12-17 DB를 새로 구성했으므로 데모 계정(`admin` 등)으로 로그인한다. 이전 준운영 계정·데이터는 백업에만 있다.
 
 ## 3. 이름 대응표
 
@@ -119,3 +133,4 @@
 | 2026-12-17 | 최초 작성: GitLab CRM 커밋 23개 BMS 통합 인수인계 |
 | 2026-12-17 | 7절: 스테이징 읽기 전용 조사 결과와 DB 전체 새로 구성 결정·절차 반영 |
 | 2026-12-17 | 7절: 준운영 DB 초기화·배포 결과 기록 |
+| 2026-12-17 | 2절: 빨리 감기 받기와 보관 후 맞추기를 나누고, 개발 DB 새로 구성·준운영 로그인·조율 대상 추가 |
