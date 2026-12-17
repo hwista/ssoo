@@ -1,5 +1,7 @@
 # BMS 문서
 
+> 2026-12-17: 내부인력 단가 서버·DB(`/api/bms/labor-unit-prices`, `bms.bms_labor_unit_price_m`·`_h`, `bms.labor-unit-price.read/manage`)를 GitLab CRM 작업에서 이식했습니다. 웹 화면은 아직 없습니다. [기능 계약](reference/labor-unit-price.md).
+
 > 2026-11-26: **사업관리 시스템 · BMS · SSOOT Business**로 문서·코드·스키마·로컬 실행본 이관을 완료했습니다. 영업 업무와 원본 자료는 유지합니다. [최종 인수 결과](planning/2026-11-26-final-integration.md)에 실제73상태·PC/모바일146캡처 및 격리 QA 결과를 구분했습니다.
 
 > 2026-11-25: [CRM·Sales 명칭 변경 전 사용처 감사](../crm/planning/2026-11-25-crm-sales-naming-audit.md). 코드·문서·실행 DB·DMS 자산과 PC/모바일 화면에서 발견한 이름, 기술 식별자, 변경 영향 및 미확인 범위를 기록합니다. 격리 후보의 BMS 이관과 실제 실행본 반영 상태는 [이관 실행 계획](planning/2026-11-25-bms-identity-migration-plan.md)에서 구분해 관리합니다.

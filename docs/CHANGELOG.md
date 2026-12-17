@@ -7,6 +7,9 @@
   - 시드 57은 원장 값 수집 대신 같은 목록을 넣고, 58은 데모 코드를 등록하지 않는다. 데모 전용 시드 59가 데모 거래 값을 바꾼다.
   - 서버: 원가계획 AMS 대상 판단을 코드값 `A`로, 계약서 변수 '사업구분'과 통합검색 요약은 코드명을 쓴다. `labor_grade` 코드를 BMS 소유로 분류했다.
   - `pnpm db:bms-transaction-reset`: BMS 거래 데이터 초기화(dry-run 기본, 대상 확인값 필요). BMS 조직 매핑은 남기고 자료별 실행 팀·공유는 거래와 함께 지운다.
+- BMS 내부인력 단가(서버·DB): 사업연도·인력등급별 표준원가/SI판가(원/M·M).
+  - Launch migration `20261217110000_bms_labor_unit_prices`가 `bms.bms_labor_unit_price_m`/`_h`, 이력 트리거(파일 `93_bms_labor_unit_price_h_trigger.sql`), 권한 `bms.labor-unit-price.read`(admin·manager·user·viewer)/`manage`(admin)를 만든다. 시드 18에도 같은 권한을 넣었다.
+  - 서버 `/api/bms/labor-unit-prices`(GET `?year=`, POST, PUT, DELETE), 도메인 권한 feature `canReadLaborUnitPrice`/`canManageLaborUnitPrice`, 공용 타입 `BmsLaborUnitPrice*`. 웹 화면은 아직 없다. [기능 계약](bms/reference/labor-unit-price.md).
 - 개발 도구: 연결된 작업 트리(git worktree)에서 커밋하면 pre-commit의 `scripts/repository-worktree-identity.mjs --self-test`가 훅이 넘긴 저장소 변수(GIT_DIR, GIT_INDEX_FILE)를 그대로 써서 임시 저장소 대신 작업 중인 저장소에 "self-test baseline" 커밋을 만들던 문제를 고쳤다. git 호출에서 저장소 위치 변수를 빼고 지정한 경로 기준으로 동작한다.
 
 ## 2026-12-17 — BMS 조직 범위 1단계 실행본 반영

@@ -155,9 +155,10 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261202100000_organization_permanent_code',
       '20261211120000_bms_organization_scope',
       '20261217100000_bms_business_codes',
+      '20261217110000_bms_labor_unit_prices',
     ],
   );
-  assert.equal(triggers.length, 95);
+  assert.equal(triggers.length, 96);
   assert.ok(triggers.some(trigger => trigger.name === 'trg_cm_access_role_assignment_h'));
   assert.deepEqual(triggers.find((trigger) => trigger.name === 'trg_cm_code_h'), {
     name: 'trg_cm_code_h', schema: 'common', table: 'cm_code_m',
@@ -171,6 +172,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_cm_integration_setting_h'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_org_unit_m_h_record'));
   assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_record_access_r_h_record'));
+  assert.ok(triggers.some((trigger) => trigger.name === 'trg_bms_labor_unit_price_m_h_record'));
 });
 
 test('TC-DB-07: runtime verification is wired into managed init, production, and CI', () => {

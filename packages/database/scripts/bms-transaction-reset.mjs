@@ -50,6 +50,8 @@ export const BMS_RESET_KEPT_TABLES = [
   'bms_config_h',
   'bms_customer_m',
   'bms_customer_h',
+  'bms_labor_unit_price_m',
+  'bms_labor_unit_price_h',
   'bms_org_unit_m',
   'bms_org_unit_h',
   'bms_quote_seller_profile_m',

@@ -31,6 +31,8 @@ export interface BmsOperationsAccessFeatures {
 export interface BmsDomainAccessFeatures {
   canReadBusinessYear: boolean;
   canManageBusinessYear: boolean;
+  canReadLaborUnitPrice: boolean;
+  canManageLaborUnitPrice: boolean;
   canReadContract: boolean;
   canWriteContract: boolean;
   canConfirmContract: boolean;

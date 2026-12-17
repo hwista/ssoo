@@ -34,6 +34,8 @@ type AccessSubjectRow = Awaited<ReturnType<AccessOperationsService['findSubjectO
 const BMS_LAUNCH_ACTIVE_PERMISSION_CODES = new Set([
   'bms.business-year.read',
   'bms.business-year.manage',
+  'bms.labor-unit-price.read',
+  'bms.labor-unit-price.manage',
   'bms.opportunity.read',
   'bms.opportunity.write',
   'bms.opportunity.confirm',

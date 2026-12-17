@@ -1,0 +1,36 @@
+# BMS 내부인력 단가
+
+> 변경일: 2026-12-17 (GitLab CRM 2026-11-30 작업 `2d42bd6d`의 서버·DB 이식)
+
+사업연도별로 인력등급의 표준원가와 SI판가를 관리한다. 금액 단위는 원/M·M(월 단가)이다.
+
+## 위치와 권한
+
+| 구분 | 내용 |
+|---|---|
+| 웹 화면 | 미이식. GitLab CRM에서는 사이드바 '내부인력 단가'('내부원가 등록' 위), 경로 `/labor-unit-prices`였다. BMS 웹 이식은 별도 작업이다. |
+| 서버 | `modules/bms/labor-unit-price`, `/api/bms/labor-unit-prices` (GET `?year=`, POST, PUT `:id`, DELETE `:id`) |
+| 데이터 | `bms.bms_labor_unit_price_m` |
+| 변경 이력 | `bms.bms_labor_unit_price_h` (함수 `bms.fn_bms_labor_unit_price_h_record`, 트리거 `trg_bms_labor_unit_price_m_h_record`, C/U/D, 트리거 파일 `93_bms_labor_unit_price_h_trigger.sql`) |
+| 공용 타입 | `@ssoo/types/bms`의 `BmsLaborUnitPrice`, `BmsLaborUnitPriceCreateInput`, `BmsLaborUnitPriceUpdateInput`. 도메인 권한 feature `canReadLaborUnitPrice`, `canManageLaborUnitPrice` |
+
+`bms.labor-unit-price.read`(정렬 276)는 기본 admin/manager/user/viewer 역할에, `bms.labor-unit-price.manage`(277)는 admin 역할에 부여한다. 같은 권한·역할 연결이 launch migration과 `seeds/18_bms_access_policy_foundation.sql`에 있다. 서버는 요청마다 권한을 검사한다. 사업연도·인력등급 기준 정보라 BMS 사업부 범위(조직 범위)는 적용하지 않는다.
+
+## 규칙
+
+- 사업연도는 2000~2100 정수다.
+- 인력등급은 BMS 업무 코드 `labor_grade`의 코드값을 저장한다. 등록할 때 활성 인력등급만 허용한다. 이후 코드를 비활성화해도 기존 단가는 유지된다.
+- 같은 사업연도에 같은 인력등급은 하나만 등록할 수 있다. DB 유일 인덱스 `ux_bms_labor_unit_price_m_year_grade`로 보장하고, 서버는 중복을 409와 "{연도}년 {등급} 단가가 이미 등록되어 있습니다." 안내로 돌려준다.
+- 표준원가와 SI판가는 0 이상 1,000억 원 이하의 정수다. 수정에서는 금액과 메모만 바꿀 수 있다. 연도나 등급을 바꾸려면 삭제 후 다시 등록한다.
+- 삭제는 행을 실제로 지우고, 삭제 직전 값은 이력에 `D`로 남는다.
+- `pnpm db:bms-transaction-reset`은 이 표를 기준정보로 남긴다.
+
+## 배포
+
+Launch migration `20261217110000_bms_labor_unit_prices`가 테이블, 이력 테이블과 트리거, 권한 코드와 역할 연결을 만든다.
+
+## 검증 (2026-12-17)
+
+- `pnpm -C apps/server test -- src/modules/bms/labor-unit-price src/modules/bms/access/access.service.spec.ts`: 연도·금액·ID 검증, 비활성/미등록 등급 거부, 중복 409, 수정·삭제 404, BigInt 직렬화, 권한 feature 포함 38개 통과.
+- `pnpm --filter @ssoo/database db:contract:test`: launch migration 목록과 트리거 96개 계약.
+- 실제 DB 복원본(격리 컨테이너)에 migration을 적용해 등록·수정·삭제 이력 C/U/D와 역할 연결 5건을 확인했다. 화면 검수는 웹 이식 후 수행한다.

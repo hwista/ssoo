@@ -33,7 +33,7 @@ test('an unclassified BMS table blocks the reset', () => {
 
 test('master data stays out of the delete lists', () => {
   const cleared = [...BMS_RESET_DELETE_ORDER, ...BMS_RESET_HISTORY_TABLES];
-  for (const kept of ['bms_customer_m', 'bms_business_year_m', 'bms_config_m', 'bms_org_unit_m']) {
+  for (const kept of ['bms_customer_m', 'bms_labor_unit_price_m', 'bms_business_year_m', 'bms_config_m', 'bms_org_unit_m']) {
     assert.ok(BMS_RESET_KEPT_TABLES.includes(kept));
     assert.ok(!cleared.includes(kept));
   }

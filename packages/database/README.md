@@ -291,7 +291,7 @@ TLS 인증서 검증 비활성화는 사용하지 않습니다. 사내 프록시
 
 ### BMS 거래 데이터 초기화
 
-개발·운영 DB의 BMS 거래 데이터(영업기회, 계약, 사업계획, 원가계획 입력, 고객활동, 보고 확정, 작업 이력, DMS handoff 기록, 영업기회·계약별 실행 팀·공유와 그 이력)를 지운다. 기준정보(사업연도, BMS 설정, BMS 조직 매핑, 견적 판매자, 고객, AMS 업체·업체-WBS 매핑)는 남긴다. 고객의 원천 영업기회와 업체-WBS 매핑의 계약 참조는 FK(SET NULL)로 끊긴다.
+개발·운영 DB의 BMS 거래 데이터(영업기회, 계약, 사업계획, 원가계획 입력, 고객활동, 보고 확정, 작업 이력, DMS handoff 기록, 영업기회·계약별 실행 팀·공유와 그 이력)를 지운다. 기준정보(사업연도, 내부인력 단가, BMS 설정, BMS 조직 매핑, 견적 판매자, 고객, AMS 업체·업체-WBS 매핑)는 남긴다. 고객의 원천 영업기회와 업체-WBS 매핑의 계약 참조는 FK(SET NULL)로 끊긴다.
 
 ```bash
 pnpm db:bms-transaction-reset                       # dry-run: 대상·건수만 출력
@@ -373,6 +373,7 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-12-17: `20261217110000_bms_labor_unit_prices`로 BMS 내부인력 단가 `bms.bms_labor_unit_price_m`/`bms_labor_unit_price_h`, 이력 함수 `bms.fn_bms_labor_unit_price_h_record`와 트리거(`93_bms_labor_unit_price_h_trigger.sql`), `bms.labor-unit-price.read/manage` 권한(시드 18에도 반영)을 추가. 사업연도·인력등급 유일 인덱스. 거래 초기화 스크립트는 이 표를 기준정보로 남긴다. [기능 계약](../../docs/bms/reference/labor-unit-price.md). GitLab CRM 작업 이식.
 - 2026-12-17: `20261217100000_bms_business_codes`로 BMS 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 먼저 bms 스키마의 이력이 아닌 테이블에 저장된 business_type·industry_line·payment_term_code 값을 대응표(예: SI 구축→SI, NET30→G)로 바꾸고, 대응표 밖 계열은 Z(기타계열)로, 대응표 밖 사업구분·수금조건이 남으면 중단한다. 그 뒤 목록 밖 코드를 삭제(cm_code_h 이력 남음). `57_bms_launch_operations.sql`은 같은 목록을 넣고 `58_bms_source_uiux_reference.sql`은 코드를 등록하지 않는다. `59_bms_demo_code_values.sql`(apply_all_seeds 전용)이 데모 거래 값을 같은 대응표로 바꾼다. 목록·대응표 일치는 `db:contract:test`(TC-DB-11·12). GitLab CRM 작업 이식.
 - 2026-12-17: BMS 거래 데이터 초기화 스크립트 `scripts/bms-transaction-reset.mjs`(`pnpm db:bms-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.
 - 2026-11-23: `20261123090000_pms_report_approval_workflow`로 PMS 보고 이벤트와 변경 이력에 nullable `approval_workflow` JSONB 추가. 결재 정책·순서·결정자/일시/사유와 반복 예약 요청 식별을 보존하며 기존 기록은 null을 유지한다. 신규 설치·populated 복원·실제 DB 검증에서 23 migrations / 91 triggers / drift 0 확인. [실화면 검수 및 검증 범위](../../docs/pms/planning/2026-11-20-ralph-execution.md).

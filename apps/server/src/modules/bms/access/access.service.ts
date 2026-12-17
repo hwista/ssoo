@@ -44,6 +44,8 @@ const BMS_OPERATIONS_PERMISSION_CODES = {
 const BMS_DOMAIN_PERMISSION_CODES = {
   businessYearRead: 'bms.business-year.read',
   businessYearManage: 'bms.business-year.manage',
+  laborUnitPriceRead: 'bms.labor-unit-price.read',
+  laborUnitPriceManage: 'bms.labor-unit-price.manage',
   contractRead: 'bms.contract.read',
   contractWrite: 'bms.contract.write',
   contractConfirm: 'bms.contract.confirm',
@@ -85,6 +87,8 @@ const OPERATIONS_CAPABILITY_ERROR_MESSAGES: Record<BmsOperationsCapabilityKey, s
 const DOMAIN_CAPABILITY_ERROR_MESSAGES: Record<BmsDomainAccessCapabilityKey, string> = {
   canReadBusinessYear: 'BMS 사업연도를 조회할 권한이 없습니다.',
   canManageBusinessYear: 'BMS 사업연도를 관리할 권한이 없습니다.',
+  canReadLaborUnitPrice: 'BMS 내부인력 단가를 조회할 권한이 없습니다.',
+  canManageLaborUnitPrice: 'BMS 내부인력 단가를 관리할 권한이 없습니다.',
   canReadContract: 'BMS 계약을 조회할 권한이 없습니다.',
   canWriteContract: 'BMS 계약을 등록하거나 수정할 권한이 없습니다.',
   canConfirmContract: 'BMS 계약을 확정하거나 확정 해제할 권한이 없습니다.',
@@ -126,6 +130,8 @@ const buildOperationsFeatures = (enabled: boolean): BmsOperationsAccessFeatures 
 const buildDomainFeatures = (enabled: boolean): BmsDomainAccessFeatures => ({
   canReadBusinessYear: enabled,
   canManageBusinessYear: enabled,
+  canReadLaborUnitPrice: enabled,
+  canManageLaborUnitPrice: enabled,
   canReadContract: enabled,
   canWriteContract: enabled,
   canConfirmContract: enabled,
@@ -812,6 +818,9 @@ export class BmsAccessService {
       canReadBusinessYear: permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.businessYearRead)
         || permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.businessYearManage),
       canManageBusinessYear: permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.businessYearManage),
+      canReadLaborUnitPrice: permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.laborUnitPriceRead)
+        || permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.laborUnitPriceManage),
+      canManageLaborUnitPrice: permissionCodes.has(BMS_DOMAIN_PERMISSION_CODES.laborUnitPriceManage),
     };
   }
 

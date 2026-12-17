@@ -357,3 +357,4 @@ export type {
 export type { BmsContractApprovalStatus, BmsContractApproval, BmsContractApprovalSource, BmsContractApprovalWorkspace, BmsContractApprovalCandidates, BmsContractApprovalInbox, BmsContractApprovalRequest, BmsContractApprovalDecision } from './contract-approval.js';
 
 export type { BmsBusinessYear, BmsBusinessYearCreateInput, BmsBusinessYearUpdateInput } from './business-year';
+export type { BmsLaborUnitPrice, BmsLaborUnitPriceCreateInput, BmsLaborUnitPriceUpdateInput } from './labor-unit-price';
