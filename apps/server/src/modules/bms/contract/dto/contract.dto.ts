@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, Max, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, Matches, Max, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import type {
   BmsBillingSplitPreviewRequest,
   BmsBillingSplitTarget,
@@ -347,6 +347,10 @@ export class BmsContractUpsertDto implements BmsContractUpsertRequest {
   @IsIn(BMS_CONTRACT_STATUSES)
   @IsOptional()
   status?: BmsContractStatus;
+
+  @ApiProperty({ description: '계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '계약일자를 입력해 주세요(YYYY-MM-DD).' })
+  contractDate!: string;
 
   @ApiProperty({ description: '계약 시작일(YYYY-MM-DD). 임시 저장 시 빈 문자열 허용, 확정 시 필수' })
   @IsString()

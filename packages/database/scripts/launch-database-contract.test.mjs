@@ -156,6 +156,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261211120000_bms_organization_scope',
       '20261217100000_bms_business_codes',
       '20261217110000_bms_labor_unit_prices',
+      '20261217120000_bms_contract_dates',
     ],
   );
   assert.equal(triggers.length, 96);

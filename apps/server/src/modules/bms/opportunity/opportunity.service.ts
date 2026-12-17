@@ -166,6 +166,7 @@ interface BmsOpportunityLedgerRow {
   contractCreated: boolean;
   contractCreatedAt: Date | null;
   contractCode: string | null;
+  expectedContractDate: Date | null;
   expectedStartDate: Date | null;
   expectedEndDate: Date | null;
   paymentTermCode: string | null;
@@ -239,6 +240,7 @@ interface NormalizedOpportunityPayload {
   regionCode: BmsOpportunity['region'];
   statusCode: BmsOpportunityStatus;
   priorityCode: BmsOpportunityPriority;
+  expectedContractDate: Date | null;
   expectedStartDate: Date | null;
   expectedEndDate: Date | null;
   clientContactName: string | null;
@@ -441,6 +443,7 @@ export class OpportunityService {
           priorityCode: payload.priorityCode,
           versionNo: 1,
           confirmed: false,
+          expectedContractDate: payload.expectedContractDate,
           expectedStartDate: payload.expectedStartDate,
           expectedEndDate: payload.expectedEndDate,
           paymentTermCode: payload.paymentTermCode,
@@ -500,6 +503,7 @@ export class OpportunityService {
           regionCode: payload.regionCode,
           statusCode: payload.statusCode,
           priorityCode: payload.priorityCode,
+          expectedContractDate: payload.expectedContractDate,
           expectedStartDate: payload.expectedStartDate,
           expectedEndDate: payload.expectedEndDate,
           paymentTermCode: payload.paymentTermCode,
@@ -1193,6 +1197,7 @@ export class OpportunityService {
           priorityCode: this.toPriority(existing.priorityCode),
           versionNo: nextVersion,
           confirmed: false,
+          expectedContractDate: existing.expectedContractDate,
           expectedStartDate: existing.expectedStartDate,
           expectedEndDate: existing.expectedEndDate,
           paymentTermCode: existing.paymentTermCode,
@@ -1601,6 +1606,7 @@ export class OpportunityService {
       contractCreated: row.contractCreated === true,
       contractCreatedAt: row.contractCreatedAt?.toISOString(),
       contractCode: row.contractCode ?? undefined,
+      expectedContractDate: this.toDateString(row.expectedContractDate),
       expectedStartDate: this.toDateString(row.expectedStartDate),
       expectedEndDate: this.toDateString(row.expectedEndDate),
       clientContactName: row.quoteClientContactName ?? undefined,
@@ -1658,6 +1664,7 @@ export class OpportunityService {
       status: this.toStatus(row.statusCode),
       quoteStatus: this.toQuoteWorkflowStatus(row.quoteStatusCode),
       paymentTermCode: row.paymentTermCode ?? undefined,
+      expectedContractDate: this.toDateString(row.expectedContractDate),
       expectedStartDate: this.toDateString(row.expectedStartDate),
       expectedEndDate: this.toDateString(row.expectedEndDate),
       revenueSubtotal,
@@ -3484,6 +3491,7 @@ export class OpportunityService {
   private normalizeUpsertPayload(dto: BmsOpportunityUpsertRequest): NormalizedOpportunityPayload {
     const revenueLines = this.normalizeLines(dto.revenueLines ?? [], 'revenue');
     const costLines = this.normalizeLines(dto.costLines ?? [], 'cost');
+    const expectedContractDate = this.normalizeDate(dto.expectedContractDate, '예상 계약일자');
     const expectedStartDate = this.normalizeDate(dto.expectedStartDate, '예상 시작일');
     const expectedEndDate = this.normalizeDate(dto.expectedEndDate, '예상 종료일');
     const revenueSubtotal = revenueLines.reduce((sum, line) => sum + line.amount, 0n);
@@ -3510,6 +3518,7 @@ export class OpportunityService {
       regionCode: this.toRegion(dto.region),
       statusCode: this.toStatus(dto.status),
       priorityCode: this.toPriority(dto.priority),
+      expectedContractDate,
       expectedStartDate,
       expectedEndDate,
       clientContactName: this.optionalText(dto.clientContactName, 120),

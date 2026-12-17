@@ -15,6 +15,7 @@ import { ForbiddenException } from '@nestjs/common';
 
 function createOpportunity(seed: Partial<BmsOpportunity>): BmsOpportunity {
   return {
+    expectedContractDate: '',
     id: 'bms-opp-001',
     groupId: 'bms-opp-001',
     customerName: 'LS Electric',
@@ -57,6 +58,7 @@ function createOpportunity(seed: Partial<BmsOpportunity>): BmsOpportunity {
 
 function createContract(seed: Partial<BmsContract>): BmsContract {
   return {
+    contractDate: '',
     id: 'bms-ct-001',
     code: 'CT-2026-001',
     customerName: 'LS ITC',

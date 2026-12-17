@@ -11,6 +11,7 @@ const createPayload = () => ({
   businessType: 'SI 구축',
   industryLine: '전력/제조',
   region: 'domestic',
+  contractDate: '2026-08-20',
   contractStartDate: '2026-09-01',
   contractEndDate: '2026-10-31',
   revenueLines: [{
@@ -23,6 +24,11 @@ const createPayload = () => ({
 });
 
 describe('BmsContractUpsertDto', () => {
+  it('rejects an empty contract date', async () => {
+    const dto = plainToInstance(BmsContractUpsertDto, { ...createPayload(), contractDate: '' });
+    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    expect(errors.map((error) => error.property)).toEqual(['contractDate']);
+  });
   it('accepts the source contract customer contact and common owner identity fields', async () => {
     const dto = plainToInstance(BmsContractUpsertDto, createPayload());
 

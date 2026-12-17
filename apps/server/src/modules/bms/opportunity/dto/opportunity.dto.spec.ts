@@ -11,6 +11,7 @@ const createPayload = () => ({
   region: 'domestic',
   status: 'draft',
   priority: 'medium',
+  expectedContractDate: '2026-09-01',
   paymentTermCode: 'after-contract-30d',
   specialDiscountType: 'rate',
   specialDiscountValue: 2.5,
@@ -20,6 +21,11 @@ const createPayload = () => ({
 });
 
 describe('BmsOpportunityUpsertDto', () => {
+  it('예상 계약일자가 비어 있으면 거부한다', async () => {
+    const dto = plainToInstance(BmsOpportunityUpsertDto, { ...createPayload(), expectedContractDate: '' });
+    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    expect(errors.map((error) => error.property)).toEqual(['expectedContractDate']);
+  });
   it('국내외 미선택을 명시적 코드로 보존한다', async () => {
     const dto = plainToInstance(BmsOpportunityUpsertDto, { ...createPayload(), region: 'unspecified' });
     expect(await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);

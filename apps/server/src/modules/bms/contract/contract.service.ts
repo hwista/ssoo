@@ -113,6 +113,7 @@ interface BmsContractLedgerRow {
   regionCode: string;
   statusCode: string;
   confirmed: boolean;
+  contractDate: Date | null;
   contractStartDate: Date | null;
   contractEndDate: Date | null;
   wbsCode: string | null;
@@ -298,6 +299,7 @@ interface NormalizedContractPayload {
   industryLine: string;
   regionCode: BmsContract['region'];
   statusCode: BmsContractStatus;
+  contractDate: Date | null;
   contractStartDate: Date | null;
   contractEndDate: Date | null;
   wbsCode: string | null;
@@ -730,7 +732,7 @@ export class ContractService {
         owner_organization_id, contract_code, source_opportunity_id, source_opportunity_code,
         customer_name, contract_name, owner_name, client_contact, owner_user_id,
         business_type, industry_line,
-        region_code, status_code, confirmed, contract_start_date, contract_end_date,
+        region_code, status_code, confirmed, contract_date, contract_start_date, contract_end_date,
         wbs_code, payment_term_code, revenue_subtotal, special_discount_type_code,
         special_discount_value, special_discount_amount, revenue_total, cost_total,
         external_cost_total, pms_handoff_status_code, dms_link_status_code,
@@ -740,7 +742,7 @@ export class ContractService {
         ${ownerOrganizationId}, ${contractCode}, ${sourceOpportunity?.id ?? null}, ${sourceOpportunity?.code ?? payload.sourceOpportunityCodeText},
         ${payload.customerName}, ${payload.contractName}, ${ownerName}, ${payload.clientContactName}, ${ownerUser?.id ?? null},
         ${payload.businessType}, ${payload.industryLine},
-        ${payload.regionCode}, ${payload.statusCode}, false, ${payload.contractStartDate}, ${payload.contractEndDate},
+        ${payload.regionCode}, ${payload.statusCode}, false, ${payload.contractDate}, ${payload.contractStartDate}, ${payload.contractEndDate},
         ${payload.wbsCode}, ${payload.paymentTermCode}, ${payload.revenueSubtotal}, ${payload.specialDiscountTypeCode},
         ${payload.specialDiscountValue}, ${payload.specialDiscountAmount}, ${payload.revenueTotal}, ${payload.costTotal},
         ${payload.externalCostTotal}, 'planned', 'planned',
@@ -815,6 +817,7 @@ export class ContractService {
                industry_line = ${payload.industryLine},
                region_code = ${payload.regionCode},
                status_code = ${payload.statusCode},
+               contract_date = ${payload.contractDate},
                contract_start_date = ${payload.contractStartDate},
                contract_end_date = ${payload.contractEndDate},
                wbs_code = ${payload.wbsCode},
@@ -2628,6 +2631,7 @@ export class ContractService {
   private normalizeUpsertPayload(dto: BmsContractUpsertRequest): NormalizedContractPayload {
     const revenueLines = this.normalizeLines(dto.revenueLines ?? [], 'revenue');
     const costLines = this.normalizeLines(dto.costLines ?? [], 'cost');
+    const contractDate = dto.contractDate?.trim() ? this.parseDate(dto.contractDate, '계약일자') : null;
     const contractStartDate = dto.contractStartDate?.trim() ? this.parseDate(dto.contractStartDate, '계약 시작일') : null;
     const contractEndDate = dto.contractEndDate?.trim() ? this.parseDate(dto.contractEndDate, '계약 종료일') : null;
     if (contractStartDate && contractEndDate && contractEndDate < contractStartDate) {
@@ -2665,6 +2669,7 @@ export class ContractService {
       industryLine: this.optionalText(dto.industryLine, 120) ?? '',
       regionCode: dto.region === 'unspecified' ? 'unspecified' : dto.region === 'overseas' ? 'overseas' : 'domestic',
       statusCode: this.normalizeStatus(dto.status ?? 'review'),
+      contractDate,
       contractStartDate,
       contractEndDate,
       wbsCode: this.optionalText(dto.wbsCode, 80),
@@ -2801,6 +2806,7 @@ export class ContractService {
         c.region_code as "regionCode",
         c.status_code as "statusCode",
         c.confirmed as "confirmed",
+        c.contract_date as "contractDate",
         c.contract_start_date as "contractStartDate",
         c.contract_end_date as "contractEndDate",
         c.wbs_code as "wbsCode",
@@ -3059,6 +3065,7 @@ export class ContractService {
       region: row.regionCode === 'unspecified' ? 'unspecified' : row.regionCode === 'overseas' ? 'overseas' : 'domestic',
       status: this.normalizeStatus(row.statusCode),
       confirmed: row.confirmed,
+      contractDate: this.formatDate(row.contractDate),
       contractStartDate: this.formatDate(row.contractStartDate),
       contractEndDate: this.formatDate(row.contractEndDate),
       wbsCode: row.wbsCode ?? undefined,

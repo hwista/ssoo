@@ -33,6 +33,7 @@ function createValueAsyncMock<T>(value: T) {
 
 function createOpportunity(seed: Partial<BmsOpportunity>): BmsOpportunity {
   return {
+    expectedContractDate: '',
     id: 'bms-opp-001',
     groupId: 'bms-opp-001',
     customerName: 'LS Electric',

@@ -10,6 +10,10 @@
 - BMS 내부인력 단가(서버·DB): 사업연도·인력등급별 표준원가/SI판가(원/M·M).
   - Launch migration `20261217110000_bms_labor_unit_prices`가 `bms.bms_labor_unit_price_m`/`_h`, 이력 트리거(파일 `93_bms_labor_unit_price_h_trigger.sql`), 권한 `bms.labor-unit-price.read`(admin·manager·user·viewer)/`manage`(admin)를 만든다. 시드 18에도 같은 권한을 넣었다.
   - 서버 `/api/bms/labor-unit-prices`(GET `?year=`, POST, PUT, DELETE), 도메인 권한 feature `canReadLaborUnitPrice`/`canManageLaborUnitPrice`, 공용 타입 `BmsLaborUnitPrice*`. 웹 화면은 아직 없다. [기능 계약](bms/reference/labor-unit-price.md).
+- BMS 예상 계약일자·계약일자(서버·DB): 내부인력 단가를 적용할 연도의 기준일.
+  - Launch migration `20261217120000_bms_contract_dates`가 영업기회 `expected_contract_date`, 계약 `contract_date`(DATE)를 마스터·이력에 추가하고 두 이력 함수에 반영한다. 기존 자료는 비어 있다.
+  - 영업기회·계약 등록·수정 API는 YYYY-MM-DD 날짜를 필수로 받는다. 기존 자료는 다음 수정 저장 때 입력해야 한다. 영업기회를 계약으로 전환하면 계약일자는 비어 있고, 영업기회 차수 추가는 예상 계약일자를 이어받는다.
+  - 공용 타입 `BmsOpportunity.expectedContractDate`, `BmsContract.contractDate`와 각 upsert 요청 필드. 웹 입력란은 아직 없어 현재 BMS 웹의 등록·수정 저장은 이 필드를 보내기 전까지 400이 된다. `scripts/verify-bms-core-runtime.mjs` 요청에도 두 날짜를 넣었다.
 - 개발 도구: 연결된 작업 트리(git worktree)에서 커밋하면 pre-commit의 `scripts/repository-worktree-identity.mjs --self-test`가 훅이 넘긴 저장소 변수(GIT_DIR, GIT_INDEX_FILE)를 그대로 써서 임시 저장소 대신 작업 중인 저장소에 "self-test baseline" 커밋을 만들던 문제를 고쳤다. git 호출에서 저장소 위치 변수를 빼고 지정한 경로 기준으로 동작한다.
 
 ## 2026-12-17 — BMS 조직 범위 1단계 실행본 반영

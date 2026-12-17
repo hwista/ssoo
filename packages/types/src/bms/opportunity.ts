@@ -80,6 +80,8 @@ export interface BmsOpportunityUpsertRequest {
   paymentTermCode?: string;
   specialDiscountType?: BmsOpportunityDiscountType;
   specialDiscountValue?: number;
+  /** 예상 계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준이며 등록·수정 API에서 필수 */
+  expectedContractDate?: string;
   expectedStartDate?: string;
   expectedEndDate?: string;
   nextAction: string;
@@ -108,6 +110,7 @@ export interface BmsOpportunity {
   contractCreated: boolean;
   contractCreatedAt?: string;
   contractCode?: string;
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   clientContactName?: string;
@@ -150,6 +153,7 @@ export interface BmsOpportunityVersionSummary {
   status: BmsOpportunityStatus;
   quoteStatus: BmsQuoteWorkflowStatus;
   paymentTermCode?: string;
+  expectedContractDate: string;
   expectedStartDate: string;
   expectedEndDate: string;
   revenueSubtotal: number;
