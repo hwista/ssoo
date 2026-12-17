@@ -83,6 +83,20 @@ export function useBmsCommonCodeOptions(groups: BmsSourceCodeGroup[]) {
   return { options, allOptions, error, reload };
 }
 
+export type BmsCodeLabel = (group: BmsSourceCodeGroup, value: string | null | undefined) => string;
+
+/**
+ * 저장된 코드값을 코드명으로 바꾼다. 비활성 코드도 이름을 찾고, 코드에 없는 값(이전 자료)은 그대로 보여 준다.
+ * 창 포커스마다 코드를 다시 읽으므로 행 컴포넌트가 아니라 표·화면 단위에서 한 번 부르고 함수를 내려 준다.
+ */
+export function useBmsCodeLabel(groups: BmsSourceCodeGroup[] = ['biz_type', 'group_type']): BmsCodeLabel {
+  const { allOptions } = useBmsCommonCodeOptions(groups);
+  return useCallback((group: BmsSourceCodeGroup, value: string | null | undefined) => {
+    if (!value) return '';
+    return allOptions[group]?.find((option) => option.value === value)?.label ?? value;
+  }, [allOptions]);
+}
+
 export function withCurrentCodeOption(
   options: BmsCommonCodeOption[],
   value: string,

@@ -41,6 +41,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { ContractApprovalInbox, ContractApprovalPanel } from './ContractApprovalPanel';
 import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 import { ContractUpsertPanel, type ContractEditorState } from './ContractUpsertPanel';
@@ -1405,6 +1406,7 @@ function SourceBillingActualSurface({
   canWrite: boolean;
   onSaved: (data: BmsContractBillingActualResponse) => void;
 }) {
+  const codeLabel = useBmsCodeLabel(['biz_type']);
   const [feedbackState, setFeedbackState] = useState<(ContractBillingFeedback & { editor: object }) | null>(null);
   const handleFeedback = useCallback<ContractBillingFeedbackListener>((editor, feedback) => {
     setFeedbackState(previous => feedback ? { ...feedback, editor } : previous?.editor === editor ? null : previous);
@@ -1425,7 +1427,7 @@ function SourceBillingActualSurface({
         </Link> : null}
 
         {item ? (
-          <p className="mt-1 text-sm text-muted-foreground">[{item.customerName}] {item.contractName} · 사업구분: {item.businessType} · 담당: {item.ownerName} · WBS: {item.wbsCode ?? '-'} · {formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">[{item.customerName}] {item.contractName} · 사업구분: {codeLabel('biz_type', item.businessType)} · 담당: {item.ownerName} · WBS: {item.wbsCode ?? '-'} · {formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</p>
         ) : null}
         <div className="mt-6">
           {!item ? (error ? null : <p>{isLoading ? '계약을 불러오는 중입니다.' : '선택한 계약을 찾을 수 없습니다.'}</p>) : <BillingActualPanel
@@ -1507,6 +1509,7 @@ function SourceBillingActualListSurface({
   isLoading: boolean;
   loadError: string | null;
 }) {
+  const codeLabel = useBmsCodeLabel(['biz_type']);
   const gridPreferenceScope = useAuthStore((state) => state.user?.userId);
 
   const router = useRouter();
@@ -1530,7 +1533,7 @@ function SourceBillingActualListSurface({
         <SsooDataGrid<BmsContract, unknown> fitViewport heightMode="fill" density="compact" gridId="bms-billing-contracts" dataScopeLabel={`확정 계약 ${confirmedItems.length}건`} preferenceScope={gridPreferenceScope} getRowId={(item) => item.id} selectionScopeKey={JSON.stringify(query)} data={confirmedItems} columns={[
         { id: 'customerName', dataType: 'text', header: "고객사", size: 180, minSize: 180, flex: 1, accessorFn: (item) => item.customerName, cell: ({ row: { original: item } }) => (<div className="font-medium text-foreground">{item.customerName}</div>) },
         { id: 'contractName', dataType: 'text', header: "계약명", size: 220, minSize: 220, flex: 2, accessorFn: (item) => item.contractName, cell: ({ row: { original: item } }) => (<div className="text-foreground">{item.contractName}</div>) },
-        { id: 'businessType', dataType: 'text', header: "사업구분", size: 120, minSize: 110, accessorFn: (item) => item.businessType, cell: ({ row: { original: item } }) => (<div className="text-muted-foreground">{item.businessType}</div>) },
+        { id: 'businessType', dataType: 'text', header: "사업구분", size: 120, minSize: 110, accessorFn: (item) => codeLabel('biz_type', item.businessType), cell: ({ row: { original: item } }) => (<div className="text-muted-foreground">{codeLabel('biz_type', item.businessType)}</div>) },
         { id: 'ownerName', dataType: 'text', header: "담당자", size: 150, accessorFn: (item) => item.ownerName, cell: ({ row: { original: item } }) => { const ownerInitial = item.ownerName.trim().slice(0, 2); return (<div className="text-muted-foreground"><span className="mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-ssoo-success-bg text-xs text-ssoo-success">{ownerInitial}</span>{item.ownerName}</div>); } },
         { id: 'revenue', dataType: 'number', align: 'right', header: "매출액", size: 140, accessorFn: (item) => item.revenueLines.reduce((sum, line) => sum + (line.quantity ?? 0) * (line.unitPrice ?? 0), 0), cell: ({ row: { original: item } }) => { const revenueTotal = item.revenueLines.reduce((sum, line) => sum + (line.quantity ?? 0) * (line.unitPrice ?? 0), 0); const amount = (value: number) => Math.abs(value) >= 100000000 ? `${(value / 100000000).toFixed(1)}억` : `${(value / 10000).toLocaleString('ko-KR')}만`; return (<div className="font-medium">{amount(revenueTotal)}</div>); } },
         { id: 'period', dataType: 'dateString', header: "계약기간", size: 220, accessorFn: (item) => item.contractStartDate, cell: ({ row: { original: item } }) => (<div className="text-muted-foreground">{formatSourceDate(item.contractStartDate)}~{formatSourceDate(item.contractEndDate)}</div>) },
@@ -1596,6 +1599,7 @@ function ContractDetail({
 }: {
   item: BmsContract | null;
 }) {
+  const codeLabel = useBmsCodeLabel(['biz_type', 'group_type', 'payment_term']);
   if (!item) {
     return <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">선택된 계약이 없습니다.</div>;
   }
@@ -1630,10 +1634,10 @@ function ContractDetail({
             ['원천 영업기회', item.sourceOpportunityCode ?? '-'],
             ['고객사 담당자', item.clientContactName ?? '-'],
             ['담당 사용자 ID', item.ownerUserId ?? '-'],
-            ['사업구분', item.businessType],
-            ['계열/산업', item.industryLine],
+            ['사업구분', codeLabel('biz_type', item.businessType)],
+            ['계열/산업', codeLabel('group_type', item.industryLine)],
             ['WBS', item.wbsCode ?? '-'],
-            ['수금조건', item.paymentTermCode ?? '-'],
+            ['수금조건', item.paymentTermCode ? codeLabel('payment_term', item.paymentTermCode) : '-'],
           ]}
         />
         <InfoList

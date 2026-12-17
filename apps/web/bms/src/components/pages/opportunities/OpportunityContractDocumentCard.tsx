@@ -14,6 +14,7 @@ import type {
 import { Button } from '@ssoo/web-ui';
 import { SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
+import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 
 interface SuccessResponse<T> {
   success: true;
@@ -82,6 +83,7 @@ export function OpportunityContractDocumentCard({
   opportunities?: BmsOpportunity[];
   onOpportunitySelect?: (opportunityId: string) => void;
 }) {
+  const codeLabel = useBmsCodeLabel(['biz_type']);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [preview, setPreview] = useState<BmsOpportunityContractDocumentPreview | null>(null);
   const [selectedTemplateKey, setSelectedTemplateKey] = useState('');
@@ -392,7 +394,7 @@ export function OpportunityContractDocumentCard({
               columns={[
                 { id: 'customer', header: '고객사', accessorFn: item => item.customerName, size: 160 },
                 { id: 'title', header: '건명', accessorFn: item => item.opportunityName, flex: 1, minSize: 180 },
-                { id: 'type', header: '사업구분', accessorFn: item => item.businessType, size: 120 },
+                { id: 'type', header: '사업구분', accessorFn: item => codeLabel('biz_type', item.businessType), size: 120 },
                 { id: 'revenue', header: '매출', accessorFn: item => item.revenueLines.reduce((sum, line) => sum + line.amount, 0), size: 150,
                   cell: ({ row: { original: item } }) => `${Math.round(item.revenueLines.reduce((sum, line) => sum + line.amount, 0)).toLocaleString('ko-KR')}원` },
                 { id: 'period', header: '계약기간', accessorFn: item => item.expectedStartDate && item.expectedEndDate ? `${item.expectedStartDate.replace(/-/g, '.')} ~ ${item.expectedEndDate.replace(/-/g, '.')}` : '', size: 200 },
