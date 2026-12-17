@@ -209,6 +209,12 @@ export class BmsBusinessPlanRowUpsertDto implements BmsBusinessPlanRowUpsertRequ
   @MaxLength(200)
   businessName!: string;
 
+  @ApiPropertyOptional({ description: '고객사(선택)', maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  customerName?: string;
+
   @ApiPropertyOptional({ description: 'WBS 코드', maxLength: 120 })
   @IsString()
   @MaxLength(120)

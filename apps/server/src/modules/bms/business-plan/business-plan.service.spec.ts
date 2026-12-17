@@ -1064,6 +1064,7 @@ describe('BusinessPlanService', () => {
           industryLine: '전력/제조',
           ownerName: '김민준',
           regionCode: 'domestic',
+          customerName: ' 한국전력 ',
           pipelineAmount: 700000000n,
           contractPlanAmount: 200000000n,
           contractActualAmount: 180000000n,
@@ -1090,6 +1091,7 @@ describe('BusinessPlanService', () => {
     expect(result.items[0]?.lines[0]).toMatchObject({
       id: '21',
       targetYear: 2026,
+      customerName: '한국전력',
       actualGapAmount: -720000000,
     });
   });
@@ -1405,8 +1407,10 @@ describe('BusinessPlanService standard XLSX transaction admission', () => {
   it('writes exact annual won and preserves all original monthly won after cancellation', async () => {
     const h = harness({ cancellation: true });
     await h.service.importPlanRows('123', h.file, 7n);
-    expect(h.inserted[0][10]).toBe(2n);
-    expect(JSON.parse(String(h.inserted[0][12]))).toEqual([Number.MAX_SAFE_INTEGER, 2, -Number.MAX_SAFE_INTEGER, ...Array(9).fill(0)]);
+    // XLSX 양식에는 고객사 열이 없어 빈 값으로 저장된다.
+    expect(h.inserted[0][9]).toBe('');
+    expect(h.inserted[0][11]).toBe(2n);
+    expect(JSON.parse(String(h.inserted[0][13]))).toEqual([Number.MAX_SAFE_INTEGER, 2, -Number.MAX_SAFE_INTEGER, ...Array(9).fill(0)]);
     expect(h.isCommitted()).toBe(true);
   });
   it('locks and rechecks before writing, uses one audit transaction, and reads the result before commit', async () => {
