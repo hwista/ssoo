@@ -61,6 +61,30 @@
         },
         {
           "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
+          "line": 1560,
+          "program": "계약 원본 양식 매출 구분 탭 라인",
+          "route": "/contracts?sourceSurface=form",
+          "dataSource": "local draft lines",
+          "rowId": "line.id",
+          "classification": "retain-document",
+          "rationale": "원본 양식의 상품/용역 매출 구분 탭별 입력 시트. 수량·단가·직접금액·절사·마진 계산과 원가 연동 행 삭제 금지를 보존.",
+          "preserve": "isReadOnly; linkedCostLineId 존재 시 매출행 삭제 금지; 구분 탭은 SourceLineGroups 소유",
+          "dataMode": "local-draft-array"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
+          "line": 1633,
+          "program": "계약 원본 양식 원가 구분 탭 라인",
+          "route": "/contracts?sourceSurface=form",
+          "dataSource": "local draft lines",
+          "rowId": "line.id",
+          "classification": "retain-document",
+          "rationale": "원본 양식의 상품/내부용역/외부용역 원가 구분 탭별 입력 시트. 탭이 용역 구분을 나누므로 구분 열 없이 매출 연동·매출단가를 보존.",
+          "preserve": "isReadOnly; 등급 단가 채움과 매출 연동 로직 앱 소유",
+          "dataMode": "local-draft-array"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
           "line": 1300,
           "program": "계약 등록·수정 매출 라인",
           "route": "/contracts?sourceSurface=form",
@@ -2656,6 +2680,38 @@
           "preserve": "조회 전용; 부모 사업연도/월 조건 유지",
           "dataMode": "complete-returned-array-no-server-pagination-contract",
           "originalLine": 629,
+          "status": "retained-specialized",
+          "gridId": null,
+          "browserVerification": "기존 프로그램의 표 구조/편집/확장/인쇄 동선을 원본 기준과 비교; 공용화하지 않았으므로 신규 기능 제공으로 계산하지 않음"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
+          "line": 1560,
+          "program": "계약 원본 양식 매출 구분 탭 라인",
+          "route": "/contracts?sourceSurface=form",
+          "dataSource": "local draft lines",
+          "rowId": "line.id",
+          "classification": "retain-document",
+          "rationale": "원본 양식의 상품/용역 매출 구분 탭별 입력 시트. 수량·단가·직접금액·절사·마진 계산과 원가 연동 행 삭제 금지를 보존.",
+          "preserve": "isReadOnly; linkedCostLineId 존재 시 매출행 삭제 금지; 구분 탭은 SourceLineGroups 소유",
+          "dataMode": "local-draft-array",
+          "originalLine": 1560,
+          "status": "retained-specialized",
+          "gridId": null,
+          "browserVerification": "기존 프로그램의 표 구조/편집/확장/인쇄 동선을 원본 기준과 비교; 공용화하지 않았으므로 신규 기능 제공으로 계산하지 않음"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx",
+          "line": 1633,
+          "program": "계약 원본 양식 원가 구분 탭 라인",
+          "route": "/contracts?sourceSurface=form",
+          "dataSource": "local draft lines",
+          "rowId": "line.id",
+          "classification": "retain-document",
+          "rationale": "원본 양식의 상품/내부용역/외부용역 원가 구분 탭별 입력 시트. 탭이 용역 구분을 나누므로 구분 열 없이 매출 연동·매출단가를 보존.",
+          "preserve": "isReadOnly; 등급 단가 채움과 매출 연동 로직 앱 소유",
+          "dataMode": "local-draft-array",
+          "originalLine": 1633,
           "status": "retained-specialized",
           "gridId": null,
           "browserVerification": "기존 프로그램의 표 구조/편집/확장/인쇄 동선을 원본 기준과 비교; 공용화하지 않았으므로 신규 기능 제공으로 계산하지 않음"
@@ -6067,7 +6123,7 @@
       "Table": 1
     },
     "apps/web/bms/src/components/pages/contracts/ContractUpsertPanel.tsx": {
-      "Table": 4
+      "Table": 6
     },
     "apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx": {
       "SsooDataGrid": 3,

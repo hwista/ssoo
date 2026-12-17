@@ -1030,7 +1030,6 @@ export function ContractWorkspaceClient({
         canConfirm={canConfirmContract}
         onWorkflow={runWorkflow}
         workflowPending={pendingWorkflow !== null}
-        backHref={buildHref(query, { sourceSurface: 'list', create: false })}
         onCancel={() => router.push(buildHref(query, { sourceSurface: 'list', create: false }))}
       />;
     }

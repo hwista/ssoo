@@ -85,6 +85,8 @@ import {
   DialogTitle,
   Input,
   NativeSelect,
+  SegmentedControl,
+  SegmentedControlItem,
   Table,
   TableBody,
   TableCell,
@@ -106,6 +108,9 @@ export interface OpportunityWorkspaceQuery {
   sourceSurface: 'home' | 'workspace' | 'dashboard' | 'list' | 'form' | 'contract-document';
   create: boolean;
 }
+
+// 각 MDI 탭은 자체 클라이언트를 마운트한다. 변경을 수락하면 다른 영업기회 탭이 목록·현황을 다시 읽도록 알린다.
+const BMS_OPPORTUNITIES_CHANGED = 'bms-opportunities-changed';
 
 const statusLabels: Record<BmsOpportunityStatus, string> = {
   draft: '초안',
@@ -1165,6 +1170,20 @@ export function OpportunityWorkspaceClient({
 
   const reloadAfterSave = useRef({ opportunities: loadOpportunities, dashboard: loadDashboard });
   reloadAfterSave.current = { opportunities: loadOpportunities, dashboard: loadDashboard };
+  const changeSourceId = useId();
+  const notifyOpportunitiesChanged = useCallback(() => {
+    window.dispatchEvent(new CustomEvent<string>(BMS_OPPORTUNITIES_CHANGED, { detail: changeSourceId }));
+  }, [changeSourceId]);
+  useEffect(() => {
+    // 비활성 탭은 load 함수가 무시하고, 활성화될 때 기존 activation 재조회가 최신 목록을 읽는다.
+    const reloadFromOtherTab = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === changeSourceId) return;
+      void reloadAfterSave.current.opportunities();
+      void reloadAfterSave.current.dashboard();
+    };
+    window.addEventListener(BMS_OPPORTUNITIES_CHANGED, reloadFromOtherTab);
+    return () => window.removeEventListener(BMS_OPPORTUNITIES_CHANGED, reloadFromOtherTab);
+  }, [changeSourceId]);
   useEffect(() => {
     if (!active || query.sourceSurface === 'form' || !deleteReceipt || deleteSelectionRef.current !== deleteReceipt
       || isReloading || loadError || !accessToken || !acceptedList
@@ -1857,6 +1876,7 @@ export function OpportunityWorkspaceClient({
         throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       }
       owner.accepted = true;
+      notifyOpportunitiesChanged();
       ssooToast.success(`${payload.data.opportunityName} 영업기회를 ${editorMode === 'create' ? '등록' : '저장'}했습니다.`);
       setCurrentData(current => ({ ...current, items: current.items.map(item => item.id === payload.data.id ? payload.data : item) }));
       setSelectedDetail(payload.data);
@@ -1898,6 +1918,7 @@ export function OpportunityWorkspaceClient({
   const completeWorkflowSelection = async (owner: OpportunityWorkflowOwner, item: BmsOpportunity, closeDraft: boolean) => {
     if (!ownsWorkflowCompletion(owner)) return;
     owner.accepted = true;
+    notifyOpportunitiesChanged();
     setCurrentData(current => ({ ...current, items: current.items.map(candidate => candidate.id === item.id ? item : candidate) }));
     setSelectedDetail(item);
     if (saveContext.current.active) {
@@ -2028,6 +2049,7 @@ export function OpportunityWorkspaceClient({
         throw new Error('삭제 응답의 대상을 확인하지 못했습니다. 다시 삭제하지 말고 영업기회를 다시 조회해 주세요.');
       }
       owner.accepted = true;
+      notifyOpportunitiesChanged();
       const receipt: OpportunityDeleteReceipt = {
         scope: owner.scope, id: payload.data.deletedOpportunityId, name: item.opportunityName,
         version: payload.data.deletedVersion, nextOpportunityId: payload.data.nextOpportunityId,
@@ -2093,6 +2115,7 @@ export function OpportunityWorkspaceClient({
     setQuoteLoadedKey(null);
     setQuoteReadError(null);
     setQuotePreviewState({ scope: owner.scope, targetId: owner.targetId, data });
+    notifyOpportunitiesChanged();
     return true;
   };
   const refreshAfterQuote = async (owner: OpportunityQuoteOwner) => {
@@ -2272,8 +2295,9 @@ export function OpportunityWorkspaceClient({
         status={<div className="flex min-w-0 max-w-full flex-wrap gap-x-3 gap-y-1"><span className="min-w-0 max-w-full">{deleteReceipt ? deleteReceipt.name : query.create ? sourceDraft?.opportunityName || '새 영업기회' : sourceDraft?.opportunityName || selected?.opportunityName || '영업기회 선택'}</span><span>{deleteReceipt ? `${deleteReceipt.version}차수 · 삭제 완료` : selected && !query.create ? `${selected.version}차수 · ${selected.contractCreated ? '계약 전환됨' : selected.confirmed ? '확정' : '작성 중'}` : '작성 중'}{draftIsDirty ? ' · 미저장 입력 있음' : ''}{!deleteReceipt && sourceBlocked && !mutationBusy ? ' · 상태 확인 전' : ''}</span></div>}
         contentDataAttributes={{ 'data-source-surface': "form" }}
         headerActions={{ viewerRightSlot: <>
-          <SsooProgramLink href={backHref} onNavigate={leaveSource}>영업기회 현황으로 돌아가기</SsooProgramLink>
-          {sourceDraft ? <Button variant="outline" size="pageAction" type="button" disabled={mutationBusy} onClick={leaveSource}>취소</Button> : null}
+          {/* 양식이 열리면 '목록'이 현황으로 돌아간다(미저장 확인 유지). 양식을 열 수 없을 때만 돌아가기 링크를 둔다. */}
+          {!sourceDraft ? <SsooProgramLink href={backHref} onNavigate={leaveSource}>영업기회 현황으로 돌아가기</SsooProgramLink> : null}
+          {sourceDraft ? <Button variant="outline" size="pageAction" type="button" disabled={mutationBusy} onClick={leaveSource}>목록</Button> : null}
           {selected && !query.create && selected.isLatest && !selected.confirmed ? <>
             <Button variant="outline" size="pageAction" disabled={sourceBlocked || !features?.canConfirmOpportunity || selected.revenueTotal <= 0 || selected.status === 'lost' || selected.status === 'hold'} onClick={() => void runWorkflowAction(selected, 'confirm')}>확정</Button>
             <Button variant="outline" size="pageAction" disabled={sourceBlocked || !features?.canEditOpportunity} onClick={() => void deleteOpportunity(selected)}>삭제</Button>
@@ -4151,17 +4175,7 @@ function OpportunityEditor({
             </SourceEditorField>
 
             {laborPriceNoticeView}
-            <LineEditorGroups
-              title="예상매출액 *"
-              kind="revenueLines"
-              lines={draft.revenueLines}
-              groups={[{ category: 'product', label: '상품매출' }, { category: 'service', label: '용역매출' }]}
-              onAddLine={addLine}
-              onLineChange={changeLine}
-              onRemoveLine={onRemoveLine}
-              gradeOptions={gradeOptions}
-              sourceCompatible
-            />
+            {/* 원가 행의 매출 연동이 매출 행을 만들므로 원가를 먼저 입력한다. 조회 전용(잠긴 fieldset)에서는 탭 대신 모든 구분을 펼친다. */}
             <LineEditorGroups
               title="예상원가"
               kind="costLines"
@@ -4176,6 +4190,19 @@ function OpportunityEditor({
               onRemoveLine={onRemoveLine}
               gradeOptions={gradeOptions}
               sourceCompatible
+              tabbed={!readOnly}
+            />
+            <LineEditorGroups
+              title="예상매출액 *"
+              kind="revenueLines"
+              lines={draft.revenueLines}
+              groups={[{ category: 'product', label: '상품매출' }, { category: 'service', label: '용역매출' }]}
+              onAddLine={addLine}
+              onLineChange={changeLine}
+              onRemoveLine={onRemoveLine}
+              gradeOptions={gradeOptions}
+              sourceCompatible
+              tabbed={!readOnly}
             />
 
             <EditorSection title="Special DC 및 예상 손익">
@@ -4397,6 +4424,7 @@ function LineEditorGroups({
   onRemoveLine,
   gradeOptions,
   sourceCompatible = false,
+  tabbed = false,
 }: {
   title: string;
   kind: OpportunityDraftLineKind;
@@ -4411,11 +4439,35 @@ function LineEditorGroups({
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
   gradeOptions: BmsCommonCodeOption[];
   sourceCompatible?: boolean;
+  /** 원천 양식 입력: 구분 세그먼트 탭으로 한 구분씩 보여 준다. */
+  tabbed?: boolean;
 }) {
+  const [activeCategory, setActiveCategory] = useState(groups[0]?.category);
+  const visibleGroups = tabbed
+    ? groups.filter((group) => group.category === activeCategory).slice(0, 1)
+    : groups;
   return (
     <EditorSection title={title} semanticLabel={sourceCompatible}>
+      {tabbed ? (
+        <SegmentedControl aria-label={`${title.replace(' *', '')} 구분`} className="mb-3">
+          {groups.map((group) => {
+            const groupLines = lines.filter((line) => line.category === group.category);
+            const groupAmount = groupLines.reduce((sum, line) => sum + getDraftLineAmount(line), 0);
+            return (
+              <SegmentedControlItem
+                key={group.category}
+                selected={group.category === activeCategory}
+                badge={String(groupLines.length)}
+                onClick={() => setActiveCategory(group.category)}
+              >
+                {group.label}{groupAmount > 0 ? ` · ${formatSourceAmount(groupAmount)}` : ''}
+              </SegmentedControlItem>
+            );
+          })}
+        </SegmentedControl>
+      ) : null}
       <div className="space-y-3">
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <LineEditorGroup
             key={group.category}
             kind={kind}
@@ -4427,6 +4479,7 @@ function LineEditorGroups({
             onRemoveLine={onRemoveLine}
             gradeOptions={gradeOptions}
             sourceCompatible={sourceCompatible}
+            tabbed={tabbed}
           />
         ))}
       </div>
@@ -4444,6 +4497,7 @@ function LineEditorGroup({
   onRemoveLine,
   gradeOptions,
   sourceCompatible,
+  tabbed,
 }: {
   kind: OpportunityDraftLineKind;
   category: BmsOpportunityLineCategory;
@@ -4458,13 +4512,16 @@ function LineEditorGroup({
   onRemoveLine: (kind: OpportunityDraftLineKind, index: number) => void;
   gradeOptions: BmsCommonCodeOption[];
   sourceCompatible: boolean;
+  tabbed: boolean;
 }) {
   const indexedLines = lines
     .map((line, index) => ({ line, index }))
     .filter(({ line }) => line.category === category);
   const isServiceLike = category !== 'product';
   const isCost = kind === 'costLines';
-  const emptyColSpan = isServiceLike ? isCost ? 12 : 11 : isCost ? 8 : 7;
+  // 원가 탭은 내부/외부 용역원가를 이미 나누므로 '구분' 열을 숨긴다. 새 행은 구분 기본 serviceType을 그대로 쓴다.
+  const showServiceType = isServiceLike && !(isCost && tabbed);
+  const emptyColSpan = (isServiceLike ? isCost ? 12 : 11 : isCost ? 8 : 7) - (isServiceLike && !showServiceType ? 1 : 0);
   const groupAmount = indexedLines.reduce((sum, { line }) => sum + getDraftLineAmount(line), 0);
 
   return (
@@ -4487,7 +4544,7 @@ function LineEditorGroup({
               {isServiceLike ? <TableHead className="w-[100px] min-w-[100px]">소속</TableHead> : null}
               {isServiceLike ? <TableHead className="w-[100px] min-w-[100px]">성명/그룹</TableHead> : null}
               {isServiceLike ? <TableHead className="w-[82px] min-w-[82px]">등급</TableHead> : null}
-              {isServiceLike ? <TableHead className="w-[74px] min-w-[74px]">구분</TableHead> : null}
+              {showServiceType ? <TableHead className="w-[74px] min-w-[74px]">구분</TableHead> : null}
               <TableHead align="right" className="w-[82px] min-w-[82px]">수량</TableHead>
               <TableHead align="right" className="w-[128px] min-w-[128px]">단가</TableHead>
               <TableHead align="right" className="w-[86px] min-w-[86px]">절사</TableHead>
@@ -4519,7 +4576,7 @@ function LineEditorGroup({
                     <LaborGradeSelect value={line.grade} options={gradeOptions} onChange={(grade) => onLineChange(kind, index, { grade })} />
                   </TableCell>
                 ) : null}
-                {isServiceLike ? (
+                {showServiceType ? (
                   <TableCell layout="control">
                     <NativeSelect variant="gridCell" value={line.serviceType} onChange={(event) => onLineChange(kind, index, { serviceType: event.target.value as BmsOpportunityServiceType })}>
                       {Object.entries(serviceTypeLabels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
