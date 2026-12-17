@@ -272,9 +272,9 @@ async function verifyBrowserQuote(authFixture) {
     await document.waitFor({ state: 'visible' });
     const text = (await document.innerText()).replace(/\s+/g, ' ');
     for (const expected of [
-      'QUOTATION', '삼성전자 귀중', 'ERP 시스템 구축 프로젝트', '월별', '주식회사 SSOO',
-      '김민준 (영업1팀)', '90,000,000 원', '72,000,000 원', '162,000,000 원',
-      '5,000,000 원', '157,000,000 원', 'VAT 별도',
+      '見 積 書', '삼성전자 貴中', 'ERP 시스템 구축 프로젝트', '월별', '주식회사 SSOO',
+      '김민준 (영업1팀)', '90,000,000', '72,000,000', '162,000,000',
+      '(5,000,000)', '157,000,000 (단위:원, VAT별도)', '견 적 금 액',
     ]) {
       assert.ok(text.includes(expected), `quote preview is missing: ${expected}`);
     }
@@ -299,7 +299,7 @@ async function verifyBrowserQuote(authFixture) {
       image.addEventListener('error', () => reject(new Error('print CI failed to load')), { once: true });
     }));
     const popupText = (await popupDocument.innerText()).replace(/\s+/g, ' ');
-    assert.ok(popupText.includes('157,000,000 원'));
+    assert.ok(popupText.includes('157,000,000'));
     assert.ok(popupText.includes('월별'));
     assert.equal(new URL(page.url()).searchParams.get('selected'), opportunityCode, 'opening print changed the owner route');
     await popup.screenshot({ path: printScreenshotPath, fullPage: false });
@@ -328,7 +328,7 @@ async function verifyBrowserQuote(authFixture) {
     const mobileDocument = mobileDialog.locator('[data-source-quote-document="true"]');
     await mobileDocument.waitFor({ state: 'visible' });
     const mobileText = (await mobileDocument.innerText()).replace(/\s+/g, ' ');
-    assert.ok(mobileText.includes('157,000,000 원'));
+    assert.ok(mobileText.includes('157,000,000'));
     assert.ok(mobileText.includes('월별'));
     await mobileDocument.locator('img[alt="CI"]').waitFor({ state: 'visible' });
     await mobilePage.waitForTimeout(500);

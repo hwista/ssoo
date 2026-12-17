@@ -256,96 +256,141 @@ const escapeQuotePrintHtml = (value: string | number | null | undefined) => Stri
 
 // design/source-fidelity-override:start ref=BMS-REF-01 evidence=BT-27
 const SOURCE_QUOTE_DOCUMENT_CSS = `
-.source-quote-document{padding:32px 40px;background:#fff;color:#1a1a18;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;min-width:700px}
-.source-quote-title{text-align:center;margin-bottom:28px;padding-bottom:16px;border-bottom:2px solid #1a1a18}
-.source-quote-title strong{display:block;font-size:28px;font-weight:900;letter-spacing:6px;color:#1a1a18}
-.source-quote-title span{display:block;font-size:12px;color:#888;margin-top:4px;letter-spacing:1px}
-.source-quote-party{display:grid;grid-template-columns:1fr 1fr;margin-bottom:28px;border:.5px solid #ccc}
-.source-quote-party>section{padding:20px 24px}
-.source-quote-party>section:first-child{border-right:.5px solid #ccc}
-.source-quote-party>section:last-child{background:#fafafa}
-.source-quote-party table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-.source-quote-party td{padding:5px 0;vertical-align:top;color:#1a1a18;word-break:break-all}
-.source-quote-party td:first-child{width:72px;color:#5f5e5a;font-weight:500;white-space:nowrap}
-.source-quote-intro{font-size:13px;color:#1a1a18;line-height:2;border-top:.5px solid #e8e8e8;padding-top:14px}
-.source-quote-section-title{font-size:13px;font-weight:600;color:#1a1a18;margin:20px 0 8px;padding-bottom:5px;border-bottom:1.5px solid #1a1a18}
-.source-quote-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px}
-.source-quote-table th{background:#1a1a18;color:#fff;padding:7px 10px;text-align:left;font-weight:500;white-space:nowrap}
-.source-quote-table th.r,.source-quote-table td.r{text-align:right}
-.source-quote-table td{padding:6px 10px;border-bottom:.5px solid #e8e8e8;color:#1a1a18;vertical-align:middle}
-.source-quote-table tr:nth-child(even) td{background:#fafafa}
-.source-quote-table tr.subtotal td{background:#f5f5f0;font-weight:600;border-top:.5px solid #ccc}
-.source-quote-summary{margin-top:16px;border:.5px solid #ccc;border-radius:6px;overflow:hidden}
-.source-quote-summary>div{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:.5px solid #e8e8e8;font-size:13px}
-.source-quote-summary>div:last-child{border-bottom:none}
-.source-quote-summary .dc{background:#faeeda;color:#633806}
-.source-quote-summary .total{background:#1a1a18;color:#fff;font-weight:600;font-size:14px}
-.source-quote-summary span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
-.source-quote-validity{margin-top:16px;font-size:12px;color:#5f5e5a;padding:10px 14px;background:#f5f5f0;border-radius:6px;border-left:3px solid #1a1a18;line-height:1.7}
-@media(max-width:760px){.source-quote-document{padding:20px 16px;min-width:0}.source-quote-party>section{padding:16px}.source-quote-party{grid-template-columns:1fr}.source-quote-party>section:first-child{border-right:0;border-bottom:.5px solid #ccc}.source-quote-table{display:block;max-width:100%;overflow-x:auto}}
+.source-quote-document{padding:32px 40px;background:#fff;color:#111;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;font-size:13px;min-width:700px}
+.source-quote-title{text-align:center;font-size:30px;font-weight:700;letter-spacing:2px;margin:4px 0 28px}
+.source-quote-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-bottom:18px}
+.source-quote-customer{display:inline-block;font-size:17px;font-weight:700;padding:0 18px 3px 0;border-bottom:1.5px solid #111;margin-bottom:12px}
+.source-quote-greeting{margin-bottom:10px}
+.source-quote-terms{border-collapse:collapse;table-layout:fixed;width:100%}
+.source-quote-terms td{padding:3px 0;vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
+.source-quote-terms td:first-child{width:18px}
+.source-quote-terms td:nth-child(2){width:74px;white-space:nowrap}
+.source-quote-terms td:nth-child(3){width:14px}
+.source-quote-seller{font-size:12.5px;line-height:1.75}
+.source-quote-seller img.ci{display:block;max-height:40px;max-width:180px;object-fit:contain;margin-bottom:8px}
+.source-quote-seller .company{font-size:15px;font-weight:700;margin-top:2px}
+.source-quote-seller .ceo{position:relative;display:inline-block;padding-right:58px;font-weight:600}
+.source-quote-seller .ceo img{position:absolute;right:0;top:50%;width:56px;height:56px;object-fit:contain;transform:translateY(-50%);mix-blend-mode:multiply}
+.source-quote-unit{text-align:right;font-size:12px;margin-bottom:4px}
+.source-quote-table{width:100%;border-collapse:collapse;font-size:12px;border:1px solid #111}
+.source-quote-table th,.source-quote-table td{border:1px solid #999;padding:5px 6px;vertical-align:middle}
+.source-quote-table thead th{background:#e7e6e1;font-weight:700;text-align:center;white-space:nowrap;border-bottom:1.5px solid #111}
+.source-quote-table td.c{text-align:center}
+.source-quote-table td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.source-quote-table td.section{text-align:center;font-weight:600}
+.source-quote-table tr.sum td{font-weight:700;border-top:1.5px solid #111}
+.source-quote-table tr.dc td{color:#c00000;font-weight:600}
+.source-quote-table tr.total td{background:#e7e6e1;font-weight:700;font-size:13px;border-top:1.5px solid #111}
+.source-quote-etc{margin-top:18px;border:1px solid #999;padding:10px 12px;min-height:72px;line-height:1.8;white-space:pre-line}
+.source-quote-etc strong{display:block;margin-bottom:2px}
+@media(max-width:760px){.source-quote-document{padding:20px 16px;min-width:0}.source-quote-head{grid-template-columns:1fr;gap:16px}.source-quote-table{display:block;max-width:100%;overflow-x:auto}}
 `;
 
-const formatSourceQuoteWon = (value: number) => `${Math.round(value).toLocaleString('ko-KR')} 원`;
+const formatSourceQuoteAmount = (value: number) => Math.round(value).toLocaleString('ko-KR');
+const formatSourceQuoteQuantity = (value: number | undefined) => (value ?? 0).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 const formatSourceQuoteDate = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '-';
-  return `${date.getFullYear()}년 ${String(date.getMonth() + 1).padStart(2, '0')}월 ${String(date.getDate()).padStart(2, '0')}일`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+const resolveSourceQuoteImage = (storageRef: string | undefined, fallbackRoute: string | null) => {
+  const reference = storageRef?.trim();
+  if (!reference) return null;
+  return /^(?:data:image\/|https?:\/\/|\/)/i.test(reference) ? reference : fallbackRoute;
 };
 
-function renderSourceQuoteProductRows(lines: BmsQuotePreviewLine[]): string {
-  if (lines.length === 0) return '<tr><td colspan="5" style="text-align:center;color:#888;padding:10px">항목 없음</td></tr>';
-  return lines.map((line, index) => `<tr><td>${index + 1}</td><td>${escapeQuotePrintHtml(line.label)}</td><td class="r">${escapeQuotePrintHtml((line.quantity ?? 0).toLocaleString('ko-KR'))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(line.unitPrice ?? 0))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(line.amount))}</td></tr>`).join('');
+/** 같은 값이 연속되는 행을 rowspan 으로 묶기 위해 각 행의 병합 길이를 계산한다(이어지는 행은 0). */
+function sourceQuoteRowSpans(values: string[]): number[] {
+  const spans = values.map(() => 0);
+  for (let start = 0; start < values.length;) {
+    let end = start + 1;
+    while (end < values.length && values[end] === values[start]) end += 1;
+    spans[start] = end - start;
+    start = end;
+  }
+  return spans;
 }
 
-function renderSourceQuoteServiceRows(lines: BmsQuotePreviewLine[]): string {
-  if (lines.length === 0) return '<tr><td colspan="7" style="text-align:center;color:#888;padding:10px">항목 없음</td></tr>';
-  return lines.map((line, index) => `<tr><td>${index + 1}</td><td>${escapeQuotePrintHtml(line.department ?? '')}</td><td>${escapeQuotePrintHtml(line.memberName ?? line.label)}</td><td>${escapeQuotePrintHtml(line.grade ?? '')}</td><td class="r">${escapeQuotePrintHtml((line.quantity ?? 0).toLocaleString('ko-KR'))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(line.unitPrice ?? 0))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(line.amount))}</td></tr>`).join('');
+function renderSourceQuoteLineRows(sectionLabel: string, lines: BmsQuotePreviewLine[], kind: 'product' | 'service'): string {
+  const remarks = lines.map((line) => (kind === 'service' ? line.department?.trim() ?? '' : ''));
+  const remarkSpans = sourceQuoteRowSpans(remarks);
+  return lines.map((line, index) => {
+    const memberName = line.memberName?.trim();
+    // 상품은 품목명이 길어 구분·상세업무를 합쳐 쓰고, 인력은 항목명이 성명과 같으면 상세업무를 비운다.
+    const descriptionCells = kind === 'service'
+      ? `<td class="c">${escapeQuotePrintHtml(memberName || line.label)}</td><td>${escapeQuotePrintHtml(memberName && line.label.trim() !== memberName ? line.label : '')}</td>`
+      : `<td colspan="2">${escapeQuotePrintHtml(line.label)}</td>`;
+    const sectionCell = index === 0 ? `<td class="section" rowspan="${lines.length}">${escapeQuotePrintHtml(sectionLabel)}</td>` : '';
+    const remarkCell = remarkSpans[index] > 0
+      ? `<td class="c" rowspan="${remarkSpans[index]}">${escapeQuotePrintHtml(remarks[index])}</td>`
+      : '';
+    return `<tr>${sectionCell}${descriptionCells}<td class="c">${escapeQuotePrintHtml(line.grade ?? '')}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteQuantity(line.quantity))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteAmount(line.unitPrice ?? 0))}</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteAmount(line.amount))}</td>${remarkCell}</tr>`;
+  }).join('');
 }
 
 function buildSourceQuoteBodyHtml(preview: BmsOpportunityQuotePreview): string {
   const seller = preview.party.sellerProfile;
   const owner = preview.party.ownerContact;
-  const opportunityName = preview.dmsDocument.opportunityName;
   const ownerDisplay = owner?.departmentName
     ? `${preview.party.ownerName} (${owner.departmentName})`
     : preview.party.ownerName;
-  const safeCiReference = seller?.ciStorageRef && /^(?:data:image\/|https?:\/\/|\/)/i.test(seller.ciStorageRef)
-    ? seller.ciStorageRef
-    : seller?.ciStatus === 'configured' && seller.ciStorageRef
-      ? '/api/bms/quote-seller-profile/ci'
-      : null;
+  const ciReference = resolveSourceQuoteImage(
+    seller?.ciStorageRef,
+    seller?.ciStatus === 'configured' ? '/api/bms/quote-seller-profile/ci' : null,
+  );
+  const sealReference = resolveSourceQuoteImage(seller?.sealStorageRef, '/api/bms/quote-seller-profile/seal');
+  const vatNotice = preview.summary.vatNotice.replace(/\s+/g, '');
+  const tel = owner?.phone || seller?.tel;
+  const email = owner?.email || seller?.email;
+  const terms: Array<[string, string]> = [
+    ['제 목', preview.dmsDocument.opportunityName],
+    ['견적금액', `${formatSourceQuoteAmount(preview.summary.quoteTotal)} (단위:원, ${vatNotice})`],
+    ['지급조건', preview.workflow.paymentTermLabel || '별도 협의'],
+    ['견적일자', formatSourceQuoteDate(preview.workflow.issuedAt)],
+    ['유효기간', `견적일로부터 ${preview.workflow.validityDays}일 이내`],
+    ['고객사명', preview.party.customerName],
+    ['계약기간', '별도 협의'],
+  ];
+  const lineRows = [
+    preview.serviceLines.length > 0 ? renderSourceQuoteLineRows('인건비', preview.serviceLines, 'service') : '',
+    preview.productLines.length > 0 ? renderSourceQuoteLineRows('상품', preview.productLines, 'product') : '',
+  ].join('') || '<tr><td colspan="8" class="c" style="color:#888;padding:12px">견적 항목 없음</td></tr>';
   const specialDiscountLabel = preview.summary.specialDiscountType === 'rate'
     ? `Special DC (${preview.summary.specialDiscountValue}%)`
     : 'Special DC';
+  const etc = preview.workflow.quoteMemo?.trim();
 
   return `
   <div class="source-quote-document" data-source-quote-document="true">
-    <div class="source-quote-title"><strong>QUOTATION</strong><span>견 적 서</span></div>
-    <div class="source-quote-party">
+    <div class="source-quote-title">見　積　書</div>
+    <div class="source-quote-head">
       <section>
-        <table style="margin-bottom:20px"><tbody>
-          <tr><td>수 &nbsp; 신</td><td style="font-weight:700;font-size:15px">${escapeQuotePrintHtml(preview.party.customerName)} 귀중</td></tr>
-          <tr><td>참 &nbsp; 조</td><td>${escapeQuotePrintHtml(preview.party.clientContactName || '담당자')} 님</td></tr>
-          <tr><td>일 &nbsp; 자</td><td>${escapeQuotePrintHtml(formatSourceQuoteDate(preview.workflow.issuedAt))}</td></tr>
-        </tbody></table>
-        <div class="source-quote-intro">아래와 같이 견적을 제출합니다.<br><span style="display:inline-block;width:14px;font-weight:600">1.</span> 프로젝트명 : <strong>${escapeQuotePrintHtml(opportunityName)}</strong><br><span style="display:inline-block;width:14px;font-weight:600">2.</span> 견적금액 &nbsp;&nbsp;: <strong style="font-size:14px">${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.quoteTotal))} (${escapeQuotePrintHtml(preview.summary.vatNotice)})</strong><br><span style="display:inline-block;width:14px;font-weight:600">3.</span> 수금조건 &nbsp;&nbsp;: <strong>${escapeQuotePrintHtml(preview.workflow.paymentTermLabel)}</strong></div>
+        <div class="source-quote-customer">${escapeQuotePrintHtml(preview.party.customerName)} 貴中</div>
+        <div class="source-quote-greeting">귀사와 거래에 감사드리며, 아래와 같이 견적합니다.</div>
+        <table class="source-quote-terms"><tbody>${terms.map(([label, value], index) => `<tr><td>${index + 1}.</td><td>${escapeQuotePrintHtml(label)}</td><td>:</td><td>${escapeQuotePrintHtml(value)}</td></tr>`).join('')}</tbody></table>
       </section>
-      <section>
-        ${safeCiReference ? `<img src="${escapeQuotePrintHtml(safeCiReference)}" alt="CI" style="max-height:36px;max-width:140px;object-fit:contain;margin-bottom:14px;display:block">` : ''}
-        <table><tbody>
-          <tr><td colspan="2" style="width:auto;font-size:15px;font-weight:700;padding-bottom:10px;border-bottom:.5px solid #ddd">${escapeQuotePrintHtml(preview.party.sellerName || '(회사명 미입력)')}</td></tr>
-          ${seller?.ceoName ? `<tr><td>대표이사</td><td>${escapeQuotePrintHtml(seller.ceoName)}</td></tr>` : ''}
-          <tr><td>담 &nbsp; 당</td><td>${escapeQuotePrintHtml(ownerDisplay || '-')}</td></tr>
-          ${owner?.phone ? `<tr><td>Tel</td><td>${escapeQuotePrintHtml(owner.phone)}</td></tr>` : seller?.tel ? `<tr><td>Tel</td><td>${escapeQuotePrintHtml(seller.tel)}</td></tr>` : ''}
-          ${owner?.email ? `<tr><td>e-Mail</td><td style="font-size:12px">${escapeQuotePrintHtml(owner.email)}</td></tr>` : ''}
-          ${seller?.address ? `<tr><td>주 &nbsp; 소</td><td style="font-size:12px;line-height:1.6">${escapeQuotePrintHtml(seller.address)}</td></tr>` : ''}
-        </tbody></table>
+      <section class="source-quote-seller">
+        ${ciReference ? `<img class="ci" src="${escapeQuotePrintHtml(ciReference)}" alt="CI">` : ''}
+        ${seller?.address ? `<div>${escapeQuotePrintHtml(seller.address)}</div>` : ''}
+        <div class="company">${escapeQuotePrintHtml(preview.party.sellerName || '(회사명 미입력)')}</div>
+        ${seller?.ceoName ? `<div class="ceo">대 표 이 사 &nbsp;${escapeQuotePrintHtml(seller.ceoName)}${sealReference ? `<img src="${escapeQuotePrintHtml(sealReference)}" alt="직인">` : ''}</div>` : ''}
+        <div>담당 : ${escapeQuotePrintHtml(ownerDisplay || '-')}</div>
+        ${tel ? `<div>Tel : ${escapeQuotePrintHtml(tel)}</div>` : ''}
+        ${email ? `<div>e-mail : ${escapeQuotePrintHtml(email)}</div>` : ''}
       </section>
     </div>
-    ${preview.productLines.length > 0 ? `<div class="source-quote-section-title">📦 상품 공급 내역</div><table class="source-quote-table"><thead><tr><th style="width:5%">No</th><th>상품명</th><th class="r" style="width:10%">수량</th><th class="r" style="width:18%">단가</th><th class="r" style="width:20%">금액</th></tr></thead><tbody>${renderSourceQuoteProductRows(preview.productLines)}<tr class="subtotal"><td colspan="4" class="r">상품 소계</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.productSubtotal))}</td></tr></tbody></table>` : ''}
-    ${preview.serviceLines.length > 0 ? `<div class="source-quote-section-title">👥 용역 제공 내역</div><table class="source-quote-table"><thead><tr><th style="width:5%">No</th><th style="width:14%">소속</th><th>성명</th><th style="width:10%">등급</th><th class="r" style="width:12%">M/M</th><th class="r" style="width:18%">단가</th><th class="r" style="width:20%">금액</th></tr></thead><tbody>${renderSourceQuoteServiceRows(preview.serviceLines)}<tr class="subtotal"><td colspan="6" class="r">용역 소계</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.serviceSubtotal))}</td></tr></tbody></table>` : ''}
-    <div class="source-quote-summary"><div><span>공급가액 합계</span><span>${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.revenueSubtotal))}</span></div>${preview.summary.specialDiscountAmount > 0 ? `<div class="dc"><span>${escapeQuotePrintHtml(specialDiscountLabel)}</span><span>- ${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.specialDiscountAmount))}</span></div>` : ''}<div class="total"><span>최종 견적 금액 (${escapeQuotePrintHtml(preview.summary.vatNotice)})</span><span>${escapeQuotePrintHtml(formatSourceQuoteWon(preview.summary.quoteTotal))}</span></div></div>
-    <div class="source-quote-validity">※ 본 견적서는 작성일로부터 ${escapeQuotePrintHtml(preview.workflow.validityDays)}일간 유효합니다.<br>※ 금액은 부가세(VAT) 별도이며, 계약 조건은 별도 협의에 따릅니다.</div>
+    <div class="source-quote-unit">(단위: 원, 부가세 별도)</div>
+    <table class="source-quote-table">
+      <colgroup><col style="width:9%"><col style="width:13%"><col><col style="width:7%"><col style="width:10%"><col style="width:13%"><col style="width:14%"><col style="width:11%"></colgroup>
+      <thead><tr><th>내용</th><th>구분</th><th>상세업무</th><th>등급</th><th>수량(M/M)</th><th>단가</th><th>견적금액</th><th>비고</th></tr></thead>
+      <tbody>
+        ${lineRows}
+        <tr class="sum"><td colspan="6" class="c">합 계</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteAmount(preview.summary.revenueSubtotal))}</td><td></td></tr>
+        ${preview.summary.specialDiscountAmount > 0 ? `<tr class="dc"><td colspan="6" class="c">${escapeQuotePrintHtml(specialDiscountLabel)}</td><td class="r">(${escapeQuotePrintHtml(formatSourceQuoteAmount(preview.summary.specialDiscountAmount))})</td><td></td></tr>` : ''}
+        <tr class="total"><td colspan="6" class="c">견 적 금 액</td><td class="r">${escapeQuotePrintHtml(formatSourceQuoteAmount(preview.summary.quoteTotal))}</td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="source-quote-etc"><strong>기타 사항 :</strong>${escapeQuotePrintHtml(etc || `1. 본 견적서는 견적일로부터 ${preview.workflow.validityDays}일간 유효합니다.\n2. 금액은 부가세(VAT) 별도이며, 계약 조건은 별도 협의에 따릅니다.`)}</div>
   </div>`;
 }
 
@@ -858,49 +903,69 @@ function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | 
   return responseBody.error?.message || responseBody.message || 'BMS 영업기회 저장 중 오류가 발생했습니다.';
 }
 
-async function hydrateQuotePreviewCi(
-  preview: BmsOpportunityQuotePreview,
+const QUOTE_SELLER_IMAGES = {
+  ci: { label: '공급자 CI 이미지' },
+  seal: { label: '공급자 직인 이미지' },
+} as const;
+
+async function fetchQuoteSellerImageDataUrl(
+  kind: keyof typeof QUOTE_SELLER_IMAGES,
   accessToken: string,
   signal: AbortSignal,
-): Promise<BmsOpportunityQuotePreview> {
-  const sellerProfile = preview.party.sellerProfile;
-  const storageRef = sellerProfile?.ciStorageRef?.trim();
-  if (
-    sellerProfile?.ciStatus !== 'configured'
-    || !storageRef
-    || /^(?:data:image\/|https?:\/\/|\/)/i.test(storageRef)
-  ) {
-    return preview;
-  }
-
-  const response = await fetch('/api/bms/quote-seller-profile/ci', {
+): Promise<string> {
+  const { label } = QUOTE_SELLER_IMAGES[kind];
+  const response = await fetch(`/api/bms/quote-seller-profile/${kind}`, {
     cache: 'no-store',
     headers: { Authorization: `Bearer ${accessToken}` },
     signal,
   });
   if (!response.ok) {
-    throw new Error('설정된 공급자 CI 이미지를 불러오지 못했습니다. 견적 설정을 확인하세요.');
+    throw new Error(`설정된 ${label}를 불러오지 못했습니다. 견적 설정을 확인하세요.`);
   }
   const contentType = response.headers.get('content-type')?.split(';', 1)[0]?.trim() ?? '';
   if (!/^image\/(?:png|jpeg|gif|webp)$/.test(contentType)) {
-    throw new Error('설정된 공급자 CI 이미지 형식이 올바르지 않습니다.');
+    throw new Error(`설정된 ${label} 형식이 올바르지 않습니다.`);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   }
-  const dataUrl = `data:${contentType};base64,${window.btoa(binary)}`;
+  return `data:${contentType};base64,${window.btoa(binary)}`;
+}
+
+/** 인쇄 창과 DMS 문서에서도 보이도록 저장소 참조로 된 CI·직인 이미지를 data URL 로 바꿔 넣는다. */
+async function hydrateQuotePreviewImages(
+  preview: BmsOpportunityQuotePreview,
+  accessToken: string,
+  signal: AbortSignal,
+): Promise<BmsOpportunityQuotePreview> {
+  const sellerProfile = preview.party.sellerProfile;
+  if (!sellerProfile) return preview;
+  const needsFetch = (storageRef: string | undefined) => Boolean(storageRef?.trim()) && !/^(?:data:image\/|https?:\/\/|\/)/i.test(storageRef?.trim() ?? '');
+  const [ciDataUrl, sealDataUrl] = await Promise.all([
+    sellerProfile.ciStatus === 'configured' && needsFetch(sellerProfile.ciStorageRef)
+      ? fetchQuoteSellerImageDataUrl('ci', accessToken, signal)
+      : undefined,
+    needsFetch(sellerProfile.sealStorageRef)
+      ? fetchQuoteSellerImageDataUrl('seal', accessToken, signal)
+      : undefined,
+  ]);
+  if (!ciDataUrl && !sealDataUrl) return preview;
+  const images = {
+    ...(ciDataUrl ? { ciStorageRef: ciDataUrl } : {}),
+    ...(sealDataUrl ? { sealStorageRef: sealDataUrl } : {}),
+  };
   const dmsSellerProfile = preview.dmsDocument.sellerProfile;
   return {
     ...preview,
     party: {
       ...preview.party,
-      sellerProfile: { ...sellerProfile, ciStorageRef: dataUrl },
+      sellerProfile: { ...sellerProfile, ...images },
     },
     dmsDocument: {
       ...preview.dmsDocument,
-      sellerProfile: dmsSellerProfile ? { ...dmsSellerProfile, ciStorageRef: dataUrl } : dmsSellerProfile,
+      sellerProfile: dmsSellerProfile ? { ...dmsSellerProfile, ...images } : dmsSellerProfile,
     },
   };
 }
@@ -1622,7 +1687,7 @@ export function OpportunityWorkspaceClient({
       if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       if (!isCurrent()) return null;
       if (payload.data.workflow.sourceOpportunityId !== context.targetId) throw new Error('요청한 영업기회의 견적 후보인지 확인하지 못했습니다.');
-      const hydrated = await hydrateQuotePreviewCi(payload.data, accessToken, signal ?? new AbortController().signal);
+      const hydrated = await hydrateQuotePreviewImages(payload.data, accessToken, signal ?? new AbortController().signal);
       if (!isCurrent()) return null;
       setQuotePreviewState({ scope: context.scope, targetId: context.targetId, data: hydrated });
       setQuoteLoadedKey(context.key);

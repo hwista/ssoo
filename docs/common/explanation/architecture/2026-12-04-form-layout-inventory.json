@@ -95,7 +95,7 @@
     },
     "apps/web/bms/src/components/pages/quote-settings/QuoteSellerProfileWorkspaceClient.tsx": {
       "SsooSettingsFields": 2,
-      "SsooFormGrid": 2
+      "SsooFormGrid": 3
     },
     "apps/web/bms/src/components/pages/settings/BmsCodeManagement.tsx": {
       "SsooFormGrid": 1
@@ -576,7 +576,7 @@
       "reason": "설정의 가독성 폭과 일반 입력 격자를 각각 유지하며 업무 처리 소유는 변경하지 않는다.",
       "reviewedCounts": {
         "SsooSettingsFields": 2,
-        "SsooFormGrid": 2
+        "SsooFormGrid": 3
       },
       "browserStatus": "pending",
       "reviewBasis": "2026-12-04-form-layout-standardization.md"

@@ -7,7 +7,7 @@ import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, FileText, RefreshCw, Save } from 'lucide-react';
+import { AlertCircle, FileText, RefreshCw, Save, Stamp } from 'lucide-react';
 import type {
   BmsQuoteSellerCiStatus,
   BmsQuoteSellerProfile,
@@ -30,7 +30,7 @@ interface BackendErrorResponse {
   };
 }
 
-interface CiUploadResult {
+interface ImageUploadResult {
   fileName: string;
   size: number;
   mimeType: string;
@@ -50,6 +50,7 @@ interface DraftProfile {
   email: string;
   ciStatus: BmsQuoteSellerCiStatus;
   ciStorageRef: string;
+  sealStorageRef: string;
   memo: string;
 }
 
@@ -58,6 +59,15 @@ const ciStatusLabels: Record<BmsQuoteSellerCiStatus, string> = {
   'dms-planned': 'DMS 연결 예정',
   configured: '설정됨',
 };
+
+type SellerImageKind = 'ci' | 'seal';
+
+const sellerImageUploads: Record<SellerImageKind, { label: string }> = {
+  ci: { label: 'CI 이미지' },
+  seal: { label: '직인 이미지' },
+};
+
+const SELLER_IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 
 function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
   if (responseBody?.success === false && responseBody.error?.message) {
@@ -82,6 +92,7 @@ function toDraft(profile: BmsQuoteSellerProfile): DraftProfile {
     email: valueOrEmpty(profile.email),
     ciStatus: profile.ciStatus,
     ciStorageRef: valueOrEmpty(profile.ciStorageRef),
+    sealStorageRef: valueOrEmpty(profile.sealStorageRef),
     memo: valueOrEmpty(profile.memo),
   };
 }
@@ -98,6 +109,7 @@ function toPayload(draft: DraftProfile): BmsQuoteSellerProfileUpsertRequest {
     email: draft.email.trim() || undefined,
     ciStatus: draft.ciStatus,
     ciStorageRef: draft.ciStorageRef.trim() || undefined,
+    sealStorageRef: draft.sealStorageRef.trim() || undefined,
     memo: draft.memo.trim() || undefined,
   };
 }
@@ -129,8 +141,8 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
   const mutationPending = useRef(false);
   const draftIsDirtyRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isUploadingCi, setIsUploadingCi] = useState(false);
-  const [selectedCiFileName, setSelectedCiFileName] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState<SellerImageKind | null>(null);
+  const [selectedImageFileNames, setSelectedImageFileNames] = useState<Partial<Record<SellerImageKind, string>>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
@@ -157,7 +169,7 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
       if (controller.signal.aborted) return;
       setProfile(payload.data);
       setDraft(current => draftIsDirtyRef.current ? current : toDraft(payload.data));
-      if (!draftIsDirtyRef.current) setSelectedCiFileName(null);
+      if (!draftIsDirtyRef.current) setSelectedImageFileNames({});
       setHasLoaded(true);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -178,11 +190,11 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
     return JSON.stringify(source) !== JSON.stringify(current);
   }, [draft, profile]);
 
-  useSsooUnsavedChanges(isDirty, isSaving || isUploadingCi);
+  useSsooUnsavedChanges(isDirty, isSaving || uploadingImage !== null);
   useEffect(() => { draftIsDirtyRef.current = isDirty; }, [isDirty]);
 
-  const busy = isLoading || isSaving || isUploadingCi;
-  const cancelDraft = () => { setDraft(toDraft(profile)); setSelectedCiFileName(null); };
+  const busy = isLoading || isSaving || uploadingImage !== null;
+  const cancelDraft = () => { setDraft(toDraft(profile)); setSelectedImageFileNames({}); };
   const canEdit = Boolean(canManage && accessToken && hasLoaded && !busy && !loadError);
   const canSave = Boolean(canEdit && draft.companyName.trim() && isDirty);
 
@@ -234,39 +246,43 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
-  const uploadCi = async (file: File | undefined) => {
+  const uploadImage = async (kind: SellerImageKind, file: File | undefined) => {
     if (!file || mutationPending.current || busy || !hasLoaded || loadError) return;
+    const { label } = sellerImageUploads[kind];
     if (!accessToken) {
       setErrorMessage('인증 세션을 확인할 수 없습니다.');
       return;
     }
     if (!canManage) {
-      setErrorMessage('BMS 공급자 CI를 변경할 권한이 없습니다.');
+      setErrorMessage(`BMS 공급자 ${label}를 변경할 권한이 없습니다.`);
       return;
     }
 
     mutationPending.current = true;
-    setIsUploadingCi(true);
+    setUploadingImage(kind);
     setErrorMessage(null);
     setNoticeMessage(null);
     try {
       const body = new FormData();
       body.set('file', file);
-      const response = await fetch('/api/bms/quote-seller-profile/ci', {
+      const response = await fetch(`/api/bms/quote-seller-profile/${kind}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}` },
         body,
       });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<CiUploadResult> | BackendErrorResponse | null;
+      const payload = await response.json().catch(() => null) as BackendSuccessResponse<ImageUploadResult> | BackendErrorResponse | null;
       if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      setSelectedCiFileName(payload.data.fileName);
-      setDraft((current) => ({ ...current, ciStatus: 'configured', ciStorageRef: payload.data.storageRef }));
-      setNoticeMessage(`CI “${payload.data.fileName}” 업로드를 확인했습니다. 상단 저장을 눌러 회사 정보에 적용하세요.`);
+      const { fileName, storageRef } = payload.data;
+      setSelectedImageFileNames((current) => ({ ...current, [kind]: fileName }));
+      setDraft((current) => (kind === 'ci'
+        ? { ...current, ciStatus: 'configured', ciStorageRef: storageRef }
+        : { ...current, sealStorageRef: storageRef }));
+      setNoticeMessage(`${label} “${fileName}” 업로드를 확인했습니다. 상단 저장을 눌러 회사 정보에 적용하세요.`);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'CI 이미지 업로드에 실패했습니다.');
+      setErrorMessage(error instanceof Error ? error.message : `${label} 업로드에 실패했습니다.`);
     } finally {
       mutationPending.current = false;
-      setIsUploadingCi(false);
+      setUploadingImage(null);
     }
   };
 
@@ -297,6 +313,8 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
               <SourceCompanyField label="팩스"><Input disabled={!canEdit} maxLength={80} value={draft.fax} onChange={(event) => updateDraft('fax', event.target.value)} /></SourceCompanyField>
               <SourceCompanyField label="웹사이트"><Input disabled={!canEdit} maxLength={200} value={draft.website} onChange={(event) => updateDraft('website', event.target.value)} /></SourceCompanyField>
               <SourceCompanyField label="CI 이미지 경로"><Input disabled={!canEdit} maxLength={300} value={draft.ciStorageRef} onChange={(event) => { const ciStorageRef = event.target.value; setDraft((current) => ({ ...current, ciStorageRef, ciStatus: ciStorageRef.trim() ? 'configured' : 'not-configured' })); }} /></SourceCompanyField>
+              <SourceCompanyField label="직인 이미지"><Input type="file" accept={SELLER_IMAGE_ACCEPT} disabled={!canEdit} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadImage('seal', file); }} data-testid="seller-seal-file-input" /></SourceCompanyField>
+              <SsooReadonlyField label="선택한 직인 이미지" value={uploadingImage === 'seal' ? '직인 업로드 중' : selectedImageFileNames.seal ?? (draft.sealStorageRef ? '직인 연결됨' : '등록된 직인 없음')} />
             </SsooSettingsFields>
             <div className="mt-5 flex justify-end"><Button type="button" onClick={() => void saveProfile()} disabled={!canSave}>{isSaving ? '저장 중' : '저장'}</Button></div>
           </SsooWorkspaceSection>
@@ -454,15 +472,48 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
 
                   <Input
                     type="file"
-                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    accept={SELLER_IMAGE_ACCEPT}
                     disabled={!canEdit}
-                    onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadCi(file); }}
+                    onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadImage('ci', file); }}
                     data-testid="seller-ci-file-input"
                   />
                 </SsooField>
-                <SsooReadonlyField label="선택한 CI 이미지" value={isUploadingCi ? 'CI 업로드 중' : selectedCiFileName ?? (draft.ciStorageRef ? '저장소 CI 연결됨' : '선택된 CI 없음')} />
+                <SsooReadonlyField label="선택한 CI 이미지" value={uploadingImage === 'ci' ? 'CI 업로드 중' : selectedImageFileNames.ci ?? (draft.ciStorageRef ? '저장소 CI 연결됨' : '선택된 CI 없음')} />
                 <SsooFormRegion><div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
                   현재 상태: {ciStatusLabels[draft.ciStatus]}
+                </div></SsooFormRegion></SsooFormGrid>
+              </div>
+            </SsooWorkspaceSection>
+
+            <SsooWorkspaceSection surface="panel" >
+              <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+                <Stamp className="h-4 w-4 text-muted-foreground" />
+                <div className="text-sm font-semibold text-foreground">직인</div>
+              </div>
+              <div className="px-4 py-4"><SsooFormGrid>
+                <SsooField label={<>직인 저장소 참조</>}>
+
+                  <Input
+                    value={draft.sealStorageRef}
+                    disabled={!canEdit}
+                    maxLength={300}
+                    placeholder="직인 이미지를 업로드하세요"
+                    onChange={(event) => updateDraft('sealStorageRef', event.target.value)}
+                  />
+                </SsooField>
+                <SsooField label={<>직인 이미지 선택·업로드</>}>
+
+                  <Input
+                    type="file"
+                    accept={SELLER_IMAGE_ACCEPT}
+                    disabled={!canEdit}
+                    onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadImage('seal', file); }}
+                    data-testid="seller-seal-file-input"
+                  />
+                </SsooField>
+                <SsooReadonlyField label="선택한 직인 이미지" value={uploadingImage === 'seal' ? '직인 업로드 중' : selectedImageFileNames.seal ?? (draft.sealStorageRef ? '저장소 직인 연결됨' : '선택된 직인 없음')} />
+                <SsooFormRegion><div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+                  견적서의 대표이사 이름 옆에 표시됩니다. 배경이 투명한 PNG를 권장합니다.
                 </div></SsooFormRegion></SsooFormGrid>
               </div>
             </SsooWorkspaceSection>

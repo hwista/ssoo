@@ -210,6 +210,7 @@ function assertOpenApiOperation(document, pathValue, method) {
   'apps/web/bms/src/components/pages/settings/BmsSettingsWorkspaceMdiPage.tsx',
   'apps/web/bms/src/app/api/bms/operations/launch-readiness/route.ts',
   'apps/web/bms/src/app/api/bms/quote-seller-profile/ci/route.ts',
+  'apps/web/bms/src/app/api/bms/quote-seller-profile/seal/route.ts',
   'apps/web/admin/src/app/api/launch-readiness/route.ts',
   'apps/web/admin/src/app/api/launch-readiness/readinessContract.ts',
   'apps/web/admin/src/components/pages/dashboard/LaunchReadinessPanel.tsx',
@@ -464,6 +465,8 @@ assertForwardBmsJsonRoute('apps/web/bms/src/app/api/bms/settings/history/route.t
 assertRouteProxy('apps/web/bms/src/app/api/bms/quote-seller-profile/route.ts', '/bms/quote-seller-profile');
 const quoteSellerCiRoute = readText('apps/web/bms/src/app/api/bms/quote-seller-profile/ci/route.ts');
 assertIncludes(quoteSellerCiRoute, "createServerApiUrl('/bms/quote-seller-profile/ci')", 'BMS seller CI binary proxy must use the authenticated server endpoint');
+const quoteSellerSealRoute = readText('apps/web/bms/src/app/api/bms/quote-seller-profile/seal/route.ts');
+assertIncludes(quoteSellerSealRoute, "createServerApiUrl('/bms/quote-seller-profile/seal')", 'BMS seller seal binary proxy must use the authenticated server endpoint');
 assertIncludes(quoteSellerCiRoute, 'response.arrayBuffer()', 'BMS seller CI proxy must preserve binary bytes');
 assertIncludes(quoteSellerCiRoute, "method: 'GET'", 'BMS seller CI proxy must support authenticated reads');
 assertIncludes(quoteSellerCiRoute, "method: 'POST'", 'BMS seller CI proxy must support authenticated uploads');
@@ -551,7 +554,7 @@ assertNotIncludes(opportunityWorkspace, '삭제 API 연결 후 활성화됩니�
 assertIncludes(opportunityWorkspace, 'openQuotePrintPreview', 'BMS opportunity workspace must expose the source quote print workflow');
 assertIncludes(opportunityWorkspace, 'onclick="window.print()"', 'BMS quote print preview must support browser print/PDF saving');
 assertIncludes(opportunityWorkspace, '인쇄 / PDF 저장', 'BMS quote preview must expose a user-visible print/PDF action');
-assertIncludes(opportunityWorkspace, 'hydrateQuotePreviewCi', 'BMS quote preview must hydrate seller CI through an authenticated binary request');
+assertIncludes(opportunityWorkspace, 'hydrateQuotePreviewImages', 'BMS quote preview must hydrate seller CI and seal through an authenticated binary request');
 assertIncludes(opportunityWorkspace, "headers: { Authorization: `Bearer ${accessToken}` }", 'BMS quote CI hydration must forward the bearer token');
 
 const contractService = readText('apps/server/src/modules/bms/contract/contract.service.ts');
