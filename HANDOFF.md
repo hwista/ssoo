@@ -4,7 +4,7 @@
 - 구현: 서버 사용자 동기화(조직 생성 제거), 데모 시드 `23_demo_verification_accounts.sql`, `61`에 `admin`·`ADMIN`·`test.id`·운영자 확인값, 검사 스크립트·DMS e2e 기본 계정 교체, 입력 폴더에 `ssoo.admin`·`QA` 조직·검증 계정 추가(원본 백업 `output/checkpoints/org-accounts-20261217/*.v3-before-qa.csv`), 데이터 저장소 `~/src/ssoo-org-data`(브랜치 `private/org-data`, GitLab만).
 - 검증(`output/checkpoints/qa-accounts-20261217/`): 서버 시험 156묶음 1,324건, 격리 데모 DB 계정 쌍 비교 일치, 실제 DB 사본 리허설 통과(가이드 "검증 기록"). 리허설 DB·덤프·비밀번호는 삭제했다.
 - **기존 검사 스크립트 기대값 문제 4건(계정과 무관, 데모 계정도 같은 실패)**: `verify-access-smoke`(`/users/profile`의 `roleCode`를 예전 필드로 판정), `verify-access-dms`(DMS 파일 트리 시험 문서 노출 판정), `verify-bms-core-runtime`(BMS 등록 업무 조직 필수 미반영), `verify-bms-domain-access-runtime`(기능 수 14→18 미반영). 고치지 않았다.
-- **남은 일(승인 필요)**: 실제 로컬 실행본 DB 반영 — 60 반영 → 데모 admin으로 `ssoo.admin` 비밀번호 설정·로그인 → 검증 계정 비밀번호 → `61`(`-v operator_verified=ssoo.admin`). 서버 코드 변경(로그인 조직 처리)은 실행본 이미지에 아직 없다. 준운영은 데모 DB라 61 대상이 아니다.
+- **실제 로컬 실행본 DB 반영 완료(사용자 승인)**: 백업 → 60 반영(조직 `ORG-000001`~`000009`, 계정 4) → 사용자가 `ssoo.admin`·검증 계정 비밀번호 설정, `ssoo.admin` 로그인 → 재백업 → `61`(`operator_verified=ssoo.admin`). 활성 계정 4개(`ssoo.admin`·`qa.*`), 데모 `admin`·`test.id`·`viewer.han` 로그인 401, server·5웹 200. 백업 `output/private/orgdata-apply-20261217/`(실데이터, 공유 금지), 기록 `output/checkpoints/orgdata-apply-20261217/`. **이 실행본의 관리자는 이제 `ssoo.admin`뿐이다.** 서버 코드 변경(로그인 조직 처리)은 실행본 이미지에 아직 없다(실제 계정에 레거시 부서 코드가 없어 영향 없음). 준운영은 데모 DB라 61 대상이 아니다.
 - 매출 배분(3단계)은 설계 문서를 따로 써서 승인받는다.
 
 ## 통합분 로컬 실행본 반영·공간 정리·준운영 전환 준비 — 2026-12-17 오후 (Claude)

@@ -104,7 +104,8 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 - 검증 스크립트: `verify-access-smoke`·`verify-access-dms`·`verify-bms-core-runtime`·`verify-bms-domain-access-runtime`·`verify-bms-secret-masking`·DMS e2e(`dms-launch-smoke`·`dms-operational-settings`·`ws021`)·DMS go-live 계약의 기본 계정을 `qa.viewer`·`qa.pm`·`qa.am`으로 바꿨다. 개발·데모 DB에는 `23_demo_verification_accounts.sql`이 같은 계정을 만든다(비밀번호 `user123!`, 교체한 데모 계정과 같은 역할·플랫폼 권한, 주 소속 `QA` + 교체한 계정의 데모 조직 겸직). 관리자 로그인ID는 환경변수(`ACCESS_VERIFY_ADMIN_LOGIN_ID`, `BMS_RUNTIME_ADMIN_LOGIN_ID`, `BMS_SECRET_AUDIT_ADMIN_LOGIN_ID`)로 바꿀 수 있다. 실제 DB에서는 관리 화면에서 정한 비밀번호를 환경변수로 넘긴다. BMS 검사 3개는 원래대로 격리 `ssoo_bms_ralph_*` DB에서만 돈다.
 - 로그인 조직 처리: `UserService.syncOrganizationFoundation`이 조직을 만들지 않고 같은 연계 키(`source_code`)의 활성 조직이 있을 때만 소속을 잇는다(`apps/server/test/common/user-organization-sync.spec.ts`).
 - 보관: 실제 계정 SQL과 입력 사본은 사내 GitLab `LSITC_WEB/LSWIKI`의 독립 브랜치 `private/org-data`에 둔다. 메인 이력과 이어지지 않으며 공개 GitHub에는 push하지 않는다. 로컬 작업 사본은 별도 저장소 `~/src/ssoo-org-data`(GitHub 원격 없음)이고, 갱신 방법은 그 브랜치의 `README.md`에 있다.
-- 실제 DB 반영(절차 5~7)은 하지 않았다. 사용자 승인 후 진행한다.
+- 실제 로컬 실행본 DB 반영(2026-12-17, 사용자 승인): 백업 `output/private/orgdata-apply-20261217/ssoo_dev-before-60.dump` 뒤 `60_org_accounts.sql`(데이터 브랜치 `2883625`)을 반영했다. 사용자가 데모 `admin`으로 `ssoo.admin`·검증 계정 비밀번호를 정하고 `ssoo.admin`으로 로그인했다. 두 번째 백업(`ssoo_dev-before-61.dump`) 뒤 `61`을 `operator_verified=ssoo.admin`으로 반영했다. 활성 계정은 `ssoo.admin`·`qa.viewer`·`qa.pm`·`qa.am`, 활성 내부 조직은 실제 조직 8개와 `QA`다. 데모 `admin`·`test.id`·`viewer.han` 로그인은 401(비활성)이고, server와 웹 5개는 200이다. 데모 조직이 가진 업무 자료는 소유 조직과 함께 숨겨졌다. 기록: `output/checkpoints/orgdata-apply-20261217/`.
+- 이후 이 실행본에서 접근 검사를 돌리려면 `ssoo.admin`과 검증 계정 비밀번호를 환경변수로 넘긴다([접근 검증 runbook](access-verification-runbook.md)).
 
 
 ## 검증 기록

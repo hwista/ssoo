@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — 로컬 실행본에 실제 조직·계정 반영, 데모 계정 비활성화
+
+- **docs:** 로컬 실행본 DB에 조직 9개·운영/검증 계정 4개를 반영하고, 운영자 전환 후 데모 `admin`·`test.id`·데모 계정과 데모 조직을 비활성화했다(백업 2회, 사용자 승인). 결과를 [조직·계정 실데이터 가이드](common/guides/org-account-data.md)와 HANDOFF에 기록했다.
+
 ## 2026-12-17 — 조직·계정 결정 구현: 운영·검증 계정, 데모 관리자 비활성화, 로그인 조직 자동 생성 중단
 
 - **server:** `UserService.syncOrganizationFoundation`이 레거시 부서·고객사 코드로 조직을 만들지 않고, 같은 연계 키의 활성 조직이 있을 때만 소속을 잇는다(팀원 `87dd0dd6`의 해당 부분, 사용자 결정). 시험 `test/common/user-organization-sync.spec.ts` 추가.
