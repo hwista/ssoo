@@ -2,7 +2,13 @@
 
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 (서버·DB)
 
+- BMS 업무 코드 확정 목록: 수금조건 A~U(21), 사업구분 A AMS·SI SI/대내·SO SI/대외·M 유지보수·G 상품, 계열구분 A 전선계열·B 엠트론계열·Z 기타계열, 인력등급 초급·중급·고급·특2급·특1급.
+  - Launch migration `20261217100000_bms_business_codes`가 저장된 사업구분·계열·수금조건 값을 먼저 코드값으로 바꾼다(예: SI 구축→SI, NET30→G, 목록 밖 계열→Z). 대응이 없는 사업구분·수금조건이 남으면 중단한다. 그 뒤 목록 밖 코드를 지운다. 이력 테이블의 기존 행은 고치지 않는다.
+  - 시드 57은 원장 값 수집 대신 같은 목록을 넣고, 58은 데모 코드를 등록하지 않는다. 데모 전용 시드 59가 데모 거래 값을 바꾼다.
+  - 서버: 원가계획 AMS 대상 판단을 코드값 `A`로, 계약서 변수 '사업구분'과 통합검색 요약은 코드명을 쓴다. `labor_grade` 코드를 BMS 소유로 분류했다.
+  - `pnpm db:bms-transaction-reset`: BMS 거래 데이터 초기화(dry-run 기본, 대상 확인값 필요). BMS 조직 매핑은 남기고 자료별 실행 팀·공유는 거래와 함께 지운다.
 - 개발 도구: 연결된 작업 트리(git worktree)에서 커밋하면 pre-commit의 `scripts/repository-worktree-identity.mjs --self-test`가 훅이 넘긴 저장소 변수(GIT_DIR, GIT_INDEX_FILE)를 그대로 써서 임시 저장소 대신 작업 중인 저장소에 "self-test baseline" 커밋을 만들던 문제를 고쳤다. git 호출에서 저장소 위치 변수를 빼고 지정한 경로 기준으로 동작한다.
+
 ## 2026-12-17 — BMS 조직 범위 1단계 실행본 반영
 
 - 로컬 실제 DB에 launch migration `20261211120000_bms_organization_scope`를 적용했다. 적용 전 백업은 복원 리허설에서 237개 테이블 지문이 같았다.

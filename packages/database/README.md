@@ -289,6 +289,20 @@ TLS 인증서 검증 비활성화는 사용하지 않습니다. 사내 프록시
 | `99_user_initial_admin.sql` | **common** | 초기 관리자 계정 |
 | `apply_all_seeds.sql` | - | 전체 실행 스크립트 |
 
+### BMS 거래 데이터 초기화
+
+개발·운영 DB의 BMS 거래 데이터(영업기회, 계약, 사업계획, 원가계획 입력, 고객활동, 보고 확정, 작업 이력, DMS handoff 기록, 영업기회·계약별 실행 팀·공유와 그 이력)를 지운다. 기준정보(사업연도, BMS 설정, BMS 조직 매핑, 견적 판매자, 고객, AMS 업체·업체-WBS 매핑)는 남긴다. 고객의 원천 영업기회와 업체-WBS 매핑의 계약 참조는 FK(SET NULL)로 끊긴다.
+
+```bash
+pnpm db:bms-transaction-reset                       # dry-run: 대상·건수만 출력
+pg_dump ... > backup.sql                            # 실제 삭제 전 백업 필수
+BMS_TRANSACTION_RESET_CONFIRM=<host:port/db> pnpm db:bms-transaction-reset -- --apply
+```
+
+- 확인값은 dry-run이 출력하는 대상(`host:port/db`)과 정확히 같아야 한다. 하나의 트랜잭션으로 지우고 남은 행이 있으면 롤백한다.
+- 분류되지 않은 `bms` 테이블이 있으면 실행을 거부한다. 새 BMS 테이블을 추가하면 `scripts/bms-transaction-reset.mjs` 목록에 먼저 분류한다.
+- 운영은 개발 → 운영 백업 복원본 리허설 → 운영 순서로 진행한다. DMS 저장소로 넘긴 계약·견적 문서는 DB와 별개라 따로 정리한다.
+
 ### 실행 방법
 
 ```powershell
@@ -359,6 +373,8 @@ psql -U appuser -d appdb -f prisma/triggers/apply_all_triggers.sql
 
 ## Changelog
 
+- 2026-12-17: `20261217100000_bms_business_codes`로 BMS 업무 코드(수금조건 21·사업구분 5·계열구분 3·인력등급 5)를 확정 목록으로 맞춤. 먼저 bms 스키마의 이력이 아닌 테이블에 저장된 business_type·industry_line·payment_term_code 값을 대응표(예: SI 구축→SI, NET30→G)로 바꾸고, 대응표 밖 계열은 Z(기타계열)로, 대응표 밖 사업구분·수금조건이 남으면 중단한다. 그 뒤 목록 밖 코드를 삭제(cm_code_h 이력 남음). `57_bms_launch_operations.sql`은 같은 목록을 넣고 `58_bms_source_uiux_reference.sql`은 코드를 등록하지 않는다. `59_bms_demo_code_values.sql`(apply_all_seeds 전용)이 데모 거래 값을 같은 대응표로 바꾼다. 목록·대응표 일치는 `db:contract:test`(TC-DB-11·12). GitLab CRM 작업 이식.
+- 2026-12-17: BMS 거래 데이터 초기화 스크립트 `scripts/bms-transaction-reset.mjs`(`pnpm db:bms-transaction-reset`) 추가. 기본 dry-run, `--apply`와 대상 확인값이 있어야 삭제. 테이블 분류 테스트를 `db:contract:test`에 포함.
 - 2026-11-23: `20261123090000_pms_report_approval_workflow`로 PMS 보고 이벤트와 변경 이력에 nullable `approval_workflow` JSONB 추가. 결재 정책·순서·결정자/일시/사유와 반복 예약 요청 식별을 보존하며 기존 기록은 null을 유지한다. 신규 설치·populated 복원·실제 DB 검증에서 23 migrations / 91 triggers / drift 0 확인. [실화면 검수 및 검증 범위](../../docs/pms/planning/2026-11-20-ralph-execution.md).
 
 - 2026-09-30: `20260930100000_move_common_codes`로 공통코드 마스터/이력을 `common`으로 이전하고 `/api/codes` 모듈을 CommonModule로 이관. 도메인 의미·특화 화면은 각 서비스 소유로 유지. [소유권 계약](../../docs/common/explanation/architecture/common-code-ownership.md).

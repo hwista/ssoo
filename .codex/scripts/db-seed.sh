@@ -40,6 +40,7 @@ seed_files=(
   56_bms_source_contracts.sql
   57_bms_launch_operations.sql
   58_bms_source_uiux_reference.sql
+  59_bms_demo_code_values.sql
   17_demo_project_access_context.sql
   21_demo_project_statuses.sql
   12_demo_project_members.sql

@@ -154,6 +154,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261202090000_organization_type_scope',
       '20261202100000_organization_permanent_code',
       '20261211120000_bms_organization_scope',
+      '20261217100000_bms_business_codes',
     ],
   );
   assert.equal(triggers.length, 95);
@@ -224,4 +225,23 @@ test('TC-DB-09: db push rejects production modes and non-disposable targets with
       (error) => error instanceof Error && !error.message.includes(secret),
     );
   }
+});
+
+test('TC-DB-11: BMS business code list is identical in the launch migration and the reference seed', () => {
+  const codePattern = /\('(payment_term|biz_type|group_type|labor_grade)', '([^']*)', '([^']*)', (\d+)\)/gu;
+  const readCodes = (relativePath) => [...fs.readFileSync(path.join(packageRoot, relativePath), 'utf8').matchAll(codePattern)]
+    .map(([, group, value, name, sort]) => `${group}|${value}|${name}|${sort}`);
+  const migrationCodes = readCodes('prisma/launch-migrations/20261217100000_bms_business_codes/migration.sql');
+  const seedCodes = readCodes('prisma/seeds/57_bms_launch_operations.sql');
+  assert.equal(migrationCodes.length, 34);
+  assert.deepEqual(seedCodes, migrationCodes);
+});
+
+test('TC-DB-12: BMS demo code conversion map is identical in the launch migration and the demo seed', () => {
+  const mapPattern = /^\s*\('(business_type|industry_line|payment_term_code)', '([^']*)', '([^']*)'\)[,;]/gmu;
+  const readMap = (relativePath) => [...fs.readFileSync(path.join(packageRoot, relativePath), 'utf8').matchAll(mapPattern)]
+    .map(([, column, from, to]) => `${column}|${from}|${to}`);
+  const migrationMap = readMap('prisma/launch-migrations/20261217100000_bms_business_codes/migration.sql');
+  assert.equal(migrationMap.length, 29);
+  assert.deepEqual(readMap('prisma/seeds/59_bms_demo_code_values.sql'), migrationMap);
 });

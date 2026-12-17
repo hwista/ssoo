@@ -238,6 +238,8 @@ docker compose --env-file .env.production -f compose.yaml -f compose.production.
 
 기존 DB에 필요한 신규 코드/권한/backfill은 사용자 수정값 보존 조건을 포함한 버전별 launch migration으로 추가합니다. seed 파일을 수정하는 것만으로 기존 DB에 반영되지 않습니다. `.codex/scripts/db-seed.sh`/`db:setup`과 직접 psql seed 실행은 기존 개발 도구이며 운영 배포에 사용하지 않습니다.
 
+BMS 업무 코드(수금조건 A~U 21개·사업구분 A/SI/SO/M/G·계열구분 A/B/Z·인력등급 5개)는 확정 목록입니다. 기존 DB는 launch migration `20261217100000_bms_business_codes`가 저장 값을 코드값으로 바꾼 뒤 목록 밖 코드를 지우고, 빈 DB는 `57_bms_launch_operations.sql`이 같은 목록을 넣습니다(두 목록 일치는 `db:contract:test` TC-DB-11). `59_bms_demo_code_values.sql`은 `apply_all_seeds.sql`(demo) 전용으로 데모 거래 값을 같은 대응표로 바꿉니다.
+
 검증: `node automation/tests/ci/db-init-docker.test.mjs --run --image <검토한-db-init-image> [--dump <managed-dump>]`. 전용 Docker network/volume에서 실행하고 자체 자원만 정리합니다. DB 보존 검증이며 전체 앱 출시 준비 판정은 아닙니다.
 
 | 파일명 | 설명 |

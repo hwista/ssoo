@@ -20,7 +20,7 @@
 
 - `USER_*`, `UNIT`처럼 플랫폼에서 쓰는 일반 코드는 공통 기준정보로 관리한다.
 - `PROJECT_*`, `TASK_*`, `ISSUE_*`, `MILESTONE_STATUS`의 업무 의미와 소비·검증 규칙은 PMS가 소유한다.
-- `biz_type`, `group_type`, `payment_term`의 BMS 업무 의미와 소비·검증 규칙은 BMS이 소유한다.
+- `biz_type`, `group_type`, `payment_term`, `labor_grade`(인력등급)의 BMS 업무 의미와 소비·검증 규칙은 BMS이 소유한다. `labor_grade`는 영업기회·계약 용역 라인의 등급 선택 목록이며 코드값을 그대로 라인 등급으로 저장한다. 네 그룹은 확정 목록이며 launch migration `20261217100000_bms_business_codes`와 `57_bms_launch_operations.sql`이 같은 목록을 유지한다.
 - 다른 서비스가 도메인 데이터를 조회할 때 코드를 참조할 수 있다. 참조가 코드의 공동 변경 책임을 뜻하지는 않는다. 도메인별 관리 기능이 필요하면 해당 서비스에 둔다.
 - 사업연도는 BMS 전용 `bms.bms_business_year_m`/`bms_business_year_h`와 `/api/bms/business-years`가 담당한다. 일반 코드 저장소의 `biz_year` 재생성 차단은 유지한다.
 - DMS·SNS의 공통코드 직접 소비는 이번 조사에서 발견되지 않았다. 이를 이유로 조회 경로나 서비스를 추가하지 않는다.

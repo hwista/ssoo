@@ -1481,7 +1481,16 @@ describe('OpportunityService', () => {
     expect((await service.getQuotePreview('bms-opp-001')).workflow.paymentTermLabel).toBe('검수 후 익월 말');
     const document = await service.getOpportunityContractDocumentPreview('bms-opp-001');
     expect(document.variables.find((variable) => variable.key === '수금조건')?.value).toBe('검수 후 익월 말');
-    expect(groups).toEqual(['payment_term', 'payment_term']);
+    expect(groups).toEqual(['payment_term', 'payment_term', 'biz_type']);
+  });
+
+  it('prints the business type code name in contract document output', async () => {
+    const rows = createOpportunityRows();
+    rows.forEach((row) => { row.businessType = 'A'; });
+    const codeService = { findByGroup: async (group: string) => (group === 'biz_type' ? [{ codeValue: 'A', displayNameKo: 'AMS', isActive: true }] : []) } as unknown as CodeService;
+    const { service } = createService(rows, undefined, codeService);
+    const document = await service.getOpportunityContractDocumentPreview('bms-opp-001');
+    expect(document.variables.find((variable) => variable.key === '사업구분')?.value).toBe('AMS');
   });
 
   it.each([['CUSTOM-TERM', 'CUSTOM-TERM'], [null, '-'], ['NET30', '계약 후 30일 이내']])('keeps unknown, empty and legacy payment term fallback for %s', async (value, expected) => {

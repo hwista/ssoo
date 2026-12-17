@@ -696,12 +696,14 @@ describe('CostPlanService', () => {
   it('offers only confirmed AMS WBS, deduplicated and sorted, independently of year overlap', async () => {
     const { service } = createService({ contracts: [
       createContract({ businessType: 'SI', wbsCode: 'SI-1' }),
-      createContract({ businessType: 'SM', wbsCode: 'SM-1' }),
-      createContract({ businessType: 'AMS', confirmed: false, wbsCode: 'DRAFT' }),
-      createContract({ businessType: 'AMS', wbsCode: undefined }),
-      createContract({ businessType: 'AMS', wbsCode: 'Z-1', contractName: 'first' }),
-      createContract({ businessType: 'AMS', wbsCode: 'Z-1', contractName: 'duplicate' }),
-      createContract({ businessType: 'AMS', wbsCode: 'A-1', contractStartDate: '2025-01-01', contractEndDate: '2025-12-31' }),
+      createContract({ businessType: 'M', wbsCode: 'M-1' }),
+      // 코드명 'AMS'가 아니라 코드값 'A'로 판단한다.
+      createContract({ businessType: 'AMS', wbsCode: 'NAME-1' }),
+      createContract({ businessType: 'A', confirmed: false, wbsCode: 'DRAFT' }),
+      createContract({ businessType: 'A', wbsCode: undefined }),
+      createContract({ businessType: 'A', wbsCode: 'Z-1', contractName: 'first' }),
+      createContract({ businessType: 'A', wbsCode: 'Z-1', contractName: 'duplicate' }),
+      createContract({ businessType: 'A', wbsCode: 'A-1', contractStartDate: '2025-01-01', contractEndDate: '2025-12-31' }),
     ] });
     const result = await service.getPreview({ year: 2026 });
     expect(result.amsSourceWorkspace.eligibleWbs.map((item) => item.wbsCode)).toEqual(['A-1', 'Z-1']);

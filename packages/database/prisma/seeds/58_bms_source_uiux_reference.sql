@@ -8,26 +8,8 @@
 
 begin;
 
-insert into common.cm_code_m (
-  code_group, code_value, display_name_ko, description, sort_order,
-  is_active, memo, last_source, last_activity, updated_at
-)
-values
-  ('payment_term', 'monthly', '월별', 'BMS source UI/UX reference', 1, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp),
-  ('payment_term', 'quarterly', '분기별', 'BMS source UI/UX reference', 2, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp),
-  ('biz_type', 'SI', 'SI', 'BMS source UI/UX reference', 1, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp),
-  ('biz_type', 'SM', 'SM', 'BMS source UI/UX reference', 2, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp),
-  ('group_type', '삼성', '삼성', 'BMS source UI/UX reference', 1, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp),
-  ('group_type', '현대자동차', '현대자동차', 'BMS source UI/UX reference', 2, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference', current_timestamp)
-on conflict (code_group, code_value) do update
-set display_name_ko = excluded.display_name_ko,
-    description = excluded.description,
-    sort_order = excluded.sort_order,
-    is_active = excluded.is_active,
-    memo = excluded.memo,
-    last_source = excluded.last_source,
-    last_activity = excluded.last_activity,
-    updated_at = current_timestamp;
+-- 업무 코드는 확정 목록(57_bms_launch_operations.sql, launch migration 20261217100000_bms_business_codes)을 쓴다.
+-- 이 fixture는 코드를 따로 등록하지 않는다.
 
 insert into bms.bms_business_year_m (year, display_name, sort_order, is_active, memo, last_source, last_activity)
 values (2026, '2026년', 2026, true, 'REF-01 normal state', 'bms-source-uiux-reference', 'seed.bms-source-uiux-reference'),

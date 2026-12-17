@@ -1827,7 +1827,14 @@ export class OpportunityService {
         : templateOptions.find((option) => option.selectable)?.templateKey ?? preferredKey);
     const selectedTemplate = templateOptions.find((option) => option.templateKey === templateKey);
     const now = new Date();
-    const variables = this.toOpportunityContractDocumentVariables(opportunity, sellerProfile, ownerContact, now, opportunity.paymentTermCode ? await this.formatPaymentTerm(opportunity.paymentTermCode) : '');
+    const variables = this.toOpportunityContractDocumentVariables(
+      opportunity,
+      sellerProfile,
+      ownerContact,
+      now,
+      opportunity.paymentTermCode ? await this.formatPaymentTerm(opportunity.paymentTermCode) : '',
+      await this.formatCodeName('biz_type', opportunity.businessType.trim()),
+    );
     const missingVariables = variables.filter((variable) => variable.required && !variable.value.trim());
     const blockedReasons = [
       ...(!opportunity.confirmed ? ['원천 데모와 동일하게 확정된 영업기회만 계약서를 생성할 수 있습니다.'] : []),
@@ -1889,6 +1896,7 @@ export class OpportunityService {
     ownerContact: QuoteOwnerContactResolution,
     now: Date,
     paymentTermLabel: string,
+    businessTypeLabel: string,
   ): BmsOpportunityContractDocumentVariable[] {
     const startDate = this.toDotDate(opportunity.expectedStartDate);
     const endDate = this.toDotDate(opportunity.expectedEndDate);
@@ -1913,7 +1921,7 @@ export class OpportunityService {
       ['계약시작일', startDate, 'opportunity'],
       ['계약종료일', endDate, 'opportunity'],
       ['계약기간', startDate && endDate ? `${startDate} ~ ${endDate}` : '', 'opportunity'],
-      ['사업구분', opportunity.businessType.trim(), 'opportunity'],
+      ['사업구분', businessTypeLabel, 'opportunity'],
       ['담당자명', owner?.displayName?.trim() ?? '', 'owner-profile'],
       ['담당자부서', owner?.departmentName?.trim() ?? '', 'owner-profile'],
       ['담당자연락처', owner?.phone?.trim() ?? '', 'owner-profile'],
@@ -3392,6 +3400,13 @@ export class OpportunityService {
 
   private toDateString(value: Date | null): string {
     return value ? value.toISOString().slice(0, 10) : '';
+  }
+
+  /** 저장된 코드값의 코드명. 코드에 없는 값은 그대로 돌려준다. */
+  private async formatCodeName(group: string, value: string): Promise<string> {
+    if (!value) return '';
+    const codes = await this.codeService?.findByGroup(group);
+    return codes?.find((code) => code.codeValue === value)?.displayNameKo || value;
   }
 
   private async formatPaymentTerm(value: string | undefined): Promise<string> {
