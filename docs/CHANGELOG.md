@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — CI 진단에 CRM→BMS 전환 확인용 읽기 전용 DB 형태 추가
+
+- **ci, docs:** `scripts/ci/diagnose-runtime.sh`가 새 `scripts/ci/diagnose-database-state.sql`을 읽기 전용 세션으로 실행해 compat launch 이력(`public._ssoo_compat_launch_migrations`), crm/bms table 행 수와 예상 계약일자·계약일자·고객사·직인·등급 열 유무, 저장된 사업구분·계열·수금조건·등급 값 분포, 사업 코드 목록, 조직 유형별 수와 사용자 소속 수를 trace에 남긴다. 마지막 성공 release 기록(`last-successful.json`)의 서비스 이름도 출력한다. 이름·계정·자유 텍스트는 출력하지 않는다. 사내 스테이징이 팀원 CRM 버전에서 통합 BMS 버전으로 넘어갈 때 필요한 전환 절차를 정하기 위한 조사이며, 진단은 컨테이너·이미지·볼륨·DB를 바꾸지 않는다. [배포 가이드](dms/guides/deployment.md)를 갱신했다.
+
 ## 2026-12-17 — GitLab CRM 작업 BMS 통합 인수인계 문서
 
 - **docs:** [GitLab CRM 작업 → BMS 통합 인수인계](bms/guides/gitlab-crm-integration-handover.md)를 추가했다. 팀원 CRM 커밋 23개가 BMS의 어느 커밋·경로로 옮겨졌는지(또는 왜 반영하지 않았는지), CRM↔BMS 이름·마이그레이션 대응표, 사용자 확정 사항 4건, 통합된 `development`에서 이어 작업하는 방법, 사내 스테이징 전환 상태를 정리했다. 병합 커밋 메시지와 HANDOFF의 "26개"는 23개로 바로잡았다. `87dd0dd6`의 로그인 조직 처리 변경은 사용자 결정 전까지 보류로 기록했다.

@@ -123,7 +123,21 @@ if docker inspect "$postgres_container" >/dev/null 2>&1; then
       FROM public._prisma_migrations
      ORDER BY started_at;
   "' 2>&1 | redact
+  echo "[ci-diagnose] ===== database shape (read-only counts and code values)"
+  docker exec -i "$postgres_container" sh -c 'psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    < "$(dirname "${BASH_SOURCE[0]}")/diagnose-database-state.sql" 2>&1 | redact
 fi
+
+echo "[ci-diagnose] ===== release state services"
+release_root="${CI_RELEASE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/ssoo/releases}"
+for manifest in "$release_root"/last-successful.json; do
+  [[ -f "$manifest" ]] || continue
+  node -e '
+    const m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    console.log(process.argv[1].split("/").pop(), "release=" + (m.releaseId ?? ""), "commit=" + String(m.targetCommit ?? "").slice(0, 8),
+      "services=" + Object.keys(m.services ?? {}).join(","));
+  ' "$manifest" 2>&1 | redact
+done
 
 echo "[ci-diagnose] completed"
 
