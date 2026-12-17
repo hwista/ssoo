@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { createSharedHttpError } from '@ssoo/web-auth';
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Copy, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
 import type {
   BmsBusinessPlan,
@@ -32,9 +32,13 @@ import {
 } from './businessPlanPreviewQuery';
 import {
   applyBusinessPlanGridPaste,
+  businessPlanAmountColumn,
   createEmptyBusinessPlanGridDraft,
+  describeBusinessPlanGridPasteError,
+  describeBusinessPlanGridPasteNotice,
+  formatBusinessPlanAmount,
   formatBusinessPlanAmountTotal,
-  formatBusinessPlanWon,
+  sumBusinessPlanAmounts,
   toBusinessPlanGridDraft,
   toBusinessPlanRowRequest,
   type BusinessPlanGridDraft,
@@ -1128,9 +1132,10 @@ function BusinessPlanSourceGrid({
   sourceCompatible?: boolean;
 }) {
   const commonCodes = useBmsCommonCodeOptions(['biz_type', 'group_type']);
-  const unit = sourceCompatible ? 100000000 : 1;
+  // 원천 호환 그리드는 원 단위 금액을 천 단위 구분 기호로 표시한다. 일반 보기는 구분 기호 없이 원 단위다.
+  const groupedAmounts = sourceCompatible;
   const [drafts, setDrafts] = useState<BusinessPlanGridDraft[]>(() => (
-    plan.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, unit))
+    plan.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, groupedAmounts))
   ));
   const [draftBaseline, setDraftBaseline] = useState(() => JSON.stringify(drafts));
   const dirty = JSON.stringify(drafts) !== draftBaseline;
@@ -1143,22 +1148,22 @@ function BusinessPlanSourceGrid({
   const [gridNotice, setGridNotice] = useState<string | null>(null);
   useEffect(() => {
     if (dirtyRef.current) return;
-    const next = plan.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, unit));
+    const next = plan.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, groupedAmounts));
     setDrafts(next);
     setDraftBaseline(JSON.stringify(next));
-  }, [plan, unit]);
+  }, [plan, groupedAmounts]);
   useEffect(() => {
     setGridError(null);
     setGridNotice(null);
-  }, [plan.id, unit]);
+  }, [plan.id, groupedAmounts]);
 
   useSsooUnsavedChanges(dirty, busy);
   useEffect(() => { onStateChange({ ownerKey: presentationKey, busy, dirty, rowCount: drafts.length, error: gridError, notice: gridNotice }); }, [presentationKey, busy, dirty, drafts.length, gridError, gridNotice, onStateChange]);
   const inputLocked = !editable || busy || locked;
   const userId = useAuthStore(state => state.user?.userId);
   const authenticated = Boolean(accessToken);
-  const gridOwner = useMemo(() => ({ selectionScope, planId: plan.id, presentationKey, userId, authenticated, active, unit }),
-    [selectionScope, plan.id, presentationKey, userId, authenticated, active, unit]);
+  const gridOwner = useMemo(() => ({ selectionScope, planId: plan.id, presentationKey, userId, authenticated, active, groupedAmounts }),
+    [selectionScope, plan.id, presentationKey, userId, authenticated, active, groupedAmounts]);
   const gridMounted = useRef(false);
   const deleteOperation = useRef<object | null>(null);
   useEffect(() => { gridMounted.current = true; return () => { gridMounted.current = false; deleteOperation.current = null; }; }, []);
@@ -1172,6 +1177,28 @@ function BusinessPlanSourceGrid({
     )));
   };
 
+  /** 엑셀 범위를 (rowIndex, columnIndex) 셀부터 화면 열 순서대로 채운다. 모자란 행은 추가한다. */
+  const pasteIntoGrid = (rowIndex: number, columnIndex: number, text: string) => {
+    const result = applyBusinessPlanGridPaste(drafts, rowIndex, columnIndex, text, {
+      codeOptions: { businessType: commonCodes.options.biz_type ?? [], industryLine: commonCodes.options.group_type ?? [] },
+      canWriteWbs,
+      grouped: groupedAmounts,
+      baseYear: plan.baseYear,
+    });
+    setDrafts(result.drafts);
+    setGridError(describeBusinessPlanGridPasteError(result));
+    setGridNotice(describeBusinessPlanGridPasteNotice(result));
+  };
+
+  /** 텍스트 칸은 여러 셀 붙여넣기만 가로채고, 선택 칸은 한 셀 값(코드명 등)도 가로챈다. */
+  const handleGridPaste = (rowIndex: number, columnIndex: number, interceptSingleValue = false) => (event: ClipboardEvent<HTMLElement>) => {
+    if (inputLocked) return;
+    const pasted = event.clipboardData.getData('text');
+    if (!interceptSingleValue && !/[\t\r\n]/.test(pasted)) return;
+    event.preventDefault();
+    pasteIntoGrid(rowIndex, columnIndex, pasted);
+  };
+
   const saveRows = async () => {
     if (!accessToken || inputLocked) return;
     setBusy(true);
@@ -1179,7 +1206,7 @@ function BusinessPlanSourceGrid({
     setGridNotice(null);
     try {
       const rows = drafts.map((draft, index) => {
-        try { return { ...toBusinessPlanRowRequest(draft, unit, plan.baseYear), ...(draft.rowCode ? { rowCode: draft.rowCode } : {}) }; }
+        try { return { ...toBusinessPlanRowRequest(draft, plan.baseYear), ...(draft.rowCode ? { rowCode: draft.rowCode } : {}) }; }
         catch (validationError) { throw new Error(`${index + 1}행: ${validationError instanceof Error ? validationError.message : '입력값을 확인해 주세요.'}`); }
       });
       const response = await fetch(`/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/rows`, {
@@ -1189,7 +1216,7 @@ function BusinessPlanSourceGrid({
       });
       const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlan> | BackendErrorResponse | null;
       if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      const accepted = payload.data.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, unit));
+      const accepted = payload.data.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, groupedAmounts));
       setDrafts(accepted);
       setDraftBaseline(JSON.stringify(accepted));
       setGridNotice(`${drafts.length}개 사업계획 행을 저장했습니다.`);
@@ -1273,7 +1300,7 @@ function BusinessPlanSourceGrid({
     onBusyChange={setImportBusy} onReload={onReload} onAccept={(acceptedPlan) => {
       const current = currentGridAdmission.current;
       if (!gridMounted.current || current.owner !== gridOwner || current.dirty || current.drafts.length || acceptedPlan.id !== current.owner.planId) return false;
-      const accepted = acceptedPlan.rows.map(row => toBusinessPlanGridDraft(row, acceptedPlan.baseYear, unit));
+      const accepted = acceptedPlan.rows.map(row => toBusinessPlanGridDraft(row, acceptedPlan.baseYear, groupedAmounts));
       setDrafts(accepted); setDraftBaseline(JSON.stringify(accepted));
       return true;
     }} />;
@@ -1308,7 +1335,7 @@ function BusinessPlanSourceGrid({
                 ...createEmptyBusinessPlanGridDraft(), ...row, carriedContractId: contractId,
                 customerName: row.customerName ?? '',
                 wbsCode: row.wbsCode ?? '',
-                amounts: [...row.monthlyRevenueAmounts.flatMap((value, index) => [value, row.monthlyExternalCostAmounts[index] ?? 0]), row.nextYearRevenueAmount, row.nextYearExternalCostAmount, row.followingYearRevenueAmount, row.followingYearExternalCostAmount].map((value) => formatBusinessPlanWon(value, unit)),
+                amounts: [...row.monthlyRevenueAmounts.flatMap((value, index) => [value, row.monthlyExternalCostAmounts[index] ?? 0]), row.nextYearRevenueAmount, row.nextYearExternalCostAmount, row.followingYearRevenueAmount, row.followingYearExternalCostAmount].map((value) => formatBusinessPlanAmount(value, groupedAmounts)),
               }));
               setDrafts((current) => [...current.filter((draft) => !draft.carriedContractId), ...imported]);
               setGridNotice(`${imported.length}개 이월 행을 추가했습니다. 저장해 주세요.`);
@@ -1318,7 +1345,7 @@ function BusinessPlanSourceGrid({
             {!externalFormId ? <Button type="button" disabled={busy || locked || drafts.length === 0} onClick={() => void saveRows()}>{busy ? '저장 중' : '저장'}</Button> : null}
           </div>
         ) : null}
-        <p className="border-b px-4 py-2 text-xs text-muted-foreground">단위: 억원 · 월별 매출·외부원가와 이후 2개년 연간 금액을 입력합니다.</p>
+        <p className="border-b px-4 py-2 text-xs text-muted-foreground">단위: 원 · 월별 매출·외부원가와 이후 2개년 연간 금액을 입력합니다. 엑셀 범위는 사업구분부터 화면 열 순서대로 붙여 넣을 수 있고, 모자란 행은 추가됩니다.</p>
         <div className="overflow-x-auto">
           <Table density="compact" className="min-w-[6594px] table-fixed">
             <TableHeader className="bg-muted/60 text-muted-foreground">
@@ -1349,31 +1376,21 @@ function BusinessPlanSourceGrid({
               {drafts.length === 0 ? <TableRow><TableCell layout="empty" colSpan={52} className="text-left text-muted-foreground">등록된 사업계획 행이 없습니다.</TableCell></TableRow> : drafts.map((draft, rowIndex) => {
                 const monthPairs = Array.from({ length: 12 }, (_, index) => [draft.amounts[index * 2] ?? '', draft.amounts[index * 2 + 1] ?? ''] as const);
                 const annualPairs = [
-                  [formatBusinessPlanAmountTotal(monthPairs.map((pair) => pair[0]), unit), formatBusinessPlanAmountTotal(monthPairs.map((pair) => pair[1]), unit)] as const,
+                  [formatBusinessPlanAmountTotal(monthPairs.map((pair) => pair[0]), true), formatBusinessPlanAmountTotal(monthPairs.map((pair) => pair[1]), true)] as const,
                   [draft.amounts[24] ?? '', draft.amounts[25] ?? ''] as const,
                   [draft.amounts[26] ?? '', draft.amounts[27] ?? ''] as const,
                 ];
                 return (
                   <TableRow key={draft.rowCode ?? `new-${rowIndex}`} data-plan-row={rowIndex}>
                     <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 0 }}><Button type="button" variant="ghost" size="gridAction" disabled={inputLocked} onClick={() => void deleteRow(rowIndex)} aria-label={`${rowIndex + 1}행 삭제`}><Trash2 className="h-4 w-4" /></Button></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 64 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 사업구분`} disabled={inputLocked} value={draft.businessType} onChange={(event) => updateDraft(rowIndex, 'businessType', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 174 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 계열구분`} disabled={inputLocked} value={draft.industryLine} onChange={(event) => updateDraft(rowIndex, 'industryLine', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 284 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 고객사`} disabled={inputLocked} maxLength={200} value={draft.customerName} placeholder="고객사" onChange={(event) => updateDraft(rowIndex, 'customerName', event.target.value)} /></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 424 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 국내/해외`} disabled={inputLocked} value={draft.region} onChange={(event) => updateDraft(rowIndex, 'region', event.target.value as 'domestic' | 'overseas' | 'unspecified')}><option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option></NativeSelect></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 524 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 사업명`} disabled={inputLocked} value={draft.businessName} onChange={(event) => updateDraft(rowIndex, 'businessName', event.target.value)} /></TableCell>
-                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 704 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 WBS`} disabled={busy || locked || !canWriteWbs || (!editable && !draft.rowCode)} value={draft.wbsCode} placeholder="WBS코드" onChange={(event) => updateDraft(rowIndex, 'wbsCode', event.target.value)} onBlur={() => void saveConfirmedWbs(rowIndex)} /></TableCell>
-                    {monthPairs.map((pair, periodIndex) => <SourceBusinessPlanAmountCells key={periodIndex} label={`${rowIndex + 1}행 ${plan.baseYear}년 ${periodIndex + 1}월`} pair={pair} editable={!inputLocked} onChange={(offset, value) => { const amounts = [...draft.amounts]; amounts[periodIndex * 2 + offset] = value; updateDraft(rowIndex, 'amounts', amounts); }} onPaste={(offset, pasted) => {
-                      const result = applyBusinessPlanGridPaste(drafts, rowIndex, (periodIndex * 2) + offset, pasted, unit);
-                      setDrafts(result.drafts);
-                      setGridError(result.invalidCells.length > 0 ? `숫자로 해석할 수 없는 셀: ${result.invalidCells.join(', ')}` : null);
-                      setGridNotice(result.invalidCells.length === 0 ? '붙여넣기 값을 그리드에 반영했습니다. 저장 전 검토해 주세요.' : null);
-                    }} />)}
-                    {annualPairs.map((pair, periodIndex) => <SourceBusinessPlanAmountCells key={`annual-${periodIndex}`} label={`${rowIndex + 1}행 ${plan.baseYear + periodIndex}년 합계`} pair={pair} editable={!inputLocked && periodIndex > 0} onChange={(offset, value) => { if (periodIndex === 0) return; const amounts = [...draft.amounts]; const baseIndex = 24 + ((periodIndex - 1) * 2); amounts[baseIndex + offset] = value; updateDraft(rowIndex, 'amounts', amounts); }} onPaste={periodIndex === 0 ? undefined : (offset, pasted) => {
-                      const result = applyBusinessPlanGridPaste(drafts, rowIndex, 24 + ((periodIndex - 1) * 2) + offset, pasted, unit);
-                      setDrafts(result.drafts);
-                      setGridError(result.invalidCells.length > 0 ? `숫자로 해석할 수 없는 셀: ${result.invalidCells.join(', ')}` : null);
-                      setGridNotice(result.invalidCells.length === 0 ? '붙여넣기 값을 그리드에 반영했습니다. 저장 전 검토해 주세요.' : null);
-                    }} />)}
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 64 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 사업구분`} disabled={inputLocked} onPaste={handleGridPaste(rowIndex, 0, true)} value={draft.businessType} onChange={(event) => updateDraft(rowIndex, 'businessType', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 174 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 계열구분`} disabled={inputLocked} onPaste={handleGridPaste(rowIndex, 1, true)} value={draft.industryLine} onChange={(event) => updateDraft(rowIndex, 'industryLine', event.target.value)}><option value="">선택</option>{withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></TableCell>
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 284 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 고객사`} disabled={inputLocked} onPaste={handleGridPaste(rowIndex, 2)} maxLength={200} value={draft.customerName} placeholder="고객사" onChange={(event) => updateDraft(rowIndex, 'customerName', event.target.value)} /></TableCell>
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 424 }}><NativeSelect variant="gridCell" aria-label={`${rowIndex + 1}행 국내/해외`} disabled={inputLocked} onPaste={handleGridPaste(rowIndex, 3, true)} value={draft.region} onChange={(event) => updateDraft(rowIndex, 'region', event.target.value as 'domestic' | 'overseas' | 'unspecified')}><option value="unspecified">미선택</option><option value="domestic">국내</option><option value="overseas">해외</option></NativeSelect></TableCell>
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 524 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 사업명`} disabled={inputLocked} onPaste={handleGridPaste(rowIndex, 4)} value={draft.businessName} onChange={(event) => updateDraft(rowIndex, 'businessName', event.target.value)} /></TableCell>
+                    <TableCell layout="control" className="lg:sticky lg:z-10 bg-card" style={{ left: 704 }}><Input variant="gridCell" aria-label={`${rowIndex + 1}행 WBS`} disabled={busy || locked || !canWriteWbs || (!editable && !draft.rowCode)} onPaste={handleGridPaste(rowIndex, 5)} value={draft.wbsCode} placeholder="WBS코드" onChange={(event) => updateDraft(rowIndex, 'wbsCode', event.target.value)} onBlur={() => void saveConfirmedWbs(rowIndex)} /></TableCell>
+                    {monthPairs.map((pair, periodIndex) => <SourceBusinessPlanAmountCells key={periodIndex} label={`${rowIndex + 1}행 ${plan.baseYear}년 ${periodIndex + 1}월`} pair={pair} editable={!inputLocked} onChange={(offset, value) => { const amounts = [...draft.amounts]; amounts[periodIndex * 2 + offset] = value; updateDraft(rowIndex, 'amounts', amounts); }} onPaste={(offset, pasted) => pasteIntoGrid(rowIndex, businessPlanAmountColumn((periodIndex * 2) + offset), pasted)} />)}
+                    {annualPairs.map((pair, periodIndex) => <SourceBusinessPlanAmountCells key={`annual-${periodIndex}`} label={`${rowIndex + 1}행 ${plan.baseYear + periodIndex}년 합계`} pair={pair} editable={!inputLocked && periodIndex > 0} onChange={(offset, value) => { if (periodIndex === 0) return; const amounts = [...draft.amounts]; const baseIndex = 24 + ((periodIndex - 1) * 2); amounts[baseIndex + offset] = value; updateDraft(rowIndex, 'amounts', amounts); }} onPaste={periodIndex === 0 ? undefined : (offset, pasted) => pasteIntoGrid(rowIndex, businessPlanAmountColumn(24 + ((periodIndex - 1) * 2) + offset), pasted)} />)}
                   </TableRow>
                 );
               })}
@@ -1483,10 +1500,7 @@ function BusinessPlanSourceGrid({
                         const pasted = event.clipboardData.getData('text');
                         if (!pasted.includes('\t') && !pasted.includes('\n') && !pasted.includes('\r')) return;
                         event.preventDefault();
-                        const result = applyBusinessPlanGridPaste(drafts, rowIndex, cellIndex, pasted);
-                        setDrafts(result.drafts);
-                        setGridError(result.invalidCells.length > 0 ? `숫자로 해석할 수 없는 셀: ${result.invalidCells.join(', ')}` : null);
-                        if (result.invalidCells.length === 0) setGridNotice('붙여넣기 값을 그리드에 반영했습니다. 저장 전 검토해 주세요.');
+                        pasteIntoGrid(rowIndex, businessPlanAmountColumn(cellIndex), pasted);
                       }}
                       aria-label={`${rowIndex + 1}행 ${Math.floor(cellIndex / 2) + 1}${cellIndex % 2 === 0 ? ' 매출' : ' 외부원가'}`}
                     />
@@ -1514,25 +1528,25 @@ function SourceBusinessPlanAmountCells({
   onChange: (offset: number, value: string) => void;
   onPaste?: (offset: number, text: string) => void;
 }) {
-  const revenue = Number(pair[0].replace(/,/g, '')) || 0;
-  const cost = Number(pair[1].replace(/,/g, '')) || 0;
+  // 손익도 저장과 같은 정수 원 정밀도로 계산한다.
+  const profit = sumBusinessPlanAmounts([pair[0]]) - sumBusinessPlanAmounts([pair[1]]);
   return (
     <>
-      <TableCell layout="control"><Input variant="gridCell" aria-label={`${label} 매출 (억원)`} disabled={!editable} value={pair[0]} placeholder="0.00" className="text-right" onChange={(event) => onChange(0, event.target.value)} onPaste={(event) => {
+      <TableCell layout="control"><Input variant="gridCell" aria-label={`${label} 매출 (원)`} disabled={!editable} value={pair[0]} placeholder="0" className="text-right" onChange={(event) => onChange(0, event.target.value)} onPaste={(event) => {
         if (!editable || !onPaste) return;
         const pasted = event.clipboardData.getData('text');
         if (!pasted.includes('\t') && !pasted.includes('\n') && !pasted.includes('\r')) return;
         event.preventDefault();
         onPaste(0, pasted);
       }} /></TableCell>
-      <TableCell layout="control"><Input variant="gridCell" aria-label={`${label} 외부원가 (억원)`} disabled={!editable} value={pair[1]} placeholder="0.00" className="text-right" onChange={(event) => onChange(1, event.target.value)} onPaste={(event) => {
+      <TableCell layout="control"><Input variant="gridCell" aria-label={`${label} 외부원가 (원)`} disabled={!editable} value={pair[1]} placeholder="0" className="text-right" onChange={(event) => onChange(1, event.target.value)} onPaste={(event) => {
         if (!editable || !onPaste) return;
         const pasted = event.clipboardData.getData('text');
         if (!pasted.includes('\t') && !pasted.includes('\n') && !pasted.includes('\r')) return;
         event.preventDefault();
         onPaste(1, pasted);
       }} /></TableCell>
-      <TableCell className={`text-right font-medium ${revenue < cost ?'text-ssoo-danger':'text-ssoo-info'}`}>{revenue === cost ? '-' : (revenue - cost).toFixed(2)}</TableCell>
+      <TableCell className={`text-right font-medium ${profit < BigInt(0) ?'text-ssoo-danger':'text-ssoo-info'}`}>{profit === BigInt(0) ? '-' : formatBusinessPlanAmount(profit, true)}</TableCell>
     </>
   );
 }
