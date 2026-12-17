@@ -255,6 +255,9 @@
     },
     "packages/web-auth/src/user-surface.tsx": {
       "SsooFormGrid": 4
+    },
+    "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx": {
+      "SsooFormGrid": 1
     }
   },
   "entries": [
@@ -1179,6 +1182,17 @@
       "reason": "일반 입력은 공용 열/span을 사용한다. 실행 팀 변경과 공유 추가(대상 종류·접근 수준 Select, 참여 조직/할당 직원 EntityPicker readonly 선택)는 BMS 자료 공유 API가 후보 적격·관리 권한·저장 검증을 소유한다. 해제는 공용 확인 대화로 묻는다.",
       "reviewedCounts": {
         "SsooFormGrid": 2
+      },
+      "browserStatus": "pending",
+      "reviewBasis": "2026-12-04-form-layout-standardization.md"
+    },
+    {
+      "file": "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx",
+      "owner": "bms",
+      "classification": "general-form",
+      "reason": "단가 추가·수정 대화상자의 일반 입력은 공용 열/span을 사용하고 조회·저장·권한·초안은 해당 파일의 소유 처리로 유지한다.",
+      "reviewedCounts": {
+        "SsooFormGrid": 1
       },
       "browserStatus": "pending",
       "reviewBasis": "2026-12-04-form-layout-standardization.md"

@@ -12,6 +12,7 @@ export const BMS_WORKSPACE_ENTRY_PATHS = [
   '/business-years',
   '/business-plan',
   '/business-plan-performance',
+  '/labor-unit-prices',
   '/cost-plan',
   '/operations',
   '/operations/access',

@@ -5,6 +5,7 @@ import { SsooWorkspacePage } from '@ssoo/web-shell';
 import { SsooErrorPanel } from '@ssoo/web-shell';
 import { lazy, Suspense } from 'react';
 import { BusinessYearManagementPage } from '@/components/pages/business-years/BusinessYearManagementPage';
+import { LaborUnitPriceManagementPage } from '@/components/pages/labor-unit-prices/LaborUnitPriceManagementPage';
 import {
   SSOO_CONTENT_PAGE_ADAPTER_NAMES,
   SSOO_GLOBAL_SEARCH_APP_PATH,
@@ -74,6 +75,8 @@ function renderBmsPage(tab: BmsTabItem, active = true) {
   }
 
   if (pathname === '/business-years') return <BusinessYearManagementPage path={tab.path} active={active} />;
+
+  if (pathname === '/labor-unit-prices') return <LaborUnitPriceManagementPage active={active} />;
 
   if (pathname === '/business-plan') {
     return <BusinessPlanPreviewWorkspaceMdiPage path={tab.path} active={active} />;

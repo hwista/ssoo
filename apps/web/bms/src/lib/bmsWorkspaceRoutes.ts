@@ -16,6 +16,7 @@ const BMS_WORKSPACE_ROUTE_DEFINITIONS: readonly BmsWorkspaceRouteDefinition[] = 
   { pathname: '/reports', title: '보고 Preview' },
   { pathname: '/business-plan', title: '사업계획 Preview' },
   { pathname: '/business-plan-performance', title: '사업계획대비실적 Preview' },
+  { pathname: '/labor-unit-prices', title: '내부인력 단가' },
   { pathname: '/cost-plan', title: '원가/AMS Preview' },
   { pathname: '/operations', title: '운영 기준·제어' },
   { pathname: '/operations/access', title: 'BMS 역할·권한' },

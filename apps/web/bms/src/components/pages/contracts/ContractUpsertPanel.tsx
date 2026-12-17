@@ -1,7 +1,7 @@
 'use client';
 import { SsooFormGrid, SsooFormRegion } from '@ssoo/web-shell';
 
-import { SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspacePicker, SsooWorkspaceDisclosure, SsooProgramLink, SsooErrorNotice, SsooEntitySearch, SsooField, ssooToast } from '@ssoo/web-shell';
+import { SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDialogContent, SsooWorkspacePage, SsooWorkspaceSection, SsooWorkspacePicker, SsooWorkspaceDisclosure, SsooProgramLink, SsooErrorNotice, SsooEntitySearch, SsooField, ssooToast, showSsooErrorAlert } from '@ssoo/web-shell';
 
 import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwnerLookup';
 
@@ -26,7 +26,9 @@ import type {
   BmsOpportunityServiceType,
 } from '@ssoo/types/bms';
 import { Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@ssoo/web-ui';
-import { useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
+import { type BmsCommonCodeOption, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
+import { useBmsLaborUnitPriceLookup } from '@/lib/useBmsLaborUnitPriceLookup';
+import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 
 interface BackendSuccessResponse<T> {
   success: true;
@@ -406,6 +408,10 @@ export function ContractUpsertPanel({
   const [header, setHeader] = useState<ContractHeaderDraft>(() => createBlankHeader(variant === 'source'));
   const [revenueLines, setRevenueLines] = useState<RevenueLineDraft[]>(() => [createBlankRevenueLine()]);
   const [costLines, setCostLines] = useState<CostLineDraft[]>(() => [createBlankCostLine()]);
+  const laborGradeCodes = useBmsCommonCodeOptions(['labor_grade']);
+  const gradeOptions = laborGradeCodes.options.labor_grade ?? [];
+  const laborPrices = useBmsLaborUnitPriceLookup(header.contractDate, '계약일자', canWrite);
+  const [laborPriceNotice, setLaborPriceNotice] = useState<string | null>(null);
   const [billingLines, setBillingLines] = useState<BillingLineDraft[]>([]);
   const [splitOptions, setSplitOptions] = useState<SplitOptions>({
     target: 'both',
@@ -731,6 +737,34 @@ export function ContractUpsertPanel({
     setCostLines((current) => current.filter((line) => line.id !== id));
     setRevenueLines((current) => current.filter((line) => line.linkedCostLineId !== id));
   }, []);
+
+  // 등급을 바꾸면 계약일자 연도의 내부인력 단가로 단가를 다시 채운다(직접 고친 단가도 덮어씀).
+  const withGradePrice = <T extends { grade: string; category: string; serviceType: string }>(kind: 'revenue' | 'cost', line: T | undefined, patch: Partial<T>): Partial<T> => {
+    if (!line || patch.grade === undefined || patch.grade === line.grade) return patch;
+    const gradeLabel = gradeOptions.find((option) => option.value === patch.grade)?.label ?? patch.grade;
+    const resolved = laborPrices.resolveGradePrice(kind, line, patch.grade, gradeLabel);
+    setLaborPriceNotice(resolved.notice);
+    return { ...patch, ...resolved.patch };
+  };
+  const changeRevenueLine = (id: string, patch: Partial<RevenueLineDraft>) => {
+    updateRevenueLine(id, withGradePrice('revenue', revenueLines.find((line) => line.id === id), patch));
+  };
+  const changeCostLine = (id: string, patch: Partial<CostLineDraft>) => {
+    updateCostLine(id, withGradePrice('cost', costLines.find((line) => line.id === id), patch));
+  };
+  // 내부인력 단가 연도를 정하려면 계약일자가 먼저 있어야 한다.
+  const hasContractDate = () => {
+    if (laborPrices.hasBaseDate) return true;
+    showSsooErrorAlert('계약일자를 먼저 작성해야 합니다.');
+    return false;
+  };
+  const addRevenueLine = (patch?: Partial<RevenueLineDraft>) => {
+    if (hasContractDate()) setRevenueLines((current) => [...current, createBlankRevenueLine(patch)]);
+  };
+  const addCostLine = (patch?: Partial<CostLineDraft>) => {
+    if (hasContractDate()) setCostLines((current) => [...current, createBlankCostLine(patch)]);
+  };
+  const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
 
   const updateBillingLine = useCallback((id: string, patch: Partial<BillingLineDraft>) => {
     setBillingLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
@@ -1093,26 +1127,27 @@ export function ContractUpsertPanel({
 
           <div className="my-6 border-t" />
           <div className="space-y-4">
+            {laborPriceNoticeView}
             <SourceLineSummary
               title="매출액"
               actions={[
-                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'product' })]) },
-                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => setRevenueLines((current) => [...current, createBlankRevenueLine({ category: 'service' })]) },
+                { label: `상품매출 ${productRevenueLines.length} · ${formatSourceCompactWon(sumLines(productRevenueLines))}`, onClick: () => addRevenueLine({ category: 'product' }) },
+                { label: `용역매출 ${serviceRevenueLines.length} · ${formatSourceCompactWon(sumLines(serviceRevenueLines))}`, onClick: () => addRevenueLine({ category: 'service' }) },
               ]}
               disabled={isReadOnly}
             />
-            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} sourceCompatible />
+            <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <SourceLineSummary
               title="원가"
               actions={[
-                { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'product' })]) },
-                { label: `내부용역원가 ${internalCostLines.length} · ${formatSourceCompactWon(sumLines(internalCostLines))}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'internal-cost', serviceType: 'internal' })]) },
-                { label: `외부용역원가 ${externalCostLines.length}${externalCostLines.length ? ` · ${formatSourceCompactWon(sumLines(externalCostLines))}` : ''}`, onClick: () => setCostLines((current) => [...current, createBlankCostLine({ category: 'external-cost', serviceType: 'external' })]) },
+                { label: `상품원가 ${productCostLines.length} · ${formatSourceCompactWon(sumLines(productCostLines))}`, onClick: () => addCostLine({ category: 'product' }) },
+                { label: `내부용역원가 ${internalCostLines.length} · ${formatSourceCompactWon(sumLines(internalCostLines))}`, onClick: () => addCostLine({ category: 'internal-cost', serviceType: 'internal' }) },
+                { label: `외부용역원가 ${externalCostLines.length}${externalCostLines.length ? ` · ${formatSourceCompactWon(sumLines(externalCostLines))}` : ''}`, onClick: () => addCostLine({ category: 'external-cost', serviceType: 'external' }) },
               ]}
               disabled={isReadOnly}
             />
-            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} sourceCompatible />
+            <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} sourceCompatible />
 
             <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} sourceCompatible />
           </div>
@@ -1200,8 +1235,9 @@ export function ContractUpsertPanel({
             {showExecutionTeam ? <ExecutionTeamField divisionId={header.ownerOrganizationId} value={header.executionOrgId} onChange={setExecutionOrgId} readOnly={isReadOnly} /> : null}
           </SsooFormGrid>
           <HeaderFields header={header} isReadOnly={isReadOnly} onChange={setHeaderField} ownerPicker={ownerPicker} />
-          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => setRevenueLines((current) => [...current, createBlankRevenueLine()])} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateRevenueLine} />
-          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => setCostLines((current) => [...current, createBlankCostLine()])} onRemove={removeCostLine} onUpdate={updateCostLine} />
+          {laborPriceNoticeView}
+          <RevenueLineEditor lines={revenueLines} isReadOnly={isReadOnly} onAdd={() => addRevenueLine()} onRemove={(id) => setRevenueLines((current) => current.filter((line) => line.id !== id))} onUpdate={changeRevenueLine} gradeOptions={gradeOptions} />
+          <CostLineEditor lines={costLines} isReadOnly={isReadOnly} onAdd={() => addCostLine()} onRemove={removeCostLine} onUpdate={changeCostLine} gradeOptions={gradeOptions} />
           <BillingLineEditor lines={billingLines} isReadOnly={isReadOnly} onAdd={() => setBillingLines((current) => [...current, createBlankBillingLine()])} onRemove={(id) => setBillingLines((current) => current.filter((line) => line.id !== id))} onUpdate={updateBillingLine} />
         </div>
 
@@ -1467,8 +1503,10 @@ function RevenueLineEditor({
   onAdd,
   onRemove,
   onUpdate,
+  gradeOptions,
   sourceCompatible = false,
 }: {
+  gradeOptions: BmsCommonCodeOption[];
   lines: RevenueLineDraft[];
   isReadOnly: boolean;
   onAdd: () => void;
@@ -1513,7 +1551,7 @@ function RevenueLineEditor({
               <TableCell layout="control"><Input className="text-right" variant="gridCell" aria-label="절사 단위" value={line.truncUnit} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { truncUnit: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
               <TableCell layout="control"><Input variant="gridCell" value={line.department} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell>
               <TableCell layout="control"><Input variant="gridCell" value={line.memberName} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell>
-              <TableCell layout="control"><Input variant="gridCell" aria-label="등급" value={line.grade} disabled={isReadOnly || line.category === 'product'} onChange={(event) => onUpdate(line.id, { grade: event.currentTarget.value })} /></TableCell>
+              <TableCell layout="control"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly || line.category === 'product'} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell>
               <TableCell layout="control"><NativeSelect variant="gridCell" aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly || line.category !== 'service'} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as BmsOpportunityServiceType })}><option value="internal">내부</option><option value="external">외부</option></NativeSelect></TableCell>
               <TableCell className="text-right font-medium text-foreground whitespace-nowrap">{formatWon(calculateLineAmount(line))}</TableCell>
               <TableCell layout="control">
@@ -1535,8 +1573,10 @@ function CostLineEditor({
   onAdd,
   onRemove,
   onUpdate,
+  gradeOptions,
   sourceCompatible = false,
 }: {
+  gradeOptions: BmsCommonCodeOption[];
   lines: CostLineDraft[];
   isReadOnly: boolean;
   onAdd: () => void;
@@ -1592,7 +1632,7 @@ function CostLineEditor({
               <TableCell layout="control"><Input className="text-right" variant="gridCell" aria-label="직접금액" value={line.amount} placeholder="0" disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { amount: normalizeNumericText(event.currentTarget.value) })} /></TableCell>
               <TableCell layout="control"><Input variant="gridCell" value={line.department} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { department: event.currentTarget.value })} /></TableCell>
               <TableCell layout="control"><Input variant="gridCell" value={line.memberName} disabled={isReadOnly} onChange={(event) => onUpdate(line.id, { memberName: event.currentTarget.value })} /></TableCell>
-              <TableCell layout="control"><Input variant="gridCell" aria-label="등급" value={line.grade} disabled={isReadOnly || line.category === 'product'} onChange={(event) => onUpdate(line.id, { grade: event.currentTarget.value })} /></TableCell>
+              <TableCell layout="control"><LaborGradeSelect value={line.grade} options={gradeOptions} disabled={isReadOnly || line.category === 'product'} onChange={(grade) => onUpdate(line.id, { grade })} /></TableCell>
               <TableCell layout="control"><NativeSelect variant="gridCell" aria-label="용역 구분" value={line.serviceType} disabled={isReadOnly || true} onChange={(event) => onUpdate(line.id, { serviceType: event.currentTarget.value as BmsOpportunityServiceType })}><option value="internal">내부</option><option value="external">외부</option></NativeSelect></TableCell>
               <TableCell className="text-right font-medium text-foreground whitespace-nowrap">{formatWon(calculateLineAmount(line))}</TableCell>
               <TableCell layout="control">

@@ -3202,6 +3202,22 @@
           "status": "implemented-awaiting-browser",
           "gridId": "bms-organization-units",
           "browserVerification": "격리 QA 2026-12-11: PC 1280 표 열(조직/유형/상위 조직/BMS 사업부/연결 조직/저장), 390px 카드 요약(조직·BMS 사업부·저장) 가로 넘침 없음. 저장 흐름은 서비스 통합 시험으로 확인, 화면 저장은 미검수"
+        },
+        {
+          "file": "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx",
+          "line": 147,
+          "program": "내부인력 단가",
+          "route": "/labor-unit-prices",
+          "dataSource": "laborUnitPricesApi.list(year) sorted by labor_grade code order",
+          "rowId": "item.id",
+          "classification": "shared-grid-candidate",
+          "rationale": "사업연도별 인력등급 단가 기준 데이터 관리 목록. 검색·정렬·열 조절 공용화 가능.",
+          "preserve": "canManageLaborUnitPrice, busy, 등급 코드 순서, 연도 선택, 추가/수정/삭제 확인과 실패 안내 유지",
+          "dataMode": "complete-returned-array-no-server-pagination-contract",
+          "originalLine": 147,
+          "status": "implemented-awaiting-browser",
+          "gridId": "bms-labor-unit-prices",
+          "browserVerification": "연도 선택 → 등급/표준원가/SI판가/메모/수정·삭제 확인 → 추가 대화상자 등록 후 목록 반영; 조회 전용 권한에서 버튼 비활성; 모바일 행 대상/버튼 확인"
         }
       ],
       "rawHtmlPrintTables": [
@@ -6199,6 +6215,9 @@
       "SsooDataGrid": 1
     },
     "packages/web-auth/src/application-navigation-management.tsx": {
+      "SsooDataGrid": 1
+    },
+    "apps/web/bms/src/components/pages/labor-unit-prices/LaborUnitPriceManagementPage.tsx": {
       "SsooDataGrid": 1
     }
   },

@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useTabStore } from '@/stores/tab.store';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 
-const groups = { payment_term: '수금조건', biz_type: '사업구분', group_type: '계열구분' };
+const groups = { payment_term: '수금조건', biz_type: '사업구분', group_type: '계열구분', labor_grade: '인력등급' };
 type Group = keyof typeof groups;
 type EditorScope = { path: string; userId: string | undefined };
 type Editor = { kind: 'edit' | 'toggle' | 'remove'; item?: CodeItem; group: Group; scope: EditorScope };
@@ -91,7 +91,7 @@ export function BmsCodeManagement({ path = '', active = true }: { path?: string;
     { id: 'actions', align: 'left', header: '작업', size: 320, minSize: 300, enableSorting: false, enableColumnFilter: false, enableHiding: false, cell: ({row:{original:item}}) => <SsooGridActions><Button size="gridAction" disabled={!canManage || !listReady} onClick={() => openEditor('edit', item)}>정보 수정</Button><Button size="gridAction" variant="outline" disabled={!canManage || !listReady} onClick={() => openEditor('toggle', item)}>{item.isActive ? '비활성화' : '재활성화'}</Button><Button size="gridAction" variant="outline" disabled={!canManage || !listReady} onClick={() => setUsage({ scope, item })}>참조·이력</Button>{!item.isActive && <Button size="gridAction" variant="outline" disabled={!canManage || !listReady} onClick={() => openEditor('remove', item)}>영구 삭제</Button>}</SsooGridActions> },
   ];
   return <>
-    <SsooDataWorkspacePage compact title="BMS 업무 코드" description="수금조건·사업구분·계열구분을 관리합니다. 변경 사항은 BMS 입력 항목에 적용됩니다."
+    <SsooDataWorkspacePage compact title="BMS 업무 코드" description="수금조건·사업구분·계열구분·인력등급을 관리합니다. 변경 사항은 BMS 입력 항목에 적용됩니다."
       breadcrumbItems={[{ label: 'BMS 설정' }, { label: '업무 코드' }]}
       toolbar={{ filterSummary: `${groups[group]} · ${status === 'all' ? '전체 상태' : status === 'active' ? '활성' : '비활성'}`, actions: [{ label: '코드 추가', onClick: () => openEditor('edit'), disabled: !canManage || !listReady }, { label: '새로고침', variant: 'outline', onClick: () => void load(), disabled: loading }, { label: 'BMS 시스템 설정 ↗', variant: 'outline', onClick: () => openTab({ title: 'BMS 시스템 설정', path: '/operations/settings' }) }],
         filterSlot: <SsooWorkspaceFilters><SsooWorkspaceFilterField label="코드 유형"><NativeSelect value={group} disabled={!active || !!editor || !!usage} onChange={e => { if (isGroup(e.target.value)) changeFilters(e.target.value, status); }}>{Object.entries(groups).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></SsooWorkspaceFilterField><SsooWorkspaceFilterField label="상태"><NativeSelect value={status} disabled={!active || !!editor || !!usage} onChange={e => { if (['active', 'inactive', 'all'].includes(e.target.value)) changeFilters(group, e.target.value); }}><option value="active">활성</option><option value="inactive">비활성</option><option value="all">전체</option></NativeSelect></SsooWorkspaceFilterField></SsooWorkspaceFilters>
