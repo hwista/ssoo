@@ -18,6 +18,30 @@ node_run() {
     --workdir "$APP_DIR" --entrypoint node "$node_image" "$@"
 }
 state() { node_run scripts/ci/release-state.mjs "$1" "$release_root" "$release_dir" "${@:2}"; }
+# One-time staging database reset (fresh provisioning with demo seeds). The reviewed marker file
+# names the deployed release it replaces; it applies only while that release is still the last
+# successful one, so the first verified deploy disarms it. db_check rehearses the same mode before
+# the manual deploy, and deploy accepts only the mode db_check proved.
+staging_db_mode() {
+  local marker="$APP_DIR/scripts/ci/staging-db-reset-from" expected previous
+  if [[ ! -f "$marker" ]]; then echo upgrade; return; fi
+  expected="$(tr -d '[:space:]' < "$marker")"
+  [[ "$expected" =~ ^[0-9]+-[a-f0-9]{40}$ ]] || { echo '[release] invalid staging-db-reset-from marker' >&2; return 1; }
+  previous="$(state previous)" || return 1
+  if [[ "${previous##*/}" == "$expected" ]]; then echo reset; else echo upgrade; fi
+}
+# Containers of services that no longer exist under their old name (CRM -> BMS) would keep their
+# published ports. Stop and remove them before the renamed service starts.
+remove_legacy_containers() {
+  local legacy ids
+  for legacy in crm; do
+    mapfile -t ids < <(docker ps -aq --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=$legacy")
+    if (( ${#ids[@]} > 0 )); then
+      echo "[release] removing legacy $legacy container(s): ${ids[*]}"
+      docker rm -f "${ids[@]}" >/dev/null
+    fi
+  done
+}
 deploy_started=false
 storage_running=false
 finish() {
@@ -170,15 +194,18 @@ cleanup_db_check() {
   docker network rm "$db_check_network" >/dev/null 2>&1 || true
 }
 db_check() {
-  local check_dir="$release_dir/db-check" live_postgres postgres_image db_init_image attempt ready=0 run
+  local check_dir="$release_dir/db-check" live_postgres postgres_image db_init_image attempt ready=0 run db_mode
   local check_url="postgresql://ssoo:db-check-only@ssoo-postgres:5432/ssoo_dev?schema=public"
+  db_mode="$(staging_db_mode)"
   assert_images
   runtime=(docker compose -p "$project" -f "$release_dir/compose.runtime.json")
   mkdir -p "$check_dir"
   live_postgres="$("${runtime[@]}" ps -q postgres)"
   [[ -n "$live_postgres" ]] || { echo '[release] db-check: postgres is not running' >&2; return 1; }
-  docker exec "$live_postgres" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$check_dir/database.dump"
-  [[ -s "$check_dir/database.dump" ]] || { echo '[release] db-check: empty dump' >&2; return 1; }
+  if [[ "$db_mode" == upgrade ]]; then
+    docker exec "$live_postgres" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$check_dir/database.dump"
+    [[ -s "$check_dir/database.dump" ]] || { echo '[release] db-check: empty dump' >&2; return 1; }
+  fi
   postgres_image="$(docker inspect "$live_postgres" --format '{{.Config.Image}}')"
   db_init_image="$(state list | awk -F '\t' '$1 == "db-init" { print $3 }')"
   [[ -n "$db_init_image" ]] || { echo '[release] db-check: sealed db-init image missing' >&2; return 1; }
@@ -191,15 +218,25 @@ db_check() {
     sleep 2
   done
   [[ "$ready" == 1 ]] || { echo '[release] db-check: temporary postgres did not start' >&2; return 1; }
-  docker exec -i "$db_check_postgres" pg_restore --exit-on-error --no-owner --no-acl -U ssoo -d ssoo_dev \
-    < "$check_dir/database.dump"
-  for run in 1 2; do
-    echo "[release] db-check: db-init run $run/2 on a copy of the live database"
+  if [[ "$db_mode" == reset ]]; then
+    # Reset rehearsal: the live database is not copied; prove fresh provisioning and a repeat upgrade.
+    echo '[release] db-check: db-init run 1/2 provisioning an empty database (reset mode, demo seeds)'
     docker run --rm --network "$db_check_network" -e "DATABASE_URL=$check_url" \
-      -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=upgrade "$db_init_image"
-  done
-  state db-check-passed
-  echo "[release] db-check passed; deploy_dev may run for this release"
+      -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=demo "$db_init_image"
+    echo '[release] db-check: db-init run 2/2 upgrading the provisioned database'
+    docker run --rm --network "$db_check_network" -e "DATABASE_URL=$check_url" \
+      -e DB_INIT_BASELINE_MODE=strict -e DB_INIT_SEED_MODE=upgrade "$db_init_image"
+  else
+    docker exec -i "$db_check_postgres" pg_restore --exit-on-error --no-owner --no-acl -U ssoo -d ssoo_dev \
+      < "$check_dir/database.dump"
+    for run in 1 2; do
+      echo "[release] db-check: db-init run $run/2 on a copy of the live database"
+      docker run --rm --network "$db_check_network" -e "DATABASE_URL=$check_url" \
+        -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=upgrade "$db_init_image"
+    done
+  fi
+  state db-check-passed "$db_mode"
+  echo "[release] db-check passed ($db_mode); deploy_dev may run for this release"
 }
 storage_cleanup() {
     storage_running=true
@@ -301,7 +338,13 @@ case "$job" in
       [[ -s "$CI_SMOKE_TOKEN_FILE" ]] || exit 1
     fi
     "${compose[@]}" config --format json > "$release_dir/current-config.json"
-    if [[ "$deploy_mode" == apply ]]; then state check; else state check-staging; state db-check-required; fi
+    staging_mode=upgrade
+    if [[ "$deploy_mode" == apply ]]; then
+      state check
+    else
+      staging_mode="$(staging_db_mode)"
+      state check-staging; state db-check-required "$staging_mode"
+    fi
     state secrets > "$release_dir/secret-list.tsv"
     while IFS=$'\t' read -r name file; do
       cmp -s "$file" "$release_dir/secrets/$name" || { echo '[release] secret changed since build' >&2; exit 1; }
@@ -332,10 +375,35 @@ case "$job" in
     previous_dir="$(state previous)"
     state state backed-up
     "${runtime[@]}" run --rm --no-deps --entrypoint node server -e "import('/app/apps/server/dist/config/config.validation.js').then(m=>{if(m.configValidationSchema.validate(process.env,{allowUnknown:true}).error)process.exit(1)}).catch(()=>process.exit(1))"
+    if [[ "$deploy_mode" == staging && "$staging_mode" == reset ]]; then
+      # Prove before any stop or drop that the runtime DATABASE_URL may receive demo provisioning
+      # (local compose host and a dev/test database name); db_check used its own throwaway URL.
+      "${runtime[@]}" --profile operations run --rm --no-deps -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=demo \
+        --entrypoint node db-init packages/database/scripts/db-init-policy.mjs 0 \
+        || { echo '[release] staging reset refused: the runtime database is not a disposable demo target; nothing was stopped' >&2; exit 1; }
+    fi
     db_changed="$(state db-changed)"
     state begin-deploy
     deploy_started=true
-    if [[ "$db_changed" == true && "$deploy_mode" == staging ]]; then
+    if [[ "$deploy_mode" == staging && "$staging_mode" == reset ]]; then
+      # Backed up above. Stop every app (and legacy-named ones), recreate the empty database and
+      # provision it on the launch-managed path; db-init verifies the runtime contract at the end.
+      db_changed=true
+      "${runtime[@]}" stop server admin bms pms dms sns
+      remove_legacy_containers
+      live_postgres="$("${runtime[@]}" ps -q postgres)"
+      [[ -n "$live_postgres" ]] || { state state recovery-required; echo '[release] reset: postgres is not running' >&2; exit 1; }
+      state state db-applying
+      echo "[release] staging reset: recreating the database (backup: $release_dir/staging-backup)"
+      if ! docker exec "$live_postgres" sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+          -c "DROP DATABASE \"$POSTGRES_DB\" WITH (FORCE)" -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\""' \
+        || ! "${runtime[@]}" --profile operations run --rm --no-deps -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=demo db-init; then
+        state state recovery-required
+        bash scripts/ci/diagnose-runtime.sh || true
+        echo "[release] staging reset failed; apps are stopped. Restore from $release_dir/staging-backup" >&2
+        exit 1
+      fi
+    elif [[ "$db_changed" == true && "$deploy_mode" == staging ]]; then
       # The staging DB predates the launch baseline (no public._prisma_migrations), so strict
       # db-init and db:runtime:verify reject it by design. Use the compat path staging has always
       # used, and keep the running apps up so a failed db-init leaves the old release serving.
@@ -358,7 +426,9 @@ case "$job" in
         exit 1
       fi
     fi
-    if [[ "$deploy_mode" == staging ]]; then
+    if [[ "$deploy_mode" == staging && "$staging_mode" == reset ]]; then
+      echo '[release] staging reset: runtime contract verified by db-init (launch-managed database)'
+    elif [[ "$deploy_mode" == staging ]]; then
       echo '[release] staging: db:runtime:verify skipped (pre-baseline compat database)'
     elif ! "${runtime[@]}" --profile operations run --rm --no-deps --entrypoint pnpm db-init --filter @ssoo/database db:runtime:verify; then
       state state recovery-required
@@ -368,6 +438,7 @@ case "$job" in
     state changed > "$release_dir/changed-services.txt"
     mapfile -t changed < "$release_dir/changed-services.txt"
     if [[ "$db_changed" == true ]]; then changed=(server admin bms pms dms sns); fi
+    if [[ "$deploy_mode" == staging ]] && printf '%s\n' "${changed[@]}" | grep -qx bms; then remove_legacy_containers; fi
     failed=0
     if printf '%s\n' "${changed[@]}" | grep -qx server; then
       "${runtime[@]}" up -d --no-build --no-deps server || failed=1

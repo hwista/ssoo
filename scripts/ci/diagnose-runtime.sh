@@ -132,11 +132,14 @@ echo "[ci-diagnose] ===== release state services"
 release_root="${CI_RELEASE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/ssoo/releases}"
 for manifest in "$release_root"/last-successful.json; do
   [[ -f "$manifest" ]] || continue
-  node -e '
-    const m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    console.log(process.argv[1].split("/").pop(), "release=" + (m.releaseId ?? ""), "commit=" + String(m.targetCommit ?? "").slice(0, 8),
-      "services=" + Object.keys(m.services ?? {}).join(","));
-  ' "$manifest" 2>&1 | redact
+  # The runner host has no Node installation (release-job.sh uses the same image the same way).
+  docker run --rm -i --network none --entrypoint node "${CI_NODE_IMAGE:-node:22}" -e '
+    let raw = ""; process.stdin.on("data", (c) => { raw += c; }).on("end", () => {
+      const m = JSON.parse(raw);
+      console.log("last-successful.json", "release=" + (m.releaseId ?? ""), "commit=" + String(m.targetCommit ?? "").slice(0, 8),
+        "services=" + Object.keys(m.services ?? {}).join(","));
+    });
+  ' < "$manifest" 2>&1 | redact
 done
 
 echo "[ci-diagnose] completed"

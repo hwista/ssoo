@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { planRelease, SERVICES, APPS, validateManifest, runtimeCompose, rehearsalCompose, assertCurrent, affected, stable, cli, retirementCandidates, sourceHash } from '../../../scripts/ci/release-state.mjs';
+import { planRelease, SERVICES, APPS, validateManifest, normalizeManifest, runtimeCompose, rehearsalCompose, assertCurrent, affected, stable, cli, retirementCandidates, sourceHash } from '../../../scripts/ci/release-state.mjs';
 import { verifyPlatform } from '../../../scripts/ci/verify-platform-release.mjs';
 const sha = 'a'.repeat(40);
 const config = { services: Object.fromEntries(SERVICES.map((s) => [s, { build: { context: '/source', dockerfile: `${s}/Dockerfile`, args: { SSOO_RELEASE_SHA: sha } }, environment: { PASSWORD: 'p$a', DATABASE_URL: 'postgresql://user:secret@postgres/db' } }])), secrets: {} };
@@ -240,3 +240,61 @@ test('retention removes disposable CI verification images without deleting conta
   const images = Array.from({ length: 3 }, (_, i) => ({ Id: `sha256:${String(i).repeat(64)}`, Created: new Date(2026, 0, i+1).toISOString(), RepoTags: [`app-ci-verify:${String(i).repeat(40)}`] }));
   assert.deepEqual(retirementCandidates(images, [], [images[0].Id]), [images[2].RepoTags[0], images[1].RepoTags[0]]);
 });
+function legacyRecorded(plan = sealed()) {
+  const recorded = structuredClone(plan);
+  recorded.services.crm = { ...recorded.services.bms, imageRef: `app-crm:${recorded.services.bms.sourceCommit}` };
+  delete recorded.services.bms;
+  return recorded;
+}
+test('a release recorded before the CRM -> BMS rename is read as the renamed service, keeping its image name', () => {
+  const recorded = legacyRecorded();
+  assert.throws(() => validateManifest(recorded), /all seven services/);
+  const normalized = normalizeManifest(recorded);
+  assert.equal(validateManifest(normalized), normalized);
+  assert.deepEqual(normalized.legacyServiceNames, { bms: 'crm' });
+  assert.equal(normalized.services.bms.imageRef, `app-crm:${sha}`);
+  assert.equal(normalizeManifest(sealed()).legacyServiceNames, undefined);
+  // The old repository name is accepted only for a manifest that was recorded with it.
+  const forged = sealed(); forged.services.bms.imageRef = `app-crm:${sha}`;
+  assert.throws(() => validateManifest(forged), /Invalid image provenance: bms/);
+});
+test('planning after a legacy release rebuilds BMS under the current name instead of reusing the legacy image', () => {
+  const previous = normalizeManifest(legacyRecorded());
+  const plan = planRelease({ ...base, sha: 'b'.repeat(40), pipeline: '11', previous, incremental: true });
+  assert.equal(plan.services.bms.action, 'build');
+  assert.equal(plan.services.bms.imageRef, `app-bms:${'b'.repeat(40)}`);
+  assert.equal(plan.services.server.action, 'reuse');
+  assert.equal(plan.expectedBaseReleaseId, previous.releaseId);
+  assert.equal(plan.legacyServiceNames, undefined);
+});
+test('retention protects legacy crm images of retained releases and retires unreferenced ones', () => {
+  const protectedImage = 'sha256:' + '3'.repeat(64);
+  const previous = normalizeManifest(legacyRecorded());
+  assert.equal(previous.services.bms.imageId, protectedImage);
+  const images = [
+    { Id: protectedImage, Created: new Date(2026, 0, 5).toISOString(), RepoTags: [`app-crm:${sha}`] },
+    { Id: 'sha256:' + '9'.repeat(64), Created: new Date(2026, 0, 1).toISOString(), RepoTags: [`app-crm:${'9'.repeat(40)}`] },
+  ];
+  assert.deepEqual(retirementCandidates(images, [previous], [], 0), [`app-crm:${'9'.repeat(40)}`]);
+});
+test('CLI reads a legacy last-successful release and records the db_check mode', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'release-legacy-'));
+  const manifest = sealed(planRelease({ ...base, sha: 'b'.repeat(40), pipeline: '11', previous: normalizeManifest(legacyRecorded()) }));
+  const dir = path.join(root, manifest.releaseId); fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(root, 'last-successful.json'), JSON.stringify(legacyRecorded()));
+  fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(manifest));
+  try {
+    cli('db-check-passed', root, dir, 'reset');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'db-check.json'))).mode, 'reset');
+    cli('db-check-required', root, dir, 'reset');
+    assert.throws(() => cli('db-check-required', root, dir), /different database mode/);
+    assert.throws(() => cli('db-check-passed', root, dir, 'drop'), /Invalid db_check mode/);
+    cli('db-check-passed', root, dir);
+    cli('db-check-required', root, dir);
+    const logged = [];
+    const log = console.log; console.log = (line) => logged.push(line);
+    try { cli('previous', root, dir); } finally { console.log = log; }
+    assert.deepEqual(logged, [path.join(root, `10-${sha}`)]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+

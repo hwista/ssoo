@@ -45,7 +45,9 @@ if(a[0]==='inspect' && a.some(x=>x.includes('State.Health'))){console.log(scenar
 if(a[0]==='inspect' && a.some(x=>x.includes('Config.Image'))){console.log('pgvector/pgvector:pg17');process.exit(0);}
 if(a[0]==='network'||a[0]==='rm'){log({event:'dbcheck-'+a[0]+'-'+a[1]});process.exit(0);}
 if(a[0]==='run' && a[1]==='-d'){log({event:'dbcheck-postgres',alias:a[a.indexOf('--network-alias')+1]});console.log('fixture-dbcheck');process.exit(0);}
-if(a[0]==='run' && a.join(' ').includes('db-check-only')){log({event:'dbcheck-init',compat:a.includes('DB_INIT_BASELINE_MODE=compat')});process.exit(scenario==='dbcheck-fail'?1:0);}
+if(a[0]==='run' && a.join(' ').includes('db-check-only')){log({event:'dbcheck-init',compat:a.includes('DB_INIT_BASELINE_MODE=compat'),seed:(a.find(x=>x.startsWith('DB_INIT_SEED_MODE='))||'').split('=')[1]});process.exit(scenario==='dbcheck-fail'?1:0);}
+if(a[0]==='ps'){log({event:'legacy-lookup',service:(a.find(x=>x.startsWith('label=com.docker.compose.service='))||'').split('=').pop()});if(scenario==='legacy-crm')console.log('fixture-crm-container');process.exit(0);}
+if(a[0]==='exec' && a.join(' ').includes('DROP DATABASE')){log({event:'db-reset'});process.exit(scenario==='db-reset-fail'?1:0);}
 if(a[0]==='exec' && a.includes('pg_isready')){process.exit(0);}
 if(a[0]==='exec' && a.includes('pg_restore')){log({event:'dbcheck-restore'});process.exit(0);}
 if(a[0]==='exec' && a.join(' ').includes('pg_database_size')) {
@@ -69,7 +71,7 @@ if(a[0]==='compose') {
  if(a.includes('ps')){console.log('fixture-'+a[a.length-1]);process.exit(0);}
  if(a.includes('stop')){log({event:'stop'});process.exit(0);}
  if(a.includes('run')) {
-  const event=a.includes('node')?'config-check':a.includes('pnpm')?'db-verify':'db-apply';log({event,old,compat:a.includes('DB_INIT_BASELINE_MODE=compat')});
+  const event=a.some(x=>x.endsWith('db-init-policy.mjs'))?'reset-policy':a.includes('node')?'config-check':a.includes('pnpm')?'db-verify':'db-apply';log({event,old,compat:a.includes('DB_INIT_BASELINE_MODE=compat'),demo:a.includes('DB_INIT_SEED_MODE=demo')});
   if(event==='db-apply'&&scenario==='db-kill'){process.kill(process.ppid,'SIGKILL');process.exit(1);}
   if(scenario===event+'-fail') process.exit(1);
   process.exit(0);
@@ -79,7 +81,7 @@ if(a[0]==='compose') {
 console.error('unhandled fixture Docker command',a);process.exit(92);
 `.replace('const a=process.argv', `const SERVICES=${JSON.stringify(SERVICES)};\nconst a=process.argv`);
 
-function fixture(scenario, { changedDb = false, mode = 'apply', dbCheck = true, deployMinimum = '' } = {}) {
+function fixture(scenario, { changedDb = false, mode = 'apply', dbCheck = true, deployMinimum = '', dbCheckMode, reset, legacyPrevious = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ssoo-release-job-test-'));
   const source = path.join(root, 'source'); fs.mkdirSync(path.join(source, 'scripts/ci'), { recursive: true });
   for (const file of ['release-job.sh', 'release-state.mjs']) fs.copyFileSync(path.join(repo, 'scripts/ci', file), path.join(source, 'scripts/ci', file));
@@ -118,7 +120,10 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
     write(path.join(target, 'release.json'), value); write(path.join(target, 'plan.json'), value);
     write(path.join(target, 'compose.runtime.json'), config);
   }
-  write(path.join(root, 'last-successful.json'), old);
+  // A release recorded before the CRM -> BMS rename keeps the service key and image name crm.
+  const recordedOld = legacyPrevious ? (() => { const x = structuredClone(old); x.services.crm = { ...x.services.bms, imageRef: `app-crm:${oldSha}` }; delete x.services.bms; return x; })() : old;
+  if (legacyPrevious) write(path.join(oldDir, 'release.json'), recordedOld);
+  write(path.join(root, 'last-successful.json'), recordedOld);
   write(path.join(root, 'fixture-config.json'), config); write(path.join(dir, 'config.json'), config);
   write(path.join(dir, 'rehearsal.json'), { status: 'passed', manifestHash: createHash('sha256').update(stable(manifest)).digest('hex'), checkedAt: new Date().toISOString() });
   // Synthetic restore proof exists only inside this fake-engine unit fixture.
@@ -135,8 +140,10 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
     // Staging needs neither a smoke token, verified backup evidence nor a rehearsal proof.
     delete env.CI_SMOKE_TOKEN_FILE; delete env.CI_RELEASE_BACKUP_EVIDENCE;
     fs.rmSync(path.join(dir, 'rehearsal.json'));
-    if (dbCheck) write(path.join(dir, 'db-check.json'), { status: 'passed', releaseId: manifest.releaseId, checkedAt: new Date().toISOString() });
+    if (dbCheck) write(path.join(dir, 'db-check.json'), { status: 'passed', releaseId: manifest.releaseId, checkedAt: new Date().toISOString(), ...(dbCheckMode ? { mode: dbCheckMode } : {}) });
   }
+  // The reviewed marker names the release a one-time staging reset replaces.
+  if (reset !== undefined) fs.writeFileSync(path.join(source, 'scripts/ci/staging-db-reset-from'), `${reset === true ? old.releaseId : reset}\n`);
   return { root, dir, old, manifest, run: (job = 'deploy') => {
     const result = spawnSync('bash', [path.join(source, 'scripts/ci/release-job.sh'), job], { cwd: source, env, encoding: 'utf8', timeout: 30_000 });
     const events = fs.existsSync(path.join(root, 'events.jsonl')) ? fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse) : [];
@@ -145,8 +152,8 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
     return { ...result, events, state, last };
   }, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
-function check(name, scenario, options, assertions) {
-  test(name, () => { const f = fixture(scenario, options); try { assertions(f.run(), f); } finally { f.cleanup(); } });
+function check(name, scenario, options, assertions, job = 'deploy') {
+  test(name, () => { const f = fixture(scenario, options); try { assertions(f.run(job), f); } finally { f.cleanup(); } });
 }
 check('unchanged DB deploy updates BMS alone and commits after smoke', 'success', {}, (r, f) => {
   assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed'); assert.equal(r.last.releaseId, f.manifest.releaseId);
@@ -315,3 +322,75 @@ check('post-deploy cleanup failure fails job but preserves committed deployment'
   assert.equal(r.last.releaseId, f.manifest.releaseId);
   assert.equal(JSON.parse(fs.readFileSync(path.join(f.dir, 'storage-status.json'))).status, 'failed');
 });
+
+check('staging reset recreates the database with demo provisioning after backup and replaces every app', 'success',
+  { mode: 'staging', reset: true, dbCheckMode: 'reset' }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed'); assert.equal(r.last.releaseId, f.manifest.releaseId);
+  const order = r.events.map(e => e.event);
+  assert.ok(order.indexOf('backup-runtime') < order.indexOf('stop') && order.indexOf('stop') < order.indexOf('db-reset'), order.join());
+  const apply = r.events.filter(e => e.event === 'db-apply');
+  assert.equal(apply.length, 1); assert.equal(apply[0].demo, true); assert.equal(apply[0].compat, true);
+  assert.ok(order.indexOf('db-reset') < order.indexOf('db-apply'));
+  assert.ok(!r.events.some(e => e.event === 'db-verify'), 'db-init verifies the provisioned database itself');
+  assert.deepEqual(r.events.filter(e => e.event === 'up').flatMap(e => e.services).sort(), ['admin', 'bms', 'dms', 'pms', 'server', 'sns']);
+  assert.match(r.stdout, /staging reset: recreating the database/);
+});
+check('staging reset is refused when db_check ran in upgrade mode', 'success', { mode: 'staging', reset: true }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /different database mode/);
+  assert.equal(r.last.releaseId, f.old.releaseId);
+  assert.ok(!r.events.some(e => ['backup-db', 'stop', 'db-reset', 'db-apply', 'up'].includes(e.event)));
+});
+check('a marker naming another release is disarmed: the deploy stays an upgrade', 'success',
+  { mode: 'staging', reset: `9-${'c'.repeat(40)}` }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
+  assert.ok(!r.events.some(e => ['db-reset'].includes(e.event)));
+});
+check('a reset is refused when db_check proved the reset but the marker no longer matches', 'success',
+  { mode: 'staging', reset: `9-${'c'.repeat(40)}`, dbCheckMode: 'reset' }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /different database mode/);
+  assert.ok(!r.events.some(e => ['backup-db', 'stop', 'db-reset', 'db-apply', 'up'].includes(e.event)));
+});
+check('a malformed marker fails closed before any runtime change', 'success', { mode: 'staging', reset: 'reset-everything' }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /invalid staging-db-reset-from marker/);
+  assert.equal(r.last.releaseId, f.old.releaseId);
+  assert.ok(!r.events.some(e => ['backup-db', 'stop', 'db-reset', 'db-apply', 'up'].includes(e.event)));
+});
+check('the production apply path ignores the staging reset marker', 'success', { reset: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
+  assert.ok(!r.events.some(e => e.event === 'db-reset'));
+});
+check('a failed reset keeps the backup and requires recovery without starting apps', 'db-reset-fail',
+  { mode: 'staging', reset: true, dbCheckMode: 'reset' }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.equal(r.state, 'recovery-required'); assert.equal(r.last.releaseId, f.old.releaseId);
+  assert.match(r.stderr, /staging reset failed; apps are stopped/);
+  assert.ok(r.events.some(e => e.event === 'backup-db'));
+  assert.ok(!r.events.some(e => ['db-apply', 'up'].includes(e.event)));
+});
+check('an upgrade deploy is refused when db_check only proved the reset mode', 'success', { mode: 'staging', dbCheckMode: 'reset' }, r => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /different database mode/);
+  assert.ok(!r.events.some(e => ['backup-db', 'db-apply', 'up'].includes(e.event)));
+});
+check('db_check reset mode provisions an empty copy and upgrades it without dumping the live database', 'success',
+  { mode: 'staging', dbCheck: false, reset: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!r.events.some(e => ['backup-db', 'dbcheck-restore'].includes(e.event)));
+  assert.deepEqual(r.events.filter(e => e.event === 'dbcheck-init').map(e => [e.seed, e.compat]), [['demo', true], ['upgrade', false]]);
+  const check = JSON.parse(fs.readFileSync(path.join(f.dir, 'db-check.json')));
+  assert.equal(check.mode, 'reset'); assert.equal(check.releaseId, f.manifest.releaseId);
+}, 'db-check');
+check('a release recorded with the pre-rename crm service deploys and removes the legacy container before BMS starts', 'legacy-crm',
+  { mode: 'staging', changedDb: true, legacyPrevious: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed'); assert.equal(r.last.releaseId, f.manifest.releaseId);
+  assert.equal('crm' in r.last.services, false); assert.deepEqual(r.last.services.bms, f.manifest.services.bms);
+  const order = r.events.map(e => e.event === 'up' ? 'up:' + e.services.join() : e.event);
+  assert.ok(order.includes('dbcheck-rm--f'), order.join());
+  assert.ok(order.indexOf('dbcheck-rm--f') < order.indexOf('up:bms'), order.join());
+});
+check('a runtime database that refuses demo provisioning blocks the reset before anything stops', 'reset-policy-fail',
+  { mode: 'staging', reset: true, dbCheckMode: 'reset' }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /nothing was stopped/);
+  assert.equal(r.last.releaseId, f.old.releaseId); assert.notEqual(r.state, 'recovery-required');
+  assert.ok(r.events.some(e => e.event === 'backup-db'));
+  assert.ok(!r.events.some(e => ['stop', 'db-reset', 'db-apply', 'up'].includes(e.event)));
+});
+

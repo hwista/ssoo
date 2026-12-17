@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17 — 준운영 CRM→BMS 전환: 1회 DB 초기화와 이전 이름 release 기록
+
+- **ci, docs:** 사내 준운영(팀원 CRM release `231-b5894b23…`)을 통합 BMS 버전으로 옮기기 위한 CI 처리(사용자 결정 "DB 전체 새로 구성"):
+  - `scripts/ci/release-state.mjs`: 개명 전 release 기록(`services.crm`, 이미지 `app-crm:<sha>`)을 `normalizeManifest`로 `bms`로 읽는다. retention이 `app-crm:*` 이미지도 다루고, 새 계획은 이전 이름 이미지를 재사용하지 않는다. `db-check.json`에 `mode`(`upgrade`/`reset`)를 기록하고 deploy는 같은 모드만 받는다.
+  - `scripts/ci/release-job.sh`: 검토된 마커 `scripts/ci/staging-db-reset-from`이 마지막 성공 release와 같을 때만 1회 초기화한다. `db_check`는 빈 DB에 demo 시드 구성 + strict 업그레이드를 리허설한다. `deploy_dev`는 백업 → demo 시드 허용 대상 확인(아무것도 멈추기 전) → 앱·이전 `crm` 컨테이너 정지 → DB 재생성 → db-init(launch-managed, 런타임 계약 확인) → 앱 교체 순이다. 첫 성공 배포 뒤 마커는 무효가 된다. 일반 staging 배포도 BMS 시작 전에 이전 `crm` 컨테이너를 지운다.
+  - 진단 스크립트의 release 기록 출력은 호스트에 Node가 없어 node 이미지로 실행한다.
+  - 테스트: release-state 38개, release-job 47개(초기화 순서·모드 불일치 거부·무효/잘못된 마커·apply 경로 무시·정책 거부 시 무정지·실패 시 복구 필요·이전 이름 기록 배포), GitLab pipeline 계약 통과.
+  - [배포 가이드](dms/guides/deployment.md), [통합 인수인계](bms/guides/gitlab-crm-integration-handover.md) 7절을 갱신했다.
+
 ## 2026-12-17 — CI 진단에 CRM→BMS 전환 확인용 읽기 전용 DB 형태 추가
 
 - **ci, docs:** `scripts/ci/diagnose-runtime.sh`가 새 `scripts/ci/diagnose-database-state.sql`을 읽기 전용 세션으로 실행해 compat launch 이력(`public._ssoo_compat_launch_migrations`), crm/bms table 행 수와 예상 계약일자·계약일자·고객사·직인·등급 열 유무, 저장된 사업구분·계열·수금조건·등급 값 분포, 사업 코드 목록, 조직 유형별 수와 사용자 소속 수를 trace에 남긴다. 마지막 성공 release 기록(`last-successful.json`)의 서비스 이름도 출력한다. 이름·계정·자유 텍스트는 출력하지 않는다. 사내 스테이징이 팀원 CRM 버전에서 통합 BMS 버전으로 넘어갈 때 필요한 전환 절차를 정하기 위한 조사이며, 진단은 컨테이너·이미지·볼륨·DB를 바꾸지 않는다. [배포 가이드](dms/guides/deployment.md)를 갱신했다.

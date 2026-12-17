@@ -1,3 +1,12 @@
+## 통합분 로컬 실행본 반영·공간 정리·준운영 전환 준비 — 2026-12-17 오후 (Claude)
+
+- 정리(사용자 승인 "예전 빌드 사본 등 없애도 돼"): 이전 동결 빌드 사본 16개(`output/private/*/build-context`, bmsscope 제외)와 로컬 Postgres의 이전 QA DB 27개를 지웠다(남은 DB: `ssoo_dev`). `output/private` 82G→11G. **C: 여유는 변하지 않았다**: Ubuntu `ext4.vhdx`가 191G(내부 사용 95G)이고 sparse가 아니라 WSL 안에서 지운 공간이 C:로 돌아오지 않는다. 반환하려면 이 세션을 끝낸 뒤 Windows에서 `wsl --shutdown` → `wsl --manage Ubuntu --set-sparse true` → Ubuntu에서 `sudo /usr/sbin/fstrim -av`가 필요하다(12-07 압축 시도는 독점 열기 실패, `docs/common/guides/storage-maintenance.md`). 이미지 빌드 뒤 C: 여유 약 24G.
+- 로컬 실행본 반영(사용자 승인, release `gitlabint-20261217`, 원본 `f48888f3` 동결 8,861개): 가드 13단계와 플랫폼 가드(서버 155묶음 1,322건) 통과 → 이미지 4개(server·db-init·bms·admin) → 실제 DB 사본 리허설(마이그레이션 6개, `SI 구축`→`SI`, 검수/IT/테스트→`Z`, `NET30`→`G`, runtime verify 통과, 사본 삭제) → 교체 `complete/passed/retentionPassed`. DB 백업·복원 리허설 후 마이그레이션 6개 적용, 코드 목록(21/5/3/5)·이상 값 0·메뉴 1 확인. server·5웹 200, 새 엔드포인트 무인증 401. 기록: `output/checkpoints/gitlabint-20261217/`. `runtime-admission.json`은 만들지 않았다(사용자 결정 대기).
+- 인수인계 문서: [GitLab CRM 작업 → BMS 통합 인수인계](docs/bms/guides/gitlab-crm-integration-handover.md)(`b035274f`). 팀원 커밋 수는 23개(병합 메시지의 26은 오기).
+- 준운영(lsiddms01) 조사: 진단에 읽기 전용 DB 형태를 추가(`023d4da1`)해 파이프라인 #233 진단으로 확인. compat DB, 팀원 CRM 마이그레이션 5개 기록, 저장 값 미변환, 변환표에 없는 `업무 시스템` 1건, 조직은 이전 유형 13개, `cms` 스키마 21개 표.
+- 사용자 결정: **준운영 DB 전체 새로 구성**("기존 데이터 다 버려도 되는데" → "DB 전체 새로 구성"). CI에 1회 초기화와 이전 이름 release 기록 처리를 넣었다(마커 `scripts/ci/staging-db-reset-from` = `231-b5894b23…`, 배포 가이드 "1회 DB 초기화"). push 뒤 파이프라인이 verify→plan→build→db_check(빈 DB 리허설)까지 자동 실행한다. **`deploy_dev`(실제 초기화)는 결과 보고 후 사용자 승인으로만 누른다.**
+- 보류: `87dd0dd6`의 로그인 조직 처리 변경(조직 자동 생성 중단) 반영 여부, 3번 결정 항목(운영자 계정·소속, `test.id`, 검증 스크립트 대체 계정, 매출 배분 단위).
+
 ## GitLab CRM 작업 BMS 통합·양쪽 push — 2026-12-17 (Claude)
 
 push 사전검사에서 GitLab `development`(`b5894b23`)가 로컬과 갈라져 있었다. 팀원(seulki.kim)의 커밋 23개(11-10~12-15; 병합 커밋 메시지의 26은 잘못 센 숫자)가 CRM 이름 기준(`bb783855`)으로 올라가 있었고, 12-11에 올린 `98b7b3a8`은 그 브랜치에 없었다. 사용자 지시("머지 해야돼 통합 진행해야 함")로 통합했다.

@@ -7,6 +7,10 @@ import { policy, releaseRetention } from '../storage/retention.mjs';
 
 export const SERVICES = ['server', 'db-init', 'admin', 'bms', 'pms', 'dms', 'sns'];
 export const APPS = SERVICES.slice(2);
+// Service keys recorded by releases built before the CRM -> BMS rename (GitLab development up to
+// b5894b23). Their manifests are read as the renamed service so retention, planning and the
+// staging transition keep working; their images keep the old repository name.
+export const LEGACY_SERVICE_NAMES = { bms: 'crm' };
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 export function stable(value) {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
@@ -48,7 +52,8 @@ export function planRelease({ sha, pipeline, files, config, previous, key, baseI
     if (runtime.environment) delete runtime.environment.SSOO_RELEASE_SHA;
     const runtimeHash = createHmac('sha256', key).update(stable({ runtime, secrets: secretInputs(runtime.secrets), volumes: config.volumes, networks: config.networks })).digest('hex');
     const old = previous?.services[service];
-    const reuse = incremental && old?.inputHash === inputHash;
+    // A legacy-named image never carries over: the new manifest records only current repository names.
+    const reuse = incremental && !previous?.legacyServiceNames?.[service] && old?.inputHash === inputHash;
     return [service, {
       action: reuse ? 'reuse' : 'build', deploy: !reuse || old?.runtimeHash !== runtimeHash,
       inputHash, runtimeHash, sourceCommit: reuse ? old.sourceCommit : sha,
@@ -62,6 +67,20 @@ export function planRelease({ sha, pipeline, files, config, previous, key, baseI
       || previous.services['db-init'].runtimeHash !== entries['db-init'].runtimeHash, rollbackCompatibility: 'unknown' },
   };
 }
+export function normalizeManifest(manifest) {
+  const services = manifest?.services;
+  if (!services || typeof services !== 'object') return manifest;
+  const renamed = Object.entries(LEGACY_SERVICE_NAMES).filter(([current, legacy]) => !(current in services) && legacy in services);
+  if (renamed.length === 0) return manifest;
+  const normalized = structuredClone(manifest);
+  normalized.legacyServiceNames = {};
+  for (const [current, legacy] of renamed) {
+    normalized.services[current] = normalized.services[legacy];
+    delete normalized.services[legacy];
+    normalized.legacyServiceNames[current] = legacy;
+  }
+  return normalized;
+}
 export function validateManifest(manifest) {
   if (manifest?.schemaVersion !== 1 || !/^\d+-[a-f0-9]{40}$/u.test(manifest.releaseId)
     || !/^[a-f0-9]{40}$/u.test(manifest.targetCommit)
@@ -69,7 +88,7 @@ export function validateManifest(manifest) {
   if (Object.keys(manifest.services ?? {}).sort().join() !== [...SERVICES].sort().join()) throw new Error('Manifest must contain all seven services');
   for (const [service, item] of Object.entries(manifest.services)) {
     if (!/^[a-f0-9]{40}$/u.test(item.sourceCommit) || !/^sha256:[a-f0-9]{64}$/u.test(item.imageId ?? '')
-      || item.imageRef !== `app-${service}:${item.sourceCommit}`
+      || item.imageRef !== `app-${manifest.legacyServiceNames?.[service] ?? service}:${item.sourceCommit}`
       || !/^[a-f0-9]{64}$/u.test(item.inputHash) || !/^[a-f0-9]{64}$/u.test(item.runtimeHash)) throw new Error(`Invalid image provenance: ${service}`);
   }
   return manifest;
@@ -120,7 +139,7 @@ export function retirementCandidates(images, manifests, running, keep = 3) {
     for (const item of Object.values(manifest.services)) protectedIds.add(item.imageId);
   }
   const remove = new Set();
-  for (const service of [...SERVICES, 'ci-verify']) {
+  for (const service of [...SERVICES, ...Object.values(LEGACY_SERVICE_NAMES), 'ci-verify']) {
     const entries = images.flatMap((image) => (image.RepoTags ?? []).filter((tag) =>
       new RegExp(`^app-${service}:[a-f0-9]{40}$`, 'u').test(tag)).map((tag) => ({ tag, image })));
     entries.sort((a,b) => Date.parse(b.image.Created) - Date.parse(a.image.Created));
@@ -190,7 +209,7 @@ export function rehearsalCompose(config, manifest, dir) {
   return escapeCompose({ services, networks: { default: { internal: true } }, volumes: { database: {} } });
 }
 export function cli(command, root, dir, ...args) {
-  const previous = fs.existsSync(path.join(root, 'last-successful.json')) ? read(path.join(root, 'last-successful.json')) : null;
+  const previous = fs.existsSync(path.join(root, 'last-successful.json')) ? normalizeManifest(read(path.join(root, 'last-successful.json'))) : null;
   const planFile = path.join(dir, 'plan.json');
   const manifestFile = path.join(dir, 'release.json');
   if (command === 'env-overlay') {
@@ -293,15 +312,19 @@ export function cli(command, root, dir, ...args) {
     const manifest = validateManifest(read(manifestFile));
     atomic(path.join(dir, 'evidence.json'), { status: 'passed', releaseId: manifest.releaseId, mode: 'staging', checkedAt: new Date().toISOString() });
   } else if (command === 'db-check-passed') {
-    // Written by the db_check job after db-init ran twice on a copy of the live database.
+    // Written by the db_check job: mode upgrade = db-init twice on a copy of the live database;
+    // mode reset = fresh provisioning (demo seeds) and a second upgrade run on an empty database.
     const manifest = validateManifest(read(manifestFile));
-    atomic(path.join(dir, 'db-check.json'), { status: 'passed', releaseId: manifest.releaseId, checkedAt: new Date().toISOString() });
+    const mode = args[0] ?? 'upgrade';
+    if (!['upgrade', 'reset'].includes(mode)) throw new Error('Invalid db_check mode');
+    atomic(path.join(dir, 'db-check.json'), { status: 'passed', mode, releaseId: manifest.releaseId, checkedAt: new Date().toISOString() });
   } else if (command === 'db-check-required') {
     const manifest = validateManifest(read(manifestFile));
     const file = path.join(dir, 'db-check.json');
     if (!fs.existsSync(file)) throw new Error('Run db_check for this release before the staging deploy');
     const check = read(file);
     if (check.status !== 'passed' || check.releaseId !== manifest.releaseId) throw new Error('db_check did not pass for this release');
+    if ((check.mode ?? 'upgrade') !== (args[0] ?? 'upgrade')) throw new Error('db_check ran in a different database mode; rerun db_check for this deployment mode');
     if (!Number.isFinite(Date.parse(check.checkedAt)) || Date.now() - Date.parse(check.checkedAt) > 24 * 60 * 60 * 1000) {
       throw new Error('db_check is older than 24 hours; retry the db_check job');
     }
@@ -315,7 +338,7 @@ export function cli(command, root, dir, ...args) {
       const base = path.join(root, id);
       const state = fs.existsSync(path.join(base, 'state.json')) ? read(path.join(base, 'state.json')) : {};
       const file = path.join(base, 'release.json');
-      return { id, ...state, manifest: fs.existsSync(file) ? validateManifest(read(file)) : null,
+      return { id, ...state, manifest: fs.existsSync(file) ? validateManifest(normalizeManifest(read(file))) : null,
         attempted: fs.existsSync(path.join(base, 'deploy-attempt.json')),
         retired: fs.existsSync(path.join(base, 'retired.json')),
         pinned: id === path.basename(dir) || fs.existsSync(path.join(base, 'retain-images')) };
