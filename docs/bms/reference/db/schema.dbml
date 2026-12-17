@@ -23,6 +23,7 @@ Table bms_opportunity_m {
   contractCreated Boolean [not null, default: false]
   contractCreatedAt DateTime
   contractCode String
+  expectedContractDate DateTime
   expectedStartDate DateTime
   expectedEndDate DateTime
   paymentTermCode String
@@ -136,6 +137,7 @@ Table bms_opportunity_h {
   contractCreated Boolean [not null]
   contractCreatedAt DateTime
   contractCode String
+  expectedContractDate DateTime
   expectedStartDate DateTime
   expectedEndDate DateTime
   paymentTermCode String
@@ -389,6 +391,7 @@ Table bms_quote_seller_profile_m {
   email String
   ciStatusCode String [not null, default: 'dms-planned']
   ciStorageRef String
+  sealStorageRef String
   isActive Boolean [not null, default: true]
   memo String
   createdBy BigInt
@@ -417,6 +420,7 @@ Table bms_quote_seller_profile_h {
   email String
   ciStatusCode String [not null]
   ciStorageRef String
+  sealStorageRef String
   isActive Boolean [not null]
   memo String
   createdBy BigInt
@@ -449,6 +453,7 @@ Table bms_contract_m {
   regionCode String [not null, default: 'domestic']
   statusCode String [not null, default: 'review']
   confirmed Boolean [not null, default: false]
+  contractDate DateTime
   contractStartDate DateTime
   contractEndDate DateTime
   wbsCode String
@@ -528,6 +533,7 @@ Table bms_contract_h {
   regionCode String [not null]
   statusCode String [not null]
   confirmed Boolean [not null]
+  contractDate DateTime
   contractStartDate DateTime
   contractEndDate DateTime
   wbsCode String
@@ -726,6 +732,7 @@ Table bms_business_plan_line_d {
   ownerName String [not null]
   regionCode String [not null, default: 'domestic']
   businessName String [not null, default: '']
+  customerName String [not null, default: '']
   wbsCode String [not null, default: '']
   pipelineAmount BigInt [not null, default: 0]
   contractPlanAmount BigInt [not null, default: 0]
@@ -1250,6 +1257,143 @@ Table bms_business_year_h {
 
   indexes {
     (businessYearId, historySeq) [pk]
+  }
+}
+
+Table bms_labor_unit_price_m {
+  id BigInt [pk, increment]
+  year Int [not null]
+  laborGradeCode String [not null]
+  standardCostAmount BigInt [not null]
+  siPriceAmount BigInt [not null]
+  isActive Boolean [not null, default: true]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  indexes {
+    (year, laborGradeCode) [unique]
+  }
+}
+
+Table bms_labor_unit_price_h {
+  laborUnitPriceId BigInt [not null]
+  historySeq BigInt [not null]
+  eventType String [not null]
+  eventAt DateTime [not null]
+  year Int [not null]
+  laborGradeCode String [not null]
+  standardCostAmount BigInt [not null]
+  siPriceAmount BigInt [not null]
+  isActive Boolean [not null]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [not null]
+  updatedBy BigInt
+  updatedAt DateTime [not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  indexes {
+    (laborUnitPriceId, historySeq) [pk]
+  }
+}
+
+Table bms_org_unit_m {
+  orgId BigInt [pk]
+  divisionOrgId BigInt [not null]
+  isActive Boolean [not null, default: true]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+  division bms_org_unit_m [not null]
+  members bms_org_unit_m [not null]
+
+  Note: 'BMS 조직 매핑: BMS를 쓰는 조직과 그 조직의 BMS 사업부. 사업부 역할 조직은 자기 자신에 매핑한다.
+조직 ID는 common.cm_organization_m 을 애플리케이션에서 참조한다(스키마 간 FK 없음).'
+}
+
+Table bms_org_unit_h {
+  orgId BigInt [not null]
+  historySeq BigInt [not null]
+  eventType String [not null]
+  eventAt DateTime [not null]
+  divisionOrgId BigInt [not null]
+  isActive Boolean [not null]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [not null]
+  updatedBy BigInt
+  updatedAt DateTime [not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  indexes {
+    (orgId, historySeq) [pk]
+  }
+}
+
+Table bms_record_access_r {
+  id BigInt [pk, increment]
+  targetType String [not null]
+  targetKey String [not null]
+  accessKind String [not null]
+  orgId BigInt
+  userId BigInt
+  accessLevel String [not null, default: 'read']
+  assignedAt DateTime [default: `now()`, not null]
+  releasedAt DateTime
+  isActive Boolean [not null, default: true]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [default: `now()`, not null]
+  updatedBy BigInt
+  updatedAt DateTime [default: `now()`, not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  Note: 'BMS 자료별 접근: 실행 팀(execution_team), 참여 조직(participant_org, 그 조직의 AM만), 할당 직원(assigned_user).
+대상은 영업기회 그룹 코드(차수 공통) 또는 계약 코드다. 해제는 released_at 과 is_active=false 로 남긴다.'
+}
+
+Table bms_record_access_h {
+  id BigInt [not null]
+  historySeq BigInt [not null]
+  eventType String [not null]
+  eventAt DateTime [not null]
+  targetType String [not null]
+  targetKey String [not null]
+  accessKind String [not null]
+  orgId BigInt
+  userId BigInt
+  accessLevel String [not null]
+  assignedAt DateTime [not null]
+  releasedAt DateTime
+  isActive Boolean [not null]
+  memo String
+  createdBy BigInt
+  createdAt DateTime [not null]
+  updatedBy BigInt
+  updatedAt DateTime [not null]
+  lastSource String
+  lastActivity String
+  transactionId String
+
+  indexes {
+    (id, historySeq) [pk]
   }
 }
 

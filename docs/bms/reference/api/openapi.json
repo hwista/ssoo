@@ -21,6 +21,46 @@
         ]
       }
     },
+    "/api/bms/access/execution-teams": {
+      "get": {
+        "operationId": "BmsAccessController_executionTeams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "required 가 true 이면 팀원이라 본인 팀 중 하나를 골라야 함"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "사업부에 새 자료를 등록할 때 고를 수 있는 실행 팀",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/access/division-options": {
+      "get": {
+        "operationId": "BmsAccessController_divisionOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "canWrite 는 사업부 단위 자료 작성 범위 여부"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS에서 볼 수 있는 사업부 목록(상위 조직장의 사업부 선택용)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
     "/api/bms/access/me": {
       "get": {
         "operationId": "BmsAccessController_myAccess",
@@ -48,6 +88,281 @@
         "summary": "BMS 계약·계획·원가·보고·공급자 설정 전역 접근 스냅샷",
         "tags": [
           "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/participant-organizations": {
+      "get": {
+        "operationId": "BmsRecordAccessController_participantOrganizations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "참여 조직으로 지정할 수 있는 내부 조직 목록(사업부 작성 범위가 있는 사람)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/user-candidates": {
+      "get": {
+        "operationId": "BmsRecordAccessController_userCandidates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "할당 직원으로 지정할 수 있는 활성 사용자 후보(사업부 작성 범위가 있는 사람)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/{type}/{key}": {
+      "get": {
+        "operationId": "BmsRecordAccessController_list",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "자료를 볼 수 있는 사람만 조회. canManage 는 소유 사업부 작성 범위 여부"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "영업기회(그룹 코드)·계약(계약 코드)의 실행 팀·참여 조직·할당 직원 조회",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/{type}/{key}/execution-team": {
+      "put": {
+        "operationId": "BmsRecordAccessController_setExecutionTeam",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsExecutionTeamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "실행 팀 변경(같은 사업부의 BMS 조직)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/{type}/{key}/shares": {
+      "post": {
+        "operationId": "BmsRecordAccessController_addShare",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsRecordShareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "참여 조직 또는 할당 직원 추가(조회/수정)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/record-access/{type}/{key}/shares/{shareId}": {
+      "delete": {
+        "operationId": "BmsRecordAccessController_removeShare",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shareId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "참여 조직 또는 할당 직원 해제(이력 보존)",
+        "tags": [
+          "bms-access"
+        ]
+      }
+    },
+    "/api/bms/organization-units": {
+      "get": {
+        "operationId": "BmsOrganizationUnitController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "사용 중인 내부 조직 전체와 매핑"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "내부 조직별 BMS 사용 여부와 BMS 사업부 매핑 조회",
+        "tags": [
+          "bms-settings"
+        ]
+      }
+    },
+    "/api/bms/organization-units/{orgId}": {
+      "put": {
+        "operationId": "BmsOrganizationUnitController_set",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BmsOrganizationUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "조직의 BMS 사업부 지정(자기 자신이면 사업부) 또는 해제",
+        "tags": [
+          "bms-settings"
         ]
       }
     },
@@ -162,6 +477,130 @@
         "summary": "비활성 BMS 사업연도 삭제",
         "tags": [
           "bms-business-years"
+        ]
+      }
+    },
+    "/api/bms/labor-unit-prices": {
+      "get": {
+        "operationId": "LaborUnitPriceController_list",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "사업연도(4자리)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부인력 단가 목록 조회",
+        "tags": [
+          "bms-labor-unit-prices"
+        ]
+      },
+      "post": {
+        "operationId": "LaborUnitPriceController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLaborUnitPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부인력 단가 등록",
+        "tags": [
+          "bms-labor-unit-prices"
+        ]
+      }
+    },
+    "/api/bms/labor-unit-prices/{id}": {
+      "put": {
+        "operationId": "LaborUnitPriceController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLaborUnitPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부인력 단가 수정",
+        "tags": [
+          "bms-labor-unit-prices"
+        ]
+      },
+      "delete": {
+        "operationId": "LaborUnitPriceController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 내부인력 단가 삭제",
+        "tags": [
+          "bms-labor-unit-prices"
         ]
       }
     },
@@ -2614,6 +3053,44 @@
         ]
       }
     },
+    "/api/bms/quote-seller-profile/seal": {
+      "get": {
+        "operationId": "QuoteSettingsController_sellerSeal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "검증된 공급자 직인 이미지 binary"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "BMS 견적서 공급자 직인 이미지 조회",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      },
+      "post": {
+        "operationId": "QuoteSettingsController_uploadSellerSeal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "검증된 DMS 직인 저장소 참조"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "견적서 공급자 직인 이미지 업로드",
+        "tags": [
+          "bms-quote-settings"
+        ]
+      }
+    },
     "/api/bms/dashboard": {
       "get": {
         "operationId": "DashboardController_dashboard",
@@ -2985,6 +3462,139 @@
           }
         ],
         "summary": "최신 draft 사업계획 여러 행을 한 트랜잭션으로 저장",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/import/template": {
+      "get": {
+        "operationId": "BusinessPlanController_importTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "선택 차수·사업부·연도 전용 XLSX",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "내 사업부 빈 미확정 사업계획의 표준 XLSX 양식",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/import/validate": {
+      "post": {
+        "operationId": "BusinessPlanController_validateImport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "대상·행 수·연도별 원 단위 매출 및 외부원가 합계"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "사업계획 표준 XLSX 검증 (저장 없음)",
+        "tags": [
+          "bms-business-plan"
+        ]
+      }
+    },
+    "/api/bms/business-plan/plans/{id}/import": {
+      "post": {
+        "operationId": "BusinessPlanController_importRows",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "파일 재검증 및 전체 행 등록이 완료된 사업계획"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "내 사업부 빈 미확정 사업계획에 XLSX 전체 행 등록 (원자적 저장)",
         "tags": [
           "bms-business-plan"
         ]
@@ -4773,6 +5383,69 @@
       }
     },
     "schemas": {
+      "BmsExecutionTeamDto": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "object",
+            "nullable": true,
+            "description": "실행 팀 조직 ID. null 이면 실행 팀 없음",
+            "maxLength": 19
+          }
+        },
+        "required": [
+          "orgId"
+        ]
+      },
+      "BmsRecordShareDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "participant_org",
+              "assigned_user"
+            ],
+            "description": "참여 조직(그 조직의 AM이 봄) 또는 할당 직원"
+          },
+          "orgId": {
+            "type": "string",
+            "description": "참여 조직 ID",
+            "maxLength": 19
+          },
+          "userId": {
+            "type": "string",
+            "description": "할당 직원 ID",
+            "maxLength": 19
+          },
+          "accessLevel": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "조회 또는 수정"
+          }
+        },
+        "required": [
+          "kind",
+          "accessLevel"
+        ]
+      },
+      "BmsOrganizationUnitDto": {
+        "type": "object",
+        "properties": {
+          "divisionOrgId": {
+            "type": "object",
+            "nullable": true,
+            "description": "BMS 사업부 조직 ID. 자기 자신이면 사업부, null 이면 BMS 미사용",
+            "maxLength": 19
+          }
+        },
+        "required": [
+          "divisionOrgId"
+        ]
+      },
       "CreateBusinessYearDto": {
         "type": "object",
         "properties": {
@@ -4797,6 +5470,68 @@
         },
         "required": [
           "isActive"
+        ]
+      },
+      "CreateLaborUnitPriceDto": {
+        "type": "object",
+        "properties": {
+          "standardCostAmount": {
+            "type": "number",
+            "description": "표준원가(원/M·M)",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "siPriceAmount": {
+            "type": "number",
+            "description": "SI판가(원/M·M)",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "memo": {
+            "type": "string",
+            "description": "메모"
+          },
+          "year": {
+            "type": "number",
+            "description": "사업연도",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "laborGradeCode": {
+            "type": "string",
+            "description": "인력등급 업무 코드값(labor_grade)"
+          }
+        },
+        "required": [
+          "standardCostAmount",
+          "siPriceAmount",
+          "year",
+          "laborGradeCode"
+        ]
+      },
+      "UpdateLaborUnitPriceDto": {
+        "type": "object",
+        "properties": {
+          "standardCostAmount": {
+            "type": "number",
+            "description": "표준원가(원/M·M)",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "siPriceAmount": {
+            "type": "number",
+            "description": "SI판가(원/M·M)",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
+          "memo": {
+            "type": "string",
+            "description": "메모"
+          }
+        },
+        "required": [
+          "standardCostAmount",
+          "siPriceAmount"
         ]
       },
       "BmsOpportunityContractDocumentDraftDto": {
@@ -5033,6 +5768,11 @@
             "description": "승인된 업무 조직 ID (신규 필수, 한 조직만 있으면 자동 선택)",
             "maxLength": 19
           },
+          "executionOrgId": {
+            "type": "string",
+            "description": "등록 시 실행 팀(같은 사업부의 BMS 조직 ID). 없으면 팀원은 본인 팀",
+            "maxLength": 19
+          },
           "customerName": {
             "type": "string",
             "description": "고객사명",
@@ -5111,6 +5851,10 @@
             "type": "number",
             "description": "특별할인 값"
           },
+          "expectedContractDate": {
+            "type": "string",
+            "description": "예상 계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준"
+          },
           "expectedStartDate": {
             "type": "string",
             "description": "예상 시작일(YYYY-MM-DD)"
@@ -5153,6 +5897,7 @@
           "region",
           "status",
           "priority",
+          "expectedContractDate",
           "nextAction",
           "revenueLines",
           "costLines"
@@ -5346,6 +6091,11 @@
             "description": "승인된 업무 조직 ID (신규 필수, 한 조직만 있으면 자동 선택)",
             "maxLength": 19
           },
+          "executionOrgId": {
+            "type": "string",
+            "description": "등록 시 실행 팀(같은 사업부의 BMS 조직 ID). 없으면 팀원은 본인 팀",
+            "maxLength": 19
+          },
           "sourceOpportunityId": {
             "type": "string",
             "description": "전환 원천 영업기회 ID"
@@ -5408,6 +6158,10 @@
               "terminated"
             ],
             "default": "review"
+          },
+          "contractDate": {
+            "type": "string",
+            "description": "계약일자(YYYY-MM-DD). 내부인력 단가 적용 연도 기준"
           },
           "contractStartDate": {
             "type": "string",
@@ -5474,6 +6228,7 @@
           "businessType",
           "industryLine",
           "region",
+          "contractDate",
           "contractStartDate",
           "contractEndDate",
           "revenueLines",
@@ -5893,6 +6648,11 @@
             "description": "CI 파일 저장소 참조. 업로드는 DMS가 소유하고 계약 DMS 문서 패킷에서 참조를 검증합니다.",
             "maxLength": 300
           },
+          "sealStorageRef": {
+            "type": "string",
+            "description": "직인 이미지 저장소 참조. 견적서 대표이사 옆에 표시합니다.",
+            "maxLength": 300
+          },
           "memo": {
             "type": "string",
             "description": "관리 메모"
@@ -6051,6 +6811,11 @@
             "description": "사업명",
             "maxLength": 200
           },
+          "customerName": {
+            "type": "string",
+            "description": "고객사(선택)",
+            "maxLength": 200
+          },
           "wbsCode": {
             "type": "string",
             "description": "WBS 코드",
@@ -6140,6 +6905,11 @@
           "businessName": {
             "type": "string",
             "description": "사업명",
+            "maxLength": 200
+          },
+          "customerName": {
+            "type": "string",
+            "description": "고객사(선택)",
             "maxLength": 200
           },
           "wbsCode": {

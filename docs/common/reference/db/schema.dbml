@@ -1015,6 +1015,7 @@ Table cm_auth_email_outbox_m {
 Table cm_organization_m {
   orgId BigInt [pk, increment]
   orgCode String [unique, not null]
+  sourceCode String [unique]
   orgName String [not null]
   orgType String [not null]
   orgClass String [not null, default: 'permanent']
@@ -1485,6 +1486,7 @@ Table cm_organization_h {
   eventType String [not null]
   eventAt DateTime [not null]
   orgCode String [not null]
+  sourceCode String
   orgName String [not null]
   orgType String [not null]
   orgClass String [not null]
