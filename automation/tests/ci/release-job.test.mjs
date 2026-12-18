@@ -49,6 +49,7 @@ if(a[0]==='run' && a.join(' ').includes('db-check-only')){log({event:'dbcheck-in
 if(a[0]==='ps'){log({event:'legacy-lookup',service:(a.find(x=>x.startsWith('label=com.docker.compose.service='))||'').split('=').pop()});if(scenario==='legacy-crm')console.log('fixture-crm-container');process.exit(0);}
 if(a[0]==='exec' && a.join(' ').includes('DROP DATABASE')){log({event:'db-reset'});process.exit(scenario==='db-reset-fail'?1:0);}
 if(a[0]==='exec' && a.includes('pg_isready')){process.exit(0);}
+if(a[0]==='exec' && a.join(' ').includes('--single-transaction')){const sql=fs.readFileSync(0,'utf8');log({event:'data-fix',target:a[2],ledger:sql.includes('_ssoo_staging_data_fixes')});process.exit(scenario==='data-fix-fail'?1:0);}
 if(a[0]==='exec' && a.includes('pg_restore')){log({event:'dbcheck-restore'});process.exit(0);}
 if(a[0]==='exec' && a.join(' ').includes('pg_database_size')) {
  if(scenario==='backup-estimate-fail') process.exit(1);
@@ -81,7 +82,7 @@ if(a[0]==='compose') {
 console.error('unhandled fixture Docker command',a);process.exit(92);
 `.replace('const a=process.argv', `const SERVICES=${JSON.stringify(SERVICES)};\nconst a=process.argv`);
 
-function fixture(scenario, { changedDb = false, mode = 'apply', dbCheck = true, deployMinimum = '', dbCheckMode, reset, legacyPrevious = false } = {}) {
+function fixture(scenario, { changedDb = false, mode = 'apply', dbCheck = true, deployMinimum = '', dbCheckMode, reset, legacyPrevious = false, dataFix } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ssoo-release-job-test-'));
   const source = path.join(root, 'source'); fs.mkdirSync(path.join(source, 'scripts/ci'), { recursive: true });
   for (const file of ['release-job.sh', 'release-state.mjs']) fs.copyFileSync(path.join(repo, 'scripts/ci', file), path.join(source, 'scripts/ci', file));
@@ -144,6 +145,11 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfixture 3355
   }
   // The reviewed marker names the release a one-time staging reset replaces.
   if (reset !== undefined) fs.writeFileSync(path.join(source, 'scripts/ci/staging-db-reset-from'), `${reset === true ? old.releaseId : reset}\n`);
+  // A reviewed one-time staging data fix (scripts/ci/staging-data-fixes/<yyyymmdd>-<name>.sql).
+  if (dataFix !== undefined) {
+    fs.mkdirSync(path.join(source, 'scripts/ci/staging-data-fixes'));
+    fs.writeFileSync(path.join(source, 'scripts/ci/staging-data-fixes', `${dataFix === true ? '20261218-fixture-fix' : dataFix}.sql`), 'select 1;\n');
+  }
   return { root, dir, old, manifest, run: (job = 'deploy') => {
     const result = spawnSync('bash', [path.join(source, 'scripts/ci/release-job.sh'), job], { cwd: source, env, encoding: 'utf8', timeout: 30_000 });
     const events = fs.existsSync(path.join(root, 'events.jsonl')) ? fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map(JSON.parse) : [];
@@ -394,3 +400,46 @@ check('a runtime database that refuses demo provisioning blocks the reset before
   assert.ok(!r.events.some(e => ['stop', 'db-reset', 'db-apply', 'up'].includes(e.event)));
 });
 
+check('a staging data fix runs once on the live database after the DB step and before any app starts', 'success',
+  { mode: 'staging', changedDb: true, dataFix: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed'); assert.equal(r.last.releaseId, f.manifest.releaseId);
+  const fixes = r.events.filter(e => e.event === 'data-fix');
+  assert.equal(fixes.length, 1); assert.equal(fixes[0].target, 'fixture-postgres'); assert.equal(fixes[0].ledger, true);
+  const order = r.events.map(e => e.event);
+  assert.ok(order.indexOf('backup-db') < order.indexOf('db-apply') && order.indexOf('db-apply') < order.indexOf('data-fix'), order.join());
+  assert.ok(order.indexOf('data-fix') < order.indexOf('up'), order.join());
+  assert.match(r.stdout, /staging: staging data fix 20261218-fixture-fix/);
+});
+check('a staging data fix also runs when the release has no DB change', 'success', { mode: 'staging', dataFix: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
+  assert.equal(r.events.filter(e => e.event === 'data-fix').length, 1);
+  assert.ok(!r.events.some(e => e.event === 'db-apply'));
+});
+check('the production apply path never runs staging data fixes', 'success', { changedDb: true, dataFix: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
+  assert.ok(!r.events.some(e => e.event === 'data-fix'));
+});
+check('a failed staging data fix stops the deploy before any app starts', 'data-fix-fail', { mode: 'staging', dataFix: true }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.equal(r.state, 'recovery-required'); assert.equal(r.last.releaseId, f.old.releaseId);
+  assert.match(r.stderr, /staging data fix failed; the fix transaction rolled back/);
+  assert.ok(r.events.some(e => e.event === 'backup-db'));
+  assert.ok(!r.events.some(e => e.event === 'up'));
+});
+check('a staging data fix with an unreviewed name fails closed before any app starts', 'success',
+  { mode: 'staging', dataFix: 'fix everything' }, (r, f) => {
+  assert.notEqual(r.status, 0); assert.match(r.stderr, /invalid staging data fix name/);
+  assert.ok(!r.events.some(e => ['data-fix', 'up'].includes(e.event)));
+});
+check('db_check applies staging data fixes twice to the rehearsal copy only', 'success',
+  { mode: 'staging', dbCheck: false, dataFix: true }, (r, f) => {
+  assert.equal(r.status, 0, r.stderr);
+  const fixes = r.events.filter(e => e.event === 'data-fix');
+  assert.deepEqual(fixes.map(e => e.target), ['ssoo-dbcheck-2-postgres', 'ssoo-dbcheck-2-postgres']);
+  const order = r.events.map(e => e.event);
+  assert.ok(order.lastIndexOf('dbcheck-init') < order.indexOf('data-fix'), order.join());
+  assert.equal(JSON.parse(fs.readFileSync(path.join(f.dir, 'db-check.json'))).status, 'passed');
+}, 'db-check');
+check('a failing staging data fix fails db_check', 'data-fix-fail', { mode: 'staging', dbCheck: false, dataFix: true }, (r, f) => {
+  assert.notEqual(r.status, 0);
+  assert.ok(!fs.existsSync(path.join(f.dir, 'db-check.json')));
+}, 'db-check');

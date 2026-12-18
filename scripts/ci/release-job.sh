@@ -42,6 +42,34 @@ remove_legacy_containers() {
     fi
   done
 }
+# Reviewed one-time staging data fixes (scripts/ci/staging-data-fixes/<yyyymmdd>-<name>.sql).
+# Each file runs once per database in a single transaction together with its ledger row in
+# public._ssoo_staging_data_fixes (outside the Prisma-managed schemas), so a repeat run is a
+# no-op. Staging only: the production apply path never runs them. Usage: <container> <label>.
+staging_data_fixes() {
+  local container="$1" label="$2" dir="$APP_DIR/scripts/ci/staging-data-fixes" file id sum
+  [[ -d "$dir" ]] || return 0
+  for file in "$dir"/*.sql; do
+    [[ -f "$file" ]] || continue
+    id="$(basename "$file" .sql)"
+    [[ "$id" =~ ^[0-9]{8}-[a-z0-9-]+$ ]] || { echo "[release] invalid staging data fix name: $id" >&2; return 1; }
+    sum="$(sha256sum "$file" | cut -d' ' -f1)"
+    echo "[release] $label: staging data fix $id"
+    { printf '%s\n' \
+        'create table if not exists public._ssoo_staging_data_fixes (fix_id text primary key, sha256 text not null, applied_at timestamptz not null default current_timestamp);' \
+        "select exists (select 1 from public._ssoo_staging_data_fixes where fix_id = '$id') as staging_fix_applied \\gset" \
+        '\if :staging_fix_applied' \
+        "\\echo '[release] staging data fix $id already applied'" \
+        '\else'
+      cat "$file"
+      printf '%s\n' \
+        "insert into public._ssoo_staging_data_fixes (fix_id, sha256) values ('$id', '$sum');" \
+        "\\echo '[release] staging data fix $id applied'" \
+        '\endif'
+    } | docker exec -i "$container" sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' \
+      || { echo "[release] $label: staging data fix $id failed (rolled back)" >&2; return 1; }
+  done
+}
 deploy_started=false
 storage_running=false
 finish() {
@@ -235,6 +263,10 @@ db_check() {
         -e DB_INIT_BASELINE_MODE=compat -e DB_INIT_SEED_MODE=upgrade "$db_init_image"
     done
   fi
+  # Data fixes run on the rehearsal copy twice: the first applies, the second must be a no-op.
+  for run in 1 2; do
+    staging_data_fixes "$db_check_postgres" "db-check run $run/2" || return 1
+  done
   state db-check-passed "$db_mode"
   echo "[release] db-check passed ($db_mode); deploy_dev may run for this release"
 }
@@ -423,6 +455,14 @@ case "$job" in
         state state recovery-required
         bash scripts/ci/diagnose-runtime.sh || true
         echo '[release] DB application failed; no application replacement or old db-init replay' >&2
+        exit 1
+      fi
+    fi
+    if [[ "$deploy_mode" == staging ]]; then
+      live_postgres="$("${runtime[@]}" ps -q postgres)"
+      if [[ -z "$live_postgres" ]] || ! staging_data_fixes "$live_postgres" staging; then
+        state state recovery-required
+        echo "[release] staging data fix failed; the fix transaction rolled back. Backup: $release_dir/staging-backup" >&2
         exit 1
       fi
     fi
