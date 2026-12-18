@@ -1,3 +1,19 @@
+## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
+
+- 커밋(GitHub `launch/rebaseline-20260721`와 일치, 작업 기록상 GitLab `development`도 `d73d9899`까지 push; 이 세션에서는 GitLab 인증 실패로 fetch 확인 못 함):
+  - `81e61afc` 팀원 `f73d7723`(공급사 견적서 → 영업기회·계약 원가 행 불러오기, AI 추출, 파일 미저장)을 BMS 경로로 이식. **로컬 실행본 미반영**(현재 서버 이미지는 `542ba767` 기준, `output/checkpoints/srvorg-20261218/`).
+  - `d73d9899` 로컬 개발 PC(`local`, `local-test`)는 이전 릴리스 이미지를 보관하지 않음(`localPreviousSuccessfulReleases: 0`). 원격 CI·`production`은 현재+이전 3개 유지, DB 변경 전 백업은 계속.
+- Docker 전용 압축 2회(`output/checkpoints/space-reclaim-20261218{,-b}/`): `docker_data.vhdx` 64.6→41.2GB, 41.6→26.6GB. C: 여유 19.0→42.3GB, 42.0→56.9GB. 두 번 모두 복원 통과·marker 정리.
+- Ubuntu `ext4.vhdx` 압축(사용자 지시 "니가 지금 해"):
+  - 1차(`ubuntu-reclaim-20261218`)는 승인 파일 한국어(BOM 없는 UTF-8)를 PowerShell 5.1이 깨뜨려 확인 단계에서 멈춤. 변경 없음. 승인 파일은 ASCII 이스케이프로만 쓴다.
+  - 2차(`ubuntu-reclaim-20261218-b`, 13:01): **압축 성공** 204.1→142.2GB, C: 여유 55.1→121.0GB(13:11 실측 113G). sparse VHD는 켜지 않았다(WSL 2.6은 `--allow-unsafe` 필요, 손상 위험).
+  - 복원 단계에서 `docker start`가 exit 1 → `ssoo-server`만 `Exited 137`로 남음(나머지 20개 정상). 결과 `phase: failed`. 12-17과 같은 서버 시작 실패 유형이다.
+  - 사용자 승인 후 같은 실행분 `ubuntu-maintenance.ps1 -Mode Recover`(관리자) 실행: 컨테이너 복원 통과, `ssoo-server` healthy, 소스 8,857개·자산 바이트·health 6개(4000 readiness, 3000~3004) 일치. 검증은 실패로 기록됐다(결과 파일 그대로 보존): 다른 프로젝트 `bud-d-api-1`·`bud-d-web-1`의 설정(Config+HostConfig) 해시가 압축 전 기준과 다르다. ID·이미지·실행·healthy는 같고, 기준에는 해시만 있어 바뀐 필드는 특정 못 함. `ssoo-server` 마운트는 순서만 다르다(정렬 비교 일치).
+  - bud-d 해시 원인(사용자가 bud-d Codex 세션에 전달해 받은 답, 이 세션에서 재현 확인): Docker 데몬이 재시작 때 기존 컨테이너 설정을 복원하면서 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 바꿨다. 세 필드만 `null`로 되돌리면 두 컨테이너 모두 압축 전 해시와 64자리 전부 일치한다. bud-d 쪽 설정 변경·재생성·`docker update`는 없었고, bud-d 쪽은 의도한 정상 상태라고 답했다. **실질 변경 없음.**
+  - 표시 파일: 13:23 정기 예약 작업 `SSOO-Storage-Reclaim`이 남은 `recovery.json`을 먼저 처리하는 설계대로 컨테이너 실행·healthy 복원을 확인하고 `status: recovered`로 `maintenance.json`·`recovery.json`을 지웠다. 이 세션이 지운 것이 아니다. 13:33 런타임 점검은 platform·admin·bms·pms·dms·sns 모두 `ready`였고, C: 여유는 120.7GB다. **SSOO 빌드·배포 차단은 풀렸다.**
+  - 개선 후보(미구현): 이후 유지보수 비교 스크립트(`runtime-read.py` 계열)에서 위 DNS 세 필드는 `null`과 `[]`를 같게 정규화하면 같은 오탐을 막을 수 있다.
+  - 근거: `output/checkpoints/ubuntu-reclaim-20261218-b/evidence/`(result·journal·verify-before/after·state·스냅샷 차이·`scheduled-reclaim-20261218-132327.json`·`runtime-check-20261218-1333.json`). 저장 공간 가이드·CHANGELOG에는 아직 기록하지 않았다.
+
 ## 3번 결정 구현: 운영·검증 계정·데모 관리자 비활성화·로그인 조직 처리 — 2026-12-17 저녁 (Claude)
 
 - 사용자 결정: 공용 운영 계정 `ssoo.admin`(LS ITC), `test.id` 비활성화, 검증 전용 계정·조직 신설(**검사 전부** 검증 계정으로), 로그인 조직 자동 생성 중단, 실제 계정 SQL은 **같은 GitLab의 독립 브랜치**, 운영·검증 계정 이메일은 **발송 안 되는 예약 주소**(`@ssoo.invalid`).
