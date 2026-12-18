@@ -116,7 +116,7 @@ Get-ScheduledTask -TaskName 'SSOO-Storage-*'
 
 | 날짜 | 변경 내용 |
 |------|----------|
-| 2026-12-18 | 로컬 개발 PC는 이전 배포를 보관하지 않도록 `localPreviousSuccessfulReleases: 0`을 추가(원격 CI·운영 호스트는 이전 3개 유지). 같은 날 Docker 전용 압축으로 C: 17.7→40GB(빌드 캐시 22.24GB 정리, 디스크 파일 64.6→41.2GB, 복원 정상) |
+| 2026-12-18 | 로컬 개발 PC는 이전 배포를 보관하지 않도록 `localPreviousSuccessfulReleases: 0`을 추가(원격 CI·운영 호스트는 이전 3개 유지). 같은 날 Docker 전용 압축으로 C: 17.7→40GB(빌드 캐시 22.24GB 정리, 디스크 파일 64.6→41.2GB, 복원 정상). 이어서 두 번째 Docker 전용 압축과 Ubuntu VHD 압축(C: 51.30→112.72GiB)을 실행. 복원 대조의 DNS 표기(`null`/`[]`) 오탐을 고치려고 비교 코드를 `scripts/storage/windows/runtime-read.py`로 옮김 |
 | 2026-12-17 | BMS 조직 범위 반영 전·후 두 차례 Docker 전용 압축 결과와 압축 후 서버 인증서 bind 복원 실패·Recover 기록 |
 | 2026-12-09 | 별도 로컬 교체 경로의 검증된 배포 등록과 명시 소유한 만료 웹 롤백·별칭 정리를 공용 보존 이력에 연결. 실제 데이터·미등록 컨테이너는 보호 |
 | 2026-12-07 | 예약 압축 조건을 매시간 재확인하도록 수정하고 trim 절대 경로 및 복원 후 완료 기록을 적용. 설치본 갱신·실제 압축 결과는 별도 실행 증거로 확인 |
@@ -129,6 +129,21 @@ Get-ScheduledTask -TaskName 'SSOO-Storage-*'
 | 2026-10-26 | 로컬·CI 필수 Docker 정리, 배포 묶음 보존·만료, Windows 유휴 유지보수와 놓친 일정 재시도 추가 |
 | 2026-10-26 | 최신 GitLab의 AI 리뷰 작업 제거와 검증 이미지 10GiB 검사 위에 자동 정리 변경 통합 |
 
+
+## 2026-12-18 Docker 두 번째 압축·Ubuntu VHD 압축과 복원 대조 오탐
+
+- 두 번째 Docker 전용 압축(기존 예약 작업 `SSOO-Storage-GridUxReclaim-20261112`): 빌드 캐시 545.8MB를 정리했다(Docker 내부 수치). Docker 데이터 VHDX는 41,611,689,984 → 26,638,024,704bytes가 되었다. C: 여유는 42,002,087,936 → 56,925,982,720bytes(39.12 → 53.02GiB)다. 21개 컨테이너 차이 0, health 6개 200, marker는 정리됐다. 근거: `output/checkpoints/space-reclaim-20261218-b/`.
+- Ubuntu `ext4.vhdx` 압축(사용자 지시 "니가 지금 해"): 2026-12-07 실행 도구를 고쳐 Ubuntu 디스크만 압축했다. 순서는 Docker·WSL 정상 종료 → `fstrim` → 압축 → 복원이다. 파일·이미지·컨테이너·볼륨은 지우지 않았다. sparse VHD는 켜지 않았다. WSL 2.6은 `--allow-unsafe`가 필요하고 손상 위험이 있기 때문이다.
+  - 1차 시도는 확인 단계에서 멈췄고 바뀐 것은 없다. 원인은 직접 쓴 `authorization.json`의 한국어(BOM 없는 UTF-8)를 Windows PowerShell 5.1이 ANSI로 읽어 JSON이 깨진 것이다. 이후 승인 파일은 ASCII 이스케이프로만 쓴다.
+  - 2차 시도: VHDX 204,132,581,376 → 142,202,634,240bytes, C: 여유 55,083,479,040 → 121,027,223,552bytes(51.30 → 112.72GiB, 실제 반환 61.41GiB). 목표 60GiB를 충족했다.
+  - 복원 단계에서 `docker start`가 실패해 `ssoo-server`만 꺼진 채 남았다. 서버 로그에는 재시작 직후 `postgres:5432` 연결 실패가 있다. 결과는 `phase: failed`로 남겼다. 사용자 승인 뒤 같은 실행분의 `-Mode Recover`(관리자)로 컨테이너를 복원했다. 소스 8,857개, 자산 바이트, health 6개가 일치했다.
+  - Recover 검증은 다른 프로젝트 컨테이너 2개(`bud-d-api-1`·`bud-d-web-1`)의 설정 해시 차이로 실패했다. 원인은 Docker 엔진이 재시작 때 기존 컨테이너 설정을 복원하면서 미설정 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 쓴 것이다. 세 필드만 되돌리면 압축 전 해시와 정확히 같다. 해당 프로젝트 쪽도 설정 변경·재생성이 없었다고 확인했다. 같은 현상은 2026-12-10 롤백 만료 대조(`scripts/storage/local-release.mjs`)에서 이미 처리했다.
+  - 남은 `maintenance.json`·`recovery.json`은 13:23 정기 `SSOO-Storage-Reclaim`이 복원 우선 경로로 실행·healthy 상태를 확인한 뒤 `recovered`로 지웠다. 13:33 런타임 점검은 6개 모두 `ready`였다. 실패 보고는 고치지 않고 보존했다.
+  - 근거: `output/checkpoints/ubuntu-reclaim-20261218{,-b}/`, `output/checkpoints/ubuntu-reclaim-20261218-b/evidence/`.
+- 재발 방지: Ubuntu 압축의 복원 대조 코드를 실행 폴더 사본에서 `scripts/storage/windows/runtime-read.py`로 옮겼다. 다음 실행은 `maintenance-lease.sh`·`native.cs`와 같이 이 파일을 실행 폴더로 복사해 봉인한다.
+  - 정확한 설정 해시(`configSha256`)는 그대로 둔다. 미설정 DNS 세 필드를 `null`/`[]`로 바꾼 동등 해시(`configSha256Equivalents`)만 같은 설정으로 인정한다. 이전 실행의 기준 파일도 그대로 비교할 수 있다.
+  - DNS 서버 추가, DNS 키 삭제, 다른 필드의 `null`→`[]`, 환경변수 변경은 계속 실패한다(`automation/tests/storage/runtime-read.test.mjs`, `pnpm verify:storage`).
+  - 위 12-18 기준과 현재 상태를 비교하면 이전 사본은 실패하고 새 모듈은 통과한다.
 
 ## 2026-12-17 BMS 조직 범위 반영 전·후 공간 반환
 

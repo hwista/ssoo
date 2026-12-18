@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Ubuntu 디스크 압축과 복원 대조의 DNS 표기 오탐 수정
+
+- **scripts, docs:** Ubuntu VHD 압축 뒤 복원 대조에서 다른 프로젝트 컨테이너 2개가 설정이 바뀐 것으로 잘못 판정됐다. Docker 엔진은 재시작할 때 미설정 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 쓰는데, 이 표기 차이를 설정 변경으로 본 것이다. 비교 코드를 실행 폴더 사본에서 `scripts/storage/windows/runtime-read.py`로 옮기고, 세 필드의 `null`/`[]` 차이만 같은 설정으로 인정하도록 고쳤다.
+  - 정확한 해시는 이전과 같아서 이전 실행의 기준 파일도 비교할 수 있다. DNS 서버 추가, DNS 키 삭제, 다른 필드의 변경은 계속 실패한다.
+  - 시험 6건을 `pnpm verify:storage`에 추가했다. 실제 12-18 기준으로 비교하면 이전 사본은 실패하고 새 모듈은 통과한다.
+- **storage:** 같은 날 두 번째 Docker 전용 압축(C: 39.12→53.02GiB)과 Ubuntu VHD 압축(VHDX 204.1→142.2GB, C: 51.30→112.72GiB)을 실행했다. 복원 중 `ssoo-server` 시작 실패는 Recover로, 남은 표시 파일은 정기 예약 작업의 복원 우선 경로로 정리했다. [저장 공간 관리](common/guides/storage-maintenance.md#2026-12-18-docker-두-번째-압축ubuntu-vhd-압축과-복원-대조-오탐).
+
 ## 2026-12-18 — 로컬 개발 PC는 이전 배포를 보관하지 않음
 
 - **scripts, docs:** 로컬 개발 PC(`local`, `local-test`)는 잘못된 배포를 되돌리지 않고 고쳐서 다시 배포하므로 이전 이미지 조합을 보관하지 않는다(`localPreviousSuccessfulReleases: 0`). 원격 CI 배포와 운영 호스트(`production`)는 현재+이전 3개를 유지한다. DB 변경 전 백업은 계속한다. 저장소 시험 83건(로컬 반복 배포·로컬 교체 등록·운영 호스트 보관), CI 릴리스 시험 85건 통과. [저장 공간 관리](common/guides/storage-maintenance.md).
