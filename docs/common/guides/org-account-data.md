@@ -105,6 +105,7 @@ SQL은 한 트랜잭션이다. 커밋 전에 다음을 확인하고, 하나라�
 - 로그인 조직 처리: `UserService.syncOrganizationFoundation`이 조직을 만들지 않고 같은 연계 키(`source_code`)의 활성 조직이 있을 때만 소속을 잇는다(`apps/server/test/common/user-organization-sync.spec.ts`).
 - 보관: 실제 계정 SQL과 입력 사본은 사내 GitLab `LSITC_WEB/LSWIKI`의 독립 브랜치 `private/org-data`에 둔다. 메인 이력과 이어지지 않으며 공개 GitHub에는 push하지 않는다. 로컬 작업 사본은 별도 저장소 `~/src/ssoo-org-data`(GitHub 원격 없음)이고, 갱신 방법은 그 브랜치의 `README.md`에 있다.
 - 실제 로컬 실행본 DB 반영(2026-12-17, 사용자 승인): 백업 `output/private/orgdata-apply-20261217/ssoo_dev-before-60.dump` 뒤 `60_org_accounts.sql`(데이터 브랜치 `2883625`)을 반영했다. 사용자가 데모 `admin`으로 `ssoo.admin`·검증 계정 비밀번호를 정하고 `ssoo.admin`으로 로그인했다. 두 번째 백업(`ssoo_dev-before-61.dump`) 뒤 `61`을 `operator_verified=ssoo.admin`으로 반영했다. 활성 계정은 `ssoo.admin`·`qa.viewer`·`qa.pm`·`qa.am`, 활성 내부 조직은 실제 조직 8개와 `QA`다. 데모 `admin`·`test.id`·`viewer.han` 로그인은 401(비활성)이고, server와 웹 5개는 200이다. 데모 조직이 가진 업무 자료는 소유 조직과 함께 숨겨졌다. 기록: `output/checkpoints/orgdata-apply-20261217/`.
+- 로그인·사용자 동기화가 조직을 새로 만들지 않는 서버 코드는 2026-12-18 로컬 실행본에 반영했다(서버만 교체, 마이그레이션 없음, 교체 중 DB 백업과 복원 증명, 표 변경 0).
 - 이후 이 실행본에서 접근 검사를 돌리려면 `ssoo.admin`과 검증 계정 비밀번호를 환경변수로 넘긴다([접근 검증 runbook](access-verification-runbook.md)).
 
 

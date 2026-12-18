@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — 로그인 조직 처리 서버를 로컬 실행본에 반영
+
+- **docs:** 로그인·사용자 동기화가 기존 조직에만 소속을 잇는 서버 코드(HEAD `542ba767`)를 로컬 실행본에 반영했다. 서버 컨테이너만 바꿨고 마이그레이션은 없다. 교체 중 DB를 백업하고 복원을 증명했으며 표 변경은 0이다. 웹 5개와 db-init은 그대로이고 이전 서버는 정지 상태로 보존했다. [조직·계정 실데이터 가이드](common/guides/org-account-data.md)와 HANDOFF에 기록했다.
+
 ## 2026-12-17 — 검사 스크립트 4개 기대값 정비
 
 - **scripts, docs:** 계정과 상관없이 실패하던 `verify-access-smoke`, `verify-access-dms`, `verify-bms-core-runtime`, `verify-bms-domain-access-runtime`의 기대값을 현재 서버 계약(프로필 `roleCode`, 견적 작업 지원, DMS `local-test` 숨김 규칙, BMS 소유 조직 지정·확정 시 상태 보존·기능 18개·AMS 코드)에 맞췄다. 격리 실행본에서 네 개 모두 통과했다. 근거는 [조직·계정 실데이터 가이드](common/guides/org-account-data.md) 검증 기록.
