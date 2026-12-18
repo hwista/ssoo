@@ -61,7 +61,7 @@ test('all six public build/up commands use the shared locked wrapper', () => {
   assert.match(ci, /state state committed\s+[^]*deploy_started=false\s+storage_cleanup/);
 });
 
-for (const legacyIdentity of [false, true]) test(`six repeated local deployments converge to current plus three previous image sets (legacy CRM: ${legacyIdentity})`, () => {
+for (const [profile, kept, legacyIdentity] of [['local', 1, false], ['local', 1, true], ['production', 4, false]]) test(`six repeated ${profile} deployments converge to ${kept} image set(s) (legacy CRM: ${legacyIdentity})`, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'storage-repeat-'));
   try {
     fs.cpSync(path.join(repo, 'scripts/storage'), path.join(root, 'scripts/storage'), { recursive: true });
@@ -78,19 +78,22 @@ for (const legacyIdentity of [false, true]) test(`six repeated local deployments
     fs.writeFileSync(path.join(root, 'bin/docker'), fake, { mode: 0o755 });
     fs.writeFileSync(path.join(root, 'version'), '1');
     fs.writeFileSync(path.join(root, 'tags'), '{}');
+    if (profile === 'production') fs.writeFileSync(path.join(root, '.env.production'), '');
     const currentScript = fs.readFileSync(script, 'utf8');
     for (let n = 0; n < 6; n++) {
       fs.writeFileSync(script, legacyIdentity && n === 0 ? currentScript.replace("'admin', 'bms', 'pms'", "'admin', 'crm', 'pms'") : currentScript);
-      const r = spawnSync(process.execPath, [script, 'local', 'up'], { cwd: root, encoding: 'utf8', timeout: 20_000,
+      const r = spawnSync(process.execPath, [script, profile, 'up'], { cwd: root, encoding: 'utf8', timeout: 20_000,
         env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root, FIXTURE_SCENARIO: 'success', SSOO_STORAGE_STATE_DIR: path.join(root, 'state') } });
       assert.equal(r.status, 0, r.stderr);
     }
     const historyDir = path.join(root, 'state', fs.readdirSync(path.join(root, 'state'))[0]);
     const history = JSON.parse(fs.readFileSync(path.join(historyDir, 'history.json')));
-    assert.equal(history.length, 4);
+    assert.equal(history.length, kept);
     const tags = JSON.parse(fs.readFileSync(path.join(root, 'tags')));
-    assert.equal(Object.keys(tags).length, 28);
+    assert.equal(Object.keys(tags).length, kept * 7);
     assert.ok(Object.keys(tags).every((tag) => tag.startsWith('ssoo-retained-')));
-    assert.ok(Object.values(tags).every((id) => parseInt(id.slice(7), 16) >= 40), 'oldest three generations removed');
+    const generations = Object.values(tags).map((id) => Math.floor(parseInt(id.slice(7), 16) / 10));
+    const newest = Math.max(...generations);
+    assert.ok(generations.every((generation) => generation > newest - kept), `only the newest ${kept} generation(s) remain`);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -117,7 +117,9 @@ test('new writable data blocks expiry even though image and configuration are un
   assert.ok(!f.calls.some(a => a.includes('rm')));
 });
 
-test('six separate activations register into one history and expire only owned old rollbacks', () => {
+// Local development PCs fix forward instead of rolling back (localPreviousSuccessfulReleases: 0),
+// so six activations converge to the current image set with no stopped rollback containers left.
+test('six separate local activations register into one history and keep only the current release', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'local-release-lifecycle-'));
   try {
     fs.cpSync(path.resolve('scripts/storage'), path.join(root, 'scripts/storage'), { recursive: true });
@@ -161,11 +163,11 @@ fs.writeFileSync(root+'/engine.json',JSON.stringify(state));
     }
     const historyRoot = path.join(root, 'history', fs.readdirSync(path.join(root, 'history'))[0]);
     const history = JSON.parse(fs.readFileSync(path.join(historyRoot, 'history.json')));
-    assert.equal(history.length, 4, 'current plus three previous image sets; replay does not add a release');
-    assert.equal(state.containers.length, 22, 'seven current services plus fifteen owned rollback containers');
-    assert.ok(state.containers.every(c => parseInt(c.Id, 16) < 3 || parseInt(c.Id, 16) >= 42));
-    assert.equal(Object.keys(state.tags).filter(t => t.startsWith('ssoo-retained-')).length, 28);
-    assert.equal(Object.keys(state.tags).filter(t => t.includes(':before-')).length, 15);
-    assert.equal(fs.readdirSync(path.join(historyRoot, 'retired')).length, 3, 'retirement evidence persists');
+    assert.equal(history.length, 1, 'current image set only; replay does not add a release');
+    assert.equal(state.containers.length, 7, 'seven current services and no stopped rollback containers');
+    assert.ok(state.containers.every(c => parseInt(c.Id, 16) < 3 || parseInt(c.Id, 16) >= 72));
+    assert.equal(Object.keys(state.tags).filter(t => t.startsWith('ssoo-retained-')).length, 7);
+    assert.equal(Object.keys(state.tags).filter(t => t.includes(':before-')).length, 0);
+    assert.equal(fs.readdirSync(path.join(historyRoot, 'retired')).length, 6, 'retirement evidence persists');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -1,5 +1,6 @@
 {
   "previousSuccessfulReleases": 3,
+  "localPreviousSuccessfulReleases": 0,
   "pendingReleaseDays": 7,
   "orphanImageHours": 24,
   "cacheKeepStorage": "8GB",

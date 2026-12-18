@@ -75,7 +75,9 @@ function snapshot(required) {
   return true;
 }
 function cleanup(allowRollbackRemoval) {
-  const retained = history.slice(0, policy.previousSuccessfulReleases + 1);
+  // Remote production hosts keep previous releases for rollback; local development PCs fix forward.
+  const previousReleases = profile === 'production' ? policy.previousSuccessfulReleases : policy.localPreviousSuccessfulReleases;
+  const retained = history.slice(0, previousReleases + 1);
   const retainedImages = new Set(retained.flatMap((r) => Object.values(r.images)));
   const retired = history.slice(retained.length);
   if (retired.some(record => record.rollbackContainers?.length)) {

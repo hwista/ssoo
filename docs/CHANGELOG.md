@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — 로컬 개발 PC는 이전 배포를 보관하지 않음
+
+- **scripts, docs:** 로컬 개발 PC(`local`, `local-test`)는 잘못된 배포를 되돌리지 않고 고쳐서 다시 배포하므로 이전 이미지 조합을 보관하지 않는다(`localPreviousSuccessfulReleases: 0`). 원격 CI 배포와 운영 호스트(`production`)는 현재+이전 3개를 유지한다. DB 변경 전 백업은 계속한다. 저장소 시험 83건(로컬 반복 배포·로컬 교체 등록·운영 호스트 보관), CI 릴리스 시험 85건 통과. [저장 공간 관리](common/guides/storage-maintenance.md).
+
 ## 2026-12-17 — BMS 업체 견적서 불러오기와 원가 라인 메모
 
 - 영업기회 등록·수정의 예상원가와 계약 등록·수정의 원가 영역에 '업체 견적서 불러오기' 버튼을 추가했다. 매입 업체 견적서(PDF·Word(docx)·Excel(xlsx·xls)·CSV, 10MB 이하)를 올리면 서버가 글자를 뽑고 사내 Azure AI가 품목·수량·단가·금액·공급업체·견적일자·합계를 정리한다.

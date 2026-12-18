@@ -4,6 +4,10 @@ export const policy = JSON.parse(fs.readFileSync(new URL('./policy.json', import
 for (const key of ['previousSuccessfulReleases', 'pendingReleaseDays', 'orphanImageHours', 'cacheUnusedHours', 'minimumFreeGiB', 'deploymentMinimumFreeGiB', 'windowsMinimumFreeGiB', 'reportRetentionDays']) {
   if (!Number.isSafeInteger(policy[key]) || policy[key] < 1) throw new Error(`Invalid storage policy: ${key}`);
 }
+// Local development PCs fix forward and redeploy instead of rolling back, so they may keep no previous release.
+if (!Number.isSafeInteger(policy.localPreviousSuccessfulReleases) || policy.localPreviousSuccessfulReleases < 0) {
+  throw new Error('Invalid storage policy: localPreviousSuccessfulReleases');
+}
 if (!/^[1-9][0-9]*(GB|MB|GiB|MiB)$/.test(policy.cacheKeepStorage)) throw new Error('Invalid cache retention size');
 
 // Records remain as audit evidence. Retirement releases their image protection only.
