@@ -1,8 +1,14 @@
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
 
 - 커밋(GitHub `launch/rebaseline-20260721`와 일치, 작업 기록상 GitLab `development`도 `d73d9899`까지 push; 이 세션에서는 GitLab 인증 실패로 fetch 확인 못 함):
-  - `81e61afc` 팀원 `f73d7723`(공급사 견적서 → 영업기회·계약 원가 행 불러오기, AI 추출, 파일 미저장)을 BMS 경로로 이식. **로컬 실행본 미반영**(현재 서버 이미지는 `542ba767` 기준, `output/checkpoints/srvorg-20261218/`).
+  - `81e61afc` 팀원 `f73d7723`(공급사 견적서 → 영업기회·계약 원가 행 불러오기, AI 추출, 파일 미저장)을 BMS 경로로 이식. 16:47 로컬 실행본 반영(아래 "견적 불러오기 실행본 반영").
   - `d73d9899` 로컬 개발 PC(`local`, `local-test`)는 이전 릴리스 이미지를 보관하지 않음(`localPreviousSuccessfulReleases: 0`). 원격 CI·`production`은 현재+이전 3개 유지, DB 변경 전 백업은 계속.
+- 견적 불러오기 실행본 반영(사용자 지시 "견적 불러오기 실행본에 반영해", `output/checkpoints/vquote-20261218/`, release `vquote-20261218`, 소스 `3b60a2dd` 동결 8,875개):
+  - 서버·BMS만 교체. 다른 4웹·`ssoo-db-init`·보호 컨테이너 19개 불변. 새 마이그레이션 0건: 백업(15.6MB)·복원 연습 통과, `db:migrate:deploy`·`db:runtime:verify` exit 0, 바뀐 테이블 0. DMS 협업 상태 파일 이월.
+  - 사전 검사 11/11(서버 BMS 견적·영업기회·계약·담당자 조회 테스트, `verify:storage`, 범위 패턴·디자인 등), `codex:platform-guard` 통과, 관리형 빌드(server·bms·db-init) 통과.
+  - 이전 교체 도구 대비 변경: 서버+BMS 범위, 기준 실행분의 db-init 이미지가 정리되어 같은 동결 소스로 새로 빌드, 로컬 보관 정책 0에 맞춰 이전 BMS는 기록 직후 정리되는 것을 정상으로 판정하고 기록 이후 실패는 되돌리지 않고 유지보수 실패로 남김.
+  - 결과 `activation/result.json` complete/passed/retentionPassed. 서버 `releaseSha=local-vquote-20261218`, 서버+5웹 health 200. 견적 추출 경로 2개(영업기회·계약)는 비로그인 401(없는 경로는 404). 이전 서버는 `ssoo-server-before-vquote-20261218`로 정지 보존(수동 관리), 이전 BMS는 정책대로 정리.
+  - 미검수: 로그인 후 실제 견적서 파일 불러오기(AI 추출)와 원가 행 반영 화면. C: 여유 113→92GB(동결 소스 사본 8.9GB·이미지·빌드 캐시).
 - Docker 전용 압축 2회(`output/checkpoints/space-reclaim-20261218{,-b}/`): `docker_data.vhdx` 64.6→41.2GB, 41.6→26.6GB. C: 여유 19.0→42.3GB, 42.0→56.9GB. 두 번 모두 복원 통과·marker 정리.
 - Ubuntu `ext4.vhdx` 압축(사용자 지시 "니가 지금 해"):
   - 1차(`ubuntu-reclaim-20261218`)는 승인 파일 한국어(BOM 없는 UTF-8)를 PowerShell 5.1이 깨뜨려 확인 단계에서 멈춤. 변경 없음. 승인 파일은 ASCII 이스케이프로만 쓴다.
