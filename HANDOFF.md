@@ -7,6 +7,7 @@
   - `c1bc6695` GitLab verify = `pnpm verify:core`, push-guard push 범위 기준, 감사 기준선(high·critical 13건), commitlint scope 16종 필수, 트리거 목록 시험 TC-DB-13
   - (이 커밋) 규칙 레지스트리 `.github/standards/rules.json`(원칙 12·금지 20·코어 18, 강제 18·부분 8·리뷰 9·미강제 3), `rules:verify`/`rules:write`, preflight 연결, CLAUDE.md·copilot·codex·AGENTS 정본/CI 설명 갱신
 - 정정: 4차·5차 진단의 "apply_all_triggers.sql 누락 5건(악화)"은 오판이다. 5건은 launch 마이그레이션이 만드는 트리거라 매니페스트에서 빠지는 것이 설계상 맞다(넣으면 TC-DB-06 중복 실패). 5차 진단서에 정정 반영 필요.
+- `d31de117` 원격 교통 정리: GitLab은 사내망 전용이라 사외에서는 `codex:workspace-publish`가 GitHub만 push하고 GitLab 대기 커밋 수를 표시, 사내에서 같은 명령으로 GitLab 반영. 다른 PC의 GitHub 백업이 로컬에 없으면 중단. 가이드 `docs/common/guides/git-remotes.md`, 규칙 `CORE-GATE-05`(판정 39건: 강제 19 · 부분 8 · 리뷰 9 · 미강제 3).
 - 남은 것: GitHub push 트리거 방식 확인(사용자 제안: .gitignore로 로컬 관리 — gitignore된 워크플로는 GitHub에 올라가지 않아 실행되지 않음), 결정 4번 이후 정리, P1(규칙 문서와 코드 불일치 18건+·코어 패키지 규칙 문서), P2(아키텍처 시험), push(양쪽) 승인.
 
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
