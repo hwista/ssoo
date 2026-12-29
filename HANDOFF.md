@@ -8,6 +8,10 @@
   - (이 커밋) 규칙 레지스트리 `.github/standards/rules.json`(원칙 12·금지 20·코어 18, 강제 18·부분 8·리뷰 9·미강제 3), `rules:verify`/`rules:write`, preflight 연결, CLAUDE.md·copilot·codex·AGENTS 정본/CI 설명 갱신
 - 정정: 4차·5차 진단의 "apply_all_triggers.sql 누락 5건(악화)"은 오판이다. 5건은 launch 마이그레이션이 만드는 트리거라 매니페스트에서 빠지는 것이 설계상 맞다(넣으면 TC-DB-06 중복 실패). 5차 진단서에 정정 반영 필요.
 - `d31de117` 원격 교통 정리: GitLab은 사내망 전용이라 사외에서는 `codex:workspace-publish`가 GitHub만 push하고 GitLab 대기 커밋 수를 표시, 사내에서 같은 명령으로 GitLab 반영. 다른 PC의 GitHub 백업이 로컬에 없으면 중단. 가이드 `docs/common/guides/git-remotes.md`, 규칙 `CORE-GATE-05`(판정 39건: 강제 19 · 부분 8 · 리뷰 9 · 미강제 3).
+- push 완료(12-29): `771d3799`(팀원 `3ad6d3fa` 준운영 1회 보정 경로 동기화 포함) → GitLab 파이프라인 #251 전 단계 성공, 준운영 배포 완료. 1회 보정은 이미 적용돼 건너뜀.
+- `16efa6a2` 사용자 결정(12-29) 권장안: 스키마 간 FK는 도메인→common만 허용(TC-DB-14로 강제, 기존 24건 모두 해당), 미사용 soft delete·활성 필터 Extension 삭제, 돌지 않던 `pr-validation.yml` 삭제(배선 단언 2곳은 GitLab 기준으로 이동).
+- `7c29e101` DMS 보안 4건(사용자 결정: legacy-open은 쓰기·관리만 차단, 읽기 차단은 P4에서 동기화 실패 노출과 함께). Git 일괄 커밋·폐기 파일별 쓰기 권한·작성자 고정, `.xml` 다운로드, 첨부 sandbox CSP(PDF 제외), 서버 Helmet CSP. 브라우저 실동작(첨부 열기·PDF 미리보기)은 아직 확인 전. 남은 같은 계열: Git 이력 조회의 경로·메시지 노출, DMS 웹이 무시되는 `author`를 계속 보냄.
+- DMS 서버가 D인 나머지 이유(컨트롤러 로직·Body 미검증 31·DI 우회 싱글턴 7·런타임 DDL, 웹 자체 fetch·레이어 역참조)는 P3 이후 P4 DMS 정렬에서 처리.
 - 남은 것: GitHub push 트리거 방식 확인(사용자 제안: .gitignore로 로컬 관리 — gitignore된 워크플로는 GitHub에 올라가지 않아 실행되지 않음), 결정 4번 이후 정리, P1(규칙 문서와 코드 불일치 18건+·코어 패키지 규칙 문서), P2(아키텍처 시험), push(양쪽) 승인.
 
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
