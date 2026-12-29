@@ -126,7 +126,7 @@ hooks → lib/api → stores
 16. **공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장 · `CORE-PROH-16` · 리뷰
 17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 미강제
 18. **PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락** · `CORE-PROH-18` · 부분
-19. **Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용 · `CORE-PROH-19` · 미강제
+19. **Prisma schema에 도메인 스키마 간 직접 FK 추가** - 도메인(pms·dms·sns·bms) 사이는 애플리케이션 레벨 조인, 도메인 → common FK만 허용 · `CORE-PROH-19` · 강제
 20. **규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync` · `CORE-PROH-20` · 강제
 <!-- ssoo-rules:prohibitions:end -->
 

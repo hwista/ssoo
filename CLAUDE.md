@@ -139,7 +139,7 @@ src/app/api/*/route.ts → server/handlers/*.handler.ts → server/services/*/
 - 공통 감사 컬럼: `createdBy`, `createdAt`, `updatedBy`, `updatedAt`
 - DB 테이블 네이밍은 `{스키마접두사}_{도메인}_m` 패턴을 사용
 - BigInt PK는 API 응답에서 `string`으로 직렬화해야 함
-- 스키마 간 FK는 금지하고 애플리케이션 레벨 조인을 사용
+- 도메인 스키마(`pms`·`dms`·`sns`·`bms`) 사이 FK는 금지하고 애플리케이션 레벨 조인을 사용한다. 도메인 → `common` FK(사용자·조직 등 공통 마스터 참조)만 허용한다(`CORE-PROH-19`, 시험 TC-DB-14)
 
 ### 서버 아키텍처 핵심
 
@@ -158,10 +158,8 @@ src/app/api/*/route.ts → server/handlers/*.handler.ts → server/services/*/
 
 ### Prisma Client Extensions
 
-- `commonColumnsExtension`: 감사 컬럼 자동 세팅
-- `softDeleteExtension`: `delete()`를 soft delete로 변환
-- `activeFilterExtension`: 활성 데이터 필터 자동 적용
-- 이 Extension들은 `DatabaseService`를 통해서만 적용된다
+- `commonColumnsExtension`: 감사 컬럼 자동 세팅. `createPrismaClient()`가 적용하는 유일한 Extension이며 `DatabaseService`를 통해서만 쓴다
+- soft delete·활성 필터 Extension은 적용된 곳이 없어 2026-12-29 삭제했다. 삭제와 `isActive` 조회 조건은 각 서비스 쿼리에서 명시한다
 
 ---
 
@@ -188,7 +186,7 @@ src/app/api/*/route.ts → server/handlers/*.handler.ts → server/services/*/
 16. **공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장 · `CORE-PROH-16` · 리뷰
 17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 미강제
 18. **PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락** · `CORE-PROH-18` · 부분
-19. **Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용 · `CORE-PROH-19` · 미강제
+19. **Prisma schema에 도메인 스키마 간 직접 FK 추가** - 도메인(pms·dms·sns·bms) 사이는 애플리케이션 레벨 조인, 도메인 → common FK만 허용 · `CORE-PROH-19` · 강제
 20. **규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync` · `CORE-PROH-20` · 강제
 <!-- ssoo-rules:prohibitions:end -->
 
@@ -322,7 +320,7 @@ pnpm install
 
 - 정식 게이트는 GitLab `development` push의 verify 단계 하나다: `pnpm run verify:gitlab-pipeline && pnpm run verify:core` (`scripts/ci/run-app-job.sh`).
 - `pnpm verify:core` = preflight → `verify:lint-presets` → 전체 lint → 전체 `typecheck` → 서버 시험 → `db:contract:test` → `docs:verify`. 로컬에서도 같은 명령으로 확인한다.
-- GitHub(origin)는 개인 백업 push 전용이며 워크플로 트리거를 두지 않는다. GitLab은 사내망에서만 닿으므로 사외에서는 `codex:workspace-publish`가 GitHub만 push하고, 사내에서 같은 명령을 다시 실행해 GitLab에 반영한다(`docs/common/guides/git-remotes.md`). `.github/workflows/pr-validation.yml`은 PR 전용이라 이 팀의 흐름에서는 실행되지 않는다.
+- GitHub(origin)는 개인 백업 push 전용이며 워크플로 트리거를 두지 않는다. GitLab은 사내망에서만 닿으므로 사외에서는 `codex:workspace-publish`가 GitHub만 push하고, 사내에서 같은 명령을 다시 실행해 GitLab에 반영한다(`docs/common/guides/git-remotes.md`). 한 번도 실행되지 않던 `.github/workflows/pr-validation.yml`은 2026-12-29 삭제했다(`.github/workflows/`에는 수동 실행용 `ai-rag-runtime.yml`만 남음).
 - 기존 위반은 기준선으로 관리한다: ESLint `eslint-suppressions.json`(워크스페이스별), 의존성 감사 `.github/standards/audit-baseline.json`. 기준선은 줄어들기만 하며, 해소한 위반을 기준선에서 지우지 않아도 실패한다(`eslint --prune-suppressions`, `node scripts/verify-audit-baseline.mjs --prune`).
 
 ---

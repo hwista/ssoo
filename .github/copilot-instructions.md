@@ -196,10 +196,10 @@ packages/*    -> never import apps/*
 
 ### Prisma Client Extensions
 
-- DB는 Prisma multi-schema(`common`, `pms`, `dms`, `sns`)를 사용합니다. 스키마 간 직접 FK 대신 애플리케이션 레벨 조인을 유지하고, 새 영속 모델은 필요 시 원본 테이블과 `_h` 히스토리 테이블/트리거를 함께 다룹니다.
+- DB는 Prisma multi-schema(`common`, `pms`, `dms`, `sns`)를 사용합니다. 도메인 스키마 사이 직접 FK 대신 애플리케이션 레벨 조인을 유지하고(도메인 → `common` FK만 허용, 시험 TC-DB-14), 새 영속 모델은 필요 시 원본 테이블과 `_h` 히스토리 테이블/트리거를 함께 다룹니다.
 - `packages/database/src/index.ts`의 `createPrismaClient()`는 현재 **`commonColumnsExtension`만 기본 적용**합니다.
 - `RequestContextInterceptor`는 요청별 `userId`, `source`, `transactionId`를 `AsyncLocalStorage`에 넣고, `commonColumnsExtension`이 이를 읽어 `createdBy`, `updatedBy`, `lastSource`, `lastActivity`, `transactionId`를 자동 세팅합니다.
-- `softDeleteExtension`, `activeFilterExtension`도 같은 파일에서 export되지만 **기본 클라이언트에 자동으로 붙지는 않습니다**. 필요하면 명시적으로 opt-in 해야 합니다.
+- soft delete·활성 필터 Extension은 적용된 곳이 없어 2026-12-29 삭제했습니다. 삭제와 `isActive` 조회 조건은 각 서비스 쿼리에서 명시합니다.
 - PostgreSQL 히스토리 테이블/트리거는 row 기록을 담당하고, Prisma extension은 감사 메타데이터를 채우는 역할입니다.
 
 ### 공유 인증 구조
@@ -298,7 +298,7 @@ packages/*    -> never import apps/*
 16. **공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장 · `CORE-PROH-16` · 리뷰
 17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 미강제
 18. **PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락** · `CORE-PROH-18` · 부분
-19. **Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용 · `CORE-PROH-19` · 미강제
+19. **Prisma schema에 도메인 스키마 간 직접 FK 추가** - 도메인(pms·dms·sns·bms) 사이는 애플리케이션 레벨 조인, 도메인 → common FK만 허용 · `CORE-PROH-19` · 강제
 20. **규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync` · `CORE-PROH-20` · 강제
 <!-- ssoo-rules:prohibitions:end -->
 

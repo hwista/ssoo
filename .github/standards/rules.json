@@ -266,9 +266,14 @@
     },
     {
       "id": "CORE-PROH-19",
-      "text": "**Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용",
-      "status": "none",
-      "enforcement": []
+      "text": "**Prisma schema에 도메인 스키마 간 직접 FK 추가** - 도메인(pms·dms·sns·bms) 사이는 애플리케이션 레벨 조인, 도메인 → common FK만 허용",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "packages/database/scripts/launch-database-contract.test.mjs"
+        }
+      ]
     },
     {
       "id": "CORE-PROH-20",

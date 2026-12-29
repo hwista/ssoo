@@ -182,13 +182,14 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
 test('TC-DB-07: runtime verification is wired into managed init, production, and CI', () => {
   const dbInit = fs.readFileSync(path.join(repoRoot, 'scripts', 'db-init-entrypoint.sh'), 'utf8');
   const productionCompose = fs.readFileSync(path.join(repoRoot, 'compose.production.yaml'), 'utf8');
-  const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'pr-validation.yml'), 'utf8');
+  const releaseJob = fs.readFileSync(path.join(repoRoot, 'scripts', 'ci', 'release-job.sh'), 'utf8');
 
   assert.match(dbInit, /DB_INIT_BASELINE_MODE/u);
   assert.match(dbInit, /db:runtime:verify -- --phase=schema/u);
   assert.match(dbInit, /pnpm --filter @ssoo\/database db:runtime:verify\n/u);
   assert.match(productionCompose, /DB_INIT_BASELINE_MODE: strict/u);
-  assert.match(workflow, /pnpm db:runtime:verify/u);
+  // CI는 GitLab 하나다(CORE-GATE-01). 준운영 배포 job이 db:runtime:verify 를 실행해야 한다.
+  assert.match(releaseJob, /--filter @ssoo\/database db:runtime:verify/u);
 });
 
 test('TC-DB-08: db push accepts existing local development targets', () => {
@@ -278,4 +279,34 @@ test('TC-DB-13: trigger install lists match the trigger files and the migration-
     files.filter(file => !migrationManaged.includes(file)),
     'apply_all_triggers.sql must include exactly the trigger files that no launch migration creates',
   );
+});
+
+// CORE-PROH-19: 도메인 스키마(pms·dms·sns·bms) 사이 FK 금지. 도메인 → common FK만 허용한다.
+function crossSchemaRelations(schemaText) {
+  const models = new Map();
+  for (const match of schemaText.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gmu)) {
+    const schema = match[2].match(/@@schema\("(\w+)"\)/u)?.[1] ?? null;
+    models.set(match[1], { schema, body: match[2] });
+  }
+  const relations = [];
+  for (const [name, { schema, body }] of models) {
+    for (const line of body.split('\n')) {
+      if (!line.includes('@relation') || !line.includes('fields:')) continue;
+      const target = line.trim().split(/\s+/u)[1]?.replace(/[?[\]]/gu, '');
+      const targetSchema = models.get(target)?.schema;
+      if (targetSchema && targetSchema !== schema) relations.push({ from: `${schema}.${name}`, to: `${targetSchema}.${target}` });
+    }
+  }
+  return relations;
+}
+
+test('TC-DB-14: cross-schema foreign keys only point from a domain schema to common', () => {
+  const schemaText = fs.readFileSync(path.join(packageRoot, 'prisma', 'schema.prisma'), 'utf8');
+  const relations = crossSchemaRelations(schemaText);
+  assert.ok(relations.length > 0, 'parser must find the existing domain -> common relations');
+  const forbidden = relations.filter(({ to }) => !to.startsWith('common.'));
+  assert.deepEqual(forbidden, [], 'domain-to-domain and common-to-domain foreign keys are forbidden (CORE-PROH-19)');
+
+  const sample = `model A {\n  id Int @id\n  b B @relation(fields: [bId], references: [id])\n  bId Int\n  @@schema("pms")\n}\nmodel B {\n  id Int @id\n  @@schema("dms")\n}\n`;
+  assert.deepEqual(crossSchemaRelations(sample), [{ from: 'pms.A', to: 'dms.B' }], 'parser must detect a domain-to-domain relation');
 });

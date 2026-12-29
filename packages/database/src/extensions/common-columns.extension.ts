@@ -136,18 +136,6 @@ function shouldExcludeModel(model: string): boolean {
   return model.endsWith('History') || EXCLUDED_MODELS.includes(model);
 }
 
-function applyActiveWhereFilter(args: unknown) {
-  const target = args as { where?: unknown };
-  const where =
-    target.where && typeof target.where === 'object' && !Array.isArray(target.where)
-      ? (target.where as Record<string, unknown>)
-      : {};
-
-  if (where.isActive === undefined) {
-    target.where = { ...where, isActive: true };
-  }
-}
-
 export const commonColumnsExtension = Prisma.defineExtension({
   name: 'common-columns',
   query: {
@@ -208,104 +196,6 @@ export const commonColumnsExtension = Prisma.defineExtension({
       },
 
       // delete/deleteMany는 트리거에서 OLD row 정보 사용
-    },
-  },
-});
-
-/**
- * Soft Delete Extension (선택적)
- * 
- * delete/deleteMany를 update로 변환하여 is_active=false 처리
- */
-export const softDeleteExtension = Prisma.defineExtension({
-  name: 'soft-delete',
-  query: {
-    $allModels: {
-      async delete({ model, args, query }) {
-        // 히스토리 모델은 제외
-        if (model.endsWith('History')) {
-          return query(args);
-        }
-
-        const ctx = getRequestContext();
-        const now = new Date();
-
-        // delete를 update로 변환
-        return (query as any)({
-          ...args,
-          data: {
-            isActive: false,
-            updatedBy: ctx.userId,
-            updatedAt: now,
-            lastSource: ctx.source ?? 'API',
-            lastActivity: `${model}.softDelete`,
-            transactionId: ctx.transactionId,
-          },
-        });
-      },
-
-      async deleteMany({ model, args, query }) {
-        // 히스토리 모델은 제외
-        if (model.endsWith('History')) {
-          return query(args);
-        }
-
-        const ctx = getRequestContext();
-        const now = new Date();
-
-        // deleteMany를 updateMany로 변환
-        return (query as any)({
-          ...args,
-          data: {
-            isActive: false,
-            updatedBy: ctx.userId,
-            updatedAt: now,
-            lastSource: ctx.source ?? 'API',
-            lastActivity: `${model}.softDeleteMany`,
-            transactionId: ctx.transactionId,
-          },
-        });
-      },
-    },
-  },
-});
-
-/**
- * Active Filter Extension (선택적)
- * 
- * 기본적으로 is_active=true인 데이터만 조회
- */
-export const activeFilterExtension = Prisma.defineExtension({
-  name: 'active-filter',
-  query: {
-    $allModels: {
-      async findFirst({ model, args, query }) {
-        if (model.endsWith('History')) return query(args);
-
-        applyActiveWhereFilter(args);
-        return query(args);
-      },
-
-      async findMany({ model, args, query }) {
-        if (model.endsWith('History')) return query(args);
-
-        applyActiveWhereFilter(args);
-        return query(args);
-      },
-
-      async findUnique({ model, args, query }) {
-        if (model.endsWith('History')) return query(args);
-        
-        // findUnique는 where 조건 변경이 제한적
-        return query(args);
-      },
-
-      async count({ model, args, query }) {
-        if (model.endsWith('History')) return query(args);
-
-        applyActiveWhereFilter(args);
-        return query(args);
-      },
     },
   },
 });

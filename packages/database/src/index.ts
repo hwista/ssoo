@@ -31,11 +31,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 // Extension exports
-export {
-  commonColumnsExtension,
-  softDeleteExtension,
-  activeFilterExtension,
-} from './extensions/common-columns.extension.js';
+export { commonColumnsExtension } from './extensions/common-columns.extension.js';
 
 export {
   RequestContext,

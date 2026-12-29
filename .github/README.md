@@ -167,8 +167,8 @@ node .github/scripts/sdd-verify.js          # 전체 검증
 │   └── workflows/                # 🆕 CI/CD 템플릿
 │       └── pr-validation.yml
 │
-└── workflows/                    # 🔶 레포 특화 CI/CD
-    └── pr-validation.yml
+└── workflows/                    # 🔶 수동 실행 워크플로만 (ai-rag-runtime.yml). 정식 CI는 GitLab
+    └── ai-rag-runtime.yml
 ```
 
 ---

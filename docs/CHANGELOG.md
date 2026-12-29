@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — 스키마 간 FK 규칙 정정, 미사용 Prisma Extension 삭제, 돌지 않던 GitHub 워크플로 삭제
+
+- **database, docs:** `CORE-PROH-19`를 실제 설계에 맞췄다. 기존 FK 24건은 모두 도메인 → `common`(pms 17, dms 5, bms 1, sns 1)이고 도메인끼리는 0건이다. 규칙을 "도메인 스키마 사이 FK 금지, 도메인 → common만 허용"으로 고치고 DB 계약 시험 TC-DB-14로 강제한다(미강제 → 강제).
+- **database:** 적용된 곳이 없던 `softDeleteExtension`·`activeFilterExtension`과 보조 함수를 삭제했다. 문서는 "적용된다"고 적고 있었다. 이 확장에만 있던 `any` 2건이 사라져 `packages/database`의 lint 기준선 파일도 없앴다.
+- **ci:** PR 전용이라 한 번도 실행되지 않은 `.github/workflows/pr-validation.yml`을 삭제했다. 이 파일을 근거로 "CI에 연결됨"을 단언하던 검사 두 곳을 고쳤다: TC-DB-07은 GitLab 배포 job(`scripts/ci/release-job.sh`)의 `db:runtime:verify`를 확인하고, BMS 출시 준비 검사는 같은 self-test를 확인하는 preflight 단언만 남겼다.
+
 ## 2026-12-29 — Git 원격 교통 정리: 사외에서는 GitHub 백업만, 사내에서 GitLab 반영
 
 - **ci, docs:** `codex:workspace-publish`가 장소에 따라 동작을 나눈다. GitLab(사내망 전용)에 닿으면 지금처럼 GitHub·GitLab을 모두 push하고 일치를 확인한다. 닿지 않으면 GitHub만 push하고, 마지막 GitLab 반영 이후 CI를 거치지 않은 대기 커밋 수를 출력한다. 전에는 사외에서 GitLab 인증 단계에서 멈춰 GitHub 백업도 할 수 없었다.

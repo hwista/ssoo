@@ -167,7 +167,7 @@ if changed_matches '^compose(\.local|\.production)?\.yaml$|^\.env\.production\.e
   NEED_PRODUCTION_COMPOSE=1
 fi
 
-if changed_matches '^packages/database/(package\.json|scripts/|prisma/launch-migrations/|prisma/triggers/)|^scripts/db-init-entrypoint\.sh$|^compose(\.local|\.production)?\.yaml$|^package\.json$|^\.github/workflows/pr-validation\.yml$'; then
+if changed_matches '^packages/database/(package\.json|scripts/|prisma/launch-migrations/|prisma/triggers/)|^scripts/db-init-entrypoint\.sh$|^compose(\.local|\.production)?\.yaml$|^package\.json$|^scripts/ci/release-job\.sh$'; then
   NEED_DATABASE_CONTRACT=1
 fi
 

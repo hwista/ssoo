@@ -908,9 +908,6 @@ assertIncludes(bmsReadme, 'verify:bms-current-demo', 'BMS README must document t
 const codexPreflight = readText('.codex/hooks/preflight.sh');
 assertIncludes(codexPreflight, 'verify:bms-worktree-identity:self-test', 'Codex preflight must run the BMS worktree evidence identity self-test');
 assertIncludes(codexPreflight, 'verify:bms-current-demo:self-test', 'Codex preflight must run the BMS current-demo strict gate self-test');
-const prValidation = readText('.github/workflows/pr-validation.yml');
-assertIncludes(prValidation, 'verify:bms-worktree-identity:self-test', 'PR validation must run the BMS worktree evidence identity self-test');
-assertIncludes(prValidation, 'verify:bms-current-demo:self-test', 'PR validation must run the BMS current-demo strict gate self-test');
 
 const bmsGoLiveGuide = readText('docs/bms/guides/go-live-external-inputs.md');
 assertIncludes(bmsGoLiveGuide, 'EXT-01', 'BMS go-live guide must document the seller legal profile and CI input');
