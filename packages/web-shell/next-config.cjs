@@ -1,5 +1,5 @@
 const path = require('path');
-const ssooSecurityHeaders = require('./next-security-headers.cjs');
+const { createSsooSecurityHeaders } = require('./next-security-headers.cjs');
 
 const BASE_TRANSPILE_PACKAGES = [
   '@ssoo/types',
@@ -32,6 +32,7 @@ function createSsooNextConfig(options = {}) {
     serverExternalPackages = [],
     images,
     headers,
+    upstreamCspPaths = [],
     ...overrides
   } = options;
 
@@ -60,7 +61,7 @@ function createSsooNextConfig(options = {}) {
     },
     async headers() {
       const appHeaders = typeof headers === 'function' ? await headers() : [];
-      return [...ssooSecurityHeaders, ...appHeaders];
+      return [...createSsooSecurityHeaders({ upstreamCspPaths }), ...appHeaders];
     },
   };
 }

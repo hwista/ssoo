@@ -456,6 +456,18 @@
       ]
     },
     {
+      "id": "CORE-SEC-03",
+      "category": "security",
+      "statement": "웹 보안 헤더는 공용 `createSsooSecurityHeaders`(`@ssoo/web-shell` Next 설정)가 만든다. 서버가 응답마다 정한 CSP를 전달해야 하는 경로만 앱 설정의 `upstreamCspPaths`로 명시해 공용 CSP에서 뺀다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "scripts/verify-next-security-headers.test.mjs"
+        }
+      ]
+    },
+    {
       "id": "CORE-API-01",
       "category": "api",
       "statement": "컨트롤러 `@Body()` 본문 타입은 class DTO다(interface·type·인라인 타입은 전역 ValidationPipe 검증·whitelist를 건너뜀).",

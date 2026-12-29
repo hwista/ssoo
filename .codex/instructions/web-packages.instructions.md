@@ -29,6 +29,10 @@ applyTo: "packages/web-auth/**,packages/web-shell/**,packages/web-ui/**"
 - 서브패스 용도: `route-policy`·`user-surface-routing`은 5앱 `middleware.ts`, `fatal-error`는 5앱 `global-error.tsx`, `tailwind-preset`은 5앱 `tailwind.config.*`.
 - [정리 대상] `web-shell/next-config.cjs`, `web-shell/src/styles/ssoo-global.css`를 앱이 `exports` 밖 상대경로로 import.
 
+## 보안 헤더
+
+- `createSsooSecurityHeaders`(`web-shell/next-security-headers.cjs`)가 5앱 공통 헤더를 만든다(`CORE-SEC-03`, `verify:next-security-headers`). 서버가 응답별 CSP를 정하는 경로만 앱이 `upstreamCspPaths`로 명시해 공용 CSP를 뺀다. 현재 DMS `/api/file/serve-attachment`.
+
 ## 패키지 vs 앱
 
 - 패키지: 표현·조작 형태, slot 구조, 5앱 공통 흐름(세션·프록시·MDI·오류 표면), theme/metric/identity registry.

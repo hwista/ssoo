@@ -1015,6 +1015,8 @@ check(
   'packages/web-shell/next-security-headers.cjs',
   'shared Next security headers must define frame, MIME, referrer, permissions, and CSP/report-only baseline',
   (content) => content.includes('Content-Security-Policy')
+    && content.includes('createSsooSecurityHeaders')
+    && content.includes('upstreamCspPaths')
     && content.includes('Content-Security-Policy-Report-Only')
     && content.includes("frame-ancestors 'none'")
     && content.includes("base-uri 'self'")
@@ -1113,8 +1115,9 @@ for (const [app, configPath] of [
 
 check(
   'apps/web/dms/next.config.js',
-  'DMS Next config may keep only document-domain serverExternalPackages as an app-specific override',
+  'DMS Next config may keep only document-domain serverExternalPackages and the attachment upstream CSP path as app-specific overrides',
   (content) => content.includes("serverExternalPackages: ['@napi-rs/canvas', 'pdfjs-dist']")
+    && content.includes("upstreamCspPaths: ['/api/file/serve-attachment']")
     && !content.includes('remotePatterns'),
 );
 
@@ -1195,7 +1198,7 @@ check(
     && content.includes('normalizeDmsFileName')
     && content.includes('assertValidImageUpload')
     && content.includes('matchesImageSignature')
-    && content.includes('SVG/HTML 파일은 raw preview로 제공하지 않습니다.'),
+    && content.includes('SVG/HTML/XML 파일은 raw preview로 제공하지 않습니다.'),
 );
 
 check(

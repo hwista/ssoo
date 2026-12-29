@@ -138,7 +138,7 @@ UI에서 버튼을 숨기는 것은 보안 통제가 아닙니다. 쓰기/관리
 | `X-Frame-Options` | `DENY` | ✅ |
 | 서버 API CSP | Helmet 기본 CSP 적용(2026-12-29, 이전에는 꺼져 있었음). API는 HTML 화면을 제공하지 않음 | ✅ |
 | 인증 예외 라우트 | `@Public()` 라우트 10곳(로그인·세션·비밀번호 재설정·Microsoft 로그인·공개 설정·health·초기 설정)을 시험의 검토 목록으로 고정. 새 공개 라우트는 목록 갱신이 필요(`CORE-SEC-02`, 2026-12-29) | ✅ |
-| DMS 첨부 응답 | `.html`·`.htm`·`.svg`·`.xml`은 항상 다운로드. 그 밖의 첨부는 `Content-Security-Policy: sandbox; default-src 'none'`을 붙이고 웹 프록시가 전달. PDF는 브라우저 내장 뷰어를 위해 CSP 제외 | ✅ |
+| DMS 첨부 응답 | `.html`·`.htm`·`.svg`·`.xml`은 항상 다운로드. 그 밖의 첨부는 `Content-Security-Policy: sandbox; default-src 'none'`을 붙인다. 웹 프록시가 이 헤더를 전달하고, 공용 Next 보안 헤더가 덮어쓰지 않도록 이 경로만 공용 CSP에서 뺀다(`upstreamCspPaths`, `CORE-SEC-03`). PDF는 브라우저 내장 뷰어를 위해 CSP 제외 | ✅ |
 | CSP frame/base/object/form | enforced baseline | ✅ |
 | CSP script/style/connect + Trusted Types | Next bootstrap inline script와 localhost/127.0.0.1 개발 연결을 허용하고 Trusted Types policy 이름을 제한하는 report-only 관측 baseline. Next 15 route chunk가 policy 없이 script sink를 사용하는 동안 `require-trusted-types-for 'script'`는 보류 | ⚠️ |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | ✅ |

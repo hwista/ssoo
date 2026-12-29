@@ -84,6 +84,7 @@ apps/web/{admin,bms,pms,dms,sns} ──→ web-auth ──→ web-shell ──�
   - 페이지·폼·팝업·목록: `SsooFormGrid`/`SsooFormRegion`(`form-grid.tsx`), `SsooField`/`SsooSettingsFields`/`SsooReadonlyField`(`settings-fields.tsx`), `SsooWorkspaceDisclosure`/`SsooWorkspaceSection`(`workspace-section.tsx`), `SsooWorkspaceDialogContent` 계열(`workspace-dialog.tsx`), `SsooDataWorkspacePage`, `SsooDataGrid`(`data-grid/`), `SsooEntityPickerField`, `SsooSearchInput`
   - 오류·알림: `SsooErrorPage`/`SsooErrorPanel`/`SsooErrorNotice`/`ssooToast`/`SsooFatalError`, `SsooHeaderNotificationCenter`/`SsooNotificationPanel`
   - 정체성·테마·설정: `app-identity.ts`(`SsooAppKey = 'admin'|'bms'|'pms'|'dms'|'sns'`), `app-icon.ts`, `theme.ts`, `src/styles/ssoo-global.css`, `next-config.cjs`·`next-security-headers.cjs`
+- 보안 헤더(`CORE-SEC-03`, `verify:next-security-headers`): `next-security-headers.cjs`의 `createSsooSecurityHeaders`가 5앱 공통 헤더를 만든다. Next 설정 헤더는 route 응답의 같은 키를 덮어쓰므로, 서버가 응답마다 CSP를 정하는 경로는 앱이 `createSsooNextConfig({ upstreamCspPaths })`로 명시해 공용 CSP만 뺀다(나머지 헤더는 유지, 경로 정확 일치). 현재 DMS `/api/file/serve-attachment` 한 곳이다.
 - 앱 확장 방식: 앱은 메뉴·트리 데이터, 검색 값/handler, action 함수, 탭 경로·메타데이터, 미저장 상태를 slot/data로 주입한다. 5앱 모두 `src/components/layout/ContentArea.tsx`에서 `defineSsooMdiPageRegistry`, `src/stores/tab.store.ts`에서 `createSsooMdiActions`를 호출한다.
 - 공용 primitive는 서비스명을 prop으로 받아 내부 분기하지 않는다(`ssoo-frame-system.md` "금지 패턴"). 서비스별 표시명은 `app-identity.ts` registry만 가진다.
 - 앱 TS/TSX는 저수준 `SsooMdiContentArea`·`SsooMdiContentPane`·`SsooMdiTabbedContentArea`를 직접 쓰지 않는다(`verify:ssoo-frame`, `CORE-UI-04`).

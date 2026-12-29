@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — DMS 첨부 sandbox CSP가 웹에서 덮어써지던 문제 수정
+
+- **fix(web-shell, web-dms):** 로컬 실행본 화면 확인에서 서버는 첨부에 sandbox CSP를 붙이지만 DMS 웹을 거친 응답에는 공용 CSP(`frame-ancestors 'none'…`)가 남는 것을 확인했다. 프록시는 헤더를 전달했지만 Next 설정 헤더(`/:path*`)가 route 응답의 같은 키를 덮어썼다. 공용 보안 헤더를 `createSsooSecurityHeaders({ upstreamCspPaths })`로 바꿔 지정 경로에서만 공용 CSP를 빼고 나머지 헤더는 유지한다. DMS만 `/api/file/serve-attachment`를 지정한다. 다른 앱 4개의 헤더는 그대로다.
+- **test:** `scripts/verify-next-security-headers.test.mjs`(12건, `CORE-SEC-03`)가 5앱 설정이 경로별로 내보내는 헤더를 `next build`와 같은 정규식으로 계산해 검사한다. preflight에 연결했다. DMS 옵션을 빼면 실패하는 것을 확인했다.
+- **fix(ci):** `verify-auth-product-hardening`의 DMS 파일 컨트롤러 검사가 12-29 문구 변경(`SVG/HTML/XML`)을 따라가지 못해 실패하던 것을 고쳤다. 이 스크립트는 어떤 게이트에도 연결돼 있지 않으며, DMS middleware matcher 검사는 이번 변경과 별개로 이전부터 실패한다.
+
 ## 2026-12-29 — Admin 앱 규칙 문서 신설(P1 보완)
 
 - **docs:** `.github/instructions/admin.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. 지금까지 Admin은 전용 문서 없이 PMS 규칙을 준용했다. 실제 코드 기준으로 관리 권한(활성 플랫폼 관리자), 폴더 구조, 데이터 계층(공용 axios 클라이언트 → Query 훅), 페이지 추가 시 세 등록 지점(페이지·`ContentArea.tsx`·`navigation.ts`), 빌드 시 템플릿 검사 3종, 금지 사항을 정리했다. `CLAUDE.md`·copilot·project 인스트럭션 경로 표를 새 문서로 연결했다.
