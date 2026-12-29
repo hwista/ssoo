@@ -44,7 +44,7 @@ Codex 작업 시 참조 순서, 규칙 정본, 검증 루틴을 고정해 일관
 ## 정본 계층
 
 - 원칙·금지·코어 규칙 정본: `.github/standards/rules.json` (세 에이전트 문서의 `ssoo-rules:*` 블록은 `pnpm rules:write`로 생성, `pnpm rules:verify`로 대조)
-- 정식 검증 게이트: GitLab `development` verify의 `pnpm verify:core` (GitHub는 개인 백업 push 전용)
+- 정식 검증 게이트: GitLab `development` verify의 `pnpm verify:core` (GitHub는 개인 백업 push 전용, 원격 교통 정리: `docs/common/guides/git-remotes.md`)
 - Codex 규칙 미러: `.codex/instructions/`
 - GitHubDocs 규칙 정본: `.github/copilot-instructions.md`, `.github/instructions/`
 - 산출물 문서 정본: `docs/`, `docs/dms/`

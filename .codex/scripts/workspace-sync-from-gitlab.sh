@@ -11,7 +11,7 @@ TMP_REMOTE_REF_DEFAULT="refs/remotes/tmp/lswiki-workspace-development"
 GITLAB_URL="${WORKSPACE_GITLAB_URL:-${DMS_GITLAB_URL:-$GITLAB_URL_DEFAULT}}"
 GITLAB_BRANCH="${WORKSPACE_GITLAB_BRANCH:-${DMS_GITLAB_BRANCH:-$GITLAB_BRANCH_DEFAULT}}"
 TMP_REMOTE_REF="${WORKSPACE_TMP_REMOTE_REF:-${DMS_TMP_REMOTE_REF:-$TMP_REMOTE_REF_DEFAULT}}"
-SYNC_MESSAGE="${WORKSPACE_SYNC_MESSAGE:-chore(workspace): sync GitLab workspace from ${GITLAB_BRANCH}}"
+SYNC_MESSAGE="${WORKSPACE_SYNC_MESSAGE:-chore(platform): sync GitLab workspace from ${GITLAB_BRANCH}}"
 
 if ! command -v git >/dev/null 2>&1; then
   echo "[workspace-sync] git command not found."

@@ -384,6 +384,25 @@
       "note": "해소한 위반을 기준선에서 지우지 않아도 실패"
     },
     {
+      "id": "CORE-GATE-05",
+      "category": "gate",
+      "statement": "GitLab(사내 정본·CI)과 GitHub(개인 백업)는 codex:workspace-publish 하나로 push한다. 사외에서는 GitHub만 push하고 GitLab 반영 대기를 표시하며, GitLab에 닿는데 실패하면 백업 모드로 넘어가지 않는다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": ".codex/scripts/workspace-publish.sh",
+          "contains": "CORE-GATE-05"
+        },
+        {
+          "type": "file",
+          "path": ".codex/hooks/push-guard.sh",
+          "contains": "codex.gitlabLastPublished"
+        }
+      ],
+      "note": "절차: docs/common/guides/git-remotes.md"
+    },
+    {
       "id": "CORE-SEC-01",
       "category": "security",
       "statement": "prod 의존성의 high·critical 감사 권고는 기준선에 있는 것만 허용한다.",

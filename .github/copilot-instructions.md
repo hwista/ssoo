@@ -240,7 +240,7 @@ packages/*    -> never import apps/*
 | 서버 접근 | Controller에서 Prisma를 직접 쓰지 않고 `DatabaseService`를 통해 접근합니다. |
 | 서버 응답 형식 | 서버는 공통 response helper 형식을 유지하고, BigInt ID는 문자열로 내보냅니다. |
 | 공유 타입 | `packages/types`에는 런타임 로직을 넣지 않고, 명시적 re-export만 사용합니다. |
-| DMS GitLab workspace | DMS workspace를 외부 공유할 때는 일반 `git push`보다 `pnpm run codex:workspace-publish`를 우선 사용하고, GitLab branch가 앞서 있으면 `pnpm run codex:workspace-sync-from-gitlab`로 먼저 재통합합니다. |
+| GitLab workspace | push는 일반 `git push` 대신 `pnpm run codex:workspace-publish`를 사용합니다. 사내에서는 GitHub·GitLab 모두, 사외(GitLab 불통)에서는 GitHub 백업만 push하고 GitLab 대기를 표시합니다. GitLab branch가 앞서 있으면 `pnpm run codex:workspace-sync-from-gitlab`로 먼저 재통합합니다. 절차: `docs/common/guides/git-remotes.md` |
 | 관측형 루트 스크립트 | `pnpm build`, `pnpm lint`, `pnpm security:audit`, `pnpm run codex:preflight`, `pnpm run docs:verify`, `pnpm run verify:access-*`는 `scripts/run-observed-command.sh` 관측 wrapper를 사용합니다. local observer가 없으면 raw 명령으로 fallback 합니다. raw 실행이 필요하면 `*:raw` 스크립트를 사용합니다. |
 
 ---

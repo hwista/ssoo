@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — Git 원격 교통 정리: 사외에서는 GitHub 백업만, 사내에서 GitLab 반영
+
+- **ci, docs:** `codex:workspace-publish`가 장소에 따라 동작을 나눈다. GitLab(사내망 전용)에 닿으면 지금처럼 GitHub·GitLab을 모두 push하고 일치를 확인한다. 닿지 않으면 GitHub만 push하고, 마지막 GitLab 반영 이후 CI를 거치지 않은 대기 커밋 수를 출력한다. 전에는 사외에서 GitLab 인증 단계에서 멈춰 GitHub 백업도 할 수 없었다.
+- **ci:** GitLab에 닿는데 인증·권한 등으로 실패하면 백업 모드로 넘어가지 않고 실패한다. `WORKSPACE_PUBLISH_REQUIRE_GITLAB=1`이면 닿지 않을 때도 실패한다.
+- **ci:** publish 첫 단계에서 GitHub 브랜치에 로컬에 없는 커밋(다른 PC에서 사외 백업한 것)이 있으면 중단하고 `git pull --ff-only`를 안내한다. 덮어쓰기 push 실패를 미리 알린다.
+- **ci:** GitLab 동기화 머지 메시지의 scope를 `workspace`에서 `platform`으로 바꿨다. 오늘 scope 목록을 16종으로 고정하면서 기존 메시지가 commitlint에 걸리게 된 것을 맞췄다(직접 확인).
+- **docs:** 원격별 역할과 사외·사내 흐름을 `docs/common/guides/git-remotes.md`에 정리하고 규칙 `CORE-GATE-05`로 등록했다.
+
 ## 2026-12-29 — 규칙 레지스트리를 원칙·금지·코어 규칙의 정본으로
 
 - **docs, ci:** `.github/standards/rules.json`을 원칙(12)·금지(20)·코어 규칙(18)의 정본으로 두었다. 규칙마다 ID(`CORE-*`), 강제 수준(강제·부분·리뷰·미강제), 강제 장치(ESLint 규칙, 루트 script, 시험 파일, 훅 파일)를 기록한다. 현재 판정 대상 38건은 강제 18 · 부분 8 · 리뷰 9 · 미강제 3이다.

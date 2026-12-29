@@ -87,6 +87,7 @@ if [ "${CODEX_PUSH_REMOTE_NAME:-}" = "origin" ]; then
     echo "[push-guard] current marker: ${LAST_PUBLISHED_HASH:-<empty>}"
     echo "[push-guard] direct origin pushes stay blocked until workspace publish updates the marker."
     echo "[push-guard] run: pnpm run codex:workspace-publish"
+    echo "[push-guard] (outside the office the same command pushes GitHub only and leaves GitLab pending)"
     echo "[push-guard] legacy alias: pnpm run codex:dms-publish"
     echo "[push-guard] (bypass once: CODEX_SKIP_GITLAB_PUBLISH_GUARD=1 git push ...)"
     if [ "$SKIP_GUARD" != "1" ]; then

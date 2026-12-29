@@ -19,6 +19,15 @@ GITLAB_URL="${WORKSPACE_GITLAB_URL:-${DMS_GITLAB_URL:-$GITLAB_URL_DEFAULT}}"
 GITLAB_BRANCH="${WORKSPACE_GITLAB_BRANCH:-${DMS_GITLAB_BRANCH:-$GITLAB_BRANCH_DEFAULT}}"
 TMP_REMOTE_REF="${WORKSPACE_TMP_REMOTE_REF:-${DMS_TMP_REMOTE_REF:-$TMP_REMOTE_REF_DEFAULT}}"
 PUBLISH_MARKER_KEY="${WORKSPACE_PUBLISH_MARKER_KEY:-$PUBLISH_MARKER_KEY_DEFAULT}"
+GITHUB_REMOTE="${WORKSPACE_GITHUB_REMOTE:-origin}"
+PROBE_TIMEOUT="${WORKSPACE_GITLAB_PROBE_TIMEOUT:-5}"
+REQUIRE_GITLAB="${WORKSPACE_PUBLISH_REQUIRE_GITLAB:-0}"
+
+# CORE-GATE-05 원격 교통 정리:
+# - GitLab(사내, 정본·CI·배포)에 닿으면 GitHub 와 GitLab 을 모두 push 하고 GitLab 반영 표시를 남긴다.
+# - GitLab 에 닿지 않으면(사외) GitHub(개인 백업)만 push 하고 GitLab 반영 대기로 남긴다.
+#   사내에서 같은 명령을 다시 실행하면 GitLab 에 반영되고 CI(verify:core)가 실행된다.
+# - 닿기는 하는데 인증·권한 등으로 실패하면 백업 모드로 넘어가지 않고 실패한다.
 
 if [ -z "$TARGET_BRANCH" ]; then
   echo "[workspace-publish] unable to determine target GitHub branch."
@@ -36,6 +45,65 @@ if [ -n "$(git status --porcelain=v1 --untracked-files=all)" ]; then
   echo "[workspace-publish] commit the verified release candidate first, then sync and publish."
   echo "[workspace-publish] this prevents uncommitted files that passed local gates from being omitted from the deployed commit."
   exit 1
+fi
+
+gitlab_reachable() {
+  case "$GITLAB_URL" in
+    file://*) [ -d "${GITLAB_URL#file://}" ] ;;
+    http://*|https://*)
+      local authority host port
+      authority="${GITLAB_URL#*://}"
+      authority="${authority%%/*}"
+      authority="${authority##*@}"
+      host="${authority%%:*}"
+      port="${authority##*:}"
+      if [ "$port" = "$authority" ]; then
+        case "$GITLAB_URL" in https://*) port=443 ;; *) port=80 ;; esac
+      fi
+      timeout "$PROBE_TIMEOUT" bash -c "exec 3<>/dev/tcp/$host/$port" 2>/dev/null
+      ;;
+    *) return 0 ;;
+  esac
+}
+
+pending_count() {
+  local marker
+  marker="$(git config --local --get "$PUBLISH_MARKER_KEY" || true)"
+  if [ -n "$marker" ] && git cat-file -e "${marker}^{commit}" 2>/dev/null; then
+    git rev-list --count "$marker..$LOCAL_HEAD_HASH"
+  else
+    echo "unknown"
+  fi
+}
+
+LOCAL_HEAD_HASH="$(git rev-parse HEAD)"
+
+echo "[workspace-publish] 0/6 check GitHub backup branch: $GITHUB_REMOTE/$TARGET_BRANCH"
+if git ls-remote --exit-code --heads "$GITHUB_REMOTE" "refs/heads/$TARGET_BRANCH" >/dev/null 2>&1; then
+  git fetch --quiet "$GITHUB_REMOTE" "+refs/heads/$TARGET_BRANCH:refs/remotes/$GITHUB_REMOTE/$TARGET_BRANCH"
+  GITHUB_HASH="$(git rev-parse "refs/remotes/$GITHUB_REMOTE/$TARGET_BRANCH")"
+  if ! git merge-base --is-ancestor "$GITHUB_HASH" "$LOCAL_HEAD_HASH"; then
+    echo "[workspace-publish] aborting: $GITHUB_REMOTE/$TARGET_BRANCH has commits that local HEAD does not contain."
+    echo "[workspace-publish] (e.g. a backup pushed from another PC outside the office)"
+    echo "[workspace-publish] run: git pull --ff-only $GITHUB_REMOTE $TARGET_BRANCH   (merge if it has diverged), then re-run publish."
+    exit 1
+  fi
+else
+  echo "[workspace-publish] GitHub branch does not exist yet. it will be created."
+fi
+
+if ! gitlab_reachable; then
+  if [ "$REQUIRE_GITLAB" = "1" ]; then
+    echo "[workspace-publish] GitLab is unreachable and WORKSPACE_PUBLISH_REQUIRE_GITLAB=1. aborting."
+    exit 1
+  fi
+  echo "[workspace-publish] GitLab unreachable ($GITLAB_URL, ${PROBE_TIMEOUT}s). backup mode: GitHub only."
+  CODEX_SKIP_GITLAB_PUBLISH_GUARD=1 CODEX_SKIP_DMS_PUBLISH_GUARD=1 \
+    git push "$GITHUB_REMOTE" "HEAD:refs/heads/$TARGET_BRANCH"
+  echo "[workspace-publish] backup pushed: $GITHUB_REMOTE/$TARGET_BRANCH = $LOCAL_HEAD_HASH"
+  echo "[workspace-publish] GitLab pending: $(pending_count) commit(s) since the last GitLab publish. CI has NOT run for them."
+  echo "[workspace-publish] inside the office network, run the same command to publish them to GitLab $GITLAB_BRANCH."
+  exit 0
 fi
 
 GL_USER_VALUE="${GL_USER:-$(git config --local --get codex.gitlabUser || true)}"
@@ -56,8 +124,6 @@ AUTH="$(printf '%s:%s' "$GL_USER_VALUE" "$GL_TOKEN_VALUE" | base64 -w0)"
 gitlab_git() {
   git -c http.extraHeader="Authorization: Basic $AUTH" "$@"
 }
-
-LOCAL_HEAD_HASH="$(git rev-parse HEAD)"
 
 echo "[workspace-publish] GitHub target branch:     $TARGET_BRANCH"
 echo "[workspace-publish] GitLab workspace branch: $GITLAB_BRANCH"
@@ -93,7 +159,7 @@ fi
 
 echo "[workspace-publish] 2/6 push GitHub branch: $TARGET_BRANCH"
 CODEX_SKIP_GITLAB_PUBLISH_GUARD=1 CODEX_SKIP_DMS_PUBLISH_GUARD=1 \
-  git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+  git push "$GITHUB_REMOTE" "HEAD:refs/heads/$TARGET_BRANCH"
 
 if [ -n "$REMOTE_HASH" ] && [ "$REMOTE_HASH" = "$LOCAL_HEAD_HASH" ]; then
   echo "[workspace-publish] 3/6 GitLab workspace branch already up to date. skipping push."

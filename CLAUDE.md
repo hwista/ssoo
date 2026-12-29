@@ -275,7 +275,7 @@ pnpm install
 | DMS 빌드 | `pnpm run build:web-dms` |
 | DMS 가드 | `pnpm run codex:dms-guard` |
 | GitLab workspace 동기화 | `pnpm run codex:workspace-sync-from-gitlab` (LSWIKI ← GitLab `LSITC_WEB/LSWIKI`; legacy alias: `codex:dms-sync-from-gitlab`) |
-| GitLab workspace 배포 | `pnpm run codex:workspace-publish` (GitHub + GitLab 양방향 + 사전검사; legacy alias: `codex:dms-publish`) |
+| GitLab workspace 배포 | `pnpm run codex:workspace-publish` (사내: GitHub + GitLab 양쪽 push·일치 확인, 사외: GitHub 백업만 push하고 GitLab 대기 표시; legacy alias: `codex:dms-publish`). 절차: `docs/common/guides/git-remotes.md` |
 | 문서 점검 | `node .github/scripts/check-docs.js` |
 | 패턴 점검 | `node .github/scripts/check-patterns.js` |
 | 디자인 점검 | `node .github/scripts/check-design.js` |
@@ -322,7 +322,7 @@ pnpm install
 
 - 정식 게이트는 GitLab `development` push의 verify 단계 하나다: `pnpm run verify:gitlab-pipeline && pnpm run verify:core` (`scripts/ci/run-app-job.sh`).
 - `pnpm verify:core` = preflight → `verify:lint-presets` → 전체 lint → 전체 `typecheck` → 서버 시험 → `db:contract:test` → `docs:verify`. 로컬에서도 같은 명령으로 확인한다.
-- GitHub(origin)는 개인 백업 push 전용이며 워크플로 트리거를 두지 않는다. `.github/workflows/pr-validation.yml`은 PR 전용이라 이 팀의 흐름에서는 실행되지 않는다.
+- GitHub(origin)는 개인 백업 push 전용이며 워크플로 트리거를 두지 않는다. GitLab은 사내망에서만 닿으므로 사외에서는 `codex:workspace-publish`가 GitHub만 push하고, 사내에서 같은 명령을 다시 실행해 GitLab에 반영한다(`docs/common/guides/git-remotes.md`). `.github/workflows/pr-validation.yml`은 PR 전용이라 이 팀의 흐름에서는 실행되지 않는다.
 - 기존 위반은 기준선으로 관리한다: ESLint `eslint-suppressions.json`(워크스페이스별), 의존성 감사 `.github/standards/audit-baseline.json`. 기준선은 줄어들기만 하며, 해소한 위반을 기준선에서 지우지 않아도 실패한다(`eslint --prune-suppressions`, `node scripts/verify-audit-baseline.mjs --prune`).
 
 ---
