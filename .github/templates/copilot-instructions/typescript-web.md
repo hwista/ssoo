@@ -128,7 +128,7 @@
 \`\`\`
 pages → templates → common → ui
   ↓
-hooks → lib/api → stores
+hooks → stores → lib/api
 \`\`\`
 
 - 상위 → 하위만 참조 가능

@@ -54,7 +54,7 @@ datasource db {
 | 유형 | 패턴 | 예시 |
 |------|------|------|
 | 마스터 | `{스키마접두사}_{도메인}_m` | `cm_user_m`, `pr_project_m` |
-| 상세 | `{스키마접두사}_{도메인}_d` | `pr_task_d` |
+| 상세 | `{스키마접두사}_{도메인}_d` | `pr_project_request_d` |
 | 히스토리 | `{원본테이블}_h` | `pr_project_m_h` |
 | 관계 | `{테이블1}_{테이블2}_r` | `cm_user_role_r` |
 
@@ -62,10 +62,11 @@ datasource db {
 
 | 스키마 | 접두사 | 설명 |
 |--------|--------|------|
-| common | `cm_` | Common 도메인 |
-| pms | `pr_` | Project 도메인 |
-| common | `cm_` | 앱 메뉴·메뉴 권한·역할 범위 할당 |
+| common | `cm_` | Common 도메인 (사용자·조직·권한·앱 메뉴·역할 범위 할당) |
+| bms | `bms_` | BMS 영업·계약·원가 |
+| pms | `pr_` | Project 도메인 (예외: `pms.Customer`는 기존 이름 `cm_customer_m` 유지) |
 | dms | `dm_` | Document 도메인 |
+| sns | `sns_` | SNS 도메인 |
 
 ---
 
@@ -318,10 +319,10 @@ pnpm --filter @ssoo/database docs:db
 **가이드**:
 - [데이터베이스 가이드](../../docs/common/guides/database-guide.md) - 환경 설정, Prisma 명령어, Seed 데이터
 - [BigInt 처리 가이드](../../docs/common/guides/bigint-guide.md) - BigInt 직렬화 상세
-- [히스토리 관리 가이드](../../docs/common/guides/history-management.md) - 트리거 동작 상세
+- [히스토리 관리 가이드](../../docs/pms/guides/history-management.md) - 트리거 동작 상세
 
 **아키텍처**:
-- [Database 패키지 스펙](../../docs/common/architecture/database-package-spec.md) - 패키지 구조, API
+- [Database 패키지 스펙](../../docs/common/explanation/architecture/database-package-spec.md) - 패키지 구조, API
 
 **레퍼런스 (자동 생성)**:
 - [Common ERD](../../docs/common/reference/db/erd.svg)

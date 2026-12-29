@@ -154,5 +154,5 @@ return {
 
 ## 관련 문서
 
-- [server.instructions.md](../instructions/server.instructions.md) - 서버 개발 규칙
-- [api-guide.md](../../docs/common/guides/api-guide.md) - API 가이드
+- [server.instructions.md](../../instructions/server.instructions.md) - 서버 개발 규칙
+- [api-guide.md](../../../docs/common/guides/api-guide.md) - API 가이드

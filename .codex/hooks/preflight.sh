@@ -46,6 +46,9 @@ pnpm run rules:verify
 echo "[preflight] running: pnpm run verify:lint-presets"
 pnpm run verify:lint-presets
 
+echo "[preflight] running: pnpm run docs:links:verify"
+pnpm run docs:links:verify
+
 echo "[preflight] running: pnpm run verify:dms-runtime-profile-contract"
 pnpm run verify:dms-runtime-profile-contract
 

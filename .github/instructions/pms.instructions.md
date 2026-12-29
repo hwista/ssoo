@@ -50,7 +50,7 @@ src/
 ```
 pages → templates → common → ui
   ↓
-hooks → lib/api → stores
+hooks → stores → lib/api
 ```
 
 - 상위 → 하위만 참조 가능
@@ -401,8 +401,8 @@ import { ProjectCard } from './ProjectCard';
 
 ## 관련 문서
 
-- [layout-system.md](../../docs/pms/design/layout-system.md) - 레이아웃 다이어그램, 치수 상세
-- [design-system.md](../../docs/pms/design/design-system.md) - LS CI/SSOO 색상 상세, 타이포그래피
-- [state-management.md](../../docs/pms/architecture/state-management.md) - 각 스토어 API 상세
-- [frontend-standards.md](../../docs/pms/architecture/frontend-standards.md) - 폴더 구조, React Query 패턴
-- [component-hierarchy.md](../../docs/pms/design/component-hierarchy.md) - 컴포넌트 레벨 상세
+- [layout-system.md](../../docs/pms/explanation/design/layout-system.md) - 레이아웃 다이어그램, 치수 상세
+- [design-system.md](../../docs/pms/explanation/design/design-system.md) - LS CI/SSOO 색상 상세, 타이포그래피
+- [state-management.md](../../docs/pms/explanation/architecture/state-management.md) - 각 스토어 API 상세
+- [frontend-standards.md](../../docs/pms/explanation/architecture/frontend-standards.md) - 폴더 구조, React Query 패턴
+- [component-hierarchy.md](../../docs/pms/explanation/design/component-hierarchy.md) - 컴포넌트 레벨 상세

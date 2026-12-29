@@ -210,7 +210,7 @@ SSOO는 **하이브리드 히스토리 관리**를 사용합니다:
 | `packages/database/src/extensions/` | Prisma Extension |
 | `apps/server/src/common/interceptors/` | Request Context 인터셉터 |
 
-상세 내용: [히스토리 관리 가이드](./history-management.md)
+상세 내용: [히스토리 관리 가이드](../../pms/guides/history-management.md)
 
 ---
 

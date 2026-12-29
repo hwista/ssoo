@@ -94,7 +94,8 @@ src/
 ├── lib/                   # 유틸리티
 ├── stores/                # Zustand 스토어
 ├── types/                 # 타입 정의
-└── server/                # 서버 레이어 (handlers, services)
+├── features/              # 기능 단위 묶음 (access, notifications)
+└── middleware.ts          # 인증 라우팅 미들웨어
 ```
 
 ---
@@ -104,7 +105,7 @@ src/
 ```
 pages → templates → common → ui
   ↓
-hooks → lib/api → stores
+hooks → stores → lib/api
 ```
 
 - 상위 → 하위만 참조
@@ -155,7 +156,7 @@ hooks → lib/api → stores
 
 ## 네이밍 규칙
 
-> **전역 규칙**: [copilot-instructions.md](.github/copilot-instructions.md) 참조
+> **전역 규칙**: [copilot-instructions.md](../copilot-instructions.md) 참조
 
 | 유형 | 규칙 | 예시 |
 |------|------|------|
@@ -167,32 +168,27 @@ hooks → lib/api → stores
 
 ---
 
-## 서버 레이어 패턴 (server/)
+## 서버 경계 패턴 (웹 route = 프록시)
 
-```typescript
-// ✅ Handler: 단순 라우팅, 로직은 서비스로 위임
-export async function GET(request: NextRequest) {
-  const result = await fileSystemService.getFileTree();
-  if (!result.success) {
-    return NextResponse.json({ error: result.error }, { status: 500 });
-  }
-  return NextResponse.json(result.data);
-}
+DMS 웹 앱에는 서버 로직 계층이 없다. 파일 시스템·Git·DB·AI 처리는 모두 NestJS `apps/server/src/modules/dms/`가 소유한다.
 
-// ✅ Service: BaseService 없이 단순 구조
-class FileSystemService {
-  async getFileTree(): Promise<ServiceResult<FileNode[]>> {
-    // 실제 로직만 구현
-  }
-}
-
-export const fileSystemService = new FileSystemService();
+```
+src/app/api/<기능>/route.ts → app/api/_shared/serverApiProxy → /api/dms/<기능> (NestJS Controller → Service)
 ```
 
-**왜 이 패턴인가:**
-- 불필요한 추상화 제거 → 코드 이해 용이
-- 싱글톤 export → 인스턴스 관리 단순화
-- 실제 사용 메서드만 → Dead Code 방지
+```typescript
+// ✅ route.ts: 요청의 인증 정보를 실어 서버로 전달하고 응답 형식만 맞춘다
+import { createServerApiProxyInit, createServerApiUrl } from '@/app/api/_shared/serverApiProxy';
+
+export async function GET(request: Request) {
+  const response = await fetch(createServerApiUrl('/dms/git'), createServerApiProxyInit(request));
+  // 응답 본문을 { success, data } → 화면 계약으로 변환만 한다
+}
+```
+
+- route.ts에는 업무 로직·권한 판정·`fs` 접근을 두지 않는다. 권한은 서버(`DmsFeatureGuard`, `DocumentAclService`)가 판정한다.
+- 서버 쪽 새 기능은 NestJS 모듈 패턴(Controller → Service, DI 주입)으로 만든다. `apps/server/src/modules/dms/runtime/`의 모듈 싱글턴(`contentService`, `gitService` 등)은 DI 도입 전 구조이며 새 코드에서 늘리지 않는다(코어 P3·P4에서 DI로 이전).
+- 2026-12-29 정정: 이전 문서의 "route → server/handlers → server/services" 3계층은 서버 이전 후 존재하지 않는다.
 
 ---
 
@@ -345,29 +341,9 @@ DMS의 핵심 에디터는 `CodeMirror 6` 기반 block editor입니다.
 
 ---
 
-## 파일 시스템 서비스
+## 파일 시스템 접근
 
-```typescript
-// server/services/fileSystemService.ts
-// ✅ 실제 파일 시스템 접근은 서버 사이드에서만
-// ✅ API Route를 통해 클라이언트에 데이터 제공
-
-class FileSystemService {
-  private basePath: string;
-
-  async getFileTree(): Promise<ServiceResult<FileNode[]>> {
-    // fs.readdir 등 사용
-  }
-
-  async readFile(path: string): Promise<ServiceResult<string>> {
-    // fs.readFile 사용
-  }
-
-  async writeFile(path: string, content: string): Promise<ServiceResult<void>> {
-    // fs.writeFile 사용
-  }
-}
-```
+- 문서·첨부 파일 시스템 접근은 서버 `modules/dms/runtime/file-system.service.ts`·`content.service.ts`가 담당한다. 웹은 `/api/files`·`/api/file`·`/api/content` 프록시 route로만 접근한다.
 
 ---
 
@@ -435,13 +411,13 @@ const tabId = await openTabWithConfirm({
 
 ### API 라우트 구조
 
-| 라우트 | 용도 | Handler |
+| 웹 프록시 라우트 | 용도 | 서버 모듈 (`apps/server/src/modules/dms/`) |
 |--------|------|---------|
-| `/api/doc-assist/` | 문서 작성 AI 보조 | `docAssist.handler.ts` |
-| `/api/templates/` | 템플릿 관리 | `template.handler.ts` |
-| `/api/ask/` | AI 질의응답 | `ai.handler.ts` |
-| `/api/search/` | AI 검색 | `ai.handler.ts` |
-| `/api/chat-sessions/` | 채팅 세션 관리 | `chatSessions.handler.ts` |
+| `/api/doc-assist/` | 문서 작성 AI 보조 | `doc-assist/` |
+| `/api/templates/` | 템플릿 관리 | `templates/` |
+| `/api/ask/` | AI 질의응답 | `ask/` |
+| `/api/search/` | AI 검색 | `search/` |
+| `/api/chat-sessions/` | 채팅 세션 관리 | `chat-sessions/` |
 
 ### 스트리밍 응답 처리
 

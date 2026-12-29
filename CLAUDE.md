@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 환경 요구사항
 
-- **Node.js** ≥ 20.0.0, **pnpm** ≥ 9.0.0
+- **Node.js** ≥ 22.13.0 (`package.json` engines), **pnpm** 11 (`packageManager: pnpm@11.13.1`)
 - **PostgreSQL** ≥ 15 (또는 로컬 Docker 전체 스택: `pnpm docker:up`)
 - 환경변수: `.env` 파일 참조 (아래 "데이터베이스 명령" 섹션)
 - Health check: `curl http://localhost:4000/api/health`
@@ -23,8 +23,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|-----|
 | 구조 | pnpm workspace + Turborepo |
 | 앱 | `apps/server` (NestJS, 4000), `apps/web/admin` (Next.js, 3000), `apps/web/bms` (Next.js, 3001), `apps/web/pms` (Next.js, 3002), `apps/web/dms` (Next.js, 3003), `apps/web/sns` (Next.js, 3004) |
-| 공유 패키지 | `packages/database` (Prisma), `packages/types`, `packages/web-auth`, `packages/web-shell` |
-| 아키텍처 | 모듈러 모놀리스 (도메인별 모듈 분리: common/pms/dms/sns) |
+| 공유 패키지 | `packages/database` (Prisma), `packages/types`, `packages/web-auth`, `packages/web-shell`, `packages/web-ui`, `packages/eslint-config` |
+| 아키텍처 | 모듈러 모놀리스 (도메인별 모듈 분리: common/pms/dms/sns/bms) |
 
 ---
 
@@ -99,7 +99,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 pages → templates → common → ui
   ↓
-hooks → lib/api → stores
+hooks → stores → lib/api
 ```
 
 - 상위 → 하위만 참조 가능
@@ -122,19 +122,18 @@ TabBar ↔ tab.store → ContentArea가 활성 탭의 컴포넌트 렌더링
 - 새 페이지 추가 시 `src/components/layout/ContentArea.tsx`의 `pageComponents` 맵에 lazy import를 등록
 - Zustand 스토어는 `auth.store.ts`, `tab.store.ts`, `menu.store.ts`, `sidebar.store.ts`, `layout.store.ts`, `confirm.store.ts`를 사용
 
-### DMS 서버 레이어 (3계층 위임)
+### DMS 서버 경계 (웹 route = 프록시)
 
 ```
-src/app/api/*/route.ts → server/handlers/*.handler.ts → server/services/*/
+apps/web/dms/src/app/api/*/route.ts → app/api/_shared/serverApiProxy → NestJS apps/server/src/modules/dms/*
 ```
 
-- API route는 handler 호출만 수행 (로직 금지)
-- Handler는 요청 파싱 + 서비스 위임 (비즈니스 로직 금지)
-- Service가 실제 비즈니스 로직 담당
+- DMS 웹 route는 서버로 전달하고 응답 형식만 맞춘다. 업무 로직·권한 판정·`fs` 접근은 서버 DMS 모듈이 소유한다.
+- 서버 `modules/dms/runtime/`의 모듈 싱글턴은 DI 도입 전 구조이며 새 코드에서 늘리지 않는다(코어 P3·P4에서 DI 이전)
 
 ### 데이터베이스 (Multi-Schema Prisma)
 
-- PostgreSQL 4개 스키마: `common`, `pms`, `dms`, `sns`
+- PostgreSQL 5개 스키마: `common`, `pms`, `dms`, `sns`, `bms`
 - 히스토리 테이블 패턴: 주 테이블 `cm_code` → 이력 테이블 `cm_code_h` (historySeq 복합 PK)
 - 공통 감사 컬럼: `createdBy`, `createdAt`, `updatedBy`, `updatedAt`
 - DB 테이블 네이밍은 `{스키마접두사}_{도메인}_m` 패턴을 사용
@@ -144,7 +143,7 @@ src/app/api/*/route.ts → server/handlers/*.handler.ts → server/services/*/
 ### 서버 아키텍처 핵심
 
 - `DatabaseService`는 Prisma 래퍼이며 Controller에서 직접 Prisma를 사용하지 않음
-- 도메인 모듈은 `modules/common/`, `modules/pms/`, `modules/sns/`, `modules/dms/` 구조를 따른다
+- 도메인 모듈은 `modules/common/`, `modules/pms/`, `modules/sns/`, `modules/dms/`, `modules/bms/` 구조를 따른다
 - 인증은 `JwtAuthGuard`, `RolesGuard`, `@CurrentUser()`, `@Public()` 패턴을 사용
 - `GlobalHttpExceptionFilter`, `RequestContextInterceptor`, 전역 `ValidationPipe`를 기본 전제로 한다
 - 모든 엔드포인트는 `/api` prefix를 사용하고, OpenAPI 스펙은 `/api/openapi.json`에서 제공한다
@@ -267,6 +266,7 @@ pnpm install
 | 전체 타입 체크 | `pnpm typecheck` (turbo, 11개 워크스페이스) |
 | lint 프리셋 점검 | `pnpm verify:lint-presets` |
 | 규칙 레지스트리 점검/생성 | `pnpm rules:verify` / `pnpm rules:write` |
+| 문서 상대 링크 점검 (기준선) | `pnpm docs:links:verify` (해소 후 `node scripts/verify-doc-links.mjs --prune`) |
 | 의존성 감사 기준선 | `pnpm security:audit:baseline` |
 | 린트 | `pnpm lint` |
 | Production 의존성 감사 | `pnpm security:audit` |
@@ -321,7 +321,7 @@ pnpm install
 - 정식 게이트는 GitLab `development` push의 verify 단계 하나다: `pnpm run verify:gitlab-pipeline && pnpm run verify:core` (`scripts/ci/run-app-job.sh`).
 - `pnpm verify:core` = preflight → `verify:lint-presets` → 전체 lint → 전체 `typecheck` → 서버 시험 → `db:contract:test` → `docs:verify`. 로컬에서도 같은 명령으로 확인한다.
 - GitHub(origin)는 개인 백업 push 전용이며 워크플로 트리거를 두지 않는다. GitLab은 사내망에서만 닿으므로 사외에서는 `codex:workspace-publish`가 GitHub만 push하고, 사내에서 같은 명령을 다시 실행해 GitLab에 반영한다(`docs/common/guides/git-remotes.md`). 한 번도 실행되지 않던 `.github/workflows/pr-validation.yml`은 2026-12-29 삭제했다(`.github/workflows/`에는 수동 실행용 `ai-rag-runtime.yml`만 남음).
-- 기존 위반은 기준선으로 관리한다: ESLint `eslint-suppressions.json`(워크스페이스별), 의존성 감사 `.github/standards/audit-baseline.json`. 기준선은 줄어들기만 하며, 해소한 위반을 기준선에서 지우지 않아도 실패한다(`eslint --prune-suppressions`, `node scripts/verify-audit-baseline.mjs --prune`).
+- 기존 위반은 기준선으로 관리한다: ESLint `eslint-suppressions.json`(워크스페이스별), 의존성 감사 `.github/standards/audit-baseline.json`, 깨진 문서 링크 `.github/standards/doc-links-baseline.json`. 기준선은 줄어들기만 하며, 해소한 위반을 기준선에서 지우지 않아도 실패한다(`eslint --prune-suppressions`, `node scripts/verify-audit-baseline.mjs --prune`).
 
 ---
 

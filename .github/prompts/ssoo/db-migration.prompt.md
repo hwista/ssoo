@@ -152,6 +152,6 @@ pnpm --filter @ssoo/database db:generate
 
 ## 관련 문서
 
-- [database.instructions.md](../instructions/database.instructions.md) - DB 개발 규칙
-- [database-guide.md](../../docs/common/guides/database-guide.md) - DB 가이드
-- [rules.md](../../docs/common/guides/rules.md) - DB 네이밍 규칙
+- [database.instructions.md](../../instructions/database.instructions.md) - DB 개발 규칙
+- [database-guide.md](../../../docs/common/guides/database-guide.md) - DB 가이드
+- [rules.md](../../../docs/common/guides/rules.md) - DB 네이밍 규칙

@@ -30,16 +30,18 @@ applyTo: "apps/**/tests/**,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx
 ## 테스트 파일 구조
 
 ```
-tests/
-├── unit/                  # 단위 테스트
-│   ├── services/          # 서비스 테스트
-│   ├── utils/             # 유틸리티 테스트
-│   └── hooks/             # 훅 테스트
-├── integration/           # 통합 테스트
-│   └── api/               # API 엔드포인트 테스트
-└── e2e/                   # E2E 테스트 (Playwright)
-    └── flows/             # 사용자 플로우 테스트
+apps/server/
+├── src/**/*.spec.ts        # 대상 파일 옆 단위 시험 (Jest, roots: src + test)
+└── test/                   # 서버 시험: 도메인별 폴더(common/, dms/ ...), fixtures/
+automation/
+├── tests/e2e/              # 브라우저 E2E (Playwright, automation/playwright.config.ts)
+├── tests/ci/               # CI·파이프라인·DB 초기화 계약 시험 (node --test, sh)
+└── tests/storage/          # 저장소 정리 작업 시험
+packages/database/scripts/*.test.mjs  # DB 계약 시험 (`pnpm db:contract:test`, TC-DB-*)
 ```
+
+- 웹앱과 공용 웹 패키지에는 아직 단위 시험 체계가 없다(Testing Library 미설치). 도입 시 이 절을 먼저 갱신한다.
+- 2026-12-29 정정: 이전의 `tests/unit|integration|e2e` 구조는 실제로 존재하지 않는다.
 
 ---
 
@@ -177,7 +179,7 @@ describe('AuthController (e2e)', () => {
 
 ## 프론트엔드 테스트
 
-### 컴포넌트 테스트 (React Testing Library)
+### 컴포넌트 테스트 (React Testing Library, 도입 시 기준 — 현재 미설치)
 
 ```typescript
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -277,31 +279,10 @@ Jest 미도입 시 수동 테스트 문서 형식:
 
 ---
 
-## CI/CD 통합 (GitHub Actions)
+## CI 통합
 
-```yaml
-# .github/workflows/test.yml
-name: Test
-
-on:
-  pull_request:
-    branches: [main, develop]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'pnpm'
-      
-      - run: pnpm install
-      - run: pnpm test
-      - run: pnpm test:e2e
-```
+- 정식 게이트는 GitLab `development` push의 verify 단계다: `pnpm run verify:gitlab-pipeline && pnpm run verify:core`(서버 Jest·DB 계약 시험 포함, `scripts/ci/run-app-job.sh`). GitHub Actions 트리거는 두지 않는다(`CORE-GATE-01`).
+- 브라우저 E2E(`automation/tests/e2e`)는 게이트에 들어 있지 않으며 런칭 증거 수집 때 실행한다.
 
 ---
 

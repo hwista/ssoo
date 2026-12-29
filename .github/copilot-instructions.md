@@ -189,14 +189,14 @@ packages/*    -> never import apps/*
 ### 서버 요청/응답 흐름
 
 - `apps/server/src/main.ts`는 `/api` 전역 prefix, CORS, `ValidationPipe`, `/api/openapi.json` 노출을 설정합니다.
-- `apps/server/src/app.module.ts`는 `CommonModule`, `PmsModule`, `SnsModule`, `DmsModule`을 조합하고 `RequestContextInterceptor`, `GlobalHttpExceptionFilter`, `ThrottlerGuard`를 전역 등록합니다.
+- `apps/server/src/app.module.ts`는 `CommonModule`, `PmsModule`, `SnsModule`, `DmsModule`, `BmsModule`을 조합하고 `RequestContextInterceptor`, `GlobalHttpExceptionFilter`, `ThrottlerGuard`를 전역 등록합니다.
 - 일반적인 백엔드 호출 경로는 **Controller -> Service -> DatabaseService** 입니다.
 - `DatabaseService`는 `@ssoo/database`의 `createPrismaClient()`를 감싸며, 새 모델 접근은 보통 `db.client.<model>` 패턴을 사용합니다.
 - `apps/server/src/common/responses.ts`의 `success`, `paginated`, `error`, `notFound`, `deleted`가 공통 응답 모양의 기준입니다.
 
 ### Prisma Client Extensions
 
-- DB는 Prisma multi-schema(`common`, `pms`, `dms`, `sns`)를 사용합니다. 도메인 스키마 사이 직접 FK 대신 애플리케이션 레벨 조인을 유지하고(도메인 → `common` FK만 허용, 시험 TC-DB-14), 새 영속 모델은 필요 시 원본 테이블과 `_h` 히스토리 테이블/트리거를 함께 다룹니다.
+- DB는 Prisma multi-schema(`common`, `pms`, `dms`, `sns`, `bms`)를 사용합니다. 도메인 스키마 사이 직접 FK 대신 애플리케이션 레벨 조인을 유지하고(도메인 → `common` FK만 허용, 시험 TC-DB-14), 새 영속 모델은 필요 시 원본 테이블과 `_h` 히스토리 테이블/트리거를 함께 다룹니다.
 - `packages/database/src/index.ts`의 `createPrismaClient()`는 현재 **`commonColumnsExtension`만 기본 적용**합니다.
 - `RequestContextInterceptor`는 요청별 `userId`, `source`, `transactionId`를 `AsyncLocalStorage`에 넣고, `commonColumnsExtension`이 이를 읽어 `createdBy`, `updatedBy`, `lastSource`, `lastActivity`, `transactionId`를 자동 세팅합니다.
 - soft delete·활성 필터 Extension은 적용된 곳이 없어 2026-12-29 삭제했습니다. 삭제와 `isActive` 조회 조건은 각 서비스 쿼리에서 명시합니다.

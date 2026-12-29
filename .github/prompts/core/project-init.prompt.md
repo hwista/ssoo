@@ -243,8 +243,8 @@ templates/copilot-instructions/dotnet.md
 
 ## 관련 문서
 
-- [01-new-project.md](../guides/01-new-project.md) - 전체 프로젝트 시작 가이드
-- [03-tech-stack.md](../guides/03-tech-stack.md) - 기술 스택 선정 가이드
+- [01-new-project.md](../../guides/01-new-project.md) - 전체 프로젝트 시작 가이드
+- [03-tech-stack.md](../../guides/03-tech-stack.md) - 기술 스택 선정 가이드
 - `templates/` - 폴더 구조 및 설정 템플릿
 
 ---

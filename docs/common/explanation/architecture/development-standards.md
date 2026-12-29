@@ -20,7 +20,7 @@
 
 > **📌 정본 참조**: 개발 프로세스 상세 규칙은 **깃헙독스**를 참조하세요.
 >
-> - [copilot-instructions.md](../../../.github/copilot-instructions.md) - 작업 순서, 완료 조건, 문서-코드 동기화
+> - [copilot-instructions.md](../../../../.github/copilot-instructions.md) - 작업 순서, 완료 조건, 문서-코드 동기화
 > - [workflow-process.md](workflow-process.md) - 상세 워크플로우
 
 ---
@@ -71,8 +71,8 @@
 
 ```
 templates → common → ui       (위에서 아래로)
-pages → hooks → lib/api       (위에서 아래로)
-hooks → stores → types        (위에서 아래로)
+pages → hooks → stores → lib/api   (위에서 아래로, hooks는 lib/api 직접 호출 가능)
+lib/api → types                     (lib/api는 stores·hooks를 참조하지 않음)
 ```
 
 **금지된 의존성:**
@@ -427,8 +427,8 @@ useQuery({
 
 > **📌 정본 참조**: 이 원칙들은 **깃헙독스**에서 관리됩니다.
 >
-> - [copilot-instructions.md](../../../.github/copilot-instructions.md) - 증거 기반 작업, 승인 프로세스
-> - [copilot-instructions.md#구현-전-gate-체크](../../../.github/copilot-instructions.md) - Simplicity/Anti-Abstraction/Integration Gate
+> - [copilot-instructions.md](../../../../.github/copilot-instructions.md) - 증거 기반 작업, 승인 프로세스
+> - [copilot-instructions.md#구현-전-gate-체크](../../../../.github/copilot-instructions.md) - Simplicity/Anti-Abstraction/Integration Gate
 
 ---
 
@@ -456,22 +456,25 @@ useQuery({
 
 - Prisma 접근은 새 코드에서 db.client.<model> 사용을 권장합니다. 기존 db.user 등 getter는 호환용입니다.
 - ID는 BigInt로 저장하고, API 응답에서는 문자열로 직렬화합니다.
-- 헬퍼: pps/server/src/common/utils/bigint.util.ts (	oBigInt, 	oIdString, serializeBigIntShallow).
+- 헬퍼: `apps/server/src/common/utils/bigint.util.ts` (`toBigInt`, `toIdString`, `serializeBigIntShallow`).
 - DTO/응답 타입은 @ssoo/types에 정의한 후 컨트롤러에서 직렬화해 반환합니다.
 
 
 ## 모듈 경계 강제 (ESLint)
 
-- 규칙: pms 모듈이 common을 참조하는 것만 허용, common → pms 참조 금지.
-- 도구: eslint-plugin-import의 import/no-restricted-paths로 계층 위반 시 lint 오류.
-- 위치: pps/server/eslint.config.mjs (zones 설정).
-- CI/프리커밋: pnpm --filter server lint에서 위반 시 실패.
+- 규칙(`CORE-BND-03`·`CORE-BND-04`): 서버 `common` 모듈은 도메인 모듈(pms·dms·sns·bms)을 참조하지 않는다. 도메인 모듈끼리는 서로의 내부를 직접 참조하지 않는다. 도메인 → `common` 참조만 허용한다.
+- 도구: `eslint-plugin-import`의 `import/no-restricted-paths`(TypeScript resolver 연결).
+- 위치: `apps/server/eslint.config.mjs`. 기존 위반은 `apps/server/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다.
+- 게이트: `pnpm verify:core`(GitLab verify와 동일)의 전체 lint에서 위반 시 실패.
+- 2026-12-29 정정: 이전 문서의 "pms → common만 허용"과 달리 실제 설정은 방향이 반대였고 resolver가 없어 위반을 잡지 못했다.
+
 ---
 
 ## Changelog
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-29 | 의존성 방향을 실제 코드(stores → lib/api)에 맞추고, 깨진 bigint 헬퍼 경로와 서버 모듈 경계 서술을 실제 설정에 맞춰 정정 |
 | 2026-02-05 | 증거 기반/Gate 체크 섹션을 깃헙독스 정본 참조로 대체 (중복 제거) |
 | 2026-02-05 | 개발 프로세스 섹션을 깃헙독스 참조로 대체 (중복 제거), 깨진 이모지 수정 |
 | 2026-02-04 | Gate 체크 시스템, 증거 기반 작업 원칙 추가 |

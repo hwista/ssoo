@@ -164,7 +164,7 @@ modules/dms/                   # 비어있음 - 향후 구현
 
 ### ESLint 강제
 
-[eslint.config.mjs](../../../apps/server/eslint.config.mjs)에서 모듈 경계를 린트 규칙으로 강제합니다:
+[eslint.config.mjs](../../../../apps/server/eslint.config.mjs)에서 모듈 경계를 린트 규칙으로 강제합니다:
 
 ```javascript
 'import/no-restricted-paths': [
@@ -247,7 +247,7 @@ handleProjectCreated(payload: ProjectCreatedEvent) {
 | `pms` | `pms` | `cm_*`, `pr_*` | 27개 |
 | `dms` | `dms` | `dm_*` | 0개 (예정) |
 
-자세한 내용은 [database README](../../../packages/database/README.md) 참조.
+자세한 내용은 [database README](../../../../packages/database/README.md) 참조.
 
 ---
 
@@ -328,7 +328,7 @@ model NewEntity {
 
 - [tech-stack.md](./tech-stack.md) - 기술 스택 개요
 - [development-standards.md](./development-standards.md) - 개발 표준
-- [database README](../../../packages/database/README.md) - DB 스키마 상세
+- [database README](../../../../packages/database/README.md) - DB 스키마 상세
 - [auth-system.md](./auth-system.md) - 인증 시스템
 
 ---

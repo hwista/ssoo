@@ -41,7 +41,7 @@ applyTo: "packages/database/**"
 | 유형 | 패턴 | 예시 |
 |------|------|------|
 | 마스터 | `{접두사}_{도메인}_m` | `cm_user_m`, `pr_project_m` |
-| 상세 | `{접두사}_{도메인}_d` | `pr_task_d` |
+| 상세 | `{접두사}_{도메인}_d` | `pr_project_request_d` |
 | 히스토리 | `{원본}_h` | `pr_project_m_h` |
 | 관계 | `{테이블1}_{테이블2}_r` | `cm_user_role_r` |
 

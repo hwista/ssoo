@@ -92,7 +92,7 @@ SSOO 프로젝트의 표준 개발 작업 프로세스입니다.
 
 > **📌 정본 참조**: 커밋 컨벤션 상세 규칙은 **깃헙독스**를 참조하세요.
 >
-> - [copilot-instructions.md](../../../.github/copilot-instructions.md#-커밋-메시지-규칙)
+> - [copilot-instructions.md](../../../../.github/copilot-instructions.md#-커밋-메시지-규칙)
 
 ### 간략 형식
 
@@ -212,8 +212,8 @@ npx --no -- commitlint --edit "$1"
 ## 관련 문서
 
 - [개발 표준](./development-standards.md)
-- [프론트엔드 표준](../../pms/explanation/architecture/frontend-standards.md) - PMS 프론트엔드 표준
-- [DB 규칙](../guides/rules.md)
+- [프론트엔드 표준](../../../pms/explanation/architecture/frontend-standards.md) - PMS 프론트엔드 표준
+- [DB 규칙](../../guides/rules.md)
 
 ---
 

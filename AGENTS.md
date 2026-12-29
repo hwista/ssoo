@@ -1,7 +1,7 @@
 # SSOO Codex Agent Entry
 
 > 최종 업데이트: 2026-07-16
-> 범위: SSOO 모노레포 전체 (`/home/hwista/src/ssoo`)
+> 범위: SSOO 모노레포 전체 (저장소 루트)
 
 ## 목적
 

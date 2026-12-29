@@ -464,15 +464,15 @@ pnpm --filter @ssoo/database build
 
 | 문서 | 경로 | 설명 |
 |------|------|------|
-| **개발 가이드** | [docs/pms/getting-started.md](docs/pms/getting-started.md) | 개발 환경 설정 가이드 |
+| **개발 가이드** | [docs/getting-started.md](docs/getting-started.md) | 개발 환경 설정 가이드 |
 | **진행 상황** | [docs/pms/planning/backlog.md](docs/pms/planning/backlog.md) | Phase별 태스크 및 완료 현황 |
-| **UI 설계** | [docs/pms/design/README.md](docs/pms/design/README.md) | 페이지 레이아웃, 보안, 디자인 시스템 |
-| **디자인 시스템** | [docs/pms/design/design-system.md](docs/pms/design/design-system.md) | 타이포그래피, 색상, 버튼 표준 |
+| **UI 설계** | [docs/pms/explanation/design/README.md](docs/pms/explanation/design/README.md) | 페이지 레이아웃, 보안, 디자인 시스템 |
+| **디자인 시스템** | [docs/pms/explanation/design/design-system.md](docs/pms/explanation/design/design-system.md) | 타이포그래피, 색상, 버튼 표준 |
 | 서비스 정의 | [docs/README.md](docs/README.md) | 서비스 컨셉, 핵심 개념, MVP 로드맵 |
-| DB 설계 규칙 | [docs/pms/guides/rules.md](docs/pms/guides/rules.md) | 테이블 네이밍, 컬럼 규칙 |
-| DB 가이드 | [docs/pms/guides/database-guide.md](docs/pms/guides/database-guide.md) | 데이터베이스 사용 가이드 |
-| 업무 흐름 | [docs/pms/domain/workflows/](docs/pms/domain/workflows/) | 프로젝트 라이프사이클, 인증 흐름 등 |
-| 액션 명세 | [docs/pms/domain/actions/](docs/pms/domain/actions/) | 로그인, 프로젝트 관리 등 상세 명세 |
+| DB 설계 규칙 | [docs/common/guides/rules.md](docs/common/guides/rules.md) | 테이블 네이밍, 컬럼 규칙 |
+| DB 가이드 | [docs/common/guides/database-guide.md](docs/common/guides/database-guide.md) | 데이터베이스 사용 가이드 |
+| 업무 흐름 | [docs/pms/explanation/domain/workflows/](docs/pms/explanation/domain/workflows/) | 프로젝트 라이프사이클, 인증 흐름 등 |
+| 액션 명세 | [docs/pms/explanation/domain/actions/](docs/pms/explanation/domain/actions/) | 로그인, 프로젝트 관리 등 상세 명세 |
 
 ---
 
@@ -510,8 +510,8 @@ pnpm --filter @ssoo/database build
 
 ### 관련 문서
 
-- [디자인 시스템 가이드](docs/pms/ui-design/design-system.md) - 상세 가이드 및 코드 예시
-- [UI Design 문서](docs/pms/ui-design/README.md) - 전체 UI 설계 문서
+- [디자인 시스템 가이드](docs/pms/explanation/design/design-system.md) - 상세 가이드 및 코드 예시
+- [UI Design 문서](docs/pms/explanation/design/README.md) - 전체 UI 설계 문서
 
 ---
 
@@ -543,8 +543,8 @@ Role: admin
 
 ### 관련 문서
 
-- [사용자 인증 워크플로우](docs/pms/domain/workflows/user_authentication.md)
-- [로그인 액션 상세](docs/pms/domain/actions/user_login.md)
+- [사용자 인증 워크플로우](docs/pms/explanation/domain/workflows/user-authentication.md)
+- [로그인 액션 상세](docs/pms/explanation/domain/actions/user-login.md)
 
 ---
 

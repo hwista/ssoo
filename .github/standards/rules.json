@@ -335,6 +335,19 @@
       "note": "웹앱·패키지는 경고, 서버는 --max-warnings 0"
     },
     {
+      "id": "CORE-HYG-04",
+      "category": "hygiene",
+      "statement": "저장소 마크다운의 상대 링크는 저장소에 올라간 파일·폴더를 가리킨다(로컬 증거 폴더 `output/`·`_archive`·`.github/templates` 제외).",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "docs:links:verify"
+        }
+      ],
+      "note": "도입 시점 깨진 링크 68건은 기준선(.github/standards/doc-links-baseline.json), 줄어들기만 한다"
+    },
+    {
       "id": "CORE-GATE-01",
       "category": "gate",
       "statement": "정식 게이트는 GitLab `development` verify의 `pnpm verify:core`다. GitHub는 개인 백업 push 전용이다.",

@@ -16,7 +16,7 @@ SSOO 프로젝트의 프론트엔드 표준을 따라 일관된 컴포넌트를 
 ```
 pages → templates → common → ui
   ↓
-hooks → lib/api → stores
+hooks → stores → lib/api
 ```
 
 | 레이어 | 위치 | 최대 라인 | 역할 |
@@ -154,6 +154,6 @@ import { ProjectCard } from './ProjectCard';
 
 ## 관련 문서
 
-- [pms.instructions.md](../instructions/pms.instructions.md) - PMS 개발 규칙
-- [dms.instructions.md](../instructions/dms.instructions.md) - DMS 개발 규칙
-- [ui-components.md](../../docs/pms/design/ui-components.md) - UI 컴포넌트 문서
+- [pms.instructions.md](../../instructions/pms.instructions.md) - PMS 개발 규칙
+- [dms.instructions.md](../../instructions/dms.instructions.md) - DMS 개발 규칙
+- [ui-components.md](../../../docs/pms/explanation/design/ui-components.md) - UI 컴포넌트 문서

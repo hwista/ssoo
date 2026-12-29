@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — 규칙 문서와 코드 불일치 정정(P1), 문서 링크 검사 도입
+
+- **docs:** DMS 문서 세 곳(`.github`·`.codex` 인스트럭션, `apps/web/dms/CLAUDE.md`)과 루트 `CLAUDE.md`의 "route → server/handlers → server/services" 3계층 서술을 실제 구조(웹 route는 `_shared/serverApiProxy` 프록시, 로직은 NestJS `modules/dms`)로 바꿨다. DMS 폴더 구조에서 없는 `server/`를 지우고 `features/`·`middleware.ts`를 넣었다.
+- **docs:** 레이어 방향을 실제 측정값(웹앱 5개 모두 `lib/api`→`stores` 0건, `stores`→`lib/api` 13건)에 맞춰 `hooks → stores → lib/api`로 정정했다(8개 문서).
+- **docs:** Node·pnpm 요구 버전(22.13+, pnpm 11), BMS 누락(모듈·스키마·패키지·타입), 서버 예시 코드(`PrismaService`→`DatabaseService`, 컨트롤러별 `JwtAuthGuard`→전역 `APP_GUARD` + `@Public()`), DB 접두사 표(중복 `common` 행 제거, `bms_`·`sns_` 추가, `cm_customer_m` 예외), 테스트 구조(없는 `tests/unit|integration|e2e` → 실제 `apps/server/test`·`automation/tests`), development-standards의 깨진 헬퍼 경로와 거꾸로 적힌 모듈 경계 서술, 옛 이름(CRM)·옛 개인 경로를 정정했다.
+- **docs:** 규칙·안내 문서의 깨진 상대 링크를 실제 위치로 고쳤다(인스트럭션·에이전트·프롬프트·README 등 약 40건).
+- **ci:** `scripts/verify-doc-links.mjs`(`pnpm docs:links:verify`, `CORE-HYG-04`)를 추가하고 preflight에 연결했다. 대상 존재는 `git ls-files` 기준으로 판정해 로컬과 CI 결과가 같다. 로컬 증거 폴더 `output/`, `_archive`, `.github/templates`는 제외한다. 도메인 문서·CHANGELOG 이력에 남은 68건은 기준선으로 두고 줄어들기만 하게 했다.
+
 ## 2026-12-29 — DMS Git 조회 권한 보완
 
 - **server(dms):** Git 변경 목록(`GET /api/dms/git`, `status` 액션)이 읽기 권한 없는 문서의 경로까지 돌려주던 것을, 읽을 수 있는 문서만 돌려주도록 바꿨다. 이름 변경은 이전·새 경로를 모두 읽을 수 있어야 보인다.

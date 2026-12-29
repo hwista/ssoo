@@ -22,10 +22,10 @@ src/
     │   ├── auth/
     │   ├── user/
     │   └── health/
-    └── pms/                   # PMS 도메인
-        ├── project/
-        ├── menu/
-        └── pms.module.ts
+    ├── pms/                   # PMS 도메인 (project, menu, ...)
+    ├── dms/                   # DMS 도메인 (문서·Git·협업·AI)
+    ├── sns/                   # SNS 도메인
+    └── bms/                   # BMS 도메인 (영업기회·견적·계약)
 ```
 
 ---
@@ -80,15 +80,15 @@ export class ProjectController {
 ## Service 패턴
 
 ```typescript
-// ✅ 표준: PrismaService 주입, 비즈니스 로직만 포함
+// ✅ 표준: DatabaseService 주입(Prisma 래퍼), 비즈니스 로직만 포함. Controller는 DatabaseService를 직접 쓰지 않는다.
 @Injectable()
 export class ProjectService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   async findAll(query: FindProjectsDto) {
     const { page = 1, pageSize = 20, ...filters } = query;
-    
-    return this.prisma.prProjectM.findMany({
+
+    return this.db.client.project.findMany({
       where: this.buildWhereClause(filters),
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -97,24 +97,15 @@ export class ProjectService {
   }
 
   async findOne(id: string) {
-    const project = await this.prisma.prProjectM.findUnique({
+    const project = await this.db.client.project.findUnique({
       where: { id: BigInt(id) },
     });
-    
+
     if (!project) {
       throw new NotFoundException(`Project ${id} not found`);
     }
-    
-    return project;
-  }
 
-  async create(dto: CreateProjectDto) {
-    return this.prisma.prProjectM.create({
-      data: {
-        ...dto,
-        createdBy: dto.userId,
-      },
-    });
+    return project;
   }
 }
 ```
@@ -164,16 +155,20 @@ export class FindProjectsDto {
 ## 인증/인가 패턴
 
 ```typescript
-// ✅ JwtAuthGuard 사용
+// ✅ JwtAuthGuard는 app.module에 APP_GUARD로 전역 등록돼 있다. 컨트롤러마다 붙이지 않는다.
 @Controller('projects')
-@UseGuards(JwtAuthGuard)
 export class ProjectController {
-  // ...
+  // 인증 필요(기본)
 }
 
-// ✅ 역할 기반 접근 제어
+// ✅ 인증 없이 여는 라우트만 명시
+@Public()
+@Post('login')
+login() {}
+
+// ✅ 역할 기반 접근 제어: RolesGuard는 필요한 컨트롤러에 붙이고 @Roles로 역할 지정
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles('admin')
 export class AdminController {
   // ...
@@ -181,8 +176,8 @@ export class AdminController {
 
 // ✅ 현재 사용자 가져오기
 @Get('me')
-async getMe(@CurrentUser() user: JwtPayload) {
-  return this.userService.findOne(user.sub);
+async getMe(@CurrentUser() user: TokenPayload) {
+  return this.userService.findOne(user.userId);
 }
 ```
 
@@ -374,5 +369,5 @@ logger.log(`JWT Token: ${token}`);         // 절대 금지
 ## 관련 문서
 
 - [api-guide.md](../../docs/common/guides/api-guide.md) - API 응답 형식, 에러 코드 상세
-- [auth-system.md](../../docs/common/architecture/auth-system.md) - 인증 흐름 다이어그램, 클라이언트 구현
-- [security-standards.md](../../docs/common/architecture/security-standards.md) - 보안 체크리스트 상세
+- [auth-system.md](../../docs/common/explanation/architecture/auth-system.md) - 인증 흐름 다이어그램, 클라이언트 구현
+- [security-standards.md](../../docs/common/explanation/architecture/security-standards.md) - 보안 체크리스트 상세

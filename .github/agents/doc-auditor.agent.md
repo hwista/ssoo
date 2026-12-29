@@ -129,5 +129,5 @@ grep -rh "from '@" [backend-path]/src/ | sort | uniq
 
 ## 관련 문서
 
-- [docs-management.md](../../docs/common/architecture/docs-management.md) - 문서 관리 규칙
-- [refactoring-audit.prompt.md](../prompts/refactoring-audit.prompt.md) - 리팩토링 감사
+- [docs-management.md](../../docs/common/explanation/architecture/docs-management.md) - 문서 관리 규칙
+- [refactor.prompt.md](../prompts/core/refactor.prompt.md) - 리팩토링 감사

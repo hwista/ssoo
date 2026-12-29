@@ -18,10 +18,10 @@ src/
 ├── common/                    # 공용 유틸 (decorators, guards, filters)
 └── modules/
     ├── common/                # 공용 도메인 (auth, user, health)
-    └── pms/                   # PMS 도메인
-        ├── project/
-        ├── menu/
-        └── pms.module.ts
+    ├── pms/                   # PMS 도메인
+    ├── dms/                   # DMS 도메인
+    ├── sns/                   # SNS 도메인
+    └── bms/                   # BMS 도메인
 ```
 
 ## Controller 패턴
@@ -44,13 +44,13 @@ export class ProjectController {
 ## Service 패턴
 
 ```typescript
-// PrismaService 주입, 비즈니스 로직만 포함
+// DatabaseService 주입(Prisma 래퍼), 비즈니스 로직만 포함. Controller는 DatabaseService를 직접 쓰지 않는다.
 @Injectable()
 export class ProjectService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   async findAll(query: FindProjectsDto) {
-    return this.prisma.prProjectM.findMany({ /* ... */ });
+    return this.db.client.project.findMany({ /* ... */ });
   }
 }
 ```
@@ -73,7 +73,7 @@ export class CreateProjectDto {
 
 ## 인증/인가 패턴
 
-- `JwtAuthGuard` 사용, 역할 기반 접근 제어(`RolesGuard`)
+- `JwtAuthGuard`는 `APP_GUARD`로 전역 등록(컨트롤러마다 붙이지 않음), 인증 예외는 `@Public()`, 역할 제한은 `@UseGuards(RolesGuard)` + `@Roles()`
 - `@CurrentUser()` 데코레이터로 현재 사용자 주입
 - Access Token 15분, Refresh Token 7일
 

@@ -24,16 +24,12 @@ applyTo: "packages/types/**"
 ```
 packages/types/
 ├── src/
-│   ├── index.ts            # 메인 엔트리 (re-export)
-│   ├── common/
-│   │   ├── index.ts        # common 엔트리
-│   │   ├── user.ts         # User, UserRole 등
-│   │   └── api.ts          # ApiResponse, Pagination
-│   └── pms/
-│       ├── index.ts        # pms 엔트리
-│       ├── project.ts      # Project 타입
-│       ├── menu.ts         # Menu 타입
-│       └── code.ts         # Code 타입
+│   ├── index.ts            # 메인 엔트리 (도메인 엔트리 명시 re-export)
+│   ├── common/             # 인증·권한·조직·API 응답·AI·알림 등 공통 계약
+│   ├── pms/                # PMS 업무 계약
+│   ├── dms/                # DMS 문서·협업 계약
+│   ├── sns/                # SNS 계약
+│   └── bms/                # BMS 영업·견적·계약 계약
 ├── dist/                   # 빌드 결과물
 └── package.json
 ```
@@ -210,7 +206,7 @@ export interface Pagination {
 3. **런타임 코드 포함** - 순수 타입만 정의
 4. **ID를 number/BigInt로 정의** - string 사용
 5. **Date 객체 사용** - ISO 8601 문자열 사용
-6. **순환 참조** - common ↔ pms 상호 참조 금지
+6. **순환 참조** - common ↔ 도메인(pms·dms·sns·bms) 상호 참조 금지, common은 도메인 타입을 import하지 않음
 
 ---
 
@@ -219,12 +215,12 @@ export interface Pagination {
 | 프로젝트 | Import |
 |----------|--------|
 | apps/server | `@ssoo/types` (workspace:*) |
-| apps/web/pms | `@ssoo/types` (workspace:*) |
-| apps/web/dms | `@ssoo/types` (workspace:*) |
+| apps/web/admin·bms·pms·dms·sns | `@ssoo/types` (workspace:*) |
+| packages/web-auth·web-shell | `@ssoo/types` (workspace:*) |
 
 ---
 
 ## 관련 문서
 
 **아키텍처**:
-- [Types 패키지 명세서](../../docs/common/architecture/types-package-spec.md) - Export 구조, 의존성, 스크립트
+- [Types 패키지 명세서](../../docs/common/explanation/architecture/types-package-spec.md) - Export 구조, 의존성, 스크립트

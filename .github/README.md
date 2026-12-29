@@ -76,8 +76,8 @@
 > 새 프로젝트에서는 이 섹션을 프로젝트에 맞게 수정하세요.
 
 <!-- SSOO-SPECIFIC-START -->
-- [시스템 아키텍처](../docs/common/architecture/)
-- [도메인 명세](../docs/pms/domain/)
+- [시스템 아키텍처](../docs/common/explanation/architecture/)
+- [도메인 명세](../docs/pms/explanation/domain/)
 - [API 참조](../docs/common/reference/api/)
 <!-- SSOO-SPECIFIC-END -->
 

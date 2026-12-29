@@ -133,5 +133,5 @@
 
 - [copilot-instructions.md](../copilot-instructions.md) - 전역 규칙
 - [server.instructions.md](../instructions/server.instructions.md) - 백엔드
-- [web.instructions.md](../instructions/web.instructions.md) - 프론트엔드
+- [pms.instructions.md](../instructions/pms.instructions.md) · [dms.instructions.md](../instructions/dms.instructions.md) · [sns.instructions.md](../instructions/sns.instructions.md) - 프론트엔드
 - [database.instructions.md](../instructions/database.instructions.md) - 데이터베이스

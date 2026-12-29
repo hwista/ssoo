@@ -25,16 +25,18 @@ applyTo: "**/*.{test,spec}.*"
 ## 테스트 파일 구조
 
 ```
-tests/
-├── unit/                  # 단위 테스트
-│   ├── services/
-│   ├── utils/
-│   └── hooks/
-├── integration/           # 통합 테스트
-│   └── api/
-└── e2e/                   # E2E 테스트 (Playwright)
-    └── flows/
+apps/server/
+├── src/**/*.spec.ts        # 대상 파일 옆 단위 시험 (Jest, roots: src + test)
+└── test/                   # 서버 시험: 도메인별 폴더(common/, dms/ ...), fixtures/
+automation/
+├── tests/e2e/              # 브라우저 E2E (Playwright, automation/playwright.config.ts)
+├── tests/ci/               # CI·파이프라인·DB 초기화 계약 시험 (node --test, sh)
+└── tests/storage/          # 저장소 정리 작업 시험
+packages/database/scripts/*.test.mjs  # DB 계약 시험 (`pnpm db:contract:test`, TC-DB-*)
 ```
+
+- 웹앱과 공용 웹 패키지에는 아직 단위 시험 체계가 없다(Testing Library 미설치). 도입 시 이 절을 먼저 갱신한다.
+- 2026-12-29 정정: 이전의 `tests/unit|integration|e2e` 구조는 실제로 존재하지 않는다.
 
 ## 테스트 케이스 형식
 
@@ -62,7 +64,7 @@ describe('UserService', () => {
 
 ## 프론트엔드 테스트 패턴
 
-- 컴포넌트: React Testing Library (`render`, `screen`, `fireEvent`)
+- 컴포넌트: React Testing Library (`render`, `screen`, `fireEvent`) — 도입 시 기준, 현재 웹앱에는 미설치
 - 훅: `renderHook` + `act`
 - E2E: Playwright
 

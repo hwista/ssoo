@@ -44,29 +44,22 @@ src/
 ├── lib/                   # 유틸리티
 ├── stores/                # Zustand 스토어
 ├── types/                 # 타입 정의
-server/                    # 서버 레이어 (handlers, services) - src 외부
+├── features/              # 기능 단위 묶음 (access, notifications)
+└── middleware.ts          # 인증 라우팅 미들웨어
 ```
 
 ---
 
-## 서버 레이어 패턴
+## 서버 경계 패턴 (웹 route = 프록시)
 
-```typescript
-// Handler: 단순 라우팅, 로직은 서비스로 위임
-export async function GET(request: NextRequest) {
-  const result = await fileSystemService.getFileTree();
-  if (!result.success) {
-    return NextResponse.json({ error: result.error }, { status: 500 });
-  }
-  return NextResponse.json(result.data);
-}
+DMS 웹 앱에는 서버 로직 계층이 없다. 파일 시스템·Git·DB·AI 처리는 NestJS `apps/server/src/modules/dms/`가 소유한다.
 
-// Service: BaseService 없이 싱글톤 export
-class FileSystemService {
-  async getFileTree(): Promise<ServiceResult<FileNode[]>> { /* ... */ }
-}
-export const fileSystemService = new FileSystemService();
 ```
+src/app/api/<기능>/route.ts → app/api/_shared/serverApiProxy → /api/dms/<기능> (NestJS Controller → Service)
+```
+
+- route.ts는 `createServerApiUrl`·`createServerApiProxyInit`로 서버에 전달하고 응답 형식만 맞춘다. 업무 로직·권한 판정·`fs` 접근 금지.
+- 서버 쪽 새 기능은 NestJS DI 패턴으로 만든다. `modules/dms/runtime/`의 모듈 싱글턴은 기존 구조이며 늘리지 않는다(P3·P4에서 DI 이전).
 
 ---
 
