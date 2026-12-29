@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — 정식 게이트를 GitLab `verify:core` 하나로, push·감사·커밋 규칙 정비
+
+- **ci:** 정식 CI는 GitLab `development` 하나다(GitHub는 개인 백업 push 전용이라 워크플로를 트리거하지 않는다). GitLab verify가 실행하던 명령 4개(pipeline 계약·preflight·lint·서버 시험)를 `pnpm verify:core` 한 명령으로 바꿨다. `verify:core`는 preflight, `verify:lint-presets`, 전체 lint, 전체 `typecheck`, 서버 시험, DB 계약 시험, `docs:verify`를 실행한다. 그동안 GitHub CI에만 있어 실제로는 돌지 않던 타입 검사·DB 계약 시험·문서 검증이 정식 게이트로 들어왔다.
+- **ci:** push-guard의 조건부 검사(빌드 6종, DB 계약, AI/RAG 등)가 작업 트리 변경만 보고 판단해, 커밋을 마친 깨끗한 트리에서 push하면 전부 건너뛰던 문제를 고쳤다. 이제 git pre-push가 넘겨주는 push 커밋 범위의 변경 파일을 기준으로 판단한다. GitHub(origin) push 전에 GitLab 배포 표시를 확인하는 가드도 변경 파일 유무와 상관없이 먼저 실행한다.
+- **ci:** prod 의존성 감사를 기준선 방식으로 바꿨다(`pnpm security:audit:baseline`, 기준선 `.github/standards/audit-baseline.json`). 현재 high·critical 권고 13건(prod 감사 기준 high 16·critical 1)은 그동안 GitHub CI에만 걸려 있어 아무것도 막지 않았다. 이제 lockfile이 바뀌는 push마다 기준선과 대조해, 새 권고나 해소됐는데 기준선에 남은 권고가 있으면 실패한다. 감사 API 접근이 필요해 GitLab 러너가 아니라 로컬 push 시점에 실행한다.
+- **ci:** 커밋 scope를 워크스페이스 단위 16개로 고정하고 scope 생략을 막았다(`commitlint` `scope-enum`·`scope-empty`). `web-crm`, `dms`, `workspace` 같은 옛 이름이나 모호한 이름은 더 이상 통과하지 않는다.
+- **database:** 트리거 설치 목록 일치 시험(TC-DB-13)을 `db:contract:test`에 추가했다. `apply-triggers.ts`는 모든 트리거 파일을, `apply_all_triggers.sql`은 launch 마이그레이션이 직접 만드는 트리거(84·85 연동 설정·91·92·93)를 뺀 나머지를 설치해야 한다. 이전 진단(4차 #11)이 이 5건을 "누락"으로 판정했지만 설계상 맞게 빠진 것이며, 넣으면 중복 정의로 계약 시험이 실패한다.
+
 ## 2026-12-29 — lint가 실제로 전체를 검사하도록 정비, 공용 ESLint 프리셋 도입
 
 - **build:** 서버 `pnpm lint`가 따옴표 glob 때문에 622개 파일 중 3개(`main.ts`, `app.module.ts`, `test/infra.spec.ts`)만 검사하고 통과하던 문제를 고쳤다. 대상은 디렉토리(`eslint src test --max-warnings 0`)로 지정한다. 드러난 오류 2건(불필요한 정규식 이스케이프, rest로 필드를 빼는 형제 변수)을 고쳤고, 그 설정 변경으로 쓸모없어진 `eslint-disable` 주석 7개를 지웠다.

@@ -56,7 +56,7 @@ case "$job" in
     trap 'exit 143' TERM
     git_common="$(git rev-parse --path-format=absolute --git-common-dir)"
     docker run --rm --volume "$APP_DIR/.git:/app/.git:ro" --volume "$git_common:$git_common:ro" \
-      "$verify_image" bash -lc 'pnpm run verify:gitlab-pipeline && pnpm run codex:preflight && pnpm lint && pnpm test:server'
+      "$verify_image" bash -lc 'pnpm run verify:gitlab-pipeline && pnpm run verify:core'
     ;;
   plan|build|db-check|rehearse|deploy) bash scripts/ci/release-job.sh "$job" ;;
 esac

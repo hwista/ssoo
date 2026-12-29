@@ -40,13 +40,61 @@ pnpm run verify:ssoo-frame -- --skip-runtime
 echo "[push-guard] running: pnpm run verify:error-routing"
 pnpm run verify:error-routing
 
+# git pre-push 는 표준 입력으로 "<local ref> <local sha> <remote ref> <remote sha>" 를 준다.
+# 조건부 검사는 작업 트리가 아니라 push 하는 커밋 범위를 기준으로 판단한다 (CORE-GATE-03).
+# 커밋을 마친 깨끗한 트리에서 push 해도 범위 안의 변경을 검사하고, 수동 실행(입력 없음)은 upstream 이후 커밋을 본다.
+ZERO_SHA="0000000000000000000000000000000000000000"
+PUSH_REFS=""
+if [ ! -t 0 ]; then
+  PUSH_REFS="$(cat || true)"
+fi
+
+push_range_files() {
+  local local_ref local_sha remote_ref remote_sha
+  if [ -n "$PUSH_REFS" ]; then
+    while read -r local_ref local_sha remote_ref remote_sha; do
+      [ -z "${local_sha:-}" ] && continue
+      [ "$local_sha" = "$ZERO_SHA" ] && continue
+      if [ "$remote_sha" != "$ZERO_SHA" ] && git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+        git diff --name-only "$remote_sha" "$local_sha" || true
+      else
+        git log --name-only --format= "$local_sha" --not --remotes || true
+      fi
+    done <<< "$PUSH_REFS"
+  elif git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' >/dev/null 2>&1; then
+    git diff --name-only '@{upstream}...HEAD' || true
+  fi
+}
+
 CHANGED="$(
   {
+    push_range_files
     git diff --name-only --cached || true
     git diff --name-only || true
     git ls-files --others --exclude-standard || true
-  } | sort -u
+  } | sed '/^$/d' | sort -u
 )"
+
+if [ "${CODEX_PUSH_REMOTE_NAME:-}" = "origin" ]; then
+  PUBLISH_MARKER_KEY="codex.gitlabLastPublished"
+  CURRENT_WORKSPACE_HASH="$(git rev-parse HEAD)"
+  LAST_PUBLISHED_HASH="$(git config --local --get "$PUBLISH_MARKER_KEY" || true)"
+  SKIP_GUARD="${CODEX_SKIP_GITLAB_PUBLISH_GUARD:-${CODEX_SKIP_DMS_PUBLISH_GUARD:-0}}"
+  if [ "$CURRENT_WORKSPACE_HASH" != "$LAST_PUBLISHED_HASH" ]; then
+    echo "[push-guard] GitLab workspace publish marker mismatch for origin push."
+    echo "[push-guard] marker key: $PUBLISH_MARKER_KEY"
+    echo "[push-guard] expected: $CURRENT_WORKSPACE_HASH"
+    echo "[push-guard] current marker: ${LAST_PUBLISHED_HASH:-<empty>}"
+    echo "[push-guard] direct origin pushes stay blocked until workspace publish updates the marker."
+    echo "[push-guard] run: pnpm run codex:workspace-publish"
+    echo "[push-guard] legacy alias: pnpm run codex:dms-publish"
+    echo "[push-guard] (bypass once: CODEX_SKIP_GITLAB_PUBLISH_GUARD=1 git push ...)"
+    if [ "$SKIP_GUARD" != "1" ]; then
+      exit 1
+    fi
+    echo "[push-guard] bypass enabled by GitLab publish guard skip variable"
+  fi
+fi
 
 if [ -z "$CHANGED" ]; then
   echo "[push-guard] no changed files detected."
@@ -144,27 +192,6 @@ if changed_matches '^apps/web/sns/'; then
   NEED_WEB_SNS=1
 fi
 
-if [ "${CODEX_PUSH_REMOTE_NAME:-}" = "origin" ]; then
-  PUBLISH_MARKER_KEY="codex.gitlabLastPublished"
-  CURRENT_WORKSPACE_HASH="$(git rev-parse HEAD)"
-  LAST_PUBLISHED_HASH="$(git config --local --get "$PUBLISH_MARKER_KEY" || true)"
-  SKIP_GUARD="${CODEX_SKIP_GITLAB_PUBLISH_GUARD:-${CODEX_SKIP_DMS_PUBLISH_GUARD:-0}}"
-  if [ "$CURRENT_WORKSPACE_HASH" != "$LAST_PUBLISHED_HASH" ]; then
-    echo "[push-guard] GitLab workspace publish marker mismatch for origin push."
-    echo "[push-guard] marker key: $PUBLISH_MARKER_KEY"
-    echo "[push-guard] expected: $CURRENT_WORKSPACE_HASH"
-    echo "[push-guard] current marker: ${LAST_PUBLISHED_HASH:-<empty>}"
-    echo "[push-guard] direct origin pushes stay blocked until workspace publish updates the marker."
-    echo "[push-guard] run: pnpm run codex:workspace-publish"
-    echo "[push-guard] legacy alias: pnpm run codex:dms-publish"
-    echo "[push-guard] (bypass once: CODEX_SKIP_GITLAB_PUBLISH_GUARD=1 git push ...)"
-    if [ "$SKIP_GUARD" != "1" ]; then
-      exit 1
-    fi
-    echo "[push-guard] bypass enabled by GitLab publish guard skip variable"
-  fi
-fi
-
 if [ "$NEED_SERVER" -eq 1 ]; then
   echo "[push-guard] running: pnpm run build:server"
   pnpm run build:server
@@ -194,6 +221,12 @@ fi
 if [ "$NEED_SUPPLY_CHAIN_RUNTIME" -eq 1 ]; then
   echo "[push-guard] running: pnpm run security:sharp-runtime"
   pnpm run security:sharp-runtime
+fi
+
+# CORE-SEC-01: 의존성 감사는 레지스트리 감사 API 접근이 필요해 로컬 push 시점에 기준선과 대조한다.
+if changed_matches '^pnpm-lock\.yaml$'; then
+  echo "[push-guard] running: pnpm run security:audit:baseline"
+  pnpm run security:audit:baseline
 fi
 
 if [ "$NEED_DMS_LAUNCH_CONTRACT" -eq 1 ]; then

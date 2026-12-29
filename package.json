@@ -19,6 +19,7 @@
     "test:server": "turbo test --filter=server",
     "security:audit": "pnpm run security:audit:observed",
     "security:audit:raw": "pnpm audit --prod --audit-level high",
+    "security:audit:baseline": "node scripts/verify-audit-baseline.mjs",
     "security:audit:observed": "bash scripts/run-observed-command.sh --command 'pnpm run security:audit:raw' --verification-command-label 'pnpm run security:audit:raw'",
     "security:sharp-runtime": "node scripts/verify-sharp-runtime.mjs",
     "security:style-runtime": "node scripts/verify-style-runtime.mjs",

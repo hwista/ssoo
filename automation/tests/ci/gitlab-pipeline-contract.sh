@@ -11,6 +11,7 @@ ci_verify_dockerfile="$repo_root/docker/ci-verify.Dockerfile"
 compose_file="$repo_root/compose.yaml"
 gitignore="$repo_root/.gitignore"
 dockerignore="$repo_root/.dockerignore"
+root_package="$repo_root/package.json"
 test_root="$(mktemp -d)"
 
 cleanup() {
@@ -106,9 +107,11 @@ assert_contains "$job_runner" 'flock -w "$lock_timeout" 9'
 assert_contains "$job_runner" 'docker/ci-verify.Dockerfile'
 assert_contains "$job_runner" '--volume "$APP_DIR/.git:/app/.git:ro"'
 assert_contains "$job_runner" 'pnpm run verify:gitlab-pipeline'
-assert_contains "$job_runner" 'pnpm run codex:preflight'
-assert_contains "$job_runner" 'pnpm lint'
-assert_contains "$job_runner" 'pnpm test:server'
+assert_contains "$job_runner" 'pnpm run verify:core'
+for core_step in 'pnpm run codex:preflight' 'pnpm run verify:lint-presets' 'pnpm run lint' \
+  'pnpm run typecheck' 'pnpm run test:server' 'pnpm run db:contract:test' 'pnpm run docs:verify'; do
+  assert_contains "$root_package" "$core_step"
+done
 assert_contains "$image_provenance" 'docker commit "$container" "$backup_image"'
 assert_contains "$image_provenance" 'docker export "$container" | docker import'
 assert_contains "$image_provenance" 'container commit unavailable; trying filesystem export'

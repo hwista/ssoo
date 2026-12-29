@@ -1,0 +1,84 @@
+{
+  "description": "prod 의존성 high·critical 감사 기준선 (CORE-SEC-01). 줄어들기만 한다. 새 항목 추가는 사용자 승인 후.",
+  "recordedAt": "2026-12-29",
+  "advisories": [
+    {
+      "id": "GHSA-3jxr-9vmj-r5cp",
+      "severity": "high",
+      "module": "brace-expansion",
+      "title": "brace-expansion: DoS via exponential-time expansion of consecutive non-expanding {} groups"
+    },
+    {
+      "id": "GHSA-6746-99mh-37fc",
+      "severity": "high",
+      "module": "axios",
+      "title": "axios: Prototype-polluted unsubscribe causes an uncaught exception in fetch signal cleanup"
+    },
+    {
+      "id": "GHSA-6j4f-fj2g-mc7p",
+      "severity": "high",
+      "module": "brace-expansion",
+      "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion"
+    },
+    {
+      "id": "GHSA-c8pq-854x-25q2",
+      "severity": "high",
+      "module": "engine.io",
+      "title": "Socket.IO: Engine.IO DoS via memory exhaustion"
+    },
+    {
+      "id": "GHSA-fp33-4hh4-xjj5",
+      "severity": "high",
+      "module": "mammoth",
+      "title": "Mammoth.js: style-map tokenizer regular expression denial of service"
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "severity": "critical",
+      "module": "cross-spawn",
+      "title": "cross-spawn: Command injection on Windows when spawning batch files"
+    },
+    {
+      "id": "GHSA-hrxw-jjj6-2g2j",
+      "severity": "high",
+      "module": "dompurify",
+      "title": "DOMPurify SAFE_FOR_TEMPLATES bypass: nested <form> makes a template expression reassemble when sanitized output is reparsed"
+    },
+    {
+      "id": "GHSA-m6qr-m48x-3xhh",
+      "severity": "high",
+      "module": "cross-spawn",
+      "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote"
+    },
+    {
+      "id": "GHSA-mc5p-3gj7-h877",
+      "severity": "high",
+      "module": "es-toolkit",
+      "title": "es-toolkit `compat` `template` compiles attacker-controlled options into executable source (three injection sites)"
+    },
+    {
+      "id": "GHSA-mh99-v99m-4gvg",
+      "severity": "high",
+      "module": "brace-expansion",
+      "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash"
+    },
+    {
+      "id": "GHSA-qhr7-859c-m2p7",
+      "severity": "high",
+      "module": "brace-expansion",
+      "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion"
+    },
+    {
+      "id": "GHSA-rgw5-rvv9-x895",
+      "severity": "high",
+      "module": "brace-expansion",
+      "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation"
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "severity": "high",
+      "module": "cross-spawn",
+      "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path"
+    }
+  ]
+}

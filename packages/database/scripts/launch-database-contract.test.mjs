@@ -251,3 +251,31 @@ test('TC-DB-12: BMS demo code conversion map is identical in the launch migratio
   assert.equal(migrationMap.length, 29);
   assert.deepEqual(readMap('prisma/seeds/59_bms_demo_code_values.sql'), migrationMap);
 });
+
+test('TC-DB-13: trigger install lists match the trigger files and the migration-managed split', () => {
+  // CORE-DATA-05: apply-triggers.ts(db:push 경로)는 모든 트리거 파일을 설치하고,
+  // apply_all_triggers.sql(launch 매니페스트)은 launch 마이그레이션이 직접 만드는 트리거를 뺀 나머지를 설치한다.
+  const triggersDir = path.join(packageRoot, 'prisma', 'triggers');
+  const files = fs.readdirSync(triggersDir)
+    .filter(name => /^\d{2}_.+_trigger\.sql$/.test(name) && !name.startsWith('00_'))
+    .sort();
+  const migrationTriggerNames = new Set(readMigrationContract(packageRoot).flatMap(migration =>
+    extractCreateTriggerNames(fs.readFileSync(migration.sqlPath, 'utf8')).map(name => name.replaceAll('crm', 'bms'))));
+  const migrationManaged = files.filter(file =>
+    extractCreateTriggerNames(fs.readFileSync(path.join(triggersDir, file), 'utf8')).some(name => migrationTriggerNames.has(name)));
+
+  const runner = fs.readFileSync(path.join(packageRoot, 'scripts', 'apply-triggers.ts'), 'utf8');
+  const runnerList = [...runner.matchAll(/'(\d{2}_[a-z0-9_]+_trigger\.sql)'/g)].map(match => match[1]);
+  const bundle = fs.readFileSync(path.join(triggersDir, 'apply_all_triggers.sql'), 'utf8');
+  const bundleList = [...bundle.matchAll(/^\\i\s+(\S+_trigger\.sql)\s*$/gm)].map(match => match[1]);
+
+  const duplicates = list => list.filter((name, index) => list.indexOf(name) !== index);
+  assert.deepEqual(duplicates(runnerList), [], 'apply-triggers.ts lists a trigger twice');
+  assert.deepEqual(duplicates(bundleList), [], 'apply_all_triggers.sql includes a trigger twice');
+  assert.deepEqual([...runnerList].sort(), files, 'apply-triggers.ts must list every trigger file');
+  assert.deepEqual(
+    [...bundleList].sort(),
+    files.filter(file => !migrationManaged.includes(file)),
+    'apply_all_triggers.sql must include exactly the trigger files that no launch migration creates',
+  );
+});
