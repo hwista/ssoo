@@ -52,6 +52,9 @@ pnpm run docs:links:verify
 echo "[preflight] running: pnpm run verify:next-security-headers"
 pnpm run verify:next-security-headers
 
+echo "[preflight] running: pnpm run verify:auth-commonization:raw"
+pnpm run verify:auth-commonization:raw
+
 echo "[preflight] running: pnpm run verify:dms-runtime-profile-contract"
 pnpm run verify:dms-runtime-profile-contract
 

@@ -464,6 +464,10 @@
         {
           "type": "test",
           "file": "scripts/verify-next-security-headers.test.mjs"
+        },
+        {
+          "type": "script",
+          "name": "verify:auth-commonization:raw"
         }
       ]
     },

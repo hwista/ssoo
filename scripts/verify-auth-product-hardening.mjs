@@ -1076,7 +1076,10 @@ for (const app of ['admin', 'bms', 'dms', 'pms', 'sns']) {
       && content.includes("@ssoo/web-shell/route-policy")
       && content.includes('sharedUserSurfaceRewritePath: APP_HOME_PATH')
       && content.includes("decision.action === 'rewrite'")
-      && content.includes("matcher: ['/((?!api|_next|.*\\\\..*|favicon.ico).*)']")
+      // DMS 문서 주소(/doc/<경로>.md)는 점을 포함해 정적 파일 제외 패턴에 걸리므로 '/doc/:path*'를 앞에 더 둔다.
+      && content.includes(app === 'dms'
+        ? "matcher: ['/doc/:path*', '/((?!api|_next|.*\\\\..*|favicon.ico).*)']"
+        : "matcher: ['/((?!api|_next|.*\\\\..*|favicon.ico).*)']")
       && !content.includes('SSOO_ROUTE_POLICY_MATCHER'),
   );
 }

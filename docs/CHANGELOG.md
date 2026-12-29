@@ -6,6 +6,11 @@
 - **test:** `scripts/verify-next-security-headers.test.mjs`(12건, `CORE-SEC-03`)가 5앱 설정이 경로별로 내보내는 헤더를 `next build`와 같은 정규식으로 계산해 검사한다. preflight에 연결했다. DMS 옵션을 빼면 실패하는 것을 확인했다.
 - **fix(ci):** `verify-auth-product-hardening`의 DMS 파일 컨트롤러 검사가 12-29 문구 변경(`SVG/HTML/XML`)을 따라가지 못해 실패하던 것을 고쳤다. 이 스크립트는 어떤 게이트에도 연결돼 있지 않으며, DMS middleware matcher 검사는 이번 변경과 별개로 이전부터 실패한다.
 
+## 2026-12-29 — 인증·보안 검사 묶음을 preflight에 연결
+
+- **ci:** `verify:auth-commonization`(인증 공통화·제품 보안 강화·return path·DMS Markdown 보안·익명 세션 검사 5종)은 어떤 게이트에도 연결돼 있지 않아 실패가 드러나지 않았다. preflight에 연결하고 `CORE-SEC-03` 강제 장치로 등록했다.
+- **fix(ci):** DMS middleware matcher 검사가 이전부터 실패하던 원인은 검사 쪽이었다. DMS 문서 주소(`/doc/<경로>.md`)는 점을 포함해 정적 파일 제외 패턴에 걸리므로 `'/doc/:path*'`를 앞에 두는 것이 의도된 설계다(`a7ab6562`). 검사가 DMS에만 이 matcher를 허용하도록 고쳤고, 이 matcher를 빼면 실패하는 것을 확인했다.
+
 ## 2026-12-29 — Admin 앱 규칙 문서 신설(P1 보완)
 
 - **docs:** `.github/instructions/admin.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. 지금까지 Admin은 전용 문서 없이 PMS 규칙을 준용했다. 실제 코드 기준으로 관리 권한(활성 플랫폼 관리자), 폴더 구조, 데이터 계층(공용 axios 클라이언트 → Query 훅), 페이지 추가 시 세 등록 지점(페이지·`ContentArea.tsx`·`navigation.ts`), 빌드 시 템플릿 검사 3종, 금지 사항을 정리했다. `CLAUDE.md`·copilot·project 인스트럭션 경로 표를 새 문서로 연결했다.
