@@ -485,6 +485,20 @@
       "note": "도입 시점 위반 74건(PMS 44·DMS 23·common 7)은 apps/server/test/architecture/body-dto-baseline.json 기준선, 줄어들기만 한다"
     },
     {
+      "id": "CORE-API-02",
+      "category": "api",
+      "statement": "웹앱 화면 코드(`src/app/api` 밖)는 `/api`를 직접 `fetch`하거나 `Authorization` 헤더를 직접 넣지 않는다. 서버 데이터는 공용 API 클라이언트(`@ssoo/web-auth`)와 Query 훅으로 다룬다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "no-restricted-syntax",
+          "where": "core-rules"
+        }
+      ],
+      "note": "공용 next-app 프리셋이 `WEB_CLIENT_RESTRICTED_SYNTAX`로 적용. 도입 시점 위반 166건(BMS 163·Admin 3)은 각 앱 eslint-suppressions.json 기준선, 줄어들기만 한다"
+    },
+    {
       "id": "CORE-DATA-05",
       "category": "data",
       "statement": "트리거 파일, `apply-triggers.ts`, `apply_all_triggers.sql`(마이그레이션 관리분 제외) 목록이 일치한다.",

@@ -46,6 +46,9 @@ function createSsooNextConfig(options = {}) {
     output: 'standalone',
     outputFileTracingRoot: appDir ? path.join(appDir, '../../..') : undefined,
     transpilePackages: uniq([...BASE_TRANSPILE_PACKAGES, ...transpilePackages]),
+    // lint 게이트는 ESLint CLI(`pnpm lint`, 커밋 전 검사·verify:core)다. Next 빌드 내장 lint는
+    // 앱별 기준선(eslint-suppressions.json)을 읽지 못해 기준선으로 묶은 기존 위반으로 빌드를 막으므로 끈다.
+    eslint: { ignoreDuringBuilds: true },
     ...overrides,
     ...(serverExternalPackages.length > 0
       ? { serverExternalPackages: uniq(serverExternalPackages) }

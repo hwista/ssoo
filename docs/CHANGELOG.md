@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29 — BMS 데이터 계층 표준 기반 마련(B4 1단계)
+
+- **feat(web-bms):** BMS에 공용 axios 클라이언트(`src/lib/api/client.ts`, `createSharedAxiosApiClient` baseURL `/api`, 시간 제한 없음)와 응답 봉투 해제 `bmsRequest`, QueryClientProvider(Admin·PMS·SNS·DMS와 같은 기본값), 사용자 전환 시 조회 캐시 초기화(`useBmsUserScopeQueryCacheReset`)를 추가했다. 의존성 `@tanstack/react-query`·`axios`를 추가했다(lockfile에서 snowflake-sdk가 쓰던 axios 1.18.1이 1.20.0으로 합쳐짐, 감사 기준선 13건 그대로).
+- **refactor(web-bms):** 시범으로 사업연도를 표준 구조로 옮겼다. `lib/api/endpoints/businessYears.ts` → `hooks/queries/useBusinessYears.ts`(`businessYearsKeys`). 화면 진입·창 포커스·변경 때 다시 조회하는 기존 동작을 유지하고, window 변경 이벤트는 Query 무효화로 바꿨다. 영향 화면: 사업연도 관리, 연도 선택을 쓰는 노무단가·원가계획·보고서·사업계획·사업계획 실적·운영·계약 실적.
+- **차이:** 조회 실패 시 공용 기본값대로 한 번 다시 시도한 뒤 오류를 보인다(이전에는 바로 표시). 오류 문구는 공용 규칙(`getSsooErrorMessage`)으로 정리된다.
+- **build(eslint-config):** 새 규칙 `CORE-API-02` — 웹앱 화면 코드(`src/app/api` 밖)에서 `/api` 직접 `fetch`와 `Authorization` 직접 지정을 금지한다(`WEB_CLIENT_RESTRICTED_SYNTAX`, 공용 next-app 프리셋). 기존 위반은 기준선으로 묶었다: BMS 163건(27개 파일), Admin 3건(2개 파일). 새 위반과 해소 후 남은 기준선 모두 실패하는 것을 확인했다.
+- **build(web-shell):** Next 빌드 내장 lint를 껐다(`eslint.ignoreDuringBuilds`). 내장 lint는 기준선 파일을 읽지 못해 기준선으로 묶은 위반으로 빌드를 막는다. lint 게이트는 커밋 전 검사와 `verify:core`의 ESLint CLI다.
+- **docs:** `.github/instructions/bms.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. `CLAUDE.md`·copilot·project 인스트럭션 경로 표를 연결했다.
+
 ## 2026-12-29 — DMS 첨부 sandbox CSP가 웹에서 덮어써지던 문제 수정
 
 - **fix(web-shell, web-dms):** 로컬 실행본 화면 확인에서 서버는 첨부에 sandbox CSP를 붙이지만 DMS 웹을 거친 응답에는 공용 CSP(`frame-ancestors 'none'…`)가 남는 것을 확인했다. 프록시는 헤더를 전달했지만 Next 설정 헤더(`/:path*`)가 route 응답의 같은 키를 덮어썼다. 공용 보안 헤더를 `createSsooSecurityHeaders({ upstreamCspPaths })`로 바꿔 지정 경로에서만 공용 CSP를 빼고 나머지 헤더는 유지한다. DMS만 `/api/file/serve-attachment`를 지정한다. 다른 앱 4개의 헤더는 그대로다.

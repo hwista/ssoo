@@ -12,7 +12,7 @@ import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Te
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { type BmsCommonCodeOption, useBmsCommonCodeOptions } from '@/lib/bmsCommonCodeOptions';
 import { laborUnitPricesApi } from '@/lib/laborUnitPrices';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import { useAuthStore } from '@/stores/auth.store';
 

@@ -23,7 +23,7 @@ import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
 import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
 import { BusinessOrganizationFilter, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import {
   normalizeBusinessPlanPreviewQuery,

@@ -21,7 +21,7 @@ import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import { toRequiredReportsPreviewQuery, type ReportsPreviewWorkspaceQuery } from './reportsPreviewQuery';
 

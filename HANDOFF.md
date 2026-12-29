@@ -24,7 +24,11 @@
 - 추가 확인(`verify5/`, 시험 문서 `launch-smoke/core-verify-1798527456944.md` — publish 제외 경로): `.xml` 첨부는 다운로드(+sandbox CSP), 내장 스크립트 미실행 / PDF는 인라인·CSP 없음, Chrome 내장 뷰어 표시 / 편집→저장 200, 내용 반영 / `qa.viewer`: 비공개 문서는 잠금 미리보기(본문 미노출), 첨부 403, Git 변경 목록·이력 403(Git 기능 자체 없음). 미확인: Git 기능은 있으나 관리자가 아닌 계정의 파일별 변경 목록 필터(단위 시험만). 정리: 문서 삭제(DB 행 is_active=false), 첨부 2개·빈 폴더 삭제, 문서 저장소 커밋·push 없음(`0f667ad` 그대로), 세션 든 브라우저 프로필 삭제.
 - 환경: WSL Chromium 한글 깨짐 해소용으로 Windows 맑은 고딕 3개를 `~/.local/share/fonts`에 심볼릭 링크(설치·다운로드 없음). `qa.viewer` 비밀번호는 사용자가 Admin에서 새로 설정(12-29).
 - `360867dc` 발견 처리: `verify:auth-commonization`(검사 5종)을 preflight에 연결, `CORE-SEC-03` 강제 장치로 등록. 이전부터 실패하던 DMS middleware 검사는 검사 쪽 오류(`'/doc/:path*'`는 점 포함 문서 주소용 의도된 matcher)라 DMS만 허용하도록 수정.
-- 남은 것: 결정 B4(BMS 데이터 계층 분담)·B5(경고 정책: web-shell 7·web-auth 8·web-bms 5)·B6(감사 권고 13건 해소), P2 나머지(목록 DTO `@Max`, HTTP 수준 계약·가드 시험), P3 서버 공통 장치(새 패턴이라 사용자 승인 필요), 브라우저 실동작 확인(첨부·PDF·CSP), `[정리 대상]` 5건.
+- 공간 정리(사용자 승인): 12-18 보존 서버·vquote db-init 이미지·이전 소스 동결본 4개(약 36GB) 삭제. vquote BMS·서버 이미지는 실행 중 BMS와 `before-vdmssec` 보존 서버가 써서 유지. 다음 교체는 `output/private/vdmscsp-20261229/build-context`를 복사해서 쓴다. C: 회수는 WSL 디스크 압축 필요.
+- B4 결정(사용자 12-29): BMS 데이터 계층을 포함한 코어·구조 문제는 모두 우리가 고친다. BMS 담당자는 도메인 지식으로 실제 업무 시나리오를 검증하고 기능을 정렬한다. 단계마다 GitLab 동기화 먼저, 끝나면 영향 화면 목록을 남긴다.
+- B4 1단계(이 커밋): BMS 공용 클라이언트(`lib/api/client.ts`, baseURL `/api`, 시간 제한 없음, `bmsRequest`)·QueryClientProvider·사용자 전환 캐시 초기화, 시범으로 사업연도 전환(`lib/api/endpoints/businessYears.ts`, `hooks/queries/useBusinessYears.ts`). 새 규칙 `CORE-API-02`(공용 next-app 프리셋 `WEB_CLIENT_RESTRICTED_SYNTAX`, 기준선 BMS 163·Admin 3). Next 빌드 내장 lint 끔(기준선을 못 읽음). BMS 규칙 문서 신설. 레지스트리 판정 44건: 강제 27 · 부분 8 · 리뷰 9 · 미강제 0.
+- 1단계 화면 확인(`output/playwright/bms-dl-20261229/`): 새 빌드를 3011에서 띄우고 `ssoo.admin` 로그인. 사업연도 관리 GET 200(Bearer, 공용 클라이언트가 붙임)·3행 표시, 창 포커스 때 다시 조회 1회, 원가계획 연도 목록 GET 200. 3011은 서버 허용 출처에 없어 시험용 중계(4011, Origin 3011→3001)와 시험 브라우저의 서버 직접 호출 CORS 우회를 썼다(서버 설정·앱 코드 불변). 쓰기(연도 추가·비활성화·삭제)는 아직 확인 전.
+- 남은 것: B4 2단계(도메인별 전환: 공통 lib·컴포넌트 → 고객 → 기회 → 계약 → 사업계획·실적 → 원가계획 → 운영 → 보고서 → 설정·견적 설정)·3단계(기준선 0 뒤 절대 금지), Admin 기준선 3건, B5(경고 정책: web-shell 7·web-auth 8·web-bms 5)·B6(감사 권고 13건 해소), P2 나머지(목록 DTO `@Max`, HTTP 수준 계약·가드 시험), P3 서버 공통 장치(새 패턴이라 사용자 승인 필요), 브라우저 실동작 확인(첨부·PDF·CSP), `[정리 대상]` 5건.
 
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
 

@@ -265,7 +265,7 @@ packages/*    -> never import apps/*
 | `apps/web/sns/**` | `.github/instructions/sns.instructions.md` |
 | `apps/web/dms/**` | `.github/instructions/dms.instructions.md` |
 | `apps/web/admin/**` | `.github/instructions/admin.instructions.md` |
-| `apps/web/bms/**` | 전용 인스트럭션 미작성(BMS 담당자 소유). 플랫폼 공통은 `web-packages.instructions.md` + `docs/common/explanation/architecture/ssoo-frame-system.md` |
+| `apps/web/bms/**` | `.github/instructions/bms.instructions.md` |
 | `packages/database/**` | `.github/instructions/database.instructions.md` |
 | `packages/types/**` | `.github/instructions/types.instructions.md` |
 | `packages/web-auth/**` | `.github/instructions/web-packages.instructions.md` |

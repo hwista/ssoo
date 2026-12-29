@@ -205,7 +205,7 @@ modules/
 |------|----------------|------|
 | `apps/server/**` | `server.instructions.md` | NestJS 백엔드 규칙 |
 | `apps/web/admin/**` | `admin.instructions.md` | Admin 앱 구조·데이터 계층·페이지 추가 규칙 |
-| `apps/web/bms/**` | 전용 미작성(BMS 담당자 소유), 플랫폼 공통은 `web-packages.instructions.md` + frame system | BMS 앱 shell/API/store 패턴 |
+| `apps/web/bms/**` | `bms.instructions.md` | BMS 앱 구조·데이터 계층(CORE-API-02)·페이지 추가 규칙 |
 | `apps/web/pms/**` | `pms.instructions.md` | PMS 프론트엔드 규칙 |
 | `apps/web/sns/**` | `sns.instructions.md` | SNS 프론트엔드 규칙 |
 | `apps/web/dms/**` | `dms.instructions.md` | DMS 프론트엔드 규칙 |

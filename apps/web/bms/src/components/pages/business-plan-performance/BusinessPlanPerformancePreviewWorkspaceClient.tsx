@@ -24,7 +24,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 
 import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import type { BusinessPlanPerformancePreviewWorkspaceQuery } from './businessPlanPerformancePreviewQuery';
 

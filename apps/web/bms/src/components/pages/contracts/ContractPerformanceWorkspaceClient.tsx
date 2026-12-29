@@ -17,7 +17,7 @@ import type {
 import { Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import type { ContractPerformanceWorkspaceQuery } from './contractPerformanceQuery';
 
 interface BackendSuccessResponse<T> {

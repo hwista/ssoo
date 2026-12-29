@@ -145,7 +145,7 @@ modules/
 |------|-------------------|-------------------|
 | `apps/server/**` | `server.instructions.md` | `server.instructions.md` |
 | `apps/web/admin/**` | `admin.instructions.md` | `admin.instructions.md` |
-| `apps/web/bms/**` | `project.instructions.md` | 전용 미작성(BMS 담당자 소유), 플랫폼 공통은 `web-packages.instructions.md` + frame system |
+| `apps/web/bms/**` | `bms.instructions.md` | `bms.instructions.md` |
 | `apps/web/pms/**` | `pms.instructions.md` | `pms.instructions.md` |
 | `apps/web/sns/**` | `project.instructions.md` | `sns.instructions.md` |
 | `apps/web/dms/**` | `dms.instructions.md` | `dms.instructions.md` |

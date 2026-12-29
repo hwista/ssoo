@@ -8,8 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CalendarPlus, Trash2 } from 'lucide-react';
 import { Button, Dialog, DialogTitle, DialogDescription, Input } from '@ssoo/web-ui';
-import { businessYearsApi } from '@/lib/businessYears';
-import { useBmsBusinessYears } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYears, useBusinessYearMutations } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -46,6 +45,7 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const yearsQuery = useBmsBusinessYears();
+  const yearMutations = useBusinessYearMutations();
   const accessToken = useAuthStore((state) => state.accessToken);
   const { access, error: accessError, retry: retryAccess, isLoading: accessLoading } = useBmsDomainAccess(accessToken, undefined, active);
   const [saving, setSaving] = useState(false);
@@ -78,7 +78,7 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
     busyRef.current = true; setSaving(true);
     try {
       setError(null);
-      await businessYearsApi.create({ year });
+      await yearMutations.create({ year });
       draft.accept({ year: '' });
       setEditorOpen(false);
       setNotice(`${year}년이 추가되었습니다.`);
@@ -93,7 +93,7 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
     busyRef.current = true; setSaving(true);
     try {
       setError(null);
-      await businessYearsApi.update(id, { isActive: !isActive });
+      await yearMutations.update({ id, input: { isActive: !isActive } });
       setNotice(`${isActive ? '비활성화' : '활성화'}되었습니다.`);
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -113,7 +113,7 @@ export function BusinessYearManagementPage({ path, active = true }: BusinessYear
       if (!await confirm({ title: `${name} 영구 삭제`, description: '이 비활성 사업연도를 목록에서 영구 삭제합니다. 기존 계획·실적 자료는 삭제하지 않습니다.', confirmLabel: '영구 삭제', cancelLabel: '돌아가기', destructive: true })) return;
       const target = latest.current.years.find(item => item.id === id);
       if (!mounted.current || !latest.current.canManage || latest.current.loadError || !target || target.isActive) return;
-      await businessYearsApi.remove(id);
+      await yearMutations.remove(id);
       setNotice('사업연도가 삭제되었습니다.');
     } catch (nextError) {
       setError(errorMessage(nextError));

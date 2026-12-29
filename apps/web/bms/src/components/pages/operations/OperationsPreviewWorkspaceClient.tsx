@@ -18,7 +18,7 @@ import type {
 import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsBusinessYearOptions } from '@/lib/useBmsBusinessYears';
+import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { LaunchOperationsSurface } from './LaunchOperationsSurface';
 import type { OperationsPreviewWorkspaceQuery } from './operationsPreviewQuery';
 
