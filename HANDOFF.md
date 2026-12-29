@@ -17,6 +17,11 @@
   - `8a634bc4` P1 문서 정정: DMS 3계층 → 프록시+NestJS, 레이어 방향 `hooks → stores → lib/api`(5앱 실측: lib/api→stores 0, stores→lib/api 13), 버전·BMS 누락·서버 예시(DatabaseService·전역 JwtAuthGuard)·DB 접두사·테스트 구조·경계 서술·옛 이름 정정, 규칙·안내 문서 깨진 링크 약 40건 수정. `CORE-HYG-04` 링크 검사(`pnpm docs:links:verify`, git 추적 파일 기준, `output/`·`_archive`·`.github/templates` 제외) preflight 연결, 남은 68건 기준선.
   - `4d15a658` P2 1차: `apps/server/test/architecture/core-architecture.spec.ts` — `CORE-PROH-15`·`CORE-PROH-17`(0건, 미강제→강제), `CORE-SEC-02` @Public 10곳 목록, `CORE-API-01` @Body class DTO(74건 기준선: PMS 44·DMS 23·common 7, 이전 진단의 "DMS Body 31"보다 정확한 값). 공용 웹 패키지 규칙 문서 `web-packages.instructions.md`(+codex 미러) 신설, `[정리 대상]` 5건 기록. 레지스트리 판정 42건: 강제 25 · 부분 8 · 리뷰 9 · 미강제 0.
   - 로컬 `pnpm verify:core` exit 0(서버 시험 1355).
+- 진행 방식(사용자 지시 12-29): 진단 항목을 하나씩 적용 → 확인 → 다음. push는 어느 정도 모은 뒤 사용자가 판단(push마다 CI·배포가 오래 걸림).
+- `7e11ce1b` Admin 규칙 문서(`.github/instructions/admin.instructions.md` + `.codex` 미러).
+- 로컬 실행본 교체 2회(사용자 승인): `vdmssec-20261229`(서버+DMS 웹, `7e11ce1b`, DB 백업·복원 연습 통과·변경 테이블 0, 협업 상태 이관, 이전 서버 `ssoo-server-before-vdmssec-20261229` 정지 보존) → `vdmscsp-20261229`(DMS 웹만, `2d2cedc4`, DB·서버 불변). 기록 `output/checkpoints/vdmssec-20261229/`, `output/checkpoints/vdmscsp-20261229/`. 보존 서버 2개(vquote·vdmssec)는 사용자 결정 전까지 둔다. C: 여유 55GB.
+- 화면 확인(사용자가 Chromium 창에 로그인, `output/playwright/vdmssec-20261229/`): 첫 확인에서 DMS 웹을 거친 첨부 응답의 sandbox CSP가 공용 Next 헤더(`/:path*`)에 덮어써지는 것을 발견 → `2d2cedc4`(`createSsooSecurityHeaders({ upstreamCspPaths })`, DMS만 serve-attachment 지정, `CORE-SEC-03` 시험 12건 preflight 연결)로 수정·반영. 반영 뒤: 웹 첨부 응답 `sandbox` CSP·인라인·X-Frame DENY·nosniff, 새 탭 이미지 표시, 문서 화면 정상, CSP 위반 0·콘솔 오류 0. 미확인: 편집 모드(로그인 계정은 시험 문서의 소유자·권한자가 아님, 두 문서 모두 organization 공개·owner user 1·manage grant 1이라 이번 변경과 무관), `.xml` 다운로드·PDF 미리보기(로컬 DMS에 파일 없음), 권한 없는 계정의 Git 이력 거부(단위 시험만).
+- 발견(미처리): `scripts/verify-auth-product-hardening.mjs`(`verify:auth-commonization`)는 어떤 게이트에도 연결돼 있지 않고, DMS middleware matcher 검사가 이전부터 실패한다(`/doc/:path*` 추가 matcher). 파일 컨트롤러 문구 검사는 `2d2cedc4`에서 고쳤다.
 - 남은 것: 결정 B4(BMS 데이터 계층 분담)·B5(경고 정책: web-shell 7·web-auth 8·web-bms 5)·B6(감사 권고 13건 해소), P2 나머지(목록 DTO `@Max`, HTTP 수준 계약·가드 시험), P3 서버 공통 장치(새 패턴이라 사용자 승인 필요), 브라우저 실동작 확인(첨부·PDF·CSP), `[정리 대상]` 5건.
 
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
