@@ -57,6 +57,7 @@ import {
   IMAGE_STORAGE_DIR,
   isActiveContentAttachment,
   REFERENCE_STORAGE_DIR,
+  resolveAttachmentContentSecurityPolicy,
   resolveAttachmentDisposition } from './file.constants.js';
 import { FileCrudService, type FileCrudResult, type FileData } from './file-crud.service.js';
 import { extractTextFromFile } from './text-extractor.js';
@@ -261,7 +262,7 @@ export class FileController {
 
     const contentType = getMimeType(filePath || resolvedAbsolutePath);
     if (isActiveContentAttachment(filePath || resolvedAbsolutePath)) {
-      throw new UnsupportedMediaTypeException('SVG/HTML 파일은 raw preview로 제공하지 않습니다.');
+      throw new UnsupportedMediaTypeException('SVG/HTML/XML 파일은 raw preview로 제공하지 않습니다.');
     }
     if (!contentType.startsWith('image/')) {
       throw new UnsupportedMediaTypeException('지원하지 않는 파일 형식입니다.');
@@ -312,6 +313,12 @@ export class FileController {
     response.setHeader('Content-Length', String(buffer.length));
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Content-Disposition', formatContentDisposition(disposition, displayName));
+    const contentSecurityPolicy = resolveAttachmentContentSecurityPolicy(getMimeType(actualFileName));
+    if (contentSecurityPolicy) {
+      response.setHeader('Content-Security-Policy', contentSecurityPolicy);
+    } else {
+      response.removeHeader('Content-Security-Policy');
+    }
     response.status(200).send(buffer);
   }
 

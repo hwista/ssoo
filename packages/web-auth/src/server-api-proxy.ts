@@ -2,7 +2,7 @@ import type { AuthAnonymousSession } from '@ssoo/types/common';
 import { createSessionCookieRetryResponse } from './session-cookie-retry';
 
 const DEFAULT_AUTH_FORWARD_HEADERS = ['authorization', 'cookie', 'origin', 'referer'] as const;
-const BINARY_PROXY_RESPONSE_HEADERS = ['cache-control', 'content-disposition', 'content-length', 'content-type', 'x-content-type-options'] as const;
+const BINARY_PROXY_RESPONSE_HEADERS = ['cache-control', 'content-disposition', 'content-length', 'content-security-policy', 'content-type', 'x-content-type-options'] as const;
 const REDIRECT_PROXY_RESPONSE_HEADERS = ['cache-control'] as const;
 const SSE_PROXY_RETRY_DELAY_MS = 30000;
 

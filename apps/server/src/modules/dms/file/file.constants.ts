@@ -33,7 +33,10 @@ export const ATTACHMENT_TYPES: AttachmentTypeInfo[] = [
 ];
 
 export const ATTACHMENT_ALLOWED_EXTENSIONS = new Set(ATTACHMENT_TYPES.map((item) => item.ext));
-export const ACTIVE_CONTENT_ATTACHMENT_EXTENSIONS = new Set(['.html', '.htm', '.svg']);
+// 브라우저가 스크립트를 실행할 수 있는 형식은 항상 다운로드로 제공한다(.xml은 XHTML 네임스페이스로 스크립트 실행 가능).
+export const ACTIVE_CONTENT_ATTACHMENT_EXTENSIONS = new Set(['.html', '.htm', '.svg', '.xml']);
+// 첨부 응답 CSP. PDF는 sandbox가 있으면 Chrome 내장 뷰어가 열리지 않아 제외하고 기존 동작(CSP 없음)을 유지한다.
+export const ATTACHMENT_SANDBOX_CSP = "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'";
 export const ATTACHMENT_STORAGE_DIR = '_assets/attachments';
 export const IMAGE_STORAGE_DIR = '_assets/images';
 export const REFERENCE_STORAGE_DIR = '_assets/references';
@@ -70,6 +73,10 @@ export function getFileExtension(fileName: string): string {
 
 export function isActiveContentAttachment(fileName: string): boolean {
   return ACTIVE_CONTENT_ATTACHMENT_EXTENSIONS.has(getFileExtension(fileName));
+}
+
+export function resolveAttachmentContentSecurityPolicy(contentType: string): string | null {
+  return contentType === 'application/pdf' ? null : ATTACHMENT_SANDBOX_CSP;
 }
 
 export function resolveAttachmentDisposition(fileName: string, download?: string): 'attachment' | 'inline' {

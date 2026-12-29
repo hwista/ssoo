@@ -387,8 +387,10 @@ export class DocumentAclService {
     );
 
     const isReadable = isOwner || hasReadGrant || legacyAclRead || visibilityReadable || isLegacyOpen;
-    const isWritable = isOwner || hasWriteGrant || legacyAclWrite || isLegacyOpen;
-    const isManageable = isOwner || hasManageGrant || legacyAclManage || isLegacyOpen;
+    // 메타데이터가 없는 문서(캐시 miss: 동기화 실패·동기화 전 새 파일)는 읽기만 열어 둔다.
+    // 쓰기·관리는 소유·권한 정보가 확인된 경우에만 허용한다(fail-closed, 2026-12-29 사용자 결정).
+    const isWritable = isOwner || hasWriteGrant || legacyAclWrite;
+    const isManageable = isOwner || hasManageGrant || legacyAclManage;
 
     return {
       owner: metadata.author || metadata.ownerLoginId,

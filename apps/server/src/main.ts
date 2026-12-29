@@ -17,8 +17,8 @@ async function bootstrap() {
     next();
   });
 
+  // API는 HTML 화면을 제공하지 않으므로 helmet 기본 CSP를 켠다. DMS 첨부 응답은 자체 CSP로 덮어쓴다.
   app.use(helmet({
-    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   }));

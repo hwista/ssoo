@@ -36,6 +36,7 @@ import { normalizeDmsFileName } from '../runtime/file-utils.js';
 import {
   formatContentDisposition,
   getMimeType,
+  resolveAttachmentContentSecurityPolicy,
   resolveAttachmentDisposition,
 } from '../file/file.constants.js';
 import {
@@ -236,6 +237,12 @@ export class StorageController {
     response.setHeader('Content-Length', String(fileBuffer.length));
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Content-Disposition', formatContentDisposition(disposition, fileName));
+    const contentSecurityPolicy = resolveAttachmentContentSecurityPolicy(getMimeType(actualFileName));
+    if (contentSecurityPolicy) {
+      response.setHeader('Content-Security-Policy', contentSecurityPolicy);
+    } else {
+      response.removeHeader('Content-Security-Policy');
+    }
     response.status(200).send(fileBuffer);
   }
 

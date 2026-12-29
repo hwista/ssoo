@@ -78,6 +78,20 @@ describe('DocumentAclService', () => {
       expect(result.canRequestRead).toBe(false);
     });
 
+    // DMS 보안 #2·N3(4차 진단): 메타데이터가 없는 문서(캐시 miss)는 읽기만 열고 쓰기·관리는 막는다.
+    it('does not grant write or manage on a document with no metadata', () => {
+      getCachedMetadataMock.mockReturnValue(null);
+      expect(service.isWritableAbsolutePath(makeUser(), ABS)).toBe(false);
+      expect(service.isManageableAbsolutePath(makeUser(), ABS)).toBe(false);
+      expect(() => service.assertCanWriteAbsolutePath(makeUser(), ABS)).toThrow();
+      expect(() => service.assertCanManageAbsolutePath(makeUser(), ABS)).toThrow();
+      expect(() => service.assertCanReadAbsolutePath(makeUser(), ABS)).not.toThrow();
+    });
+
+    it('does not grant write on a path outside the document root', () => {
+      expect(service.isWritableAbsolutePath(makeUser(), '/etc/outside.md')).toBe(false);
+    });
+
     it('grants owner full access via ownerId', () => {
       getCachedMetadataMock.mockReturnValue(makeMetadata({
         ownerId: 'u-1',

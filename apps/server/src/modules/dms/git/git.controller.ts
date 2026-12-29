@@ -17,7 +17,7 @@ import { DmsFeatureGuard } from '../access/dms-feature.guard.js';
 import { RequireDmsFeature } from '../access/require-dms-feature.decorator.js';
 import { contentService } from '../runtime/content.service.js';
 import { isMarkdownFile } from '../runtime/file-utils.js';
-import { gitService } from '../runtime/git.service.js';
+import { gitService, type GitCommitAuthor } from '../runtime/git.service.js';
 
 type GitActionBody = {
   action?:
@@ -32,7 +32,6 @@ type GitActionBody = {
     | 'diff'
     | 'init';
   message?: string;
-  author?: string;
   path?: string;
   files?: string[];
   commitHash?: string;
@@ -91,14 +90,15 @@ export class GitController {
         return this.wrap(await gitService.getChanges());
       case 'commit':
         if (!body.message) throw new BadRequestException('Missing commit message');
-        return this.wrap(await gitService.commitAll(body.message, body.author));
+        await this.assertCanWriteAllChanges(currentUser);
+        return this.wrap(await gitService.commitAll(body.message, this.commitAuthor(currentUser)));
       case 'commitFiles':
         if (!body.files?.length) throw new BadRequestException('Missing files');
         if (!body.message) throw new BadRequestException('Missing commit message');
         return this.wrap(await gitService.commitFiles(
           this.resolveGitPaths(body.files, currentUser, 'write'),
           body.message,
-          body.author,
+          this.commitAuthor(currentUser),
         ));
       case 'discard':
         if (!body.path) throw new BadRequestException('Missing file path');
@@ -106,6 +106,7 @@ export class GitController {
           this.resolveGitPath(body.path, currentUser, 'write'),
         ));
       case 'discardAll':
+        await this.assertCanWriteAllChanges(currentUser);
         return this.wrap(await gitService.discardAll());
       case 'history':
         return this.wrap(await gitService.getHistory(body.maxCount));
@@ -149,6 +150,37 @@ export class GitController {
     }
 
     return success(result.data);
+  }
+
+  /** 커밋 작성자는 요청 본문이 아니라 로그인 사용자로 정한다. */
+  private commitAuthor(currentUser: TokenPayload): GitCommitAuthor {
+    const loginId = currentUser.loginId;
+    return {
+      name: currentUser.userName?.trim() || loginId,
+      email: `${loginId}@dms`,
+      loginId,
+      userId: currentUser.userId,
+    };
+  }
+
+  /**
+   * 일괄 커밋·폐기 전에 변경된 모든 문서(삭제·이름변경 포함)에 쓰기 권한이 있는지 확인한다.
+   * 하나라도 없으면 전체를 거부한다. 삭제된 파일도 검사해야 하므로 존재 여부는 보지 않는다.
+   */
+  private async assertCanWriteAllChanges(currentUser: TokenPayload): Promise<void> {
+    const changes = await gitService.getChanges();
+    if (!changes.success) {
+      throw new BadRequestException(changes.error);
+    }
+    const changedPaths = changes.data.flatMap((change) => [change.path, change.oldPath])
+      .filter((item): item is string => Boolean(item) && isMarkdownFile(item as string));
+    for (const changedPath of new Set(changedPaths)) {
+      const { targetPath, valid } = contentService.resolveContentPath(changedPath);
+      if (!valid) {
+        throw new BadRequestException('Invalid file path');
+      }
+      this.documentAclService.assertCanWriteAbsolutePath(currentUser, targetPath);
+    }
   }
 
   private resolveGitPaths(
