@@ -265,10 +265,12 @@ packages/*    -> never import apps/*
 | `apps/web/sns/**` | `.github/instructions/sns.instructions.md` |
 | `apps/web/dms/**` | `.github/instructions/dms.instructions.md` |
 | `apps/web/admin/**` | 전용 파일 없음. `docs/common/explanation/architecture/ssoo-frame-system.md`와 공용 auth/shell 패턴을 우선 준용 |
-| `apps/web/bms/**` | 전용 파일 없음. `docs/common/explanation/architecture/ssoo-frame-system.md`와 공용 auth/shell 패턴을 우선 준용 |
+| `apps/web/bms/**` | 전용 인스트럭션 미작성(BMS 담당자 소유). 플랫폼 공통은 `web-packages.instructions.md` + `docs/common/explanation/architecture/ssoo-frame-system.md` |
 | `packages/database/**` | `.github/instructions/database.instructions.md` |
 | `packages/types/**` | `.github/instructions/types.instructions.md` |
-| `packages/web-auth/**`, `packages/web-shell/**`, `packages/web-ui/**` | `.github/instructions/project.instructions.md`와 기존 패키지 export/build 패턴 |
+| `packages/web-auth/**` | `.github/instructions/web-packages.instructions.md` |
+| `packages/web-shell/**` | `.github/instructions/web-packages.instructions.md` |
+| `packages/web-ui/**` | `.github/instructions/web-packages.instructions.md` |
 | `docs/**` | `.github/instructions/docs.instructions.md` |
 | `**/*.test.*`, `**/*.spec.*` | `.github/instructions/testing.instructions.md` |
 | SDD 브리핑/검증 프로토콜 | `.github/instructions/workflow.instructions.md` |
@@ -294,9 +296,9 @@ packages/*    -> never import apps/*
 12. **역할/책임 경계 무시한 비대 모듈** - 하나의 파일/컴포넌트에 과도한 책임 집중 · `CORE-PROH-12` · 리뷰
 13. **DMS에서 `@ssoo/database` 직접 import 또는 Next API 프록시 경계 우회** - DMS는 웹 앱이며 DB 접근은 서버/플랫폼 경계를 통해 관리 · `CORE-PROH-13` · 부분
 14. **사용자-visible 기능의 임의 제거/대체** - 명시 지시 없는 화면·버튼·복구 동선·상태 표현 제거는 Behavior Impact Gate 없이 수행 금지 · `CORE-PROH-14` · 리뷰
-15. **Controller에서 Prisma 직접 사용** - `DatabaseService`는 서비스 계층에서만 사용 · `CORE-PROH-15` · 미강제
+15. **Controller에서 Prisma 직접 사용** - `DatabaseService`는 서비스 계층에서만 사용 · `CORE-PROH-15` · 강제
 16. **공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장 · `CORE-PROH-16` · 리뷰
-17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 미강제
+17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 강제
 18. **PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락** · `CORE-PROH-18` · 부분
 19. **Prisma schema에 도메인 스키마 간 직접 FK 추가** - 도메인(pms·dms·sns·bms) 사이는 애플리케이션 레벨 조인, 도메인 → common FK만 허용 · `CORE-PROH-19` · 강제
 20. **규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync` · `CORE-PROH-20` · 강제

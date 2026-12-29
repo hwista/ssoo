@@ -234,8 +234,13 @@
     {
       "id": "CORE-PROH-15",
       "text": "**Controller에서 Prisma 직접 사용** - `DatabaseService`는 서비스 계층에서만 사용",
-      "status": "none",
-      "enforcement": []
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "apps/server/test/architecture/core-architecture.spec.ts"
+        }
+      ]
     },
     {
       "id": "CORE-PROH-16",
@@ -250,8 +255,13 @@
     {
       "id": "CORE-PROH-17",
       "text": "**BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string",
-      "status": "none",
-      "enforcement": []
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "apps/server/test/architecture/core-architecture.spec.ts"
+        }
+      ]
     },
     {
       "id": "CORE-PROH-18",
@@ -432,6 +442,31 @@
         }
       ],
       "note": "lockfile이 바뀐 로컬 push에서만 실행"
+    },
+    {
+      "id": "CORE-SEC-02",
+      "category": "security",
+      "statement": "인증 예외(`@Public()`) 라우트는 보안 검토된 목록과 정확히 일치한다. 새 공개 라우트는 검토 후 목록에 추가한다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "apps/server/test/architecture/core-architecture.spec.ts"
+        }
+      ]
+    },
+    {
+      "id": "CORE-API-01",
+      "category": "api",
+      "statement": "컨트롤러 `@Body()` 본문 타입은 class DTO다(interface·type·인라인 타입은 전역 ValidationPipe 검증·whitelist를 건너뜀).",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "apps/server/test/architecture/core-architecture.spec.ts"
+        }
+      ],
+      "note": "도입 시점 위반 74건(PMS 44·DMS 23·common 7)은 apps/server/test/architecture/body-dto-baseline.json 기준선, 줄어들기만 한다"
     },
     {
       "id": "CORE-DATA-05",

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-29 — 공용 웹 패키지 규칙 문서 신설(P1)
+
+- **docs:** `.github/instructions/web-packages.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. web-auth·web-shell·web-ui의 소유 범위, 공개 진입점(`exports`), 의존 방향(`web-auth → web-shell → web-ui`), 패키지에 둘 것과 앱에 남길 것, 금지 사항(규칙 ID 연결), 변경 시 영향 확인 방법을 실제 코드 근거로 정리했다. 코드끼리 어긋난 곳 5건은 `[정리 대상]`으로 표시했다(앱의 `exports` 밖 상대경로 import 2종, 원자 UI stories가 PMS에 있음, web-shell 미사용 의존성, web-auth `axios` 이중 선언, web-auth의 Radix 직접 import).
+- **docs:** `CLAUDE.md`·copilot·project 인스트럭션 경로 표에 세 패키지와 BMS 행을 새 문서로 연결했다. BMS 전용 규칙은 BMS 담당자 소유로 남긴다.
+
+## 2026-12-29 — 서버 아키텍처 시험(P2 1차)
+
+- **test(server):** `apps/server/test/architecture/core-architecture.spec.ts`를 추가했다. 소스 정적 검사로 다음을 막는다.
+  - `CORE-PROH-15` Controller의 `DatabaseService`·Prisma 직접 사용(현재 0건, 미강제 → 강제)
+  - `CORE-PROH-17` 공유 타입·서버 DTO에서 ID를 `number`·`bigint`로 선언, 경로 파라미터 `ParseIntPipe`(현재 0건, 미강제 → 강제)
+  - `CORE-SEC-02` 인증 예외 `@Public()` 라우트 10곳을 검토 목록으로 고정
+  - `CORE-API-01` `@Body()` 본문이 class DTO가 아니어서 전역 `ValidationPipe` 검증·whitelist를 건너뛰는 곳. 도입 시점 74건(PMS 44·DMS 23·common 7)은 `body-dto-baseline.json` 기준선으로 두고 줄어들기만 한다. 고친 뒤 `BODY_DTO_BASELINE_PRUNE=1`로 시험을 돌리면 기준선이 줄어든다.
+- 위반 코드를 임시로 넣어 각 시험이 실패하는 것, 기준선 잔존 시 실패와 prune 동작을 확인했다.
+
 ## 2026-12-29 — 규칙 문서와 코드 불일치 정정(P1), 문서 링크 검사 도입
 
 - **docs:** DMS 문서 세 곳(`.github`·`.codex` 인스트럭션, `apps/web/dms/CLAUDE.md`)과 루트 `CLAUDE.md`의 "route → server/handlers → server/services" 3계층 서술을 실제 구조(웹 route는 `_shared/serverApiProxy` 프록시, 로직은 NestJS `modules/dms`)로 바꿨다. DMS 폴더 구조에서 없는 `server/`를 지우고 `features/`·`middleware.ts`를 넣었다.

@@ -145,15 +145,15 @@ modules/
 |------|-------------------|-------------------|
 | `apps/server/**` | `server.instructions.md` | `server.instructions.md` |
 | `apps/web/admin/**` | `project.instructions.md` | `pms.instructions.md` shell/API/store 패턴 준용 |
-| `apps/web/bms/**` | `project.instructions.md` | `project.instructions.md` + frame system 기준 |
+| `apps/web/bms/**` | `project.instructions.md` | 전용 미작성(BMS 담당자 소유), 플랫폼 공통은 `web-packages.instructions.md` + frame system |
 | `apps/web/pms/**` | `pms.instructions.md` | `pms.instructions.md` |
 | `apps/web/sns/**` | `project.instructions.md` | `sns.instructions.md` |
 | `apps/web/dms/**` | `dms.instructions.md` | `dms.instructions.md` |
 | `packages/database/**` | `database.instructions.md` | `database.instructions.md` |
 | `packages/types/**` | `types.instructions.md` | `types.instructions.md` |
-| `packages/web-auth/**` | `project.instructions.md` | `project.instructions.md` |
-| `packages/web-shell/**` | `project.instructions.md` | `project.instructions.md` |
-| `packages/web-ui/**` | `project.instructions.md` | `project.instructions.md` |
+| `packages/web-auth/**` | `web-packages.instructions.md` | `web-packages.instructions.md` |
+| `packages/web-shell/**` | `web-packages.instructions.md` | `web-packages.instructions.md` |
+| `packages/web-ui/**` | `web-packages.instructions.md` | `web-packages.instructions.md` |
 | `**/*.test.*` | `testing.instructions.md` | `testing.instructions.md` |
 
 ## 문서 동기화

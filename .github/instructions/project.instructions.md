@@ -205,13 +205,13 @@ modules/
 |------|----------------|------|
 | `apps/server/**` | `server.instructions.md` | NestJS 백엔드 규칙 |
 | `apps/web/admin/**` | `pms.instructions.md` 준용 | Admin 앱 shell/API/store 패턴 |
-| `apps/web/bms/**` | `project.instructions.md` + frame system | BMS 앱 shell/API/store 패턴 |
+| `apps/web/bms/**` | 전용 미작성(BMS 담당자 소유), 플랫폼 공통은 `web-packages.instructions.md` + frame system | BMS 앱 shell/API/store 패턴 |
 | `apps/web/pms/**` | `pms.instructions.md` | PMS 프론트엔드 규칙 |
 | `apps/web/sns/**` | `sns.instructions.md` | SNS 프론트엔드 규칙 |
 | `apps/web/dms/**` | `dms.instructions.md` | DMS 프론트엔드 규칙 |
 | `packages/database/**` | `database.instructions.md` | 데이터베이스/Prisma 규칙 |
 | `packages/types/**` | `types.instructions.md` | 타입 패키지 규칙 |
-| `packages/web-ui/**` | `project.instructions.md` | 공용 디자인 토큰/UI primitive 규칙 |
+| `packages/web-auth/**`, `packages/web-shell/**`, `packages/web-ui/**` | `web-packages.instructions.md` (UI 소비 강제 기준은 이 문서) | 공용 웹 패키지 경계·공개 API·디자인 토큰/UI primitive 규칙 |
 | `**/*.test.*`, `**/*.spec.*` | `testing.instructions.md` | 테스트 작성 규칙 |
 
 ---

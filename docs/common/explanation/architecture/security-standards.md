@@ -78,7 +78,7 @@ UI에서 버튼을 숨기는 것은 보안 통제가 아닙니다. 쓰기/관리
 
 | 항목 | 구현 기준 | 상태 |
 |------|-----------|------|
-| 서버 입력 검증 | 전역 `ValidationPipe`의 whitelist/forbid/transform + DTO/manual boundary validation | ⚠️ |
+| 서버 입력 검증 | 전역 `ValidationPipe`의 whitelist/forbid/transform + DTO/manual boundary validation. `@Body()`가 interface·인라인 타입이면 검증을 건너뛴다: 74건(PMS 44·DMS 23·common 7)을 기준선으로 묶고 새 위반은 시험이 막는다(`CORE-API-01`, 2026-12-29) | ⚠️ |
 | 요청 크기 | Nest 기본 JSON limit과 DMS Multer file size limit | ✅ |
 | Markdown HTML | DOMPurify 후에만 audited HTML sink로 전달 | ✅ |
 | Markdown URL | http/https/mailto 또는 안전한 상대 경로만 허용 | ✅ |
@@ -137,6 +137,7 @@ UI에서 버튼을 숨기는 것은 보안 통제가 아닙니다. 쓰기/관리
 | `X-Content-Type-Options` | `nosniff` | ✅ |
 | `X-Frame-Options` | `DENY` | ✅ |
 | 서버 API CSP | Helmet 기본 CSP 적용(2026-12-29, 이전에는 꺼져 있었음). API는 HTML 화면을 제공하지 않음 | ✅ |
+| 인증 예외 라우트 | `@Public()` 라우트 10곳(로그인·세션·비밀번호 재설정·Microsoft 로그인·공개 설정·health·초기 설정)을 시험의 검토 목록으로 고정. 새 공개 라우트는 목록 갱신이 필요(`CORE-SEC-02`, 2026-12-29) | ✅ |
 | DMS 첨부 응답 | `.html`·`.htm`·`.svg`·`.xml`은 항상 다운로드. 그 밖의 첨부는 `Content-Security-Policy: sandbox; default-src 'none'`을 붙이고 웹 프록시가 전달. PDF는 브라우저 내장 뷰어를 위해 CSP 제외 | ✅ |
 | CSP frame/base/object/form | enforced baseline | ✅ |
 | CSP script/style/connect + Trusted Types | Next bootstrap inline script와 localhost/127.0.0.1 개발 연결을 허용하고 Trusted Types policy 이름을 제한하는 report-only 관측 baseline. Next 15 route chunk가 policy 없이 script sink를 사용하는 동안 `require-trusted-types-for 'script'`는 보류 | ⚠️ |
@@ -224,6 +225,7 @@ pnpm run security:audit
 
 | Date | Change |
 |------|--------|
+| 2026-12-29 | `@Body()` class DTO 기준선(`CORE-API-01`)과 `@Public()` 라우트 검토 목록(`CORE-SEC-02`) 시험 추가 |
 | 2026-12-29 | DMS 보안 보완: 메타데이터 없는 문서의 쓰기·관리 거부, Git 일괄 커밋·폐기의 파일별 쓰기 권한 검사와 작성자 고정, `.xml` 첨부 다운로드 전환과 첨부 sandbox CSP, 서버 Helmet CSP 활성화. Git 변경 목록 읽기 권한 필터, 저장소 전체 이력 관리자 전용 |
 | 2026-08-13 | DMS 최종 공개 gate에 동일 release SHA, 공개 endpoint TLS/HSTS/cookie/readiness, PostgreSQL+runtime root 격리 복원, console/network fail-closed Ralph를 추가하고 AI/RAG 외부 provider 예외가 다른 보안 실패를 면제하지 않도록 고정 |
 | 2026-07-20 | `adm-zip` 0.6.0으로 production audit high 취약점을 제거하고 PR validation에 production audit·문서 검증을 blocking gate로 연결. CI의 Node/pnpm 버전은 `.nvmrc`와 루트 `packageManager` 정본을 사용 |
