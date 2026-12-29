@@ -21,21 +21,20 @@ export const gitApi = {
     return request<GitChangeEntry[]>('/api/git');
   },
 
-  commitAll: async (message: string, author?: string): Promise<ApiResponse<{ hash: string }>> => {
+  commitAll: async (message: string): Promise<ApiResponse<{ hash: string }>> => {
     return request('/api/git', {
       method: 'POST',
-      body: { action: 'commit', message, author },
+      body: { action: 'commit', message },
     });
   },
 
   commitFiles: async (
     files: string[],
     message: string,
-    author?: string
   ): Promise<ApiResponse<{ hash: string }>> => {
     return request('/api/git', {
       method: 'POST',
-      body: { action: 'commitFiles', files, message, author },
+      body: { action: 'commitFiles', files, message },
     });
   },
 

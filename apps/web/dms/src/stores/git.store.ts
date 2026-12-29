@@ -41,9 +41,9 @@ interface GitActions {
   /** 실패한 publish 재시도 */
   retryPublish: (path: string) => Promise<boolean>;
   /** 전체 커밋 */
-  commitAll: (message: string, author?: string) => Promise<boolean>;
+  commitAll: (message: string) => Promise<boolean>;
   /** 선택 파일 커밋 */
-  commitFiles: (files: string[], message: string, author?: string) => Promise<boolean>;
+  commitFiles: (files: string[], message: string) => Promise<boolean>;
   /** 특정 파일 변경 취소 */
   discardFile: (filePath: string) => Promise<boolean>;
   /** 전체 변경 취소 */
@@ -154,10 +154,10 @@ export const useGitStore = create<GitStore>((set, get) => ({
     }
   },
 
-  commitAll: async (message, author) => {
+  commitAll: async (message) => {
     set({ isCommitting: true, error: null });
     try {
-      const result = await gitApi.commitAll(message, author);
+      const result = await gitApi.commitAll(message);
       if (result.success) {
         // 커밋 후 변경 사항 새로고침
         await get().refreshChanges();
@@ -172,10 +172,10 @@ export const useGitStore = create<GitStore>((set, get) => ({
     }
   },
 
-  commitFiles: async (files, message, author) => {
+  commitFiles: async (files, message) => {
     set({ isCommitting: true, error: null });
     try {
-      const result = await gitApi.commitFiles(files, message, author);
+      const result = await gitApi.commitFiles(files, message);
       if (result.success) {
         await get().refreshChanges();
         set({ isCommitting: false });

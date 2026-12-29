@@ -69,7 +69,7 @@
 | 객체 권한 | PMS project, BMS customer/opportunity, DMS document ACL | ✅ |
 | 읽기 제한 데이터 redaction | DMS 잠긴 문서/검색 결과에서 원문과 snippet 제거 | ✅ |
 | DMS 메타데이터 없는 문서 | ACL 캐시에 없는 문서(동기화 실패·동기화 전 새 파일)는 읽기만 허용하고 쓰기·관리는 거부(2026-12-29). 읽기 차단은 동기화 실패 건수 운영 노출과 함께 P4 예정 | ⚠️ |
-| DMS Git 일괄 커밋·폐기 | 변경된 모든 문서(이름변경 원본·삭제 포함)에 쓰기 권한이 있어야 실행, 커밋 작성자는 로그인 사용자로 고정(2026-12-29). 저장소 이력 조회의 경로·메시지 필터링은 미구현 | ⚠️ |
+| DMS Git 일괄 커밋·폐기 | 변경된 모든 문서(이름변경 원본·삭제 포함)에 쓰기 권한이 있어야 실행, 커밋 작성자는 로그인 사용자로 고정(2026-12-29). 변경 목록은 읽을 수 있는 문서만, 저장소 전체 이력은 설정 관리자만 조회(2026-12-29) | ✅ |
 | 전 도메인 IDOR runtime 증거 | 허용 객체와 타 사용자/타 프로젝트 객체 deny smoke | ⚠️ |
 
 UI에서 버튼을 숨기는 것은 보안 통제가 아닙니다. 쓰기/관리 route는 반드시 서버 guard 또는 service ownership 검사로 거부되어야 합니다.
@@ -224,7 +224,7 @@ pnpm run security:audit
 
 | Date | Change |
 |------|--------|
-| 2026-12-29 | DMS 보안 보완: 메타데이터 없는 문서의 쓰기·관리 거부, Git 일괄 커밋·폐기의 파일별 쓰기 권한 검사와 작성자 고정, `.xml` 첨부 다운로드 전환과 첨부 sandbox CSP, 서버 Helmet CSP 활성화 |
+| 2026-12-29 | DMS 보안 보완: 메타데이터 없는 문서의 쓰기·관리 거부, Git 일괄 커밋·폐기의 파일별 쓰기 권한 검사와 작성자 고정, `.xml` 첨부 다운로드 전환과 첨부 sandbox CSP, 서버 Helmet CSP 활성화. Git 변경 목록 읽기 권한 필터, 저장소 전체 이력 관리자 전용 |
 | 2026-08-13 | DMS 최종 공개 gate에 동일 release SHA, 공개 endpoint TLS/HSTS/cookie/readiness, PostgreSQL+runtime root 격리 복원, console/network fail-closed Ralph를 추가하고 AI/RAG 외부 provider 예외가 다른 보안 실패를 면제하지 않도록 고정 |
 | 2026-07-20 | `adm-zip` 0.6.0으로 production audit high 취약점을 제거하고 PR validation에 production audit·문서 검증을 blocking gate로 연결. CI의 Node/pnpm 버전은 `.nvmrc`와 루트 `packageManager` 정본을 사용 |
 | 2026-07-16 | Node.js 22.13+/Docker Node.js 22 LTS와 pnpm 11.13.1, 24시간 release-age strict gate, versioned install-script allowlist, 관측형 `security:audit`를 공급망 기준으로 추가. NestJS/Next/Axios/DMS sanitizer·diagram/Git 및 transitive advisory를 패치하고 SheetJS 공식 0.20.3 tarball로 전환해 production audit 전 등급 0을 확인 |
