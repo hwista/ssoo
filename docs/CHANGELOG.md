@@ -32,6 +32,11 @@
 - **scripts:** `verify-ai-rag-platform`이 12-17 통합 이후 바뀐 BMS 사업계획 붙여넣기 안내 문구를 옛 문구로 찾아 실패하던 단언을 현재 문구로 고쳤다. 이 검사는 `package.json`이 바뀔 때만 실행돼 그동안 드러나지 않았다.
 - **build:** 모든 워크스페이스에 `typecheck`(`tsc --noEmit`)와 turbo 작업을 추가했다. `pnpm verify:lint-presets`는 워크스페이스마다 디렉토리 대상 lint, typecheck, 프리셋 사용, 앱별 규칙 추가 금지를 검사한다.
 
+## 2026-12-18 — 준운영 1회 데이터 보정 경로와 조직 정리
+
+- **ci(server):** 준운영 배포에 검토된 1회 데이터 보정 단계(`scripts/ci/staging-data-fixes/`)를 추가했다. `db_check`는 DB 사본에 2회 실행하고(2회째 건너뜀), `deploy_dev`는 백업·DB 단계 뒤 앱 교체 전에 한 트랜잭션으로 한 번만 실행하며 `public._ssoo_staging_data_fixes`에 기록한다. 정식 `apply` 경로는 실행하지 않는다. 회귀 시험 7건 추가([배포 가이드](dms/guides/deployment.md)).
+- **data:** 첫 보정 `20261218-org-reset-to-division.sql` — 회사/조직을 `전선/기계ITO사업부` 하나로 정리하고 모든 조직 참조·BMS 사업부 매핑을 옮긴 뒤 나머지 조직을 삭제한다(사용자 결정 2026-12-18, [조직·계정 데이터](common/guides/org-account-data.md)). 로컬 DB에 같은 내용을 먼저 반영했다(조직 12개 → `ORG-000013` 1개).
+
 ## 2026-12-18 — Ubuntu 디스크 압축과 복원 대조의 DNS 표기 오탐 수정
 
 - **scripts, docs:** Ubuntu VHD 압축 뒤 복원 대조에서 다른 프로젝트 컨테이너 2개가 설정이 바뀐 것으로 잘못 판정됐다. Docker 엔진은 재시작할 때 미설정 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 쓰는데, 이 표기 차이를 설정 변경으로 본 것이다. 비교 코드를 실행 폴더 사본에서 `scripts/storage/windows/runtime-read.py`로 옮기고, 세 필드의 `null`/`[]` 차이만 같은 설정으로 인정하도록 고쳤다.
