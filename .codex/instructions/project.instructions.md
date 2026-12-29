@@ -144,7 +144,7 @@ modules/
 | 경로 | Codex Instruction | GitHub Instruction |
 |------|-------------------|-------------------|
 | `apps/server/**` | `server.instructions.md` | `server.instructions.md` |
-| `apps/web/admin/**` | `project.instructions.md` | `pms.instructions.md` shell/API/store 패턴 준용 |
+| `apps/web/admin/**` | `admin.instructions.md` | `admin.instructions.md` |
 | `apps/web/bms/**` | `project.instructions.md` | 전용 미작성(BMS 담당자 소유), 플랫폼 공통은 `web-packages.instructions.md` + frame system |
 | `apps/web/pms/**` | `pms.instructions.md` | `pms.instructions.md` |
 | `apps/web/sns/**` | `project.instructions.md` | `sns.instructions.md` |

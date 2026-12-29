@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Admin 앱 규칙 문서 신설(P1 보완)
+
+- **docs:** `.github/instructions/admin.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. 지금까지 Admin은 전용 문서 없이 PMS 규칙을 준용했다. 실제 코드 기준으로 관리 권한(활성 플랫폼 관리자), 폴더 구조, 데이터 계층(공용 axios 클라이언트 → Query 훅), 페이지 추가 시 세 등록 지점(페이지·`ContentArea.tsx`·`navigation.ts`), 빌드 시 템플릿 검사 3종, 금지 사항을 정리했다. `CLAUDE.md`·copilot·project 인스트럭션 경로 표를 새 문서로 연결했다.
+
 ## 2026-12-29 — 공용 웹 패키지 규칙 문서 신설(P1)
 
 - **docs:** `.github/instructions/web-packages.instructions.md`(정본)와 `.codex` 미러를 새로 만들었다. web-auth·web-shell·web-ui의 소유 범위, 공개 진입점(`exports`), 의존 방향(`web-auth → web-shell → web-ui`), 패키지에 둘 것과 앱에 남길 것, 금지 사항(규칙 ID 연결), 변경 시 영향 확인 방법을 실제 코드 근거로 정리했다. 코드끼리 어긋난 곳 5건은 `[정리 대상]`으로 표시했다(앱의 `exports` 밖 상대경로 import 2종, 원자 UI stories가 PMS에 있음, web-shell 미사용 의존성, web-auth `axios` 이중 선언, web-auth의 Radix 직접 import).

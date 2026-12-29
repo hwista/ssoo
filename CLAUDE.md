@@ -357,7 +357,7 @@ pnpm install
 | `apps/web/pms/**` | `.github/instructions/pms.instructions.md` |
 | `apps/web/dms/**` | `.github/instructions/dms.instructions.md` + `apps/web/dms/CLAUDE.md` |
 | `apps/web/sns/**` | `.github/instructions/sns.instructions.md` |
-| `apps/web/admin/**` | 전용 인스트럭션 미작성. `.github/instructions/pms.instructions.md` 패턴 준용 |
+| `apps/web/admin/**` | `.github/instructions/admin.instructions.md` |
 | `apps/web/bms/**` | 전용 인스트럭션 미작성(BMS 담당자 소유). 플랫폼 공통은 `web-packages.instructions.md` + `docs/common/explanation/architecture/ssoo-frame-system.md` |
 | `packages/database/**` | `.github/instructions/database.instructions.md` |
 | `packages/types/**` | `.github/instructions/types.instructions.md` |
