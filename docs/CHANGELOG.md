@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29 — lint가 실제로 전체를 검사하도록 정비, 공용 ESLint 프리셋 도입
+
+- **build:** 서버 `pnpm lint`가 따옴표 glob 때문에 622개 파일 중 3개(`main.ts`, `app.module.ts`, `test/infra.spec.ts`)만 검사하고 통과하던 문제를 고쳤다. 대상은 디렉토리(`eslint src test --max-warnings 0`)로 지정한다. 드러난 오류 2건(불필요한 정규식 이스케이프, rest로 필드를 빼는 형제 변수)을 고쳤고, 그 설정 변경으로 쓸모없어진 `eslint-disable` 주석 7개를 지웠다.
+- **build:** 서버 모듈 경계 규칙을 바로잡았다. 이전 설정은 허용 방향(pms→common)을 막도록 쓰여 있었고, TS import resolver가 없어 `.js` import를 해석하지 못해 위반을 하나도 잡지 못했다. 이제 common→도메인과 도메인↔도메인 참조를 금지한다. 드러난 기존 위반 51건(bms→dms 40, pms→bms 6, dms→bms 3, common→dms 2)은 `apps/server/eslint-suppressions.json` 기준선에 기록했다. 기준선은 줄어들기만 한다. 고친 위반을 기준선에서 지우지 않으면 ESLint가 exit 2로, 새 위반이 생기면 오류로 실패한다.
+- **build:** 공용 ESLint 프리셋 `@ssoo/eslint-config`(`core-rules`, `next-app`, `library`)를 추가했다. 웹앱 5개는 프리셋 호출만 하고 앱별 규칙을 덧붙이지 않는다. 이에 따라 BMS에도 다른 앱과 같은 `next/typescript`·any 금지·`export *` 금지·`no-console`이 적용된다. 서버는 경계 규칙 때문에 자체 설정을 유지하지만 코어 규칙은 프리셋에서 가져온다. 사용되지 않던 웹앱 `.eslintrc.json` 5개를 지웠다.
+- **build:** 공용 패키지 5개(`database`, `types`, `web-auth`, `web-shell`, `web-ui`)를 lint 대상에 넣었다. 제어문자를 거부하는 보안 정규식 3곳은 사유를 적은 예외 주석으로 남겼다. 사용처가 없는 soft delete 확장의 `as any` 2건은 정책을 정할 때까지 `packages/database/eslint-suppressions.json` 기준선에 둔다.
+- **scripts:** `verify-ai-rag-platform`이 12-17 통합 이후 바뀐 BMS 사업계획 붙여넣기 안내 문구를 옛 문구로 찾아 실패하던 단언을 현재 문구로 고쳤다. 이 검사는 `package.json`이 바뀔 때만 실행돼 그동안 드러나지 않았다.
+- **build:** 모든 워크스페이스에 `typecheck`(`tsc --noEmit`)와 turbo 작업을 추가했다. `pnpm verify:lint-presets`는 워크스페이스마다 디렉토리 대상 lint, typecheck, 프리셋 사용, 앱별 규칙 추가 금지를 검사한다.
+
 ## 2026-12-18 — Ubuntu 디스크 압축과 복원 대조의 DNS 표기 오탐 수정
 
 - **scripts, docs:** Ubuntu VHD 압축 뒤 복원 대조에서 다른 프로젝트 컨테이너 2개가 설정이 바뀐 것으로 잘못 판정됐다. Docker 엔진은 재시작할 때 미설정 `HostConfig.Dns`·`DnsOptions`·`DnsSearch`를 `null`에서 `[]`로 다시 쓰는데, 이 표기 차이를 설정 변경으로 본 것이다. 비교 코드를 실행 폴더 사본에서 `scripts/storage/windows/runtime-read.py`로 옮기고, 세 필드의 `null`/`[]` 차이만 같은 설정으로 인정하도록 고쳤다.

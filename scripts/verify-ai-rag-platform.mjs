@@ -1796,7 +1796,7 @@ assertIncludes(bmsBusinessPlanWorkspace, '/api/bms/business-plan/plans/carry-for
 assertIncludes(bmsBusinessPlanWorkspace, '/rows', 'BMS business plan UI must call the full source-row CRUD proxies');
 assertIncludes(bmsBusinessPlanWorkspace, 'toBusinessPlanRowRequest', 'BMS business plan UI must serialize three-year source-grid rows');
 assertIncludes(bmsBusinessPlanWorkspace, '12개월 매출·외부원가', 'BMS business plan UI must expose monthly revenue and external-cost inputs');
-assertIncludes(bmsBusinessPlanWorkspace, '붙여넣기 값을 그리드에 반영', 'BMS business plan UI must expose spreadsheet paste behavior');
+assertIncludes(bmsBusinessPlanWorkspace, '탭/줄바꿈 표를 붙여넣을 수 있습니다', 'BMS business plan UI must expose spreadsheet paste behavior');
 assertIncludes(bmsBusinessPlanWorkspace, '최신 차수 삭제', 'BMS business plan UI must expose draft version deletion');
 assertIncludes(bmsBusinessPlanWorkspace, 'sourceBaseYear: query.baseYear - 1', 'BMS business plan UI must default carry-forward source to the previous base year');
 assertIncludes(bmsBusinessPlanWorkspace, '전년 이월', 'BMS business plan UI must expose the previous-year carry-forward action');

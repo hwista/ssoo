@@ -126,6 +126,7 @@ export function gridDateFilterCompare(filterDate: Date, value: unknown): number 
 export function safeGridCsvValue(value: unknown): string {
   if (value == null || typeof value === "object") return "";
   const text = String(value);
+  // eslint-disable-next-line no-control-regex -- CSV 수식 주입 방어: 앞쪽 제어문자까지 포함해 검사
   return typeof value === "string" && /^[\s\u0000-\u001f]*[=+@-]/.test(text)
     ? `'${text}`
     : text;

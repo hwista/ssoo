@@ -35,7 +35,9 @@
     "docs:db:export": "node scripts/export-dbml.js",
     "docs:db:render": "node scripts/render-dbml.js",
     "docs:db": "pnpm run docs:db:dbml && pnpm run docs:db:split && pnpm run docs:db:export && pnpm run docs:db:render",
-    "db:bms-identity:verify": "node scripts/verify-bms-identity-preservation.mjs"
+    "db:bms-identity:verify": "node scripts/verify-bms-identity-preservation.mjs",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^6.2.0"
@@ -43,9 +45,11 @@
   "devDependencies": {
     "@dbml/cli": "^5.4.1",
     "@softwaretechnik/dbml-renderer": "^1.0.31",
+    "@ssoo/eslint-config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.16.0",
     "dotenv": "^17.2.3",
+    "eslint": "^9.0.0",
     "pg": "^8.17.1",
     "prisma": "^6.2.0",
     "prisma-dbml-generator": "^0.12.0",

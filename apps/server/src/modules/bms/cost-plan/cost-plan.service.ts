@@ -364,7 +364,6 @@ export class CostPlanService {
       throw new BadRequestException(preview.blockedReasons[0] ?? BMS_COST_PLAN_ACCOUNTING_PAYMENT_BLOCKED_REASON);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { latestHandoff: _latestHandoff, ...previewSnapshot } = preview;
     const memo = request.memo?.trim().slice(0, 1000) || undefined;
     const transactionId = randomUUID();

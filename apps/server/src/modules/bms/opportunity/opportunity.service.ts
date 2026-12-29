@@ -2868,7 +2868,6 @@ export class OpportunityService {
     const draftRequiredReason = 'BMS markdown 초안 handoff가 필요합니다.';
     return lifecycle.map((step) => {
       if (step.key === 'markdown-draft') {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { blockingReasons: _blockingReasons, ...stepWithoutBlockingReasons } = step;
         return {
           ...stepWithoutBlockingReasons,
@@ -2889,7 +2888,6 @@ export class OpportunityService {
         : step.key === 'template-review'
           ? 'ready'
           : 'pending';
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { blockingReasons: _blockingReasons, ...stepWithoutBlockingReasons } = step;
       return remainingBlockingReasons.length > 0
         ? { ...stepWithoutBlockingReasons, status: nextStatus, blockingReasons: remainingBlockingReasons }
@@ -2989,7 +2987,6 @@ export class OpportunityService {
         return step;
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { blockingReasons: _blockingReasons, ...stepWithoutBlockingReasons } = step;
       return {
         ...stepWithoutBlockingReasons,

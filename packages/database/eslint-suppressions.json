@@ -1,0 +1,7 @@
+{
+  "src/extensions/common-columns.extension.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  }
+}

@@ -107,7 +107,6 @@ export class ReportsService {
     const { user, organizationId } = await this.bmsAccess!.resolveWriteOrganization(currentUserId, request.ownerOrganizationId, 'canConfirmReport');
     const normalized = this.normalizeQuery({ ...request, ownerOrganizationId: organizationId.toString() });
     const preview = await this.buildPreview(normalized, user, organizationId);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { latestConfirmation: _latestConfirmation, ...summarySnapshot } = preview.summary;
     const memo = this.optionalText(request.memo, 1000);
     const transactionId = randomUUID();

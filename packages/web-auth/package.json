@@ -17,7 +17,9 @@
   "scripts": {
     "build": "tsc",
     "clean": "rimraf dist",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "axios": "^1.20.0",
@@ -34,9 +36,11 @@
     "lucide-react": "^0.548.0"
   },
   "devDependencies": {
+    "@ssoo/eslint-config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
     "rimraf": "^6.0.0",
     "typescript": "^5.7.0"
   }

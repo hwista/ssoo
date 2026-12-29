@@ -85,13 +85,11 @@ export class AuthController {
   }
 
   private clearSessionCookie(response: ExpressResponse): void {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { maxAge: _maxAge, ...cookieOptions } = this.getSessionCookieOptions();
     response.clearCookie(this.getSessionCookieName(), cookieOptions);
   }
 
   private clearOAuthStateCookie(response: ExpressResponse): void {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { maxAge: _maxAge, ...cookieOptions } = this.getOAuthStateCookieOptions();
     response.clearCookie(this.getOAuthStateCookieName(), cookieOptions);
   }

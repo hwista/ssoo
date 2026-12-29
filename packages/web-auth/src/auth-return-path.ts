@@ -1,5 +1,6 @@
 function isSafeRelativePath(value: string | null | undefined): value is string {
   return Boolean(value && value.startsWith('/') && !value.startsWith('//')
+    // eslint-disable-next-line no-control-regex -- 리다이렉트 경로의 제어문자를 거부하는 보안 검사
     && !value.includes('\\') && !/[\u0000-\u001f\u007f]/.test(value) && !value.includes('://'));
 }
 

@@ -7,6 +7,7 @@
     "build": "node ../../../scripts/verify-popup-template.mjs --app sns && node ../../../scripts/verify-form-layout.mjs --app sns && NEXT_PRIVATE_BUILD_WORKER=0 NODE_OPTIONS=--max-old-space-size=8192 next build",
     "start": "next start",
     "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
     "clean": "rimraf .next"
   },
   "dependencies": {
@@ -38,6 +39,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@ssoo/eslint-config": "workspace:*",
     "@tanstack/react-query-devtools": "^5.91.2",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

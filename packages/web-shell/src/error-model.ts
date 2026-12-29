@@ -92,6 +92,7 @@ export function parseSsooRetryAfter(value: string | null, now = Date.now()): num
 }
 
 export function isSafeSsooRecoveryHref(href: string): boolean {
+  // eslint-disable-next-line no-control-regex -- 복구 링크의 제어문자·공백을 거부하는 보안 검사
   if (/[\u0000-\u0020\\]/.test(href)) return false;
   if (href.startsWith('/') && !href.startsWith('//')) return true;
   try {

@@ -1,0 +1,117 @@
+{
+  "src/modules/bms/contract/contract-approval.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/modules/bms/contract/contract-approval.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/modules/bms/contract/contract.controller.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/bms/contract/contract.module.ts": {
+    "import/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/modules/bms/contract/contract.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 5
+    }
+  },
+  "src/modules/bms/contract/contract.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 6
+    }
+  },
+  "src/modules/bms/operations/operations.module.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/bms/operations/readiness.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/bms/operations/readiness.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/bms/opportunity/opportunity.controller.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/bms/opportunity/opportunity.module.ts": {
+    "import/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/modules/bms/opportunity/opportunity.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/modules/bms/opportunity/opportunity.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 5
+    }
+  },
+  "src/modules/bms/quote-settings/quote-settings.controller.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/modules/bms/vendor-quote/vendor-quote-extract.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/common/health/health.controller.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/common/health/platform-readiness.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.module.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/dms/bms-contract-lifecycle/bms-contract-lifecycle.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/modules/pms/project/project-handoff-contract.service.spec.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/modules/pms/project/project-handoff-contract.service.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/modules/pms/project/project.module.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    }
+  }
+}

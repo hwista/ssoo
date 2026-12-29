@@ -25,7 +25,7 @@ export function accessScopeColumns(application: SsooAppKey, scope: AccessScope) 
     return { ...base, organizationId, scopeKind: scope.kind, scopeKey: `organization:${application}:${organizationId}` };
   }
   if (scope.kind === 'object' && typeof scope.objectType === 'string' && typeof scope.objectId === 'string'
-    && scope.objectType.startsWith(`${application}.`) && /^[a-z][a-z0-9.\-]{1,100}$/.test(scope.objectType)
+    && scope.objectType.startsWith(`${application}.`) && /^[a-z][a-z0-9.-]{1,100}$/.test(scope.objectType)
     && /^[A-Za-z0-9_\-.]{1,200}$/.test(scope.objectId)) {
     return { ...base, objectType: scope.objectType, objectId: scope.objectId, scopeKind: scope.kind, scopeKey: `object:${application}:${scope.objectType}:${scope.objectId}` };
   }

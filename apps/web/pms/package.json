@@ -8,6 +8,7 @@
     "start": "next start",
     "docs:typedoc": "typedoc --options typedoc.json",
     "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o ../../../docs/pms/reference/storybook",
     "clean": "rimraf .next"
@@ -46,6 +47,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@ssoo/eslint-config": "workspace:*",
     "@storybook/addon-essentials": "^8.6.15",
     "@storybook/blocks": "^8.6.15",
     "@storybook/nextjs": "^8.6.15",
