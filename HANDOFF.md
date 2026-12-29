@@ -2,7 +2,7 @@
 
 - 배경: 사용자 방향(12-28) — 우리 세션은 코어 플랫폼 담당, BMS 도메인 검수는 다른 개발자. 5차 진단서(코어 관점, 규칙 55개 중 강제 15): https://claude.ai/artifact/5yLSAvWRDbFnvJchDDfDdD
 - 사용자 결정(12-29): (1) 정식 CI는 GitLab 하나, GitHub는 개인 백업 push(트리거 추가 안 함) (2) 기존 위반은 기준선(ratchet) (3) 규칙 레지스트리 정본 + 에이전트 문서 생성. (4) 이후(스키마 간 FK, soft delete·활성 필터 Extension, BMS 데이터 계층 분담)는 적용 뒤 다시 정리.
-- 커밋(미push):
+- 커밋:
   - `6f9509a3` 서버 lint 3/622 → 622 파일, 경계 규칙 수정(위반 51 기준선), `@ssoo/eslint-config` 프리셋(웹앱 5·패키지 5), 워크스페이스 `typecheck`, `verify:lint-presets`, `verify-ai-rag-platform` 옛 문구 단언 수정
   - `c1bc6695` GitLab verify = `pnpm verify:core`, push-guard push 범위 기준, 감사 기준선(high·critical 13건), commitlint scope 16종 필수, 트리거 목록 시험 TC-DB-13
   - (이 커밋) 규칙 레지스트리 `.github/standards/rules.json`(원칙 12·금지 20·코어 18, 강제 18·부분 8·리뷰 9·미강제 3), `rules:verify`/`rules:write`, preflight 연결, CLAUDE.md·copilot·codex·AGENTS 정본/CI 설명 갱신
@@ -12,7 +12,12 @@
 - `16efa6a2` 사용자 결정(12-29) 권장안: 스키마 간 FK는 도메인→common만 허용(TC-DB-14로 강제, 기존 24건 모두 해당), 미사용 soft delete·활성 필터 Extension 삭제, 돌지 않던 `pr-validation.yml` 삭제(배선 단언 2곳은 GitLab 기준으로 이동).
 - `7c29e101` DMS 보안 4건(사용자 결정: legacy-open은 쓰기·관리만 차단, 읽기 차단은 P4에서 동기화 실패 노출과 함께). Git 일괄 커밋·폐기 파일별 쓰기 권한·작성자 고정, `.xml` 다운로드, 첨부 sandbox CSP(PDF 제외), 서버 Helmet CSP. 브라우저 실동작(첨부 열기·PDF 미리보기)은 아직 확인 전. 남은 같은 계열: Git 이력 조회의 경로·메시지 노출, DMS 웹이 무시되는 `author`를 계속 보냄.
 - DMS 서버가 D인 나머지 이유(컨트롤러 로직·Body 미검증 31·DI 우회 싱글턴 7·런타임 DDL, 웹 자체 fetch·레이어 역참조)는 P3 이후 P4 DMS 정렬에서 처리.
-- 남은 것: GitHub push 트리거 방식 확인(사용자 제안: .gitignore로 로컬 관리 — gitignore된 워크플로는 GitHub에 올라가지 않아 실행되지 않음), 결정 4번 이후 정리, P1(규칙 문서와 코드 불일치 18건+·코어 패키지 규칙 문서), P2(아키텍처 시험), push(양쪽) 승인.
+- 이어서(12-29, 사용자 지시 "작업을 마저 더 진행하고 푸시"):
+  - `551494dc` DMS Git 같은 계열 마감: 변경 목록은 읽을 수 있는 문서만(이름변경 양쪽 경로), 저장소 전체 이력은 `canManageSettings`만, DMS 웹 `author` 인자 제거.
+  - `8a634bc4` P1 문서 정정: DMS 3계층 → 프록시+NestJS, 레이어 방향 `hooks → stores → lib/api`(5앱 실측: lib/api→stores 0, stores→lib/api 13), 버전·BMS 누락·서버 예시(DatabaseService·전역 JwtAuthGuard)·DB 접두사·테스트 구조·경계 서술·옛 이름 정정, 규칙·안내 문서 깨진 링크 약 40건 수정. `CORE-HYG-04` 링크 검사(`pnpm docs:links:verify`, git 추적 파일 기준, `output/`·`_archive`·`.github/templates` 제외) preflight 연결, 남은 68건 기준선.
+  - `4d15a658` P2 1차: `apps/server/test/architecture/core-architecture.spec.ts` — `CORE-PROH-15`·`CORE-PROH-17`(0건, 미강제→강제), `CORE-SEC-02` @Public 10곳 목록, `CORE-API-01` @Body class DTO(74건 기준선: PMS 44·DMS 23·common 7, 이전 진단의 "DMS Body 31"보다 정확한 값). 공용 웹 패키지 규칙 문서 `web-packages.instructions.md`(+codex 미러) 신설, `[정리 대상]` 5건 기록. 레지스트리 판정 42건: 강제 25 · 부분 8 · 리뷰 9 · 미강제 0.
+  - 로컬 `pnpm verify:core` exit 0(서버 시험 1355).
+- 남은 것: 결정 B4(BMS 데이터 계층 분담)·B5(경고 정책: web-shell 7·web-auth 8·web-bms 5)·B6(감사 권고 13건 해소), P2 나머지(목록 DTO `@Max`, HTTP 수준 계약·가드 시험), P3 서버 공통 장치(새 패턴이라 사용자 승인 필요), 브라우저 실동작 확인(첨부·PDF·CSP), `[정리 대상]` 5건.
 
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
 
