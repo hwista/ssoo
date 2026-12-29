@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — 규칙 레지스트리를 원칙·금지·코어 규칙의 정본으로
+
+- **docs, ci:** `.github/standards/rules.json`을 원칙(12)·금지(20)·코어 규칙(18)의 정본으로 두었다. 규칙마다 ID(`CORE-*`), 강제 수준(강제·부분·리뷰·미강제), 강제 장치(ESLint 규칙, 루트 script, 시험 파일, 훅 파일)를 기록한다. 현재 판정 대상 38건은 강제 18 · 부분 8 · 리뷰 9 · 미강제 3이다.
+- **docs:** `CLAUDE.md`, `.codex/instructions/codex-instructions.md`, `.github/copilot-instructions.md`의 원칙·금지 절은 이제 레지스트리에서 생성한다(`pnpm rules:write`, 표식 `ssoo-rules:*`). 세 문서가 금지 사항을 14·13·12개로 서로 다르게 적던 것을 하나로 합쳤고, copilot에만 있던 항목(Controller의 Prisma 직접 사용, 공용 패키지로 흡수 가능한 기능의 중복 구현, BigInt를 number로 다루기, PMS 페이지 매핑 누락, 스키마 간 FK, 동기화 검사 누락)도 잃지 않도록 함께 넣었다.
+- **ci:** `pnpm rules:verify`는 생성 블록이 레지스트리와 같은지, 강제·부분 규칙의 장치가 실제로 있는지(설정에 ESLint 규칙, `package.json`에 script, 시험 파일에 규칙 ID)를 검사한다. 이전 동기화 검사는 단어가 있는지만 봐서 원칙 6개와 12개처럼 내용이 달라도 통과했다. `rules:verify`와 `verify:lint-presets`를 preflight의 항상 실행 단계에 넣었다.
+- **docs:** CLAUDE.md의 CI 설명(PR 시 GitHub 워크플로 실행)을 실제 흐름으로 고쳤다: 정식 게이트는 GitLab `verify:core`, GitHub는 개인 백업 push 전용. 커밋 scope 목록, 동기화 순서, 검증 명령 표, AGENTS.md 정본 계층, 동기화 체크리스트도 같이 고쳤다.
+
 ## 2026-12-29 — 정식 게이트를 GitLab `verify:core` 하나로, push·감사·커밋 규칙 정비
 
 - **ci:** 정식 CI는 GitLab `development` 하나다(GitHub는 개인 백업 push 전용이라 워크플로를 트리거하지 않는다). GitLab verify가 실행하던 명령 4개(pipeline 계약·preflight·lint·서버 시험)를 `pnpm verify:core` 한 명령으로 바꿨다. `verify:core`는 preflight, `verify:lint-presets`, 전체 lint, 전체 `typecheck`, 서버 시험, DB 계약 시험, `docs:verify`를 실행한다. 그동안 GitHub CI에만 있어 실제로는 돌지 않던 타입 검사·DB 계약 시험·문서 검증이 정식 게이트로 들어왔다.

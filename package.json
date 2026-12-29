@@ -14,6 +14,8 @@
     "lint:observed": "bash scripts/run-observed-command.sh --command 'pnpm run lint:raw' --verification-command-label 'pnpm run lint:raw'",
     "typecheck": "turbo typecheck",
     "verify:lint-presets": "node scripts/verify-lint-presets.mjs",
+    "rules:verify": "node scripts/rules-registry.mjs",
+    "rules:write": "node scripts/rules-registry.mjs --write",
     "verify:core": "pnpm run codex:preflight && pnpm run verify:lint-presets && pnpm run lint && pnpm run typecheck && pnpm run test:server && pnpm run db:contract:test && pnpm run docs:verify",
     "test": "turbo test",
     "test:server": "turbo test --filter=server",

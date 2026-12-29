@@ -1,3 +1,14 @@
+## 코어 강제 환경 P0·결정 1~3 적용 — 2026-12-29 (Claude)
+
+- 배경: 사용자 방향(12-28) — 우리 세션은 코어 플랫폼 담당, BMS 도메인 검수는 다른 개발자. 5차 진단서(코어 관점, 규칙 55개 중 강제 15): https://claude.ai/artifact/5yLSAvWRDbFnvJchDDfDdD
+- 사용자 결정(12-29): (1) 정식 CI는 GitLab 하나, GitHub는 개인 백업 push(트리거 추가 안 함) (2) 기존 위반은 기준선(ratchet) (3) 규칙 레지스트리 정본 + 에이전트 문서 생성. (4) 이후(스키마 간 FK, soft delete·활성 필터 Extension, BMS 데이터 계층 분담)는 적용 뒤 다시 정리.
+- 커밋(미push):
+  - `6f9509a3` 서버 lint 3/622 → 622 파일, 경계 규칙 수정(위반 51 기준선), `@ssoo/eslint-config` 프리셋(웹앱 5·패키지 5), 워크스페이스 `typecheck`, `verify:lint-presets`, `verify-ai-rag-platform` 옛 문구 단언 수정
+  - `c1bc6695` GitLab verify = `pnpm verify:core`, push-guard push 범위 기준, 감사 기준선(high·critical 13건), commitlint scope 16종 필수, 트리거 목록 시험 TC-DB-13
+  - (이 커밋) 규칙 레지스트리 `.github/standards/rules.json`(원칙 12·금지 20·코어 18, 강제 18·부분 8·리뷰 9·미강제 3), `rules:verify`/`rules:write`, preflight 연결, CLAUDE.md·copilot·codex·AGENTS 정본/CI 설명 갱신
+- 정정: 4차·5차 진단의 "apply_all_triggers.sql 누락 5건(악화)"은 오판이다. 5건은 launch 마이그레이션이 만드는 트리거라 매니페스트에서 빠지는 것이 설계상 맞다(넣으면 TC-DB-06 중복 실패). 5차 진단서에 정정 반영 필요.
+- 남은 것: GitHub push 트리거 방식 확인(사용자 제안: .gitignore로 로컬 관리 — gitignore된 워크플로는 GitHub에 올라가지 않아 실행되지 않음), 결정 4번 이후 정리, P1(규칙 문서와 코드 불일치 18건+·코어 패키지 규칙 문서), P2(아키텍처 시험), push(양쪽) 승인.
+
 ## C: 공간 반환(Docker 2회·Ubuntu 1회)·견적 불러오기 이식·로컬 이미지 보관 정책 — 2026-12-18 (Claude)
 
 - 커밋(GitHub `launch/rebaseline-20260721`와 일치, 작업 기록상 GitLab `development`도 `d73d9899`까지 push; 이 세션에서는 GitLab 인증 실패로 fetch 확인 못 함):

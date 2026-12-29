@@ -40,6 +40,12 @@ fi
 echo "[preflight] running: node .codex/scripts/verify-codex-sync.js"
 node .codex/scripts/verify-codex-sync.js
 
+echo "[preflight] running: pnpm run rules:verify"
+pnpm run rules:verify
+
+echo "[preflight] running: pnpm run verify:lint-presets"
+pnpm run verify:lint-presets
+
 echo "[preflight] running: pnpm run verify:dms-runtime-profile-contract"
 pnpm run verify:dms-runtime-profile-contract
 

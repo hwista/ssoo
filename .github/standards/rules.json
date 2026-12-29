@@ -1,0 +1,527 @@
+{
+  "$comment": "SSOO 규칙 레지스트리(정본). 수정 후 `pnpm rules:write`로 CLAUDE.md·.codex·copilot의 생성 블록을 갱신하고 `pnpm rules:verify`로 확인한다.",
+  "version": 1,
+  "statusLabels": {
+    "enforced": "강제",
+    "partial": "부분",
+    "review": "리뷰",
+    "none": "미강제"
+  },
+  "targets": [
+    "CLAUDE.md",
+    ".codex/instructions/codex-instructions.md",
+    ".github/copilot-instructions.md"
+  ],
+  "principles": [
+    {
+      "id": "CORE-PRIN-01",
+      "title": "코드 정리",
+      "text": "사용 코드만 유지, 미사용 코드 즉시 삭제, 조기 추상화 금지"
+    },
+    {
+      "id": "CORE-PRIN-02",
+      "title": "코드-문서 동기화",
+      "text": "코드 변경 → 문서 갱신 → 커밋 (항상 동시 반영)"
+    },
+    {
+      "id": "CORE-PRIN-03",
+      "title": "증거 기반",
+      "text": "추정 금지, 파일 경로/라인번호 명시, \"~일 것 같음\" 금지"
+    },
+    {
+      "id": "CORE-PRIN-04",
+      "title": "승인 프로세스",
+      "text": "탐색 → 분석 → 계획 → 사용자 승인 → 실행"
+    },
+    {
+      "id": "CORE-PRIN-05",
+      "title": "점검 우선",
+      "text": "수정 전 반드시 탐색, \"점검 → 분석 → 실행\" 순서"
+    },
+    {
+      "id": "CORE-PRIN-06",
+      "title": "패키지 경계",
+      "text": "`apps/` → `packages/` 방향만, 역방향/순환 참조 금지"
+    },
+    {
+      "id": "CORE-PRIN-07",
+      "title": "일관성",
+      "text": "기존 코드 패턴 참조 우선, 새 패턴 도입 시 사용자 승인 필요"
+    },
+    {
+      "id": "CORE-PRIN-08",
+      "title": "불확실성",
+      "text": "추정 대신 `[NEEDS CLARIFICATION: ...]` 사용 (최대 3개)"
+    },
+    {
+      "id": "CORE-PRIN-09",
+      "title": "사전 게이트",
+      "text": "Simplicity, Anti-Abstraction, Integration 체크"
+    },
+    {
+      "id": "CORE-PRIN-10",
+      "title": "비판적 수용",
+      "text": "사용자 요청도 기술적 타당성 검증 후 수행, 무조건 긍정 금지"
+    },
+    {
+      "id": "CORE-PRIN-11",
+      "title": "기존 결과 보존",
+      "text": "새 작업이 기존 기능·동작·UI 외형을 왜곡·축소·변형 금지"
+    },
+    {
+      "id": "CORE-PRIN-12",
+      "title": "패턴 최우선 + 경계 관리",
+      "text": "워크스페이스 패턴 동일 적용, 역할/책임 경계 명확, 비대화 방지"
+    }
+  ],
+  "prohibitions": [
+    {
+      "id": "CORE-PROH-01",
+      "text": "**와일드카드 export** (`export * from`)",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "no-restricted-syntax",
+          "where": "core-rules"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-02",
+      "text": "**any 타입 사용** - `unknown` 또는 구체적 타입 사용",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "@typescript-eslint/no-explicit-any",
+          "where": "core-rules"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-03",
+      "text": "**역방향 의존성** - ui가 pages 참조, packages가 apps 참조, 서버 common이 도메인 참조",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "import/no-restricted-paths",
+          "where": "apps/server"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-04",
+      "text": "**미사용 코드 커밋** - Dead Code는 삭제",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "@typescript-eslint/no-unused-vars",
+          "where": "library"
+        },
+        {
+          "type": "eslint",
+          "rule": "@typescript-eslint/no-unused-vars",
+          "where": "apps/server"
+        }
+      ],
+      "note": "웹앱은 next/typescript 경고 수준"
+    },
+    {
+      "id": "CORE-PROH-05",
+      "text": "**불필요한 추상화** - BaseService 등",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-06",
+      "text": "**문서 갱신 없이 코드 커밋**",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-07",
+      "text": "**근거 없는 추정** - 증거 없이 \"~일 것 같음\" 금지",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-08",
+      "text": "**요청하지 않은 컨테이너 래핑** - 컨트롤 요청 시 컨트롤만 생성",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-09",
+      "text": "**디렉토리명 접두사 파일명 중복** - `editor/EditorToolbar.tsx` 금지",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "codex:preflight"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-10",
+      "text": "**사용자 요청의 무조건적 수용/긍정** - 기술적 타당성 검증 없이 그대로 수행",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-11",
+      "text": "**기존 기능·동작·UI 외형의 왜곡/축소/변형** - 새 작업이 기존 결과물을 훼손",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-12",
+      "text": "**역할/책임 경계 무시한 비대 모듈** - 하나의 파일/컴포넌트에 과도한 책임 집중",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-13",
+      "text": "**DMS에서 `@ssoo/database` 직접 import 또는 Next API 프록시 경계 우회** - DMS는 웹 앱이며 DB 접근은 서버/플랫폼 경계를 통해 관리",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "typecheck"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-14",
+      "text": "**사용자-visible 기능의 임의 제거/대체** - 명시 지시 없는 화면·버튼·복구 동선·상태 표현 제거는 Behavior Impact Gate 없이 수행 금지",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-15",
+      "text": "**Controller에서 Prisma 직접 사용** - `DatabaseService`는 서비스 계층에서만 사용",
+      "status": "none",
+      "enforcement": []
+    },
+    {
+      "id": "CORE-PROH-16",
+      "text": "**공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장",
+      "status": "review",
+      "enforcement": [
+        {
+          "type": "review"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-17",
+      "text": "**BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string",
+      "status": "none",
+      "enforcement": []
+    },
+    {
+      "id": "CORE-PROH-18",
+      "text": "**PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락**",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:ssoo-frame"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROH-19",
+      "text": "**Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용",
+      "status": "none",
+      "enforcement": []
+    },
+    {
+      "id": "CORE-PROH-20",
+      "text": "**규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync`",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "rules:verify"
+        },
+        {
+          "type": "script",
+          "name": "codex:verify-sync"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "CORE-BND-03",
+      "category": "boundary",
+      "statement": "서버 `modules/common`은 도메인 모듈(bms·dms·pms·sns)을 참조하지 않는다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "import/no-restricted-paths",
+          "where": "apps/server"
+        }
+      ],
+      "note": "기존 위반은 apps/server/eslint-suppressions.json 기준선"
+    },
+    {
+      "id": "CORE-BND-04",
+      "category": "boundary",
+      "statement": "서버 도메인 모듈끼리 서로의 내부를 참조하지 않는다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "import/no-restricted-paths",
+          "where": "apps/server"
+        }
+      ],
+      "note": "기존 위반은 apps/server/eslint-suppressions.json 기준선"
+    },
+    {
+      "id": "CORE-HYG-03",
+      "category": "hygiene",
+      "statement": "디버그 `console.log`를 남기지 않는다(warn·error만 허용).",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "eslint",
+          "rule": "no-console",
+          "where": "core-rules"
+        }
+      ],
+      "note": "웹앱·패키지는 경고, 서버는 --max-warnings 0"
+    },
+    {
+      "id": "CORE-GATE-01",
+      "category": "gate",
+      "statement": "정식 게이트는 GitLab `development` verify의 `pnpm verify:core`다. GitHub는 개인 백업 push 전용이다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:gitlab-pipeline"
+        }
+      ]
+    },
+    {
+      "id": "CORE-GATE-02",
+      "category": "gate",
+      "statement": "모든 워크스페이스는 공용 ESLint 프리셋, 디렉토리 대상 lint, `typecheck`를 가진다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:lint-presets"
+        }
+      ]
+    },
+    {
+      "id": "CORE-GATE-03",
+      "category": "gate",
+      "statement": "push 시 조건부 검사는 push 커밋 범위의 변경 파일로 판단한다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": ".codex/hooks/push-guard.sh",
+          "contains": "CORE-GATE-03"
+        }
+      ]
+    },
+    {
+      "id": "CORE-GATE-04",
+      "category": "gate",
+      "statement": "기존 위반 기준선(ESLint suppressions, 감사 기준선)은 줄어들기만 한다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "lint"
+        },
+        {
+          "type": "script",
+          "name": "security:audit:baseline"
+        }
+      ],
+      "note": "해소한 위반을 기준선에서 지우지 않아도 실패"
+    },
+    {
+      "id": "CORE-SEC-01",
+      "category": "security",
+      "statement": "prod 의존성의 high·critical 감사 권고는 기준선에 있는 것만 허용한다.",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "security:audit:baseline"
+        }
+      ],
+      "note": "lockfile이 바뀐 로컬 push에서만 실행"
+    },
+    {
+      "id": "CORE-DATA-05",
+      "category": "data",
+      "statement": "트리거 파일, `apply-triggers.ts`, `apply_all_triggers.sql`(마이그레이션 관리분 제외) 목록이 일치한다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "test",
+          "file": "packages/database/scripts/launch-database-contract.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROC-01",
+      "category": "process",
+      "statement": "커밋 type은 정해진 11종만 쓴다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": "commitlint.config.mjs",
+          "contains": "type-enum"
+        }
+      ]
+    },
+    {
+      "id": "CORE-PROC-02",
+      "category": "process",
+      "statement": "커밋 scope는 워크스페이스 단위 16종 중에서 반드시 쓴다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": "commitlint.config.mjs",
+          "contains": "CORE-PROC-02"
+        }
+      ]
+    },
+    {
+      "id": "CORE-UI-01",
+      "category": "ui",
+      "statement": "원자 UI는 `@ssoo/web-ui`에서만 정의하고 앱 `components/ui`는 얇은 재수출만 둔다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": ".codex/hooks/preflight.sh",
+          "contains": "verify-ui-primitives"
+        }
+      ]
+    },
+    {
+      "id": "CORE-UI-02",
+      "category": "ui",
+      "statement": "최종 화면은 raw button·input·table·pseudo-control을 쓰지 않는다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": ".codex/hooks/preflight.sh",
+          "contains": "verify-ui-consumption"
+        }
+      ]
+    },
+    {
+      "id": "CORE-UI-03",
+      "category": "ui",
+      "statement": "앱 전역 스타일은 플랫폼 토큰·폰트·테마를 재정의하지 않는다.",
+      "status": "partial",
+      "enforcement": [
+        {
+          "type": "file",
+          "path": ".codex/hooks/preflight.sh",
+          "contains": "verify-ui-style-boundary"
+        }
+      ],
+      "note": "`components/common` 일부만 검사"
+    },
+    {
+      "id": "CORE-UI-04",
+      "category": "ui",
+      "statement": "contentPage·팝업·플랫폼 그리드·Admin/BMS 본문은 공용 프레임 계약을 따른다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:ssoo-frame"
+        }
+      ],
+      "note": "문자열 단언형 검사(취약)"
+    },
+    {
+      "id": "CORE-UI-05",
+      "category": "ui",
+      "statement": "오류 표시는 공용 오류 경로를 거친다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:error-routing"
+        }
+      ]
+    },
+    {
+      "id": "CORE-UI-06",
+      "category": "ui",
+      "statement": "입력 의도·autofill 계약을 지킨다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:input-intent"
+        }
+      ]
+    },
+    {
+      "id": "CORE-RULE-01",
+      "category": "process",
+      "statement": "규칙 정본은 `.github/standards/rules.json`이며, 에이전트 문서의 원칙·금지 절은 여기서 생성한다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "rules:verify"
+        }
+      ]
+    }
+  ]
+}

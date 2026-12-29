@@ -1,6 +1,8 @@
 # 에이전트 문서 동기화 체크리스트
 
-정본(`.github/`) 수정 후 아래 순서로 미러를 반영합니다.
+원칙·금지·코어 규칙은 `.github/standards/rules.json`만 고치고 `pnpm rules:write`로 `CLAUDE.md`·`.codex/instructions/codex-instructions.md`·`.github/copilot-instructions.md`의 생성 블록(`ssoo-rules:*`)을 갱신합니다. 생성 블록은 직접 고치지 않으며, `pnpm rules:verify`(preflight 포함)가 블록 일치와 강제 장치 존재를 검사합니다.
+
+그 밖의 규칙은 정본(`.github/`) 수정 후 아래 순서로 미러를 반영합니다.
 
 1. `.github/copilot-instructions.md` 또는 `.github/instructions/*` 수정
 2. `CLAUDE.md` 미러 반영

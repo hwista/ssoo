@@ -121,18 +121,26 @@ SSOO(삼삼오오)는 SI/SM 조직의 **Opportunity -> Project -> System** 흐�
 
 기본 계정: `admin` / `admin123!`
 
-CI 기준선: `.github/workflows/pr-validation.yml`
+CI 기준선: GitLab `development` verify의 `pnpm verify:core` (정식 게이트, `scripts/ci/run-app-job.sh`). GitHub는 개인 백업 push 전용이며 워크플로를 트리거하지 않는다. 규칙 정본은 `.github/standards/rules.json`이다.
 
 ---
 
-## 핵심 원칙
+<!-- ssoo-rules:principles:begin — .github/standards/rules.json 에서 생성. 직접 고치지 말고 pnpm rules:write -->
+## 핵심 원칙 (12개)
 
-1. **기존 패턴 우선**: 같은 도메인에 이미 있는 store/API/layout/auth 패턴을 먼저 재사용합니다.
-2. **패키지 경계 엄수**: `apps/ -> packages/` 방향만 허용하며 역방향 참조와 순환 참조를 금지합니다.
-3. **공용 런타임 우선**: 인증은 `@ssoo/web-auth`, 셸 레이아웃은 `@ssoo/web-shell`, 디자인 토큰/UI primitive는 `@ssoo/web-ui`, 공유 계약은 `@ssoo/types`를 우선 확장합니다.
-4. **기존 결과 보존**: 새 작업이 기존 기능, 동작, UI 외형을 훼손하면 안 됩니다.
-5. **코드-문서 동기화**: 규칙이나 동작을 바꾸면 관련 `.github/` 또는 `docs/` 문서도 함께 갱신합니다.
-6. **관측성 포함 작업**: 의미 있는 repo-scoped 작업은 루트의 관측형 script(`build`, `lint`, `codex:preflight` 등)를 우선 사용합니다. `*:observed` 엔트리는 `scripts/run-observed-command.sh`를 통해 machine-local observer가 있으면 연결하고, 없으면 raw 명령으로 바로 fallback 합니다.
+1. **코드 정리** (`CORE-PRIN-01`): 사용 코드만 유지, 미사용 코드 즉시 삭제, 조기 추상화 금지
+2. **코드-문서 동기화** (`CORE-PRIN-02`): 코드 변경 → 문서 갱신 → 커밋 (항상 동시 반영)
+3. **증거 기반** (`CORE-PRIN-03`): 추정 금지, 파일 경로/라인번호 명시, "~일 것 같음" 금지
+4. **승인 프로세스** (`CORE-PRIN-04`): 탐색 → 분석 → 계획 → 사용자 승인 → 실행
+5. **점검 우선** (`CORE-PRIN-05`): 수정 전 반드시 탐색, "점검 → 분석 → 실행" 순서
+6. **패키지 경계** (`CORE-PRIN-06`): `apps/` → `packages/` 방향만, 역방향/순환 참조 금지
+7. **일관성** (`CORE-PRIN-07`): 기존 코드 패턴 참조 우선, 새 패턴 도입 시 사용자 승인 필요
+8. **불확실성** (`CORE-PRIN-08`): 추정 대신 `[NEEDS CLARIFICATION: ...]` 사용 (최대 3개)
+9. **사전 게이트** (`CORE-PRIN-09`): Simplicity, Anti-Abstraction, Integration 체크
+10. **비판적 수용** (`CORE-PRIN-10`): 사용자 요청도 기술적 타당성 검증 후 수행, 무조건 긍정 금지
+11. **기존 결과 보존** (`CORE-PRIN-11`): 새 작업이 기존 기능·동작·UI 외형을 왜곡·축소·변형 금지
+12. **패턴 최우선 + 경계 관리** (`CORE-PRIN-12`): 워크스페이스 패턴 동일 적용, 역할/책임 경계 명확, 비대화 방지
+<!-- ssoo-rules:principles:end -->
 
 ### Behavior Impact Gate
 
@@ -267,20 +275,32 @@ packages/*    -> never import apps/*
 
 ---
 
-## 금지 사항
+<!-- ssoo-rules:prohibitions:begin — .github/standards/rules.json 에서 생성. 직접 고치지 말고 pnpm rules:write -->
+## 금지 사항 (20개)
 
-1. `export * from` 사용
-2. `any` 타입 남용
-3. 역방향 의존성(`packages -> apps`, `ui -> pages/templates`)
-4. Controller에서 Prisma 직접 사용
-5. DMS에서 `@ssoo/database` 직접 import 또는 Next API 프록시 경계 우회
-6. `@ssoo/web-auth`/`@ssoo/web-shell`/`@ssoo/web-ui`로 흡수 가능한 기능을 앱별로 중복 구현
-7. BigInt ID를 API/공유 타입 경계에서 number로 다루기
-8. PMS에서 새 페이지 path를 추가하고 `ContentArea.tsx` 매핑을 누락하기
-9. BaseService 같은 불필요한 추상화와 미사용 코드 추가
-10. Prisma schema에서 스키마 간 직접 FK를 추가하기
-11. `.github` 규칙 변경 후 `pnpm run codex:verify-sync` 누락
-12. 사용자-visible 기능, 화면, 버튼, 복구 동선, empty/error state를 명시 지시와 Behavior Impact Gate 없이 제거하거나 대체하기
+각 항목 끝은 강제 수준이다: 강제(커밋·push·CI가 막음) · 부분(일부 범위·경고) · 리뷰(사람·에이전트 리뷰) · 미강제.
+
+1. **와일드카드 export** (`export * from`) · `CORE-PROH-01` · 강제
+2. **any 타입 사용** - `unknown` 또는 구체적 타입 사용 · `CORE-PROH-02` · 강제
+3. **역방향 의존성** - ui가 pages 참조, packages가 apps 참조, 서버 common이 도메인 참조 · `CORE-PROH-03` · 부분
+4. **미사용 코드 커밋** - Dead Code는 삭제 · `CORE-PROH-04` · 부분
+5. **불필요한 추상화** - BaseService 등 · `CORE-PROH-05` · 리뷰
+6. **문서 갱신 없이 코드 커밋** · `CORE-PROH-06` · 리뷰
+7. **근거 없는 추정** - 증거 없이 "~일 것 같음" 금지 · `CORE-PROH-07` · 리뷰
+8. **요청하지 않은 컨테이너 래핑** - 컨트롤 요청 시 컨트롤만 생성 · `CORE-PROH-08` · 리뷰
+9. **디렉토리명 접두사 파일명 중복** - `editor/EditorToolbar.tsx` 금지 · `CORE-PROH-09` · 부분
+10. **사용자 요청의 무조건적 수용/긍정** - 기술적 타당성 검증 없이 그대로 수행 · `CORE-PROH-10` · 리뷰
+11. **기존 기능·동작·UI 외형의 왜곡/축소/변형** - 새 작업이 기존 결과물을 훼손 · `CORE-PROH-11` · 리뷰
+12. **역할/책임 경계 무시한 비대 모듈** - 하나의 파일/컴포넌트에 과도한 책임 집중 · `CORE-PROH-12` · 리뷰
+13. **DMS에서 `@ssoo/database` 직접 import 또는 Next API 프록시 경계 우회** - DMS는 웹 앱이며 DB 접근은 서버/플랫폼 경계를 통해 관리 · `CORE-PROH-13` · 부분
+14. **사용자-visible 기능의 임의 제거/대체** - 명시 지시 없는 화면·버튼·복구 동선·상태 표현 제거는 Behavior Impact Gate 없이 수행 금지 · `CORE-PROH-14` · 리뷰
+15. **Controller에서 Prisma 직접 사용** - `DatabaseService`는 서비스 계층에서만 사용 · `CORE-PROH-15` · 미강제
+16. **공용 패키지로 흡수 가능한 기능의 앱별 중복 구현** - 인증 `@ssoo/web-auth`, 셸 `@ssoo/web-shell`, UI `@ssoo/web-ui`, 계약 `@ssoo/types`를 우선 확장 · `CORE-PROH-16` · 리뷰
+17. **BigInt ID를 API/공유 타입 경계에서 number로 다루기** - 응답에서는 string · `CORE-PROH-17` · 미강제
+18. **PMS 새 페이지 path 추가 시 `ContentArea.tsx` 매핑 누락** · `CORE-PROH-18` · 부분
+19. **Prisma schema에 스키마 간 직접 FK 추가** - 애플리케이션 레벨 조인 사용 · `CORE-PROH-19` · 미강제
+20. **규칙 정본 변경 후 생성·동기화 검사 누락** - `.github/standards/rules.json` 수정 뒤 `pnpm rules:write`, `pnpm run codex:verify-sync` · `CORE-PROH-20` · 강제
+<!-- ssoo-rules:prohibitions:end -->
 
 ---
 
