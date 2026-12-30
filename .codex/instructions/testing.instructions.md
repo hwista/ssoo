@@ -26,7 +26,7 @@ applyTo: "**/*.{test,spec}.*"
 
 ```
 apps/server/
-├── src/**/*.spec.ts        # 대상 파일 옆 단위 시험 (Jest, roots: src + test)
+├── src/**/*.spec.ts        # 기존 대상 파일 옆 시험 108개 (Jest 실행, 빌드 `tsconfig.build.json`에서 제외). 새 시험은 test/에 둔다(이동은 코어 P3)
 └── test/                   # 서버 시험: 도메인별 폴더(common/, dms/ ...), fixtures/
 automation/
 ├── tests/e2e/              # 브라우저 E2E (Playwright, automation/playwright.config.ts)

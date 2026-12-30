@@ -54,9 +54,9 @@
 | #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | `a1083357`. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
 | #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 닫힘 | `a1083357`: 검색 이력 테이블 DDL 제거. `2ed758e0`: 임베딩 테이블·인덱스를 launch migration `20261230110000_dms_document_embeddings`(IF NOT EXISTS, 기존 정의와 같음)로 옮기고 서버는 테이블 존재만 확인, 없으면 키워드 검색. `test/dms/search-vector-store.spec.ts`(변경 전 코드는 DDL을 실행해 실패). 서버 코드에 남은 실행 중 DDL 0건. 로컬 실행본 적용 12-30(기존 테이블이 있어 변경 없음, 서버 로그에 벡터 저장소 경고 없음) |
 | N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. 시험 `scripts/verify-pms-picker-query.test.mjs`가 상수를 읽지 못해 깨졌던 것을 12-30 실행본 교체 플랫폼 검사에서 발견해 고치고 상한 시험(100 통과·101 거부) 추가, preflight에 연결. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
-| N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 닫힘 | (이 커밋). 로컬 이력 갱신 103,812건 중 85%가 `last_scanned_at`·`last_reconciled_at`만 바뀐 ACL 동기화 기록(읽는 곳 없음). 트리거가 이 두 시각과 감사 컬럼만 바뀐 갱신을 기록하지 않음(`last_synced_at` 변경은 기록). launch migration `20261230120000_dms_document_history_skip_scan_only`, 계약 시험 TC-DB-16, 일회용 DB 전체 적용(migration 40, drift 0)과 scratch DB 동작 확인. 기존 이력 행은 지우지 않음 |
+| N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 닫힘 | `848d8ec1`. 로컬 이력 갱신 103,812건 중 85%가 `last_scanned_at`·`last_reconciled_at`만 바뀐 ACL 동기화 기록(읽는 곳 없음). 트리거가 이 두 시각과 감사 컬럼만 바뀐 갱신을 기록하지 않음(`last_synced_at` 변경은 기록). launch migration `20261230120000_dms_document_history_skip_scan_only`, 계약 시험 TC-DB-16, 일회용 DB 전체 적용(migration 40, drift 0)과 scratch DB 동작 확인. 기존 이력 행은 지우지 않음 |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
-| N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 열림 | 12-30 발견. 시험 위치 규칙 정리는 P3 때 |
+| N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 닫힘 | (이 커밋). `apps/server/tsconfig.build.json`이 `src/**/*.spec.ts`를 빼서 `nest build` 결과의 spec 108 → 0(로컬 빌드 확인, 이전 이미지에는 108개). 타입 검사·Jest는 그대로. 회귀 시험 `scripts/verify-server-runtime-user.test.mjs`(설정 제거 시 실패), 시험 구조 문서 정정. 파일을 `test/`로 옮기는 정리는 P3 |
 | #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`) |
 | #11 | DB | — | `apply_all_triggers.sql` 트리거 5건 누락(두 진단서 "악화") | 오판 | 마이그레이션이 직접 만드는 트리거라 빠지는 것이 맞음. 넣으면 중복 정의로 실패. 일치 시험 `packages/database/scripts/launch-database-contract.test.mjs`(`c1bc6695`) |
 
@@ -94,4 +94,4 @@
 | 2026-12-30 | 최초 작성. 두 5차 진단서를 합치고 12-29~30 커밋 근거를 매핑 |
 | 2026-12-30 | #6 오판(원천 동등성 확정), #13·R5-S11·#10 닫음, N11·N12 추가 |
 | 2026-12-30 | R5-D2 닫음(로컬 배포 전 DB 백업), R5-D3 오판, G-07 추가·닫음(게이트 밖 시험) |
-| 2026-12-30 | N10 닫음(무변경 문서 이력) |
+| 2026-12-30 | N10 닫음(무변경 문서 이력), N12 닫음(빌드에서 spec 제외) |

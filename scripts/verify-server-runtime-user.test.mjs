@@ -48,3 +48,11 @@ test('the server image prepares node-owned write paths and a system-level Git sa
   }
   assert.doesNotMatch(runnerStage, /^USER /mu, 'the entrypoint must start as root to fix volume ownership');
 });
+
+test('the server build leaves spec files out of dist and the image (defect register N12)', () => {
+  const buildConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, 'apps/server/tsconfig.build.json'), 'utf8'));
+  assert.equal(buildConfig.extends, './tsconfig.json');
+  assert.ok(buildConfig.exclude.includes('src/**/*.spec.ts'), 'nest build must not emit co-located specs');
+  const nestCli = JSON.parse(fs.readFileSync(path.join(repoRoot, 'apps/server/nest-cli.json'), 'utf8'));
+  assert.equal(nestCli.compilerOptions?.tsConfigPath ?? 'tsconfig.build.json', 'tsconfig.build.json', 'nest build must use the build config');
+});
