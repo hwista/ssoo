@@ -35,7 +35,7 @@ export class BmsRecordAccessController {
 
   @Get(':type/:key')
   @ApiOperation({ summary: '영업기회(그룹 코드)·계약(계약 코드)의 실행 팀·참여 조직·할당 직원 조회' })
-  @ApiOkResponse({ description: '자료를 볼 수 있는 사람만 조회. canManage 는 소유 사업부 작성 범위 여부' })
+  @ApiOkResponse({ description: '자료를 볼 수 있는 사람만 조회. canManage 는 소유 사업부 작성 범위와 자료 편집 권한을 함께 가진 경우' })
   async list(@Param('type') type: string, @Param('key') key: string, @CurrentUser() user: TokenPayload) {
     return success(await this.service.list(user, targetType(type), key));
   }

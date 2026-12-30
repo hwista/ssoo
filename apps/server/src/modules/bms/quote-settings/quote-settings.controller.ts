@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { BadRequestException, Body, Controller, Get, NotFoundException, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Logger, NotFoundException, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import type { Response as ExpressResponse } from 'express';
@@ -24,6 +24,8 @@ interface UploadedImageFile {
 
 const IMAGE_MAX_SIZE_BYTES = 5 * 1024 * 1024;
 const ImageFileInterceptor = FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_SIZE_BYTES } });
+
+const sealAccessLogger = new Logger('BmsQuoteSealAccess');
 
 @ApiTags('bms-quote-settings')
 @ApiBearerAuth()
@@ -61,12 +63,14 @@ export class QuoteSettingsController {
   @ApiOperation({ summary: 'BMS 견적서 공급자 직인 이미지 조회' })
   @ApiProduces('image/png', 'image/jpeg', 'image/gif', 'image/webp')
   @ApiOkResponse({ description: '검증된 공급자 직인 이미지 binary' })
-  async sellerSeal(@Res() response: ExpressResponse) {
+  async sellerSeal(@Res() response: ExpressResponse, @CurrentUser() user: TokenPayload) {
     const profile = await this.quoteSettingsService.getSellerProfile();
     const storageRef = profile.sealStorageRef?.trim();
     if (!storageRef) {
       throw new NotFoundException('조회 가능한 공급자 직인 이미지가 없습니다.');
     }
+    // R5-S2: 조회자도 견적 미리보기에서 직인을 보므로 범위는 유지하고, 원본 조회를 사용자별로 기록한다.
+    sealAccessLogger.log(`공급자 직인 원본 조회 userId=${user.userId}`);
     this.sendStoredImage(response, storageRef, '직인');
   }
 

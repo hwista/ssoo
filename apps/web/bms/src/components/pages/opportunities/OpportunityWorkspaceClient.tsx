@@ -8,7 +8,8 @@ import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwne
 import { SsooWorkspacePicker, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, ssooToast, SsooProgramLink, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceDialogContent, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceSection, SsooWorkspacePage, SsooWorkspaceResults, SsooGridLink, SsooErrorNotice, showSsooErrorAlert, SsooSearchInput, SsooEntitySearch } from '@ssoo/web-shell';
 
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
-import { VendorQuoteImportButton, type VendorQuoteCostLine } from '@/components/common/VendorQuoteImport';
+import { VendorQuoteImportButton } from '@/components/common/VendorQuoteImport';
+import type { VendorQuoteCostLine } from '@/lib/vendorQuoteLines';
 import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
 import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 

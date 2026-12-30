@@ -3,8 +3,8 @@ import type { BmsAccessService } from '../access/access.service.js';
 import type { AccessService as DmsAccessService } from '../../dms/access/access.service.js';
 import type { PlatformAdmissionService } from '../../common/onboarding/platform-admission.service.js';
 import type { AccessRequestService } from '../../dms/access/access-request.service.js';
-import { BadRequestException } from '@nestjs/common';
-import type { BmsQuoteSellerProfile } from '@ssoo/types/bms';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import type { BmsContractUpsertRequest, BmsQuoteSellerProfile } from '@ssoo/types/bms';
 import type { DatabaseService } from '../../../database/database.service.js';
 import type { TokenPayload } from '../../common/auth/interfaces/auth.interface.js';
 import type { DmsBmsContractLifecycleService } from '../../dms/bms-contract-lifecycle/bms-contract-lifecycle.service.js';
@@ -550,6 +550,8 @@ function createDmsHandoffRow(overrides: Partial<{
   };
 }
 
+const deniedSourceOpportunityCodes = new Set<string>();
+
 function createService(
   db: QueryMock,
   quoteSettingsService: Pick<QuoteSettingsService, 'getSellerProfile' | 'toSellerInfoStatus'> = createQuoteSettingsMock(),
@@ -566,7 +568,14 @@ function createService(
     undefined,
     { syncDocumentProjection: async () => undefined } as unknown as AccessRequestService,
     { resolveBusinessOrganization: async () => 13n } as unknown as PlatformAdmissionService,
-    { assertContractCapability: async () => undefined, resolveRecordDivision: async () => 13n, assignExecutionTeam: async () => null } as unknown as BmsAccessService,
+    {
+      assertContractCapability: async () => undefined, resolveRecordDivision: async () => 13n, assignExecutionTeam: async () => null,
+      actorForUser: async (userId: bigint) => ({ userId: userId.toString() }),
+      // R4-S1 시험은 deniedSourceOpportunityCodes에 넣은 원천을 볼 수 없는 것으로 둔다.
+      assertOpportunityCapability: async (_user: unknown, _capability: string, code: string) => {
+        if (deniedSourceOpportunityCodes.has(code)) throw new ForbiddenException('denied');
+      },
+    } as unknown as BmsAccessService,
     { assertFeatures: async () => undefined } as unknown as DmsAccessService,
   );
 }
@@ -2522,6 +2531,59 @@ describe('ContractService related opportunity lock coverage', () => {
       .mockResolvedValueOnce([observed]).mockResolvedValueOnce([{ id: 2n, opportunityGroupCode: 'new-group' }]);
     await expect(createService(db).deleteContract('contract', 7n)).rejects.toThrow('연결이 변경');
     expect(db.$executeRaw.calls).toHaveLength(0);
+  });
+});
+
+describe('ContractService source opportunity linking (R4-S1, R4-S2)', () => {
+  const body = {
+    customerName: '고객', contractName: '계약', ownerName: '담당자', businessType: 'SI', industryLine: '대외',
+    region: 'domestic', contractStartDate: '2026-01-01', contractEndDate: '2026-12-31', revenueLines: [], costLines: [],
+  } satisfies BmsContractUpsertRequest;
+
+  it('rejects a direct contract create linked to an opportunity the writer cannot view', async () => {
+    const db = createDbMock();
+    db.$queryRaw.mockResolvedValueOnce([{ id: 2n, code: 'hidden', ownerOrganizationId: 13n, opportunityGroupCode: 'g' }]);
+    deniedSourceOpportunityCodes.add('hidden');
+    try {
+      await expect(createService(db).createContract({ ...body, sourceOpportunityCode: 'hidden' }, 7n))
+        .rejects.toThrow('원천 영업기회를 볼 권한이 없어 연결할 수 없습니다.');
+    } finally {
+      deniedSourceOpportunityCodes.delete('hidden');
+    }
+    expect(db.$executeRaw.calls.some((call) => (call[0] as TemplateStringsArray).join('').includes('insert into bms.bms_contract_m'))).toBe(false);
+  });
+
+  it('rejects linking another source the writer cannot view on update, and releases the own execution team when a source is first linked', async () => {
+    const run = async (existingSource: { id: bigint; code: string } | null, denied: boolean) => {
+      const db = createDbMock();
+      const released: unknown[] = [];
+      const bmsRecordAccess = { updateMany: async (args: unknown) => { released.push(args); return { count: 1 }; } };
+      (db.client as { $transaction: unknown }).$transaction = async <T>(callback: (tx: QueryMock) => Promise<T>) => callback({ ...db, bmsRecordAccess } as QueryMock);
+      const existing = { id: 10n, code: 'contract', confirmed: false, sourceOpportunityId: existingSource?.id ?? null, sourceOpportunityCode: existingSource?.code ?? null, ownerOrganizationId: 13n };
+      const requested = { id: 2n, code: 'two', ownerOrganizationId: 13n, opportunityGroupCode: 'a-group' };
+      const targets = [...(existingSource ? [{ id: existingSource.id, opportunityGroupCode: 'z-group' }] : []), { id: 2n, opportunityGroupCode: 'a-group' }];
+      db.$queryRaw.mockResolvedValueOnce([existing]).mockResolvedValueOnce([requested]).mockResolvedValueOnce(targets);
+      for (const target of targets) db.$queryRaw.mockResolvedValueOnce([{ opportunity_id: target.id }]);
+      db.$queryRaw.mockResolvedValueOnce([existing]).mockResolvedValueOnce([requested]);
+      const service = createService(db);
+      service.getContract = async () => ({ code: 'contract' } as Awaited<ReturnType<ContractService['getContract']>>);
+      if (denied) deniedSourceOpportunityCodes.add('two');
+      try {
+        return { result: await service.updateContract('contract', { ...body, sourceOpportunityId: '2', sourceOpportunityCode: 'two' }, 7n).then(() => 'ok', (error: Error) => error.message), released };
+      } finally {
+        deniedSourceOpportunityCodes.delete('two');
+      }
+    };
+    expect((await run({ id: 1n, code: 'one' }, true)).result).toBe('원천 영업기회를 볼 권한이 없어 연결할 수 없습니다.');
+    const relinked = await run({ id: 1n, code: 'one' }, false);
+    expect(relinked.result).toBe('ok');
+    expect(relinked.released).toHaveLength(0);
+    const firstLinked = await run(null, false);
+    expect(firstLinked.result).toBe('ok');
+    expect(firstLinked.released).toEqual([expect.objectContaining({
+      where: { targetType: 'contract', targetKey: 'contract', accessKind: 'execution_team', isActive: true },
+      data: expect.objectContaining({ isActive: false }),
+    })]);
   });
 });
 

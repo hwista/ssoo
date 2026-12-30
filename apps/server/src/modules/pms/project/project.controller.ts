@@ -172,6 +172,10 @@ export class ProjectController {
     @Body() dto: UpdateProjectDto,
     @CurrentUser() currentUser: TokenPayload,
   ) {
+    // N1: 수정 화면에서 소유자를 바꾸려면 멤버 관리 권한이 있어야 한다(같은 값 재전송은 서비스가 무시).
+    if (dto.ownerId && await this.projectService.isOwnerChange(BigInt(id), dto.ownerId)) {
+      await this.projectAccessService.assertProjectCapability(BigInt(id), currentUser, 'canManageMembers');
+    }
     const project = await this.projectService.update(BigInt(id), dto, BigInt(currentUser.userId));
     if (!project) {
       throw new NotFoundException("프로젝트를 찾을 수 없습니다.");

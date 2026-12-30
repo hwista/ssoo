@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger, ValidationPipe, type ArgumentMetadata } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Request, Response, NextFunction } from 'express';
@@ -7,7 +8,10 @@ import { AppModule } from './app.module.js';
 import { normalizeLegacyBmsIdentity, normalizeLegacyBmsInput, normalizeLegacyBmsRequestUrl } from './common/compatibility/bms-identity.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // #3: 웹 앱(Next) 컨테이너가 같은 내부망에서 전달한 X-Forwarded-For만 신뢰해 req.ip를 클라이언트 주소로 둔다.
+  // 요청 IP 기준 한도(ThrottlerGuard)가 프록시 주소 하나를 모든 사용자가 함께 쓰지 않게 한다.
+  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   const logger = new Logger('Bootstrap');
   // SIGTERM(컨테이너 중지)에서 onModuleDestroy를 실행한다: DMS 협업 상태 저장, 타이머·DB 연결 정리.
   app.enableShutdownHooks();

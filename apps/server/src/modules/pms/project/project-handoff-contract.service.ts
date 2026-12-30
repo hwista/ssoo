@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { isDeepStrictEqual } from 'node:util';
 import type {
   ApplyBmsContractHandoffSnapshotDto,
@@ -53,6 +53,7 @@ export class ProjectHandoffContractService {
     actorUserId: bigint,
   ) {
     const project = await this.requireProject(projectId);
+    this.assertResponder(dto.handoffStatusCode, this.toOptionalBigInt(dto.toUserId) ?? null, actorUserId);
 
     return this.db.client.$transaction(async (tx) => {
       const created = await tx.projectHandoff.create({
@@ -98,6 +99,11 @@ export class ProjectHandoffContractService {
       .some(key => dto[key as keyof UpdateProjectHandoffDto] !== undefined);
     if (changesDetails && existing.handoffStatusCode !== 'pending') {
       throw new ConflictException('이미 처리된 인계는 내용을 편집할 수 없습니다. 최신 상태를 확인해 주세요.');
+    }
+    if (dto.handoffStatusCode !== undefined && dto.handoffStatusCode !== existing.handoffStatusCode) {
+      // 받는 사람이 이미 지정돼 있으면 그 사람이, 없으면 이번 요청이 지정하는 사람이 처리해야 한다.
+      const recipient = existing.toUserId ?? (dto.toUserId !== undefined ? this.toOptionalBigInt(dto.toUserId) ?? null : null);
+      this.assertResponder(dto.handoffStatusCode, recipient, actorUserId);
     }
 
     return this.db.client.$transaction(async (tx) => {
@@ -467,6 +473,14 @@ export class ProjectHandoffContractService {
     }
 
     return project;
+  }
+
+  /** #1: 받는 사람이 지정된 인계는 그 사람만 수락·반려한다. 받는 사람이 없으면 편집 권한자가 처리한다. 취소는 요청 쪽 처리라 제한하지 않는다. */
+  private assertResponder(statusCode: string | undefined, recipient: bigint | null, actorUserId: bigint) {
+    if (statusCode !== 'accepted' && statusCode !== 'rejected') return;
+    if (recipient !== null && recipient !== actorUserId) {
+      throw new ForbiddenException('인계를 받는 사람만 수락하거나 반려할 수 있습니다.');
+    }
   }
 
   private async requireHandoff(projectId: bigint, handoffId: bigint) {

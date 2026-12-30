@@ -2,6 +2,10 @@ import type { AuthAnonymousSession } from '@ssoo/types/common';
 import { createSessionCookieRetryResponse } from './session-cookie-retry';
 
 const DEFAULT_AUTH_FORWARD_HEADERS = ['authorization', 'cookie', 'origin', 'referer'] as const;
+// #3: 서버의 요청 IP 기준 한도(로그인 등)가 사용자별로 동작하도록 Next가 받은 클라이언트 주소를 항상 전달한다.
+// Next는 이 헤더가 없으면 소켓 주소로 채운다. 앞단 리버스 프록시가 없어 클라이언트가 보낸 값이 그대로 올 수 있으므로,
+// 서버는 이 값을 계정 잠금 등 다른 방어와 함께 쓰는 한도 키로만 사용한다.
+const CLIENT_ADDRESS_HEADER = 'x-forwarded-for';
 const BINARY_PROXY_RESPONSE_HEADERS = ['cache-control', 'content-disposition', 'content-length', 'content-security-policy', 'content-type', 'x-content-type-options'] as const;
 const REDIRECT_PROXY_RESPONSE_HEADERS = ['cache-control'] as const;
 const SSE_PROXY_RETRY_DELAY_MS = 30000;
@@ -196,6 +200,11 @@ export function createServerApiProxyHelpers({
       if (headerValue && !headers.has(headerName)) {
         headers.set(headerName, headerValue);
       }
+    }
+
+    const clientAddress = requestHeaders.get(CLIENT_ADDRESS_HEADER);
+    if (clientAddress && !headers.has(CLIENT_ADDRESS_HEADER)) {
+      headers.set(CLIENT_ADDRESS_HEADER, clientAddress);
     }
 
     return headers;

@@ -22,17 +22,9 @@ import {
 import { useVendorQuoteExtract } from '@/hooks/queries/useVendorQuotes';
 import type { VendorQuoteExtractPath } from '@/lib/api/endpoints/vendorQuotes';
 import { useAuthStore } from '@/stores/auth.store';
+import { hasVendorQuoteQuantityAndUnitPrice, toVendorQuoteCostLine, vendorQuoteRowAmount, type VendorQuoteCostLine } from '@/lib/vendorQuoteLines';
 
 /** 확인을 마치고 원가 라인으로 옮길 품목 */
-export interface VendorQuoteCostLine {
-  category: BmsVendorQuoteCostCategory;
-  label: string;
-  quantity?: number;
-  unitPrice?: number;
-  amount: number;
-  /** 출처 견적서 (원가 라인 메모로 저장) */
-  memo: string;
-}
 
 interface PreviewRow {
   key: string;
@@ -50,19 +42,6 @@ const CATEGORY_LABELS: Record<BmsVendorQuoteCostCategory, string> = { product: '
 function digitsOnly(value: string, allowDecimal = false) {
   const cleaned = value.replace(allowDecimal ? /[^\d.]/g : /[^\d]/g, '');
   return allowDecimal ? cleaned.replace(/(\..*)\./g, '$1') : cleaned;
-}
-
-function toOptionalNumber(value: string) {
-  if (!value.trim()) return undefined;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : undefined;
-}
-
-function rowAmount(row: PreviewRow) {
-  const quantity = toOptionalNumber(row.quantity);
-  const unitPrice = toOptionalNumber(row.unitPrice);
-  if (quantity !== undefined && unitPrice !== undefined) return Math.round(quantity * unitPrice);
-  return toOptionalNumber(row.amount) ?? 0;
 }
 
 function formatWon(value: number) {
@@ -130,20 +109,13 @@ export function VendorQuoteImportButton({ endpoint, disabled = false, onApply }:
   };
 
   const selectedRows = rows.filter((row) => row.include && row.label.trim());
-  const selectedAmount = selectedRows.reduce((sum, row) => sum + rowAmount(row), 0);
+  const selectedAmount = selectedRows.reduce((sum, row) => sum + vendorQuoteRowAmount(row), 0);
   const allSelected = rows.length > 0 && rows.every((row) => row.include);
 
   const apply = () => {
     if (!result || selectedRows.length === 0) return;
     const memo = `업체 견적서: ${[result.vendorName, result.fileName].filter(Boolean).join(' · ')}`.slice(0, 500);
-    onApply(selectedRows.map((row) => ({
-      category: row.category,
-      label: row.label.trim(),
-      quantity: toOptionalNumber(row.quantity),
-      unitPrice: toOptionalNumber(row.unitPrice),
-      amount: rowAmount(row),
-      memo,
-    })));
+    onApply(selectedRows.map((row) => toVendorQuoteCostLine(row, memo)));
     setOpen(false);
     reset();
   };
@@ -205,7 +177,7 @@ export function VendorQuoteImportButton({ endpoint, disabled = false, onApply }:
                   </TableHeader>
                   <TableBody className="divide-y divide-border">
                     {rows.map((row) => {
-                      const computed = toOptionalNumber(row.quantity) !== undefined && toOptionalNumber(row.unitPrice) !== undefined;
+                      const computed = hasVendorQuoteQuantityAndUnitPrice(row);
                       return (
                         <TableRow key={row.key} className={row.include ? undefined : 'opacity-50'}>
                           <TableCell layout="control" className="text-center">
@@ -221,7 +193,7 @@ export function VendorQuoteImportButton({ endpoint, disabled = false, onApply }:
                           <TableCell layout="control"><Input variant="gridCell" aria-label="단가" value={row.unitPrice} className="text-right" placeholder="-" onChange={(event) => updateRow(row.key, { unitPrice: digitsOnly(event.target.value) })} /></TableCell>
                           <TableCell layout="control">
                             {computed
-                              ? <div className="px-2 text-right font-medium" title="수량 × 단가">{formatWon(rowAmount(row))}</div>
+                              ? <div className="px-2 text-right font-medium" title="수량 × 단가">{formatWon(vendorQuoteRowAmount(row))}</div>
                               : <Input variant="gridCell" aria-label="금액" value={row.amount} className="text-right" onChange={(event) => updateRow(row.key, { amount: digitsOnly(event.target.value) })} />}
                           </TableCell>
                         </TableRow>

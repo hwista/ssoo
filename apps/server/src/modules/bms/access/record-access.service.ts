@@ -17,7 +17,8 @@ interface RecordTarget {
 
 /**
  * Who sees one opportunity group or contract beyond its division: the execution team (its members), participant
- * organizations (their AM) and assigned users, each with read or write access. Division-wide writers manage the list.
+ * organizations (their AM) and assigned users, each with read or write access. Division-wide writers who can also edit
+ * the record (opportunity edit or contract write capability) manage the list.
  */
 @Injectable()
 export class BmsRecordAccessService {
@@ -142,8 +143,14 @@ export class BmsRecordAccessService {
 
   private async assertShareManager(user: TokenPayload) {
     const access = await this.access.accessScope(user);
-    if (!access.unrestricted && ![...access.scope.divisions.values()].some((division) => division.write)) {
+    if (access.unrestricted) return;
+    if (![...access.scope.divisions.values()].some((division) => division.write)) {
       throw new ForbiddenException('사업부 작성 범위가 있는 사람만 공유 대상을 지정할 수 있습니다.');
+    }
+    // R4-S3: 조직 범위만으로는 관리하지 않는다. 영업기회 수정이나 계약 작성 기능 권한이 있어야 한다(조회자 제외).
+    const [opportunity, domain] = await Promise.all([this.access.getGlobalOpportunityAccess(user), this.access.getDomainAccess(user)]);
+    if (!opportunity.features.canEditOpportunity && !domain.features.canWriteContract) {
+      throw new ForbiddenException('영업기회 수정이나 계약 작성 권한이 있는 사람만 공유 대상을 지정할 수 있습니다.');
     }
   }
 
@@ -157,7 +164,26 @@ export class BmsRecordAccessService {
   private async canManage(user: TokenPayload, target: RecordTarget): Promise<boolean> {
     const access = await this.access.accessScope(user);
     if (access.unrestricted) return true;
-    return target.ownerOrganizationId !== null && access.scope.divisions.get(target.ownerOrganizationId)?.write === true;
+    if (target.ownerOrganizationId === null || access.scope.divisions.get(target.ownerOrganizationId)?.write !== true) return false;
+    // R4-S3: 소유 사업부 작성 범위에 더해 그 자료의 편집 기능 권한이 있어야 한다.
+    return this.canEditRecord(user, target);
+  }
+
+  private async canEditRecord(user: TokenPayload, target: RecordTarget): Promise<boolean> {
+    if (target.type === 'opportunity') {
+      const latest = await this.db.client.bmsOpportunity.findFirst({
+        where: { opportunityGroupCode: target.key, isActive: true }, orderBy: { id: 'desc' }, select: { opportunityCode: true },
+      });
+      if (!latest) return false;
+      return (await this.access.getOpportunityAccess(latest.opportunityCode, user)).features.canEditOpportunity;
+    }
+    try {
+      await this.access.assertContractCapability(user, 'canWriteContract', target.key);
+      return true;
+    } catch (error) {
+      if (error instanceof ForbiddenException) return false;
+      throw error;
+    }
   }
 
   private async target(type: BmsRecordTargetType, key: string): Promise<RecordTarget> {

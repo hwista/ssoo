@@ -91,6 +91,10 @@ export class CloseoutApprovalService {
   ): Promise<ProjectCloseoutApprovalStepRecord[]> {
     this.assertSupportedTargetType(target.targetTypeCode);
     const normalizedSteps = this.normalizeRouteSteps(dto);
+    // N2: 승인을 요청하는 사람은 자기 자신을 승인자로 지정할 수 없다.
+    if (normalizedSteps.some((step) => step.approverUserId === currentUserId)) {
+      throw new BadRequestException('승인을 요청하는 본인은 승인자로 지정할 수 없습니다. 다른 프로젝트 멤버를 지정해 주세요.');
+    }
     await this.assertApproversAreActiveProjectMembers(target.projectId, normalizedSteps.map((step) => step.approverUserId));
 
     await this.db.client.$transaction(async (tx) => {
@@ -148,6 +152,8 @@ export class CloseoutApprovalService {
       const step = await tx.projectCloseoutApprovalStep.findFirst({ where: { approvalStepId, ...target, isActive: true } });
       if (!step) throw new NotFoundException('승인 단계가 변경되었거나 없습니다. 다시 조회해 주세요.');
       if (step.approverUserId !== currentUserId) throw new ForbiddenException('지정 승인자만 이 승인 단계를 처리할 수 있습니다.');
+      // N2: 이전 규칙에서 요청자가 자기를 지정한 경로도 스스로 승인하지 못한다.
+      if (step.createdBy === currentUserId) throw new ForbiddenException('승인을 요청한 본인은 이 단계를 승인할 수 없습니다. 승인 경로를 다시 지정해 주세요.');
       if (step.approvalStatusCode !== 'pending') throw new ConflictException('이미 처리된 승인 단계입니다. 최신 결과를 확인해 주세요.');
       await tx.projectCloseoutApprovalStep.update({
         where: { approvalStepId },

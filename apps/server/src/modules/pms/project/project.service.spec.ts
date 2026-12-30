@@ -98,6 +98,9 @@ function createProjectServiceFixture(): ProjectServiceFixture {
     },
   ];
   let deleteShouldReject = false;
+  // N1 시험: 활성 사용자와 프로젝트 42의 활성 멤버.
+  const activeUserIds = new Set<bigint>([7n, 8n, 9n]);
+  const activeMemberIds = new Set<bigint>([8n]);
   let nextAiQueueError: Error | undefined;
 
   let stageDeliverables: Array<{ deliverableCode: string; submissionStatusCode: string }> = [];
@@ -111,6 +114,7 @@ function createProjectServiceFixture(): ProjectServiceFixture {
   const tx = {
     ...closeoutModels,
     $queryRaw: async () => [],
+    projectMember: { count: async ({ where }: { where: { userId: bigint } }) => activeMemberIds.has(where.userId) ? 1 : 0 },
     project: {
       findUnique: async () => projectFindUniqueResult,
       create: async (args: unknown) => {
@@ -165,6 +169,7 @@ function createProjectServiceFixture(): ProjectServiceFixture {
       userOrganizationRelation: {
         findFirst: async () => null,
       },
+      user: { count: async ({ where }: { where: { id: bigint } }) => activeUserIds.has(where.id) ? 1 : 0 },
       customer: {
         findUnique: async (args: unknown) => {
           calls.customerFindUnique.push(args);
@@ -607,6 +612,31 @@ describe('ProjectService AI index queue hooks', () => {
   });
 });
 
+
+describe('Project owner assignment (N1)', () => {
+  it('accepts an active user as owner on create and rejects an inactive or malformed one', async () => {
+    const fixture = createProjectServiceFixture();
+    const base = { projectName: '소유자 시험' } as CreateProjectDto;
+    await fixture.service.create({ ...base, ownerId: '9' }, 7n);
+    expect(fixture.calls.projectCreate.at(-1)).toMatchObject({ data: { currentOwnerUserId: 9n } });
+    await expect(fixture.service.create({ ...base, ownerId: '99' }, 7n)).rejects.toThrow('활성 상태인 사용자만 소유자로 지정할 수 있습니다.');
+    await expect(fixture.service.create({ ...base, ownerId: 'abc' }, 7n)).rejects.toThrow('소유자 사용자 ID가 올바르지 않습니다.');
+    expect(fixture.calls.projectCreate).toHaveLength(1);
+  });
+
+  it('lets the edit screen change the owner only to an active project member and ignores a resent owner', async () => {
+    const fixture = createProjectServiceFixture();
+    fixture.setProjectFindUniqueResult({ id: 42n, currentOwnerUserId: 7n });
+    await expect(fixture.service.update(42n, { ownerId: '9' }, 7n)).rejects.toThrow('이 프로젝트의 활성 멤버만 소유자로 지정할 수 있습니다.');
+    expect(fixture.calls.projectUpdate).toHaveLength(0);
+    await fixture.service.update(42n, { ownerId: '8' }, 7n);
+    expect(fixture.calls.projectUpdate.at(-1)).toMatchObject({ data: { currentOwnerUserId: 8n } });
+    await fixture.service.update(42n, { ownerId: '7', projectName: '이름만' }, 7n);
+    expect((fixture.calls.projectUpdate.at(-1) as { data: Record<string, unknown> }).data).not.toHaveProperty('currentOwnerUserId');
+    await expect(fixture.service.isOwnerChange(42n, '7')).resolves.toBe(false);
+    await expect(fixture.service.isOwnerChange(42n, '8')).resolves.toBe(true);
+  });
+});
 
 describe('Project stage completion', () => {
   it('blocks a rejected approval even when older target completion flags are true', async () => {

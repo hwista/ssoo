@@ -211,12 +211,14 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
   const members = current?.members ?? initial.members;
   const memberOptions = buildMemberOptions(members);
   const isCurrentMember = memberOptions.some(option => option.value === String(currentUserId));
+  // 승인을 요청하는 본인은 승인자로 지정할 수 없다(서버와 같은 기준).
+  const approverOptions = memberOptions.filter(option => option.value !== String(currentUserId));
   const [showDialog, setShowDialog] = useState(!stepId);
   const [rejectedStep, setRejectedStep] = useState<string | null>(stepId ?? null);
   const [decisionMemo, setDecisionMemo] = useState('');
   const [baseline] = useState(() => {
     const ids = [...initial.steps].sort((a, b) => a.sequenceNo - b.sequenceNo).filter(step => step.isActive).map(step => String(step.approverUserId));
-    return ids.length ? ids : [memberOptions[0]?.value ?? ''];
+    return ids.length ? ids : [approverOptions[0]?.value ?? ''];
   });
   const [approverUserIds, setApproverUserIds] = useState(baseline);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -257,12 +259,12 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
   const addStep = () => setApproverUserIds(ids => [...ids, '']);
   const removeStep = (index: number) => setApproverUserIds(ids => ids.filter((_, i) => i !== index));
   const hasDuplicateApprover = new Set(approverUserIds.filter(Boolean)).size !== approverUserIds.filter(Boolean).length;
-  const hasUnavailableApprover = approverUserIds.some(id => id && !memberOptions.some(option => option.value === id));
+  const hasUnavailableApprover = approverUserIds.some(id => id && !approverOptions.some(option => option.value === id));
   const canSave = approverUserIds.length > 0 && approverUserIds.every(Boolean) && !hasDuplicateApprover && !hasUnavailableApprover;
   const saveRoute = async () => {
     const source = read();
     if (!source || source.disabled || source.isSaving || source.isDeciding || !canSave || inFlight.current) return;
-    const available = buildMemberOptions(source.members);
+    const available = buildMemberOptions(source.members).filter(option => option.value !== String(currentUserId));
     if (approverUserIds.some(id => !available.some(option => option.value === id))) { saveFailureOwner.current = feedbackOwner.current; setSaveFailure(null); setSaveFailed(true); return; }
     inFlight.current = true; setPending(true); setSaveFailed(false); setSaveFailure(null);
     const owner = feedbackOwner.current;
@@ -313,7 +315,7 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
               <div key={`${index}-${approverUserId}`} className="flex items-center gap-2">
                 <div className="w-14 text-xs font-medium text-muted-foreground">{index + 1}단계</div>
                 <PmsEntityPicker label={`${index + 1}단계 승인자`} scopeKey={`${initial.recordKey}:approver:${index}`} value={approverUserId}
-                  options={memberOptions} disabled={busy || disabled} clearable={false} onChange={value => updateApprover(index, value)} />
+                  options={approverOptions} disabled={busy || disabled} clearable={false} onChange={value => updateApprover(index, value)} />
                 <Button
                   variant="ghost"
                   size="sm"
@@ -339,7 +341,7 @@ function CloseoutApprovalEditor({ initial, current, read, stepId, onClosed }: {
           </fieldset>
         </SsooWorkspaceDialogBody>
         <SsooWorkspaceDialogFooter feedback={<>
-          {hasUnavailableApprover && <SsooErrorNotice as="p" compact>참여가 끝난 승인자가 있습니다. 현재 멤버를 다시 선택해 주세요.</SsooErrorNotice>}
+          {hasUnavailableApprover && <SsooErrorNotice as="p" compact>{approverUserIds.includes(String(currentUserId)) ? '본인은 승인자로 지정할 수 없습니다. 다른 멤버를 선택해 주세요.' : '참여가 끝난 승인자가 있습니다. 현재 멤버를 다시 선택해 주세요.'}</SsooErrorNotice>}
           {disabled && <SsooErrorNotice as="p" compact>승인선 편집 권한을 확인할 수 없습니다. 선택 내용은 유지됩니다.</SsooErrorNotice>}
           {saveFailed && saveFailureOwner.current === feedbackOwner.current && <SsooErrorNotice error={saveFailure?.error} message={saveFailure ? <span>{saveFailure.title}</span> : '승인선을 저장하지 못했습니다. 선택은 유지됩니다. 권한과 참여 기간을 확인하고 다시 시도해 주세요.'}>{saveFailure && <p>{saveFailure.description}</p>}</SsooErrorNotice>}
         </>}>

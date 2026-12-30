@@ -7,7 +7,7 @@ import { AccessService as DmsAccessService } from '../../dms/access/access.servi
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import type {
   BmsBillingSplitPreviewLine,
   BmsBillingSplitPreviewRequest,
@@ -714,12 +714,15 @@ export class ContractService {
     tx: OpportunityWriteTransaction,
     dto: BmsContractUpsertRequest,
     currentUserId?: bigint,
+    /** 영업기회 정식 전환은 확정 권한을 이미 확인했으므로 원천 조회 권한을 다시 보지 않는다. */
+    options: { sourceAuthorized?: boolean } = {},
   ): Promise<string> {
     const payload = this.normalizeUpsertPayload(dto);
     if (!currentUserId) throw new BadRequestException('업무 조직을 확인할 사용자 정보가 필요합니다.');
     const contractCode = this.createContractCode();
     const writer = tx as unknown as RawContractWriter;
     const sourceOpportunity = await this.resolveSourceOpportunity(writer, payload);
+    if (sourceOpportunity && !options.sourceAuthorized) await this.assertSourceOpportunityViewable(currentUserId, sourceOpportunity);
     const requestedOrganization = sourceOpportunity ? sourceOpportunity.ownerOrganizationId?.toString() ?? null : dto.ownerOrganizationId;
     if (sourceOpportunity && dto.ownerOrganizationId !== undefined && dto.ownerOrganizationId !== requestedOrganization) {
       throw new BadRequestException('계약은 원천 영업기회의 업무 조직을 이어받아야 합니다.');
@@ -803,6 +806,16 @@ export class ContractService {
       }
       if (sourceOpportunity && sourceOpportunity.ownerOrganizationId !== existing.ownerOrganizationId) {
         throw new BadRequestException('같은 업무 조직의 영업기회만 연결할 수 있습니다.');
+      }
+      if (sourceOpportunity && sourceOpportunity.id !== existing.sourceOpportunityId) {
+        await this.assertSourceOpportunityViewable(currentUserId, sourceOpportunity);
+      }
+      // R4-S2: 원천을 새로 연결한 계약은 원천의 실행 팀을 이어받으므로 계약 자체의 실행 팀을 해제한다.
+      if (sourceOpportunity && existing.sourceOpportunityId === null) {
+        await tx.bmsRecordAccess.updateMany({
+          where: { targetType: 'contract', targetKey: existing.code, accessKind: 'execution_team', isActive: true },
+          data: { isActive: false, releasedAt: new Date(), updatedBy: currentUserId ?? null, lastSource: 'bms.contract', lastActivity: 'bms.contract.source-linked.execution-team.release' },
+        });
       }
       const ownerUser = await this.resolveContractOwnerUser(writer, payload.ownerUserId);
       const ownerName = this.resolveContractOwnerName(payload.ownerName, ownerUser);
@@ -2435,6 +2448,19 @@ export class ContractService {
     }
     if (row.billingExternalCostTotal !== row.externalCostTotal) {
       throw new BadRequestException('청구계획 외부원가 합계가 계약 외부원가 합계와 일치해야 합니다.');
+    }
+  }
+
+  /** R4-S1: 계약에 원천 영업기회를 직접 연결하려면 그 영업기회를 볼 수 있어야 한다. */
+  private async assertSourceOpportunityViewable(currentUserId: bigint | undefined, source: BmsSourceOpportunityRow): Promise<void> {
+    if (!this.bmsAccess) return;
+    if (!currentUserId) throw new BadRequestException('원천 영업기회 권한을 확인할 사용자 정보가 필요합니다.');
+    const actor = await this.bmsAccess.actorForUser(currentUserId);
+    try {
+      await this.bmsAccess.assertOpportunityCapability(actor, 'canViewOpportunity', source.code);
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw new ForbiddenException('원천 영업기회를 볼 권한이 없어 연결할 수 없습니다.');
+      throw error;
     }
   }
 

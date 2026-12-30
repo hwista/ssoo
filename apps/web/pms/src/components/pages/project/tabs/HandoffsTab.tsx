@@ -12,6 +12,7 @@ import { QueryReadState } from '@/components/pages/project/QueryReadState';
 import { ProjectRecordEditDialog } from '../RecordEditDialog';
 import { WorkRecordPages, useWorkRecordPage } from '../WorkRecordPages';
 import { useConfirmStore } from '@/stores/confirm.store';
+import { useAuthStore } from '@/stores/auth.store';
 
 import { SsooErrorNotice, SsooWorkspacePicker, SsooWorkspaceFilters, SsooWorkspaceFilterField, useSsooMobileViewport } from '@ssoo/web-shell';
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -597,6 +598,9 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
   const [statusMessage, setStatusMessage] = useState('');
 
   const canEditProject = !projectAccessQuery.isError && (accessResponse?.data?.features.canEditProject ?? false);
+  const currentUserId = useAuthStore(state => state.user?.userId ?? null);
+  // 받는 사람이 지정된 인계는 그 사람만 수락·반려한다(서버와 같은 기준). 받는 사람이 없으면 편집 권한자가 처리한다.
+  const canRespondTo = (handoff: ProjectHandoff) => !handoff.toUserId || (currentUserId !== null && String(handoff.toUserId) === String(currentUserId));
   const handoffs = handoffsResponse?.data ?? [];
   const records = useWorkRecordPage('handoffs', handoffs,
     item => item.handoffStatusCode === 'pending',
@@ -961,7 +965,7 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                             toUserId: values.user || null, assignedRoleCode: values.role || null,
                             conditionNote: values.condition.trim() || null, memo: values.memo.trim() || null,
                           } })} />
-                        <Button
+                        {canRespondTo(handoff) && <Button
                           variant="outline"
                           size="sm"
                           disabled={updateHandoff.isPending}
@@ -969,8 +973,8 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                         >
                           <Check className="h-3.5 w-3.5" />
                           수락
-                        </Button>
-                        <Button
+                        </Button>}
+                        {canRespondTo(handoff) && <Button
                           variant="outline"
                           size="sm"
                           disabled={updateHandoff.isPending}
@@ -978,7 +982,8 @@ export function HandoffsTab({ projectId, project }: { projectId: number; project
                         >
                           <X className="h-3.5 w-3.5" />
                           반려
-                        </Button>
+                        </Button>}
+                        {!canRespondTo(handoff) && <span className="self-center text-xs text-muted-foreground">수락·반려는 받는 사람만 할 수 있습니다.</span>}
                         <Button
                           variant="ghost"
                           size="sm"

@@ -1149,7 +1149,7 @@ export class OpportunityService {
       }
 
       const contractPayload = this.toContractCreatePayload(existing, dto);
-      const contractCode = await contractService.createContractInTransaction(tx, contractPayload, currentUserId);
+      const contractCode = await contractService.createContractInTransaction(tx, contractPayload, currentUserId, { sourceAuthorized: true });
       await tx.bmsOpportunity.update({
         where: { id: existing.id },
         data: {

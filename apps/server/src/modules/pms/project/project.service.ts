@@ -364,8 +364,26 @@ export class ProjectService {
     };
   }
 
+  /** N1: 요청한 소유자가 지금 소유자와 다른지. 형식이 틀린 ID는 400. */
+  async isOwnerChange(id: bigint, ownerId: string): Promise<boolean> {
+    const requested = this.parseOwnerId(ownerId);
+    const existing = await this.db.project.findUnique({ where: { id }, select: { currentOwnerUserId: true } });
+    return !!existing && existing.currentOwnerUserId !== requested;
+  }
+
+  private parseOwnerId(value: string): bigint {
+    if (!/^[1-9]\d{0,18}$/.test(String(value))) throw new BadRequestException('소유자 사용자 ID가 올바르지 않습니다.');
+    return BigInt(value);
+  }
+
   async create(dto: CreateProjectDto, actorUserId: bigint) {
     const assetAnchors = await this.resolveCreateAssetAnchors(dto);
+    const requestedOwnerId = dto.ownerId ? this.parseOwnerId(dto.ownerId) : actorUserId;
+    if (requestedOwnerId !== actorUserId) {
+      // N1: 생성 때는 멤버가 아직 없으므로 활성 사용자만 소유자로 받는다.
+      const active = await this.db.client.user.count({ where: { id: requestedOwnerId, isActive: true } });
+      if (!active) throw new BadRequestException('활성 상태인 사용자만 소유자로 지정할 수 있습니다.');
+    }
 
     const project = await this.db.client.$transaction(async (tx) => {
       const ownerOrganizationId = await this.admission.resolveBusinessOrganization(actorUserId, 'pms', dto.ownerOrganizationId, tx);
@@ -374,7 +392,7 @@ export class ProjectService {
           projectName: dto.projectName,
           statusCode: dto.statusCode || 'request',
           stageCode: dto.stageCode || 'waiting',
-          currentOwnerUserId: dto.ownerId ? BigInt(dto.ownerId) : actorUserId,
+          currentOwnerUserId: requestedOwnerId,
           ownerOrganizationId,
           customerId: assetAnchors.customerId,
           plantId: assetAnchors.plantId,
@@ -408,6 +426,7 @@ export class ProjectService {
       where: { id },
       select: {
         id: true,
+        currentOwnerUserId: true,
         statusCode: true, stageCode: true, doneResultCode: true,
         customerId: true,
         plantId: true,
@@ -429,7 +448,14 @@ export class ProjectService {
       systemInstanceId: existing.systemInstanceId ?? null,
     });
 
+    const requestedOwnerId = dto.ownerId ? this.parseOwnerId(dto.ownerId) : null;
+    const ownerChanged = requestedOwnerId !== null && requestedOwnerId !== existing.currentOwnerUserId;
     const project = await this.db.client.$transaction(async (tx) => {
+      if (ownerChanged) {
+        // N1: 수정 화면의 새 소유자는 이 프로젝트의 활성 멤버여야 한다.
+        const member = await tx.projectMember.count({ where: { projectId: id, userId: requestedOwnerId, isActive: true, releasedAt: null, user: { isActive: true } } });
+        if (!member) throw new BadRequestException('이 프로젝트의 활성 멤버만 소유자로 지정할 수 있습니다.');
+      }
       // Changing the responsible person never silently transfers the business organization.
       const ownerOrganizationId = dto.ownerOrganizationId === undefined ? undefined
         : await this.admission.resolveBusinessOrganization(actorUserId, 'pms', dto.ownerOrganizationId, tx);
@@ -446,7 +472,7 @@ export class ProjectService {
           ...(dto.statusCode && { statusCode: dto.statusCode }),
           ...(dto.stageCode && { stageCode: dto.stageCode }),
           ...(dto.doneResultCode !== undefined && { doneResultCode: dto.doneResultCode }),
-          ...(dto.ownerId && { currentOwnerUserId: BigInt(dto.ownerId) }),
+          ...(ownerChanged && { currentOwnerUserId: requestedOwnerId }),
           ...(ownerOrganizationId !== undefined && { ownerOrganizationId }),
         },
       });
