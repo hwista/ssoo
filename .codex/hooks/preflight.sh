@@ -53,6 +53,8 @@ echo "[preflight] running: pnpm run verify:next-security-headers"
 pnpm run verify:next-security-headers
 echo "[preflight] running: pnpm run verify:bms-vendor-quote-lines"
 pnpm run verify:bms-vendor-quote-lines
+echo "[preflight] running: pnpm run verify:server-runtime-user"
+pnpm run verify:server-runtime-user
 
 echo "[preflight] running: pnpm run verify:auth-commonization:raw"
 pnpm run verify:auth-commonization:raw

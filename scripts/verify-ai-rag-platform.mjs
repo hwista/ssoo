@@ -2144,7 +2144,13 @@ assertIncludes(snsPostServiceSpec, 'queues SNS AI index delete job after post so
 const dmsSearchService = readText('apps/server/src/modules/dms/search/search.service.ts');
 assertIncludes(dmsSearchService, 'syncCommonAiIndex', 'DMS search sync must also update the common AI index');
 assertIncludes(dmsSearchService, 'AiEmbeddingProviderService', 'DMS search service must use the common AI embedding provider');
-assertIncludes(dmsSearchService, 'CREATE TABLE IF NOT EXISTS dms_document_embeddings', 'DMS legacy vector store must remain available until provider-ready transition is documented');
+// 결함 대장 #10: legacy 벡터 저장소는 launch migration이 만들고, 서버는 존재만 확인한다(기동 중 DDL 금지).
+const dmsEmbeddingsMigration = readText('packages/database/prisma/launch-migrations/20261230110000_dms_document_embeddings/migration.sql');
+assertIncludes(dmsEmbeddingsMigration, 'CREATE TABLE IF NOT EXISTS public.dms_document_embeddings', 'DMS legacy vector store must remain available until provider-ready transition is documented');
+assertIncludes(dmsSearchService, "to_regclass('public.dms_document_embeddings')", 'DMS search service must detect the migration-managed legacy vector store');
+if (/CREATE (TABLE|INDEX|EXTENSION)/u.test(dmsSearchService)) {
+  throw new Error('DMS search service must not run DDL at runtime; the legacy vector store is migration-managed');
+}
 assertIncludes(dmsSearchService, 'INSERT INTO dms_document_embeddings', 'DMS legacy vector write path must remain available during common AI/RAG migration');
 assertIncludes(dmsSearchService, 'FROM dms_document_embeddings', 'DMS legacy vector read path must remain available during common AI/RAG migration');
 

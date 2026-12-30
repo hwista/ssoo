@@ -160,6 +160,8 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261217130000_bms_business_plan_customer_name',
       '20261217140000_bms_quote_seller_seal',
       '20261217150000_bms_labor_unit_price_menu',
+      '20261230100000_bms_business_code_filters',
+      '20261230110000_dms_document_embeddings',
     ],
   );
   assert.equal(triggers.length, 96);
@@ -251,6 +253,22 @@ test('TC-DB-12: BMS demo code conversion map is identical in the launch migratio
   const migrationMap = readMap('prisma/launch-migrations/20261217100000_bms_business_codes/migration.sql');
   assert.equal(migrationMap.length, 29);
   assert.deepEqual(readMap('prisma/seeds/59_bms_demo_code_values.sql'), migrationMap);
+});
+
+test('TC-DB-15: BMS filter column conversion uses the same code list and map as the business code migration', () => {
+  const filterSql = fs.readFileSync(path.join(packageRoot, 'prisma/launch-migrations/20261230100000_bms_business_code_filters/migration.sql'), 'utf8');
+  const baseSql = fs.readFileSync(path.join(packageRoot, 'prisma/launch-migrations/20261217100000_bms_business_codes/migration.sql'), 'utf8');
+  const mapPattern = /^\s*\('(business_type|industry_line)', '([^']*)', '([^']*)'\)[,;]/gmu;
+  const readMap = (sql) => [...sql.matchAll(mapPattern)].map(([, column, from, to]) => `${column}|${from}|${to}`);
+  assert.equal(readMap(filterSql).length, 23);
+  assert.deepEqual(readMap(filterSql), readMap(baseSql));
+  const codePattern = /\('(biz_type|group_type)', '([^']*)'(?:, '[^']*', \d+)?\)/gu;
+  const readCodes = (sql) => [...sql.matchAll(codePattern)].map(([, group, value]) => `${group}|${value}`);
+  assert.deepEqual(readCodes(filterSql), readCodes(baseSql));
+  for (const column of ['business_type_filter', 'industry_line_filter']) {
+    assert.match(filterSql, new RegExp(`bms\\.bms_business_plan_m[\\s\\S]*${column}`, 'u'));
+    assert.match(filterSql, new RegExp(`bms\\.bms_cost_plan_accounting_handoff_m[\\s\\S]*${column}`, 'u'));
+  }
 });
 
 test('TC-DB-13: trigger install lists match the trigger files and the migration-managed split', () => {

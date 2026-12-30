@@ -78,6 +78,7 @@ function pickString(value: unknown): string | undefined {
 export class SearchService implements OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
   private vectorStoreReady = false;
+  private vectorStoreWarningLogged = false;
 
   constructor(
     private readonly db: DatabaseService,
@@ -192,42 +193,29 @@ export class SearchService implements OnModuleInit {
       return;
     }
 
+    // 테이블은 launch migration 20261230110000_dms_document_embeddings 가 만든다. 서버는 DDL을 실행하지 않는다.
     try {
-      await this.db.client.$executeRawUnsafe('CREATE EXTENSION IF NOT EXISTS vector');
-      await this.db.client.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS dms_document_embeddings (
-          id SERIAL PRIMARY KEY,
-          file_path TEXT NOT NULL,
-          chunk_index INTEGER NOT NULL DEFAULT 0,
-          chunk_text TEXT NOT NULL,
-          title TEXT,
-          embedding vector(1536),
-          metadata JSONB DEFAULT '{}',
-          created_at TIMESTAMPTZ DEFAULT NOW(),
-          updated_at TIMESTAMPTZ DEFAULT NOW(),
-          UNIQUE(file_path, chunk_index)
-        )
-      `);
-
-      try {
-        await this.db.client.$executeRawUnsafe(`
-          CREATE INDEX IF NOT EXISTS idx_dms_embeddings_vector
-          ON dms_document_embeddings
-          USING ivfflat (embedding vector_cosine_ops)
-          WITH (lists = 100)
-        `);
-      } catch (error) {
-        this.logger.log(
-          `DMS 벡터 인덱스 생성 스킵: ${getErrorMessage(error)}`,
-        );
+      const rows = await this.db.client.$queryRaw<Array<{ ready: boolean }>>`
+        select to_regclass('public.dms_document_embeddings') is not null as ready
+      `;
+      if (rows[0]?.ready === true) {
+        this.vectorStoreReady = true;
+        return;
       }
-
-      this.vectorStoreReady = true;
-    } catch (error) {
-      this.logger.warn(
-        `DMS 벡터 스토어 초기화 실패, 키워드 검색으로만 동작합니다: ${getErrorMessage(error)}`,
+      this.warnVectorStoreUnavailable(
+        'dms_document_embeddings 테이블이 없습니다. launch migration 20261230110000_dms_document_embeddings 적용 여부를 확인하세요.',
       );
+    } catch (error) {
+      this.warnVectorStoreUnavailable(`저장소 확인 실패: ${getErrorMessage(error)}`);
     }
+  }
+
+  private warnVectorStoreUnavailable(reason: string): void {
+    if (this.vectorStoreWarningLogged) {
+      return;
+    }
+    this.vectorStoreWarningLogged = true;
+    this.logger.warn(`DMS 벡터 스토어를 쓸 수 없어 키워드 검색으로만 동작합니다: ${reason}`);
   }
 
   private async syncCommonAiIndex(

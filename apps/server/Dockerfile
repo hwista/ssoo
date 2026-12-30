@@ -46,7 +46,7 @@ RUN --mount=type=secret,id=ssoo_tls_ca,required=false \
 FROM ${SSOO_NODE_IMAGE} AS runner
 ARG SSOO_RELEASE_SHA=local-development
 RUN apt-get update -qq && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-RUN git config --global --add safe.directory /var/lib/ssoo/documents
+RUN git config --system --add safe.directory /var/lib/ssoo/documents
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -55,6 +55,12 @@ ENV SSOO_RELEASE_SHA=${SSOO_RELEASE_SHA}
 
 COPY --from=builder /app /app
 COPY --chmod=755 docker/node-tls-ca-entrypoint.sh /usr/local/bin/node-tls-ca-entrypoint
+# 서버 프로세스는 node 사용자로 실행한다(엔트리포인트가 볼륨 소유권을 맞춘 뒤 권한을 내림).
+# 서버가 이미지 안에 쓰는 곳: DMS 협업 상태 파일(apps/web/dms), SNS 이미지 기본 경로(apps/server/.runtime).
+RUN mkdir -p /var/lib/ssoo/documents /var/lib/ssoo/document-ingest /var/lib/ssoo/document-storage/local \
+      /var/lib/ssoo/models /app/apps/server/.runtime /app/apps/web/dms \
+    && chown node:node /var/lib/ssoo/documents /var/lib/ssoo/document-ingest /var/lib/ssoo/document-storage/local \
+      /var/lib/ssoo/models /app/apps/server/.runtime /app/apps/web/dms
 
 WORKDIR /app/apps/server
 

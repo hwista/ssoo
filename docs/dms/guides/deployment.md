@@ -263,6 +263,10 @@ Compose는 DMS 운영 데이터를 **빌드 이미지 밖의 external runtime pa
 - `dms` web 컨테이너는 same-origin proxy/UI 이므로 runtime data mount 를 직접 소유하지 않는다.
 - GitLab binding 은 `DMS_MARKDOWN_ROOT` 에만 적용한다. 템플릿은 문서 Git 레포의 `_templates/` 하위에 배치되며 GitLab과 자동 동기화된다.
 - attachment / reference / image 는 `DMS_STORAGE_LOCAL_BASE_PATH` 또는 다른 provider root 를 사용하며 Git 비대상이다.
+- `server` 프로세스는 `node` 사용자(UID 1000)로 실행한다(2026-12-30, 결함 대장 #13). 컨테이너는 root로 시작하고, 엔트리포인트(`docker/node-tls-ca-entrypoint.sh`)가 세 runtime root·모델 캐시·SNS 이미지 경로·DMS 협업 상태 파일의 소유권을 `node`로 맞춘 뒤 `setpriv`로 권한을 내려 서버를 실행한다. 이미 `node` 소유인 파일은 바꾸지 않으므로 두 번째 기동부터는 바뀌는 것이 없다.
+  - 이전 root 실행이 만든 파일은 첫 기동 때 UID 1000 소유로 바뀐다. bind mount라면 host에서도 UID 1000 소유로 보인다.
+  - `DMS_GIT_HTTP_CREDENTIALS_FILE`을 `node`가 읽을 수 없으면(예: 다른 UID 소유 mode 600) 엔트리포인트가 `/run/ssoo-runtime-secrets/`에 `node` 전용 사본을 만들어 Git credential helper가 그 사본을 읽는다. 원본 secret은 바꾸지 않는다.
+  - 고정 검사: `pnpm run verify:server-runtime-user`(preflight).
 
 ### 백업·격리 복구 gate
 

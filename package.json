@@ -31,6 +31,7 @@
     "verify:pms-picker-query": "node --test scripts/verify-pms-picker-query.test.mjs",
     "verify:next-security-headers": "node --test scripts/verify-next-security-headers.test.mjs",
     "verify:bms-vendor-quote-lines": "node --test scripts/verify-bms-vendor-quote-lines.test.mjs",
+    "verify:server-runtime-user": "node --test scripts/verify-server-runtime-user.test.mjs",
     "verify:pms-program-navigation": "node scripts/verify-pms-program-navigation.mjs",
     "test:e2e:dms": "playwright test --config automation/playwright.config.ts",
     "test:e2e:input-intent": "SSOO_INPUT_INTENT_E2E=1 PLAYWRIGHT_SKIP_WEB_SERVER=1 playwright test --config automation/playwright.config.ts input-intent-integrity.spec.ts",

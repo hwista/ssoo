@@ -135,14 +135,6 @@ function formatWon(value: number) {
   return `${Math.round(value).toLocaleString('ko-KR')}원`;
 }
 
-function getSourceContractRevenue(item: BmsContract) {
-  return item.revenueLines.reduce((sum, line) => sum + line.amount, 0);
-}
-
-function getSourceContractCost(item: BmsContract) {
-  return item.costLines.reduce((sum, line) => sum + line.amount, 0);
-}
-
 function formatSignedWon(value: number) {
   const normalized = Math.round(value);
   if (normalized === 0) {
