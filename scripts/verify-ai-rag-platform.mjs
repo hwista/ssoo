@@ -170,6 +170,7 @@ const requiredFiles = [
   'apps/web/bms/src/components/pages/reports/reportsPreviewFallback.ts',
   'apps/web/bms/src/components/pages/contracts/ContractWorkspaceClient.tsx',
   'apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx',
+  'apps/web/bms/src/lib/api/endpoints/customers.ts',
   'apps/web/dms/src/app/api/templates/[id]/review-confirmation/route.ts',
   'apps/web/dms/src/components/pages/settings/SettingsPage.tsx',
   'apps/web/dms/src/components/pages/settings/_components/ApprovalRoutePolicySection.tsx',
@@ -1732,8 +1733,13 @@ assertIncludes(bmsCustomerServiceSpec, 'rejects invalid BMS customer/activity AI
 const bmsCustomerWorkspace = readText('apps/web/bms/src/components/pages/customers/CustomerWorkspaceClient.tsx');
 assertIncludes(bmsCustomerWorkspace, 'BmsCustomerGlobalAccessSnapshot', 'BMS customer workspace must type global customer access responses through shared contracts');
 assertIncludes(bmsCustomerWorkspace, 'BmsCustomerAccessSnapshot', 'BMS customer workspace must type object customer access responses through shared contracts');
-assertIncludes(bmsCustomerWorkspace, '/api/bms/customers/access', 'BMS customer workspace must fetch global customer access snapshots');
-assertIncludes(bmsCustomerWorkspace, '/access', 'BMS customer workspace must fetch customer object access snapshots');
+// 화면은 공용 클라이언트의 고객 엔드포인트 모듈로 호출한다(CORE-API-02). 경로는 엔드포인트 모듈에서 확인한다.
+const bmsCustomerEndpoints = readText('apps/web/bms/src/lib/api/endpoints/customers.ts');
+assertIncludes(bmsCustomerEndpoints, "const BASE = '/bms/customers';", 'BMS customer endpoints must target the BMS customer proxy');
+assertIncludes(bmsCustomerEndpoints, 'url: `${BASE}/access`', 'BMS customer endpoints must fetch global customer access snapshots');
+assertIncludes(bmsCustomerEndpoints, 'url: `${customerPath(id)}/access`', 'BMS customer endpoints must fetch customer object access snapshots');
+assertIncludes(bmsCustomerWorkspace, 'customersApi.globalAccess(', 'BMS customer workspace must fetch global customer access snapshots');
+assertIncludes(bmsCustomerWorkspace, 'customersApi.access(', 'BMS customer workspace must fetch customer object access snapshots');
 assertIncludes(bmsCustomerWorkspace, 'canCreateCustomer', 'BMS customer workspace must gate customer create using BMS access snapshot');
 assertIncludes(bmsCustomerWorkspace, 'canEditCustomer', 'BMS customer workspace must gate customer update using BMS access snapshot');
 assertIncludes(bmsCustomerWorkspace, 'canViewCustomerActivity', 'BMS customer workspace must gate customer activity reads using BMS access snapshot');

@@ -4,6 +4,7 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { redactSecretsInText } from '../security/secret-redaction.js';
@@ -18,8 +19,13 @@ const PMS_API_PATH_PREFIXES = [
   '/api/home',
 ];
 
+/** 권한 거부·한도 초과는 보안 이벤트로 남긴다. 401은 만료 토큰 갱신마다 생겨 남기지 않는다. */
+const SECURITY_EVENT_STATUSES = new Set<number>([HttpStatus.FORBIDDEN, HttpStatus.TOO_MANY_REQUESTS]);
+
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger('HttpException');
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -81,6 +87,8 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       candidateCode: responseCode ?? code,
     });
 
+    this.logOutcome(exception, status, message, request, sanitizedRequestUrl);
+
     response.status(status).json({
       success: false,
       error: {
@@ -92,6 +100,20 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       ...(details ? { details } : {}),
     });
+  }
+
+  private logOutcome(exception: unknown, status: number, message: string, request: Request, path: string): void {
+    const actor = (request as Request & { user?: { userId?: unknown } }).user?.userId;
+    const context = `${request.method ?? '-'} ${path} status=${status}${actor !== undefined ? ` userId=${String(actor)}` : ''}`;
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      const cause = exception instanceof Error ? exception : undefined;
+      const detail = cause && !(exception instanceof HttpException) ? redactSecretsInText(cause.message) : message;
+      this.logger.error(`${context} ${detail}`, cause?.stack ? redactSecretsInText(cause.stack) : undefined);
+      return;
+    }
+    if (SECURITY_EVENT_STATUSES.has(status)) {
+      this.logger.warn(`${context} ${message}`);
+    }
   }
 }
 

@@ -62,3 +62,45 @@ describe('GlobalHttpExceptionFilter DMS conflict recovery', () => {
     expect(JSON.stringify(json.mock.calls)).not.toContain('private-marker');
   });
 });
+
+describe('GlobalHttpExceptionFilter #8 logging', () => {
+  const marker = 'filter-log-secret-marker';
+  function run(exception: unknown, user?: { userId: string }) {
+    const json = jest.fn();
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => ({ status: () => ({ json }) }),
+        getRequest: () => ({ method: 'POST', path: '/api/bms/contracts', url: `/api/bms/contracts?token=${marker}`, user }),
+      }),
+    } as unknown as ArgumentsHost;
+    const filter = new GlobalHttpExceptionFilter();
+    const logger = (filter as unknown as { logger: { error: (...args: unknown[]) => void; warn: (...args: unknown[]) => void } }).logger;
+    const error = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    filter.catch(exception, host);
+    return { json, error, warn };
+  }
+
+  it('logs unexpected errors with a redacted message and stack but keeps the generic response', () => {
+    const { json, error, warn } = run(new Error(`connect postgresql://u:${marker}@db/x failed`), { userId: '7' });
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ error: expect.objectContaining({ message: 'Internal server error', statusCode: 500 }) }));
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    const logged = JSON.stringify(error.mock.calls[0]);
+    expect(logged).toContain('POST /api/bms/contracts');
+    expect(logged).toContain('userId=7');
+    expect(logged).not.toContain(marker);
+  });
+
+  it.each([403, 429])('logs %s as a security event', (statusCode) => {
+    const { error, warn } = run(new HttpException('denied', statusCode));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it.each([400, 401, 404, 409])('does not log ordinary %s responses', (statusCode) => {
+    const { error, warn } = run(new HttpException('ordinary', statusCode));
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+});

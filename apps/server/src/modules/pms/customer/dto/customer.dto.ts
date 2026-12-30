@@ -1,12 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+
+export const PMS_LIST_MAX_LIMIT = 100;
 
 export class FindCustomersDto {
   @ApiPropertyOptional({ default: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   @IsOptional()
   page?: number;
 
-  @ApiPropertyOptional({ default: 10 })
+  // N9: 한 번에 읽는 행 수 상한. 화면은 최대 100을 요청한다.
+  @ApiPropertyOptional({ default: 10, maximum: PMS_LIST_MAX_LIMIT })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(PMS_LIST_MAX_LIMIT)
   @IsOptional()
   limit?: number;
 

@@ -20,7 +20,9 @@ describe('SearchHistoryService', () => {
 
     await service.recordSearch(user, '  검증   강화  ', 12);
 
-    expect(db.client.$executeRawUnsafe).toHaveBeenCalledWith(expect.stringContaining('CREATE TABLE IF NOT EXISTS dms.dm_search_query_m'));
+    // #10: 테이블은 마이그레이션이 만든다. 요청 처리 중 DDL을 실행하지 않는다.
+    expect(db.client.$executeRawUnsafe).toHaveBeenCalledTimes(1);
+    expect(String(db.client.$executeRawUnsafe.mock.calls[0]?.[0])).not.toMatch(/CREATE (TABLE|INDEX)/);
     expect(db.client.$executeRawUnsafe).toHaveBeenLastCalledWith(
       expect.stringContaining('INSERT INTO dms.dm_search_query_m'),
       BigInt(7),

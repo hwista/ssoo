@@ -9,6 +9,8 @@ import { normalizeLegacyBmsIdentity, normalizeLegacyBmsInput, normalizeLegacyBms
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
+  // SIGTERM(컨테이너 중지)에서 onModuleDestroy를 실행한다: DMS 협업 상태 저장, 타이머·DB 연결 정리.
+  app.enableShutdownHooks();
 
   app.use((request: Request, _response: Response, next: NextFunction) => {
     request.url = normalizeLegacyBmsRequestUrl(request.url);

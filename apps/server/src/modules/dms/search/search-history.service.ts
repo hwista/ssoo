@@ -44,7 +44,6 @@ const MAX_LIMIT = 100;
 @Injectable()
 export class SearchHistoryService {
   private readonly logger = new Logger(SearchHistoryService.name);
-  private tableInitialized = false;
 
   constructor(private readonly db: DatabaseService) {}
 
@@ -55,7 +54,6 @@ export class SearchHistoryService {
     }
 
     try {
-      await this.ensureTable();
       await this.db.client.$executeRawUnsafe(
         `INSERT INTO dms.dm_search_query_m (
            user_id,
@@ -94,7 +92,6 @@ export class SearchHistoryService {
     currentUser: TokenPayload,
     options?: { historyLimit?: number; popularLimit?: number },
   ): Promise<DmsSearchInsights> {
-    await this.ensureTable();
     const historyLimit = this.normalizeLimit(options?.historyLimit, DEFAULT_HISTORY_LIMIT);
     const popularLimit = this.normalizeLimit(options?.popularLimit, DEFAULT_POPULAR_LIMIT);
 
@@ -161,37 +158,4 @@ export class SearchHistoryService {
     return Math.max(1, Math.min(Math.trunc(value ?? fallback), MAX_LIMIT));
   }
 
-  private async ensureTable(): Promise<void> {
-    if (this.tableInitialized) {
-      return;
-    }
-
-    await this.db.client.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS dms.dm_search_query_m (
-        search_query_id BIGSERIAL PRIMARY KEY,
-        user_id BIGINT NOT NULL,
-        query TEXT NOT NULL,
-        normalized_query TEXT NOT NULL,
-        search_count INTEGER NOT NULL DEFAULT 1,
-        last_result_count INTEGER NOT NULL DEFAULT 0,
-        first_searched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        last_searched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        CONSTRAINT ux_dm_search_query_m_user_normalized UNIQUE (user_id, normalized_query)
-      )
-    `);
-
-    await this.db.client.$executeRawUnsafe(`
-      CREATE INDEX IF NOT EXISTS ix_dm_search_query_m_user_last
-      ON dms.dm_search_query_m (user_id, last_searched_at DESC)
-    `);
-
-    await this.db.client.$executeRawUnsafe(`
-      CREATE INDEX IF NOT EXISTS ix_dm_search_query_m_popular
-      ON dms.dm_search_query_m (normalized_query, search_count DESC, last_searched_at DESC)
-    `);
-
-    this.tableInitialized = true;
-  }
 }

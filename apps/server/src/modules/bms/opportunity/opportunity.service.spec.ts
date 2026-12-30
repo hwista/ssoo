@@ -845,6 +845,10 @@ function createWritableService(
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const sql = Array.from(strings).join('');
       calls.rawQuery.push({ sql, values });
+      if (sql.includes('from common.cm_user_m')) {
+        // R3-1 담당자 검증: 시험 사용자 77만 활성이다.
+        return values[0] === 77n ? [{ id: 77n }] : [];
+      }
       if (sql.includes('insert into bms.bms_quote_dms_handoff_m')) {
         const opportunityId = values[11] as bigint;
         const row = rows.find((item) => item.id === opportunityId);
@@ -1958,6 +1962,16 @@ describe('OpportunityService', () => {
     expect(result.nextAction).toBe('');
     expect(result.revenueTotal).toBe(0);
     expect((await service.getOpportunity(result.id)).revenueLines[0].amount).toBe(0);
+  });
+
+  it('R3-1 rejects an owner user id that is not an active user on create and on owner change', async () => {
+    const { service } = createWritableService();
+    await expect(service.createOpportunity({ ...writablePayload, ownerUserId: '999' }, 77n))
+      .rejects.toThrow('활성 상태인 담당 사용자를 찾을 수 없습니다.');
+    const created = await service.createOpportunity(writablePayload, 77n);
+    await expect(service.updateOpportunity(created.id, { ...writablePayload, ownerUserId: '999' }, 77n))
+      .rejects.toThrow('활성 상태인 담당 사용자를 찾을 수 없습니다.');
+    await expect(service.updateOpportunity(created.id, { ...writablePayload, opportunityName: '이름만 변경' }, 77n)).resolves.toBeDefined();
   });
 
   it('creates an opportunity ledger row with calculated revenue and cost totals', async () => {

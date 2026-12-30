@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { PMS_LIST_MAX_LIMIT } from '../../customer/dto/customer.dto.js';
 
 const PMS_MASTER_IMPORT_PROFILE_ENTITY_TYPES = ['sites', 'systemCatalogs', 'systemInstances', 'integrations'] as const;
 
@@ -8,10 +9,18 @@ export type PmsMasterImportProfileEntityType = typeof PMS_MASTER_IMPORT_PROFILE_
 
 export class FindMasterItemsDto {
   @ApiPropertyOptional({ default: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   @IsOptional()
   page?: number;
 
-  @ApiPropertyOptional({ default: 20 })
+  // N9: 한 번에 읽는 행 수 상한. 화면은 최대 100을 요청한다.
+  @ApiPropertyOptional({ default: 20, maximum: PMS_LIST_MAX_LIMIT })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(PMS_LIST_MAX_LIMIT)
   @IsOptional()
   limit?: number;
 

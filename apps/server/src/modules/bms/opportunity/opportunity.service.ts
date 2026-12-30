@@ -428,6 +428,7 @@ export class OpportunityService {
       const ownerOrganizationId = this.bmsAccess
         ? await this.bmsAccess.resolveRecordDivision(currentUserId, dto.ownerOrganizationId, tx)
         : await this.admission.resolveBusinessOrganization(currentUserId, 'bms', dto.ownerOrganizationId, tx);
+      await this.assertActiveOwnerUser(tx, payload.ownerUserId);
       const row = await tx.bmsOpportunity.create({
         data: {
           opportunityCode,
@@ -493,6 +494,10 @@ export class OpportunityService {
       }
 
       const payload = this.normalizeUpsertPayload(dto);
+      // 담당자를 바꿀 때만 확인한다. 기존 담당자가 비활성이 된 자료도 다른 항목은 계속 고칠 수 있다.
+      if (payload.ownerUserId !== null && payload.ownerUserId !== existing.ownerUserId) {
+        await this.assertActiveOwnerUser(tx, payload.ownerUserId);
+      }
 
       await tx.bmsOpportunity.update({
         where: { id: existing.id },
@@ -3302,6 +3307,23 @@ export class OpportunityService {
 
   private formatWonForDocument(value: number): string {
     return `${Math.round(value).toLocaleString('ko-KR')}원`;
+  }
+
+  /**
+   * R3-1: 담당자 사용자 ID는 활성 사용자만 받는다. 견적·계약서 미리보기가 이 사용자의 연락처를 싣기 때문에
+   * 임의 ID로 다른 사용자의 연락처를 꺼내지 못하게 한다(계약 담당자 검증과 같은 기준).
+   */
+  private async assertActiveOwnerUser(
+    tx: Pick<OpportunityWriteTransaction, '$queryRaw'>,
+    ownerUserId: bigint | null,
+  ): Promise<void> {
+    if (ownerUserId === null) return;
+    const rows = await tx.$queryRaw<Array<{ id: bigint }>>`
+      select user_id as "id" from common.cm_user_m where user_id = ${ownerUserId} and is_active = true limit 1
+    `;
+    if (!rows[0]) {
+      throw new BadRequestException('활성 상태인 담당 사용자를 찾을 수 없습니다.');
+    }
   }
 
   private async loadQuoteOwnerContact(

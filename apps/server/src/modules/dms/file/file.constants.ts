@@ -52,6 +52,10 @@ export const MAX_EXTRACTED_IMAGES = 5;
 export const MAX_EXTRACTED_IMAGE_SIZE = 1 * 1024 * 1024;
 export const PDF_MAX_RENDER_PAGES = 3;
 export const PDF_RENDER_SCALE = 1.0;
+// 압축 해제 폭탄 방지: zip 기반 문서(docx·xlsx·pptx)의 중앙 디렉터리에 적힌 해제 후 합계 상한.
+export const MAX_ZIP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+// 렌더링할 PDF 페이지 한 장의 픽셀 상한(기본 배율 기준 A4 약 50만 픽셀의 수십 배).
+export const PDF_MAX_RENDER_PIXELS = 25_000_000;
 export const EXTRACTABLE_IMAGE_MIMES = new Set([
   'image/png',
   'image/jpeg',

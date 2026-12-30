@@ -238,8 +238,8 @@ export class OpportunityController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: '업체 견적서에서 원가 품목 추출 (저장하지 않음)' })
   @ApiOkResponse({ description: '미리보기용 견적 품목, 공급업체, 합계 비교 안내' })
-  async extractVendorQuote(@UploadedFile() file: UploadedVendorQuoteFile | undefined) {
-    return success(await this.vendorQuoteExtractService.extract(file));
+  async extractVendorQuote(@UploadedFile() file: UploadedVendorQuoteFile | undefined, @CurrentUser() currentUser: TokenPayload) {
+    return success(await this.vendorQuoteExtractService.extract(file, currentUser.userId));
   }
 
   @Post()

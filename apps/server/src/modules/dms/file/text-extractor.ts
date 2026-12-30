@@ -10,6 +10,8 @@ import {
   EXTRACTABLE_IMAGE_MIMES,
   PDF_MAX_RENDER_PAGES,
   PDF_RENDER_SCALE,
+  MAX_ZIP_UNCOMPRESSED_BYTES,
+  PDF_MAX_RENDER_PIXELS,
 } from './file.constants.js';
 
 const logger = createDmsLogger('DmsTextExtractor');
@@ -28,6 +30,11 @@ export interface ExtractionResult {
   warningReason?: string;
   unsupportedReason?: string;
   protectedMarkerDetected?: boolean;
+}
+
+export interface ExtractionOptions {
+  /** 이미지(문서 안 그림·PDF 페이지 렌더)를 만들지 않고 글자만 뽑는다. 견적서처럼 글자만 쓰는 호출용. */
+  textOnly?: boolean;
 }
 
 const MIN_USABLE_TEXT_LENGTH = 50;
@@ -76,13 +83,50 @@ function getExtractionConfig() {
   };
 }
 
+const ZIP_LOCAL_HEADER = 0x04034b50;
+const ZIP_END_OF_CENTRAL_DIRECTORY = 0x06054b50;
+const ZIP_CENTRAL_FILE_HEADER = 0x02014b50;
+
+function isZipBuffer(buffer: Buffer): boolean {
+  return buffer.length >= 4 && buffer.readUInt32LE(0) === ZIP_LOCAL_HEADER;
+}
+
+/**
+ * zip 중앙 디렉터리에 적힌 항목별 해제 후 크기의 합. 해제하기 전에 읽는다.
+ * 중앙 디렉터리를 찾지 못하거나 zip64(크기 0xFFFFFFFF)이면 Infinity를 돌려 상한 초과로 다룬다.
+ */
+export function readZipUncompressedTotal(buffer: Buffer): number {
+  const searchStart = Math.max(0, buffer.length - 22 - 0xffff);
+  for (let offset = buffer.length - 22; offset >= searchStart; offset -= 1) {
+    if (buffer.readUInt32LE(offset) !== ZIP_END_OF_CENTRAL_DIRECTORY) continue;
+    const entryCount = buffer.readUInt16LE(offset + 10);
+    let cursor = buffer.readUInt32LE(offset + 16);
+    let total = 0;
+    for (let index = 0; index < entryCount; index += 1) {
+      if (cursor + 46 > buffer.length || buffer.readUInt32LE(cursor) !== ZIP_CENTRAL_FILE_HEADER) return Number.POSITIVE_INFINITY;
+      const size = buffer.readUInt32LE(cursor + 24);
+      if (size === 0xffffffff) return Number.POSITIVE_INFINITY;
+      total += size;
+      cursor += 46 + buffer.readUInt16LE(cursor + 28) + buffer.readUInt16LE(cursor + 30) + buffer.readUInt16LE(cursor + 32);
+    }
+    return total;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
 export async function extractTextFromFile(
   buffer: Buffer,
   fileName: string,
+  options: ExtractionOptions = {},
 ): Promise<ExtractionResult> {
   const ext = extname(fileName).toLowerCase();
-  const cfg = getExtractionConfig();
+  const cfg = { ...getExtractionConfig(), textOnly: options.textOnly === true };
   const protectedMarkerDetected = ext === '.pdf' && hasProtectedPdfMarker(buffer);
+
+  if (isZipBuffer(buffer) && readZipUncompressedTotal(buffer) > MAX_ZIP_UNCOMPRESSED_BYTES) {
+    logger.warn('압축 해제 크기 상한 초과로 추출하지 않음', { fileName, ext, size: buffer.length });
+    return { text: '', images: [], unsupportedReason: 'too-large' };
+  }
 
   try {
     switch (ext) {
@@ -95,6 +139,11 @@ export async function extractTextFromFile(
       case '.pptx':
         return await extractOfficeZip(buffer, 'ppt/media/', extractPptxText, cfg);
       case '.xls':
+        // 옛 엑셀(BIFF)은 zip이 아니라 그림을 꺼낼 수 없다. 글자는 SheetJS가 읽는다. 확장자만 .xls인 zip은 xlsx처럼 다룬다.
+        if (!isZipBuffer(buffer)) {
+          return { text: extractXlsxText(buffer, cfg), images: [] };
+        }
+        return await extractOfficeZip(buffer, 'xl/media/', extractXlsxText, cfg);
       case '.xlsx':
         return await extractOfficeZip(buffer, 'xl/media/', extractXlsxText, cfg);
       case '.txt':
@@ -131,6 +180,7 @@ interface ExtractionCfg {
   maxImageSize: number;
   pdfMaxRenderPages: number;
   pdfRenderScale: number;
+  textOnly: boolean;
 }
 
 interface PdfRuntimeGlobals {
@@ -141,6 +191,9 @@ interface PdfRuntimeGlobals {
 }
 
 async function extractImagesFromZip(buffer: Buffer, mediaPrefix: string, cfg: ExtractionCfg): Promise<ExtractedImage[]> {
+  if (cfg.textOnly) {
+    return [];
+  }
   const zip = await JSZip.loadAsync(buffer);
   const entries = Object.values(zip.files);
   const images: ExtractedImage[] = [];
@@ -297,9 +350,14 @@ async function extractPdf(buffer: Buffer, cfg: ExtractionCfg): Promise<Extractio
   const text = (typeof rawText === 'string' ? rawText : '').slice(0, cfg.maxTextLength);
 
   const images: ExtractedImage[] = [];
-  const maxPages = Math.min(pdf.numPages, cfg.pdfMaxRenderPages, cfg.maxImages);
+  const maxPages = cfg.textOnly ? 0 : Math.min(pdf.numPages, cfg.pdfMaxRenderPages, cfg.maxImages);
   for (let index = 1; index <= maxPages; index += 1) {
     try {
+      const viewport = (await pdf.getPage(index)).getViewport({ scale: cfg.pdfRenderScale });
+      if (viewport.width * viewport.height > PDF_MAX_RENDER_PIXELS) {
+        logger.warn(`PDF 페이지 ${index} 크기 상한 초과로 렌더링하지 않음`, { width: viewport.width, height: viewport.height });
+        continue;
+      }
       const pngArrayBuffer = await renderPageAsImage(pdf, index, {
         canvasImport: () => import('@napi-rs/canvas'),
         scale: cfg.pdfRenderScale,

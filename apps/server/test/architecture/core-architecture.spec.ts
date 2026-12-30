@@ -123,4 +123,12 @@ describe('core architecture rules', () => {
     }
     expect({ added, resolvedButStillInBaseline: remaining }).toEqual({ added: [], resolvedButStillInBaseline: [] });
   });
+
+  // R4-D7: 컨테이너 중지(SIGTERM) 때 onModuleDestroy가 실행되고 PID 1이 자식 프로세스를 거둔다.
+  it('R4-D7: the server enables shutdown hooks and runs under an init process', () => {
+    expect(read(path.join(srcDir, 'main.ts'))).toMatch(/app\.enableShutdownHooks\(\)/);
+    const compose = read(path.join(repoRoot, 'compose.yaml'));
+    const serverBlock = compose.slice(compose.indexOf('\n  server:\n'), compose.indexOf('\n  pms:\n'));
+    expect(serverBlock).toMatch(/\n {4}init: true\n/);
+  });
 });

@@ -50,6 +50,8 @@ services:
           target: ssoo_tls_ca
     container_name: ssoo-server
     restart: unless-stopped
+    # PID 1을 init으로 두어 git 등 자식 프로세스를 거두고 SIGTERM을 Node에 전달한다.
+    init: true
     ports:
       - "4000:4000"
     env_file:

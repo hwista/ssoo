@@ -1,6 +1,8 @@
 import {
   BadGatewayException,
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -21,6 +23,9 @@ export interface UploadedVendorQuoteFile {
 
 export const VENDOR_QUOTE_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 export const VendorQuoteFileInterceptor = FileInterceptor('file', { limits: { fileSize: VENDOR_QUOTE_MAX_SIZE_BYTES } });
+
+/** 외부 AI 호출 비용·할당량을 지키는 사용자별 한도(서버 프로세스 메모리 기준). */
+export const VENDOR_QUOTE_USER_LIMIT = { max: 10, windowMs: 10 * 60 * 1000 };
 
 const ALLOWED_EXTENSIONS = new Set(['.pdf', '.docx', '.xlsx', '.xls', '.csv']);
 
@@ -51,10 +56,23 @@ function decodeFileName(original: string): string {
 @Injectable()
 export class VendorQuoteExtractService {
   private readonly logger = new Logger(VendorQuoteExtractService.name);
+  private readonly aiCallsByUser = new Map<string, number[]>();
 
   constructor(private readonly aiModelGateway: AiModelGatewayService) {}
 
-  async extract(file: UploadedVendorQuoteFile | undefined): Promise<BmsVendorQuoteExtractResult> {
+  /** AI를 부르기 직전에 사용자별 한도를 확인하고 사용 기록을 남긴다. 파일 검사에서 끝난 요청은 세지 않는다. */
+  private admitAiCall(userId: string, now = Date.now()): void {
+    const recent = (this.aiCallsByUser.get(userId) ?? []).filter(at => now - at < VENDOR_QUOTE_USER_LIMIT.windowMs);
+    if (recent.length >= VENDOR_QUOTE_USER_LIMIT.max) {
+      this.aiCallsByUser.set(userId, recent);
+      this.logger.warn(`업체 견적서 AI 정리 사용자 한도 초과 userId=${userId}`);
+      throw new HttpException('견적서 불러오기는 10분에 10번까지 할 수 있습니다. 잠시 후 다시 시도해 주세요.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    recent.push(now);
+    this.aiCallsByUser.set(userId, recent);
+  }
+
+  async extract(file: UploadedVendorQuoteFile | undefined, userId: string): Promise<BmsVendorQuoteExtractResult> {
     if (!file?.buffer?.length) {
       throw new BadRequestException('업체 견적서 파일을 선택해 주세요.');
     }
@@ -63,10 +81,14 @@ export class VendorQuoteExtractService {
       throw new BadRequestException('PDF, Word(docx), Excel(xlsx·xls), CSV 견적서만 불러올 수 있습니다.');
     }
 
-    const extraction = await extractTextFromFile(file.buffer, fileName);
+    // 견적서는 글자만 AI에 보낸다. 그림 추출·PDF 페이지 렌더는 하지 않는다.
+    const extraction = await extractTextFromFile(file.buffer, fileName, { textOnly: true });
     const text = extraction.text.trim();
     if (extraction.unsupportedReason === 'protected-pdf' || (!text && extraction.protectedMarkerDetected)) {
       throw new UnprocessableEntityException('보안이 적용된 문서라 읽을 수 없습니다. 보안을 해제한 사본이나 엑셀 파일로 다시 올려 주세요.');
+    }
+    if (extraction.unsupportedReason === 'too-large') {
+      throw new UnprocessableEntityException('견적서 파일의 내용이 너무 커서 읽을 수 없습니다. 견적 품목이 있는 시트만 남긴 파일로 다시 올려 주세요.');
     }
     if (extraction.unsupportedReason === 'extraction-error') {
       throw new UnprocessableEntityException('견적서 파일을 읽지 못했습니다. 파일이 손상되지 않았는지 확인해 주세요.');
@@ -78,6 +100,7 @@ export class VendorQuoteExtractService {
       throw new ServiceUnavailableException('AI 연결이 설정되지 않아 견적서를 정리할 수 없습니다. 관리자에게 문의해 주세요.');
     }
 
+    this.admitAiCall(userId);
     let responseText: string;
     try {
       const result = await this.aiModelGateway.generateText({
