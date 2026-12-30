@@ -7,7 +7,6 @@ import { useSsooEditorExit, useSsooEditorDraft, useSsooUnsavedChanges, SsooWorks
 import { CustomerOwnerField } from './CustomerOwnerField';
 import { BusinessOrganizationField } from '@/components/common/BusinessOrganizationField';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -36,6 +35,8 @@ import {
 } from '@ssoo/web-ui';
 
 import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
+import { ApiError } from '@/lib/api/client';
+import { customerOwnerLookupPath, customersApi } from '@/lib/api/endpoints/customers';
 import { useAuthStore } from '@/stores/auth.store';
 
 export interface CustomerWorkspaceQuery {
@@ -47,18 +48,6 @@ export interface CustomerWorkspaceQuery {
   view?: 'list' | 'customer' | 'activity';
 }
 
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 interface CustomerDraft {
   customerName: string;
@@ -241,21 +230,17 @@ function buildHref(query: CustomerWorkspaceQuery, patch: Partial<CustomerWorkspa
   return suffix ? `/customers?${suffix}` : '/customers';
 }
 
-function buildApiHref(query: CustomerWorkspaceQuery) {
-  const params = new URLSearchParams();
-  if (query.search) params.set('search', query.search);
-  params.set('type', query.type);
-  if (query.sort && query.sort !== 'updated-desc') params.set('sort', query.sort);
-  const suffix = params.toString();
-  return suffix ? `/api/bms/customers?${suffix}` : '/api/bms/customers';
+function buildListParams(query: CustomerWorkspaceQuery) {
+  return {
+    ...(query.search ? { search: query.search } : {}),
+    type: query.type,
+    ...(query.sort && query.sort !== 'updated-desc' ? { sort: query.sort } : {}),
+  };
 }
 
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return 'BMS 고객 처리 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || 'BMS 고객 처리 중 오류가 발생했습니다.';
+/** 목록 요청의 동일성 키(이전 요청 응답이 새 조건을 덮지 않게 비교한다). */
+function buildApiHref(query: CustomerWorkspaceQuery) {
+  return JSON.stringify(buildListParams(query));
 }
 
 export function CustomerWorkspaceClient({ data, query, active = true, onCreated, onViewChange }: {
@@ -362,19 +347,12 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomerListResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      // apiHref는 조건의 문자열 키다. 같은 조건이면 loadCustomers가 다시 만들어지지 않도록 키에서 조건을 되살린다.
+      const data = await customersApi.list(JSON.parse(apiHref) as ReturnType<typeof buildListParams>, signal);
       if (!isCurrent()) return null;
-      setCurrentData(payload.data);
+      setCurrentData(data);
       setHasListSnapshot(true);
-      return payload.data;
+      return data;
     } catch (error) {
       if (!isCurrent()) {
         return null;
@@ -403,16 +381,14 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setRequestedCustomer(previous => ({ target, customer: previous.target === target ? previous.customer : null, error: null }));
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/customers/${encodeURIComponent(target)}`, {
-          cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, signal: controller.signal,
+        const customer = await customersApi.get(target, controller.signal).catch((cause: unknown) => {
+          if (cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) {
+            throw new ApiError('선택한 고객을 찾을 수 없거나 조회 권한이 없습니다.', cause.status);
+          }
+          throw cause;
         });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomer> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, response.status === 403 || response.status === 404
-            ? '선택한 고객을 찾을 수 없거나 조회 권한이 없습니다.' : getBackendErrorMessage(payload));
-        }
-        if (payload.data.id !== target && payload.data.code !== target) throw new Error('요청한 고객과 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
-        if (!controller.signal.aborted) setRequestedCustomer({ target, customer: payload.data, error: null });
+        if (customer.id !== target && customer.code !== target) throw new Error('요청한 고객과 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
+        if (!controller.signal.aborted) setRequestedCustomer({ target, customer, error: null });
       } catch (error) {
         if (!controller.signal.aborted) setRequestedCustomer({ target, customer: null, error: error instanceof Error ? error.message : '선택한 고객을 조회하지 못했습니다.' });
       }
@@ -436,16 +412,8 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setGlobalAccessError(null);
     void (async () => {
       try {
-        const response = await fetch('/api/bms/customers/access', {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomerGlobalAccessSnapshot> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (isCurrent()) setGlobalAccess(payload.data);
+        const snapshot = await customersApi.globalAccess(abortController.signal);
+        if (isCurrent()) setGlobalAccess(snapshot);
       } catch (error) {
         if (!isCurrent()) {
           return;
@@ -479,19 +447,11 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setAccessError(null);
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/customers/${encodeURIComponent(selected.id)}/access`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomerAccessSnapshot> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (payload.data.customerId !== selected.id && payload.data.customerCode !== selected.code) {
+        const snapshot = await customersApi.access(selected.id, abortController.signal);
+        if (snapshot.customerId !== selected.id && snapshot.customerCode !== selected.code) {
           throw new Error('선택한 고객의 권한 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
         }
-        if (isCurrent()) setCustomerAccess(payload.data);
+        if (isCurrent()) setCustomerAccess(snapshot);
       } catch (error) {
         if (!isCurrent()) {
           return;
@@ -586,27 +546,16 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setWorkflowError(null);
     setWorkflowNotice(null);
     try {
-      const response = await fetch(mode === 'create' ? '/api/bms/customers' : `/api/bms/customers/${selected?.id}`, {
-        method: mode === 'create' ? 'POST' : 'PUT',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomer> | BackendErrorResponse | null;
+      const saved = mode === 'create' ? await customersApi.create(body) : await customersApi.update(selected?.id ?? '', body);
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
-      customerEditor.accept({ target: payload.data.id, fields: toCustomerDraft(payload.data) });
-      if (mode === 'create') activityEditor.accept({ target: payload.data.id, fields: emptyActivityDraft(payload.data) });
+      customerEditor.accept({ target: saved.id, fields: toCustomerDraft(saved) });
+      if (mode === 'create') activityEditor.accept({ target: saved.id, fields: emptyActivityDraft(saved) });
       setWorkflowNotice(mode === 'create' ? '고객을 등록했습니다.' : '고객 정보를 저장했습니다.');
       await reloadCustomers.current();
       if (mode === 'create' && ownsCompletion()) {
         const current = completionContext.current;
-        if (current.onCreated) current.onCreated(payload.data.id);
-        else if (current.active) router.push(buildHref(query, { selected: payload.data.id, create: false, view: 'customer' }));
+        if (current.onCreated) current.onCreated(saved.id);
+        else if (current.active) router.push(buildHref(query, { selected: saved.id, create: false, view: 'customer' }));
       }
     } catch (error) {
       if (!ownsCompletion()) return;
@@ -662,19 +611,8 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
     setWorkflowError(null);
     setWorkflowNotice(null);
     try {
-      const response = await fetch(`/api/bms/customers/${selected.id}/activities`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCustomerActivity> | BackendErrorResponse | null;
+      await customersApi.createActivity(selected.id, body);
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
       await reloadCustomers.current();
       if (!ownsCompletion()) return;
       activityEditor.accept({ target: selected.id, fields: emptyActivityDraft(selected) });
@@ -691,11 +629,11 @@ export function CustomerWorkspaceClient({ data, query, active = true, onCreated,
   }, [accessToken, activityDraft, activityEditor, completionScope, currentUserId, customerAccess, draftTargetMismatch, selected, selectedAccessMatches]);
 
   const customerOwnerLookupHref = selected
-    ? canEditCustomer ? `/api/bms/customers/${encodeURIComponent(selected.id)}/owners/lookup`
+    ? canEditCustomer ? customerOwnerLookupPath(selected.id)
       : selectedAccessMatches && !isCustomerAccessPending && !accessError
         && selectedAccessFeatures?.canEditCustomer === false && canCreateCustomer
-          ? '/api/bms/customers/owners/lookup' : null
-    : canCreateCustomer ? '/api/bms/customers/owners/lookup' : null;
+          ? customerOwnerLookupPath() : null
+    : canCreateCustomer ? customerOwnerLookupPath() : null;
   const customerForm = <CustomerEditor
     selected={selected}
     draft={customerDraft}

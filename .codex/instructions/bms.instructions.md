@@ -16,7 +16,7 @@ applyTo: "apps/web/bms/**"
 ## 구조·데이터 계층 (CORE-API-02)
 
 - `pages → hooks/queries → lib/api/endpoints → lib/api/client`(공용 axios, baseURL `/api`) `→ app/api/bms/*` 프록시 → 서버.
-- 응답 봉투는 `bmsRequest`로 푼다. 화면에서 `/api` 직접 fetch·`Authorization` 직접 지정 금지(lint). 기존 위반은 `eslint-suppressions.json` 기준선(149건)으로 줄어들기만 한다.
+- 응답 봉투는 `bmsRequest`로 푼다. 화면에서 `/api` 직접 fetch·`Authorization` 직접 지정 금지(lint). 기존 위반은 `eslint-suppressions.json` 기준선(138건)으로 줄어들기만 한다.
 - 변경 후 갱신은 Query 무효화, 사용자 전환 시 `useBmsUserScopeQueryCacheReset`.
 
 ## 페이지 추가

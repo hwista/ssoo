@@ -3,9 +3,9 @@ import { SsooField, SsooFormRegion } from '@ssoo/web-shell';
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { BmsOwnerLookupItem } from '@ssoo/types/bms';
-import { createSharedHttpError } from '@ssoo/web-auth';
 import { SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, SsooErrorNotice, SsooEntitySearch, SsooWorkspaceDialogContent, SsooWorkspaceDisclosure, SsooWorkspacePicker } from '@ssoo/web-shell';
 import { Button, Dialog, DialogDescription, DialogTitle, Input } from '@ssoo/web-ui';
+import { customersApi } from '@/lib/api/endpoints/customers';
 import { formatOwnerLookupLabel, getOwnerLookupDisplayName } from '@/lib/bmsOwnerLookup';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -16,6 +16,7 @@ type CandidateRead = { key: string; items: BmsOwnerLookupItem[]; error: unknown;
 export function CustomerOwnerField({ label, scopeKey, lookupHref, value, disabled, onChange }: {
   label: string;
   scopeKey: string;
+  /** 담당자 후보 조회 경로(`/api` 아래, `customerOwnerLookupPath`). */
   lookupHref: string | null;
   value: OwnerValue;
   disabled: boolean;
@@ -49,12 +50,9 @@ export function CustomerOwnerField({ label, scopeKey, lookupHref, value, disable
     const controller = new AbortController();
     lookupPending.current = true;
     setRead({ key: requestKey, items: [], error: null, ready: false });
-    void fetch(`${lookupHref}?limit=50&search=${encodeURIComponent(submittedSearch)}`, {
-      headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal: controller.signal,
-    }).then(async response => {
-      const payload = await response.json().catch(() => null) as { success?: boolean; data?: BmsOwnerLookupItem[] } | null;
-      if (!response.ok || !payload?.success || !Array.isArray(payload.data)) throw createSharedHttpError(response, payload, '담당자 후보를 조회하지 못했습니다.');
-      if (!controller.signal.aborted) setRead({ key: requestKey, items: payload.data, error: null, ready: true });
+    void customersApi.ownerCandidates(lookupHref, submittedSearch, controller.signal).then(data => {
+      if (!Array.isArray(data)) throw new Error('담당자 후보를 조회하지 못했습니다.');
+      if (!controller.signal.aborted) setRead({ key: requestKey, items: data, error: null, ready: true });
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setRead({ key: requestKey, items: [], error: cause, ready: false });
     }).finally(() => {

@@ -44,16 +44,6 @@
       "count": 19
     }
   },
-  "src/components/pages/customers/CustomerOwnerField.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/components/pages/customers/CustomerWorkspaceClient.tsx": {
-    "no-restricted-syntax": {
-      "count": 10
-    }
-  },
   "src/components/pages/operations/LaunchOperationsSurface.tsx": {
     "no-restricted-syntax": {
       "count": 7

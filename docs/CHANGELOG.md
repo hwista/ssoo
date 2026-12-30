@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — BMS 고객 화면 호출 경로 전환(B4 2단계-2)
+
+- **refactor(web-bms):** 고객 화면(`CustomerWorkspaceClient`, `CustomerOwnerField`)의 직접 호출 11곳을 고객 엔드포인트(`lib/api/endpoints/customers.ts`)로 옮겼다. 목록·단건·권한·저장·활동 등록·담당자 후보가 공용 클라이언트를 거친다. 화면의 경합 방지 상태 처리(요청 번호·조건 키·완료 소유 확인)는 그대로 두었다. 선택 고객 403·404의 안내 문구와 결과 불일치 검사도 유지했다.
+- **차이:** 토큰 만료 시 세션 복원 후 다시 시도한다. 5xx 오류는 서버 원문 대신 공용 안내 문구로 보인다.
+- **영향 화면:** 고객·활동(목록, 상세, 고객 저장, 활동 등록, 고객·활동 담당자 선택).
+- **lint:** BMS 기준선 149건(20개 파일) → 138건(18개 파일).
+
 ## 2026-12-30 — BMS 공통 lib·컴포넌트 데이터 계층 전환(B4 2단계-1)
 
 - **refactor(web-bms):** 공통 lib·컴포넌트 7개 파일의 직접 호출을 표준 구조(엔드포인트 → Query 훅)로 옮겼다. 공통코드 `hooks/queries/useCommonCodes.ts`(옛 `lib/bmsCommonCodeOptions.ts`), 도메인 권한 `useDomainAccess.ts`(옛 `lib/useBmsDomainAccess.ts`), 노무단가 `useLaborUnitPrices.ts`(옛 `lib/laborUnitPrices.ts`·`lib/useBmsLaborUnitPriceLookup.ts`), 사업부·실행 팀 `useOrganizations.ts`, 자료 공유 `useRecordAccess.ts`, 견적 불러오기 `useVendorQuotes.ts`. 훅 이름·반환값은 그대로라 화면 코드는 import 경로만 바뀌었다(노무단가 관리 화면은 목록·저장을 Query로 전환).
