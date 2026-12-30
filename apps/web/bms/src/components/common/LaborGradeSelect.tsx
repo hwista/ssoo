@@ -1,7 +1,7 @@
 'use client';
 
 import { NativeSelect } from '@ssoo/web-ui';
-import { type BmsCommonCodeOption, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
+import { type BmsCommonCodeOption, withCurrentCodeOption } from '@/hooks/queries/useCommonCodes';
 
 /**
  * 인력등급(labor_grade) 업무 코드 선택. 영업기회·계약 라인 표의 셀 컨트롤(`gridCell`)로 쓴다.

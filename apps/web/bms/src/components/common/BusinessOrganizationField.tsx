@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useBusinessDivision, useDivisionOptions } from '@/hooks/queries/useOrganizations';
+import type { DivisionOption } from '@/lib/api/endpoints/organizations';
 import { Input, NativeSelect } from '@ssoo/web-ui';
 import { SsooErrorNotice, SsooField, SsooWorkspaceFilterField } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
@@ -27,22 +29,14 @@ export function useBmsDivisionQueryDefault({ active, ownerOrganizationId, bind }
 }): boolean {
   const accessToken = useAuthStore(state => state.accessToken);
   const pending = active && Boolean(accessToken) && !ownerOrganizationId;
-  const [resolved, setResolved] = useState<{ token: string; divisionId: string | null } | null>(null);
-  const current = resolved?.token === accessToken ? resolved : null;
+  const division = useBusinessDivision(pending);
+  // 확인에 실패하거나 사업부가 하나로 정해지지 않으면 기본값 없이(서버 범위) 진행한다.
+  const done = division.isSuccess || (division.isError && !division.isFetching);
+  const current = useMemo(() => (done
+    ? { divisionId: division.isSuccess && division.data.length === 1 ? division.data[0].id : null }
+    : null), [done, division.isSuccess, division.data]);
   const bindRef = useRef(bind);
   bindRef.current = bind;
-  useEffect(() => {
-    if (!pending || !accessToken || current) return;
-    const controller = new AbortController();
-    void fetch('/api/bms/business-division', { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal: controller.signal })
-      .then(async response => {
-        const payload = await response.json().catch(() => null);
-        return response.ok && payload?.success && Array.isArray(payload.data) && payload.data.length === 1 ? String(payload.data[0].id) : null;
-      })
-      .catch(() => null)
-      .then(divisionId => { if (!controller.signal.aborted) setResolved({ token: accessToken, divisionId }); });
-    return () => controller.abort();
-  }, [pending, accessToken, current]);
   useEffect(() => {
     if (pending && current?.divisionId) bindRef.current(current.divisionId);
   }, [pending, current]);
@@ -58,16 +52,6 @@ export function BusinessOrganizationFilter({ value = '', onOptionsChange }: {
   return <BusinessOrganizationField name="ownerOrganizationId" purpose="filter" autoSelect={false} value={selection} onChange={setSelection} onOptionsChange={onOptionsChange} />;
 }
 
-interface DivisionOption { id: string; name: string; canWrite?: boolean }
-
-async function readDivisionList(url: string, accessToken: string, signal: AbortSignal): Promise<DivisionOption[]> {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal });
-  const payload = await response.json();
-  if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? payload?.message ?? '사업부를 조회할 수 없습니다.');
-  if (!Array.isArray(payload.data)) throw new Error('사업부를 조회할 수 없습니다.');
-  return payload.data.map((item: DivisionOption) => ({ id: String(item.id), name: String(item.name), canWrite: item.canWrite }));
-}
-
 /**
  * New records and filters start at the account's division; existing records retain their owner.
  * People who read several divisions (upper leaders, administrators, 2026-12-11) choose among them: filters offer every
@@ -80,47 +64,38 @@ export function BusinessOrganizationField({ value, onChange, readOnly = false, a
   const fieldId = useId();
   const accessToken = useAuthStore(state => state.accessToken);
   const bindDefault = purpose === 'filter' || autoSelect;
-  const [retry, setRetry] = useState(0);
-  const requestKey = JSON.stringify([accessToken, retry, bindDefault, purpose]);
-  const currentKey = useRef(requestKey);
-  currentKey.current = requestKey;
   const optionsListener = useRef(onOptionsChange);
   optionsListener.current = onOptionsChange;
-  const [result, setResult] = useState<{ key: string; items: DivisionOption[]; defaultId: string; error: unknown; loading: boolean } | null>(null);
-  const current = result?.key === requestKey ? result : null;
-  const organizations = useMemo(() => current?.items ?? [], [current]);
-  const error = current?.error ?? null;
-  const loading = current?.loading ?? true;
+  const mine = useBusinessDivision(Boolean(accessToken) && bindDefault);
+  const readable = useDivisionOptions(Boolean(accessToken));
+  // 다시 시도 중(오류 뒤 다시 조회)은 이전처럼 확인 중으로 본다.
+  const waiting = (query: typeof mine) => query.isPending || (query.isError && query.isFetching);
+  const loadingNow = !accessToken || (bindDefault && waiting(mine)) || waiting(readable);
+  const current = useMemo((): { items: DivisionOption[]; defaultId: string; error: unknown; status: BmsBusinessOrganizationOptionsSnapshot['status'] } => {
+    if (loadingNow) return { items: [], defaultId: '', error: null, status: 'loading' };
+    const cause = (bindDefault ? mine.error : null) ?? readable.error;
+    if (cause || !readable.data || (bindDefault && !mine.data)) return { items: [], defaultId: '', error: cause, status: 'unavailable' };
+    if (!bindDefault) return { items: readable.data, defaultId: '', error: null, status: 'ready' };
+    const mineItems = mine.data ?? [];
+    let defaultId = mineItems.length === 1 ? mineItems[0].id : '';
+    const items = purpose === 'record' ? readable.data.filter(option => option.canWrite || option.id === defaultId) : [...readable.data];
+    if (defaultId && !items.some(option => option.id === defaultId)) items.unshift(mineItems[0]);
+    if (!defaultId && items.length === 1) defaultId = items[0].id;
+    if (!items.length) {
+      return { items: [], defaultId: '', status: 'unavailable', error: new Error(purpose === 'record'
+        ? '자료를 등록할 수 있는 사업부가 없습니다. 소속·직책과 BMS 이용 승인을 확인해 주세요.'
+        : '로그인 계정의 기본 사업부를 확인할 수 없습니다. 소속과 BMS 이용 승인을 확인해 주세요.') };
+    }
+    return { items, defaultId, error: null, status: 'ready' };
+  }, [loadingNow, bindDefault, purpose, mine.data, mine.error, readable.data, readable.error]);
+  const organizations = current.items;
+  const error = current.error;
+  const loading = current.status === 'loading';
+  // 화면은 스냅샷의 authorizationKey를 현재 토큰과 비교한다. 토큰이 갱신되면 같은 결과를 새 토큰으로 다시 알린다.
   useEffect(() => {
-    const controller = new AbortController();
-    const publish = (status: BmsBusinessOrganizationOptionsSnapshot['status'], items: DivisionOption[] = [], defaultId = '', cause: unknown = null) => {
-      if (controller.signal.aborted || currentKey.current !== requestKey) return;
-      setResult({ key: requestKey, items, defaultId, error: cause, loading: status === 'loading' });
-      optionsListener.current?.({ authorizationKey: accessToken, status, items: items.map(({ id, name: label }) => ({ id, name: label })) });
-    };
-    publish('loading');
-    if (!accessToken) return () => controller.abort();
-    void Promise.all([
-      bindDefault ? readDivisionList('/api/bms/business-division', accessToken, controller.signal) : Promise.resolve([]),
-      readDivisionList('/api/bms/division-options', accessToken, controller.signal),
-    ])
-      .then(([mine, readable]) => {
-        let defaultId = mine.length === 1 ? mine[0].id : '';
-        if (!bindDefault) return publish('ready', readable);
-        const items = purpose === 'record' ? readable.filter(option => option.canWrite || option.id === defaultId) : readable;
-        if (defaultId && !items.some(option => option.id === defaultId)) items.unshift(mine[0]);
-        if (!defaultId && items.length === 1) defaultId = items[0].id;
-        if (!items.length) {
-          throw new Error(purpose === 'record'
-            ? '자료를 등록할 수 있는 사업부가 없습니다. 소속·직책과 BMS 이용 승인을 확인해 주세요.'
-            : '로그인 계정의 기본 사업부를 확인할 수 없습니다. 소속과 BMS 이용 승인을 확인해 주세요.');
-        }
-        publish('ready', items, defaultId);
-      })
-      .catch(cause => publish('unavailable', [], '', cause));
-    return () => controller.abort();
-  }, [accessToken, requestKey, bindDefault, purpose]);
-  const defaultDivision = current?.defaultId ?? '';
+    optionsListener.current?.({ authorizationKey: accessToken, status: current.status, items: current.items.map(({ id, name: label }) => ({ id, name: label })) });
+  }, [accessToken, current]);
+  const defaultDivision = current.defaultId;
   const choosable = bindDefault && !readOnly && organizations.length > 1;
   const selection = !bindDefault ? value : choosable && organizations.some(org => org.id === value) ? value : defaultDivision;
   useEffect(() => {
@@ -132,8 +107,8 @@ export function BusinessOrganizationField({ value, onChange, readOnly = false, a
         {organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
       </NativeSelect>;
   const help = <>{!bindDefault ? '이 자료의 사업부는 변경할 수 없습니다.' : choosable ? (purpose === 'record' ? '자료를 등록할 사업부를 고릅니다.' : '볼 수 있는 사업부 중에서 고릅니다.') : '로그인 계정의 소속 사업부입니다.'}{error ? <SsooErrorNotice as="span" compact error={error} actions={[{ label: '다시 시도', onClick: () => {
-      optionsListener.current?.({ authorizationKey: accessToken, status: 'loading', items: [] });
-      setRetry(count => count + 1);
+      if (bindDefault) void mine.refetch();
+      void readable.refetch();
     } }]} /> : null}</>;
   return <>
     {purpose === 'filter'

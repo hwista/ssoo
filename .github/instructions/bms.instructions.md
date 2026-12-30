@@ -38,7 +38,7 @@ src/
 │   ├── layout/              # AppLayout, ContentArea(MDI registry), Header, TabBar
 │   ├── common/              # 여러 업무 화면이 함께 쓰는 필드(조직·실행팀·노무등급)
 │   └── pages/<영역>/         # 업무 화면 컴포넌트
-├── hooks/queries/           # TanStack Query 훅 (useBusinessYears, ...)
+├── hooks/queries/           # TanStack Query 훅 (useBusinessYears, useCommonCodes, useDomainAccess, useOrganizations, useLaborUnitPrices, useRecordAccess, useVendorQuotes)
 ├── lib/
 │   ├── api/client.ts        # 공용 axios 클라이언트(baseURL '/api') + bmsRequest(응답 봉투 해제)
 │   ├── api/endpoints/       # 업무 API 호출 함수 묶음
@@ -61,7 +61,8 @@ pages → hooks/queries → lib/api/endpoints → lib/api/client (공용 axios, 
 - BMS는 다른 앱과 달리 같은 출처 프록시를 거친다. 프록시 route가 `X-SSOO-App: bms` 헤더와 파일·스트림 응답 전달을 맡기 때문이다. 업무 로직·권한 판정은 서버가 소유하고 route는 전달만 한다.
 - 변경 후 다시 조회는 Query 무효화(`invalidateQueries`)로 한다. 같은 QueryClient를 쓰는 모든 탭에 반영된다.
 - 사용자가 바뀌면 `useBmsUserScopeQueryCacheReset`(`lib/user-scope.ts`)이 조회 캐시를 비운다.
-- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건, 27개 파일). 도메인별로 전환하면서 줄인다.
+- 화면 여러 곳이 비교하는 세션 키(`authorizationKey`)는 지금처럼 현재 토큰을 쓴다. 조회 결과는 토큰 갱신으로 다시 읽지 않고, 같은 결과를 새 토큰으로 다시 알린다(`BusinessOrganizationField`).
+- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건·27개 파일 → 공통 lib·컴포넌트 전환 뒤 149건·20개 파일). 도메인별로 전환하면서 줄인다.
 
 ---
 
@@ -115,4 +116,5 @@ pnpm run codex:preflight
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-30 | 공통 lib·컴포넌트 전환(공통코드·도메인 권한·사업부·실행 팀·노무단가·자료 공유·견적 불러오기), 기준선 149건 |
 | 2026-12-29 | 최초 작성. 데이터 계층 표준(CORE-API-02)과 공용 클라이언트·Query Provider 도입, 기존 위반 기준선 163건 |

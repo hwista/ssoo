@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import type { BmsLaborUnitPrice } from '@ssoo/types/bms';
 import {
   SsooDataGrid, SsooErrorNotice, SsooErrorPanel, SsooField, SsooFormGrid, SsooGridActions,
@@ -10,10 +10,10 @@ import {
 } from '@ssoo/web-shell';
 import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { type BmsCommonCodeOption, useBmsCommonCodeOptions } from '@/lib/bmsCommonCodeOptions';
-import { laborUnitPricesApi } from '@/lib/laborUnitPrices';
+import { type BmsCommonCodeOption, useBmsCommonCodeOptions } from '@/hooks/queries/useCommonCodes';
+import { useLaborUnitPriceMutations, useLaborUnitPrices } from '@/hooks/queries/useLaborUnitPrices';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import { useAuthStore } from '@/stores/auth.store';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -36,36 +36,19 @@ export function LaborUnitPriceManagementPage({ active = true }: { active?: boole
   const [year, setYear] = useState(CURRENT_YEAR);
   const businessYears = useBmsBusinessYearOptions(year, [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1]);
   const gradeCodes = useBmsCommonCodeOptions(['labor_grade']);
-  const [items, setItems] = useState<BmsLaborUnitPrice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // 연도를 바꾸는 동안 이전 연도 목록을 보여 준다(기존 동작).
+  const prices = useLaborUnitPrices(year, Boolean(accessToken) && active, true);
+  const items = useMemo(() => prices.items ?? [], [prices.items]);
+  // 창 포커스 때 다시 읽는 동안은 표를 로딩으로 바꾸지 않는다. 첫 조회와 연도 변경만 로딩으로 본다.
+  const loading = prices.items === undefined || prices.isPlaceholder;
+  const loadError = prices.error;
+  const load = prices.reload;
+  const priceMutations = useLaborUnitPriceMutations();
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editor, setEditor] = useState<{ item?: BmsLaborUnitPrice } | null>(null);
   const [busy, setBusy] = useState(false);
   const { confirm, dialog: actionConfirmation } = useSsooWorkspaceConfirm();
-  const loadVersion = useRef(0);
-
-  const load = useCallback(async () => {
-    const version = ++loadVersion.current;
-    setLoading(true);
-    try {
-      const next = await laborUnitPricesApi.list(year);
-      if (version !== loadVersion.current) return;
-      setItems(next);
-      setLoadError(null);
-    } catch (cause) {
-      if (version === loadVersion.current) setLoadError(toMessage(cause, '내부인력 단가를 불러오지 못했습니다.'));
-    } finally {
-      if (version === loadVersion.current) setLoading(false);
-    }
-  }, [year]);
-
-  useEffect(() => {
-    if (!accessToken || !active) return undefined;
-    void load();
-    return () => { loadVersion.current += 1; };
-  }, [accessToken, active, load]);
 
   const gradeOrder = gradeCodes.allOptions.labor_grade;
   const activeGrades = gradeCodes.options.labor_grade;
@@ -99,9 +82,8 @@ export function LaborUnitPriceManagementPage({ active = true }: { active?: boole
     if (!await confirm({ title: `${name} 단가 삭제`, description: '삭제한 단가는 영업기회·계약 라인의 등급 선택에 더 이상 적용되지 않습니다. 삭제 직전 값은 이력에 남습니다.', confirmLabel: '삭제', cancelLabel: '돌아가기', destructive: true })) return;
     setBusy(true);
     try {
-      await laborUnitPricesApi.remove(item.id);
+      await priceMutations.remove(item.id);
       setNotice(`${name} 단가를 삭제했습니다.`);
-      await load();
     } catch (cause) {
       setError(toMessage(cause, '단가를 삭제하지 못했습니다.'));
     } finally {
@@ -164,7 +146,7 @@ export function LaborUnitPriceManagementPage({ active = true }: { active?: boole
           gradeOptions={availableGrades}
           gradeLabel={gradeLabel}
           onClose={() => setEditor(null)}
-          onSaved={async (message) => { setEditor(null); setNotice(message); await load(); }}
+          onSaved={async (message) => { setEditor(null); setNotice(message); }}
         />
       ) : null}
       {actionConfirmation}
@@ -195,6 +177,7 @@ function PriceEditor({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const priceMutations = useLaborUnitPriceMutations();
   const targetYear = item?.year ?? year;
   const { requestExit, dialog: exitConfirmation } = useSsooEditorExit({
     scopeKey: `labor-unit-price:${item?.id ?? 'new'}`, dirty: draft.dirty, busy,
@@ -220,11 +203,11 @@ function PriceEditor({
       const siPriceAmount = readAmount(siPrice, 'SI판가');
       setBusy(true);
       if (item) {
-        await laborUnitPricesApi.update(item.id, { standardCostAmount, siPriceAmount, memo });
+        await priceMutations.update({ id: item.id, input: { standardCostAmount, siPriceAmount, memo } });
         draft.accept(draft.value);
         await onSaved(`${targetYear}년 ${gradeLabel(item.laborGradeCode)} 단가를 수정했습니다.`);
       } else {
-        await laborUnitPricesApi.create({ year: targetYear, laborGradeCode: grade, standardCostAmount, siPriceAmount, memo });
+        await priceMutations.create({ year: targetYear, laborGradeCode: grade, standardCostAmount, siPriceAmount, memo });
         draft.accept(draft.value);
         await onSaved(`${targetYear}년 ${gradeLabel(grade)} 단가를 등록했습니다.`);
       }

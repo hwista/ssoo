@@ -8,7 +8,7 @@ import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { RefreshCw, Save, Search } from 'lucide-react';
 import type {
   BmsBusinessPlanPerformanceActualInputRequest,
@@ -25,7 +25,7 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import type { BusinessPlanPerformancePreviewWorkspaceQuery } from './businessPlanPerformancePreviewQuery';
 
 interface BackendSuccessResponse<T> {

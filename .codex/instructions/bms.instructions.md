@@ -4,7 +4,7 @@ applyTo: "apps/web/bms/**"
 
 # Codex BMS Instructions
 
-> 최종 업데이트: 2026-12-29
+> 최종 업데이트: 2026-12-30
 > 정본: `.github/instructions/bms.instructions.md`
 
 ## 앱 개요
@@ -16,7 +16,7 @@ applyTo: "apps/web/bms/**"
 ## 구조·데이터 계층 (CORE-API-02)
 
 - `pages → hooks/queries → lib/api/endpoints → lib/api/client`(공용 axios, baseURL `/api`) `→ app/api/bms/*` 프록시 → 서버.
-- 응답 봉투는 `bmsRequest`로 푼다. 화면에서 `/api` 직접 fetch·`Authorization` 직접 지정 금지(lint). 기존 위반은 `eslint-suppressions.json` 기준선(163건)으로 줄어들기만 한다.
+- 응답 봉투는 `bmsRequest`로 푼다. 화면에서 `/api` 직접 fetch·`Authorization` 직접 지정 금지(lint). 기존 위반은 `eslint-suppressions.json` 기준선(149건)으로 줄어들기만 한다.
 - 변경 후 갱신은 Query 무효화, 사용자 전환 시 `useBmsUserScopeQueryCacheReset`.
 
 ## 페이지 추가
@@ -35,4 +35,5 @@ applyTo: "apps/web/bms/**"
 
 | 날짜 | 변경 내용 |
 |------|----------|
+| 2026-12-30 | 공통 lib·컴포넌트 전환 반영, 기준선 149건 |
 | 2026-12-29 | 최초 작성(정본 요약 미러) |

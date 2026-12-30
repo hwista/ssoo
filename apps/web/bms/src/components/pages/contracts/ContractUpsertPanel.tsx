@@ -27,8 +27,8 @@ import type {
   BmsOpportunityServiceType,
 } from '@ssoo/types/bms';
 import { Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, SegmentedControl, SegmentedControlItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@ssoo/web-ui';
-import { type BmsCommonCodeOption, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
-import { useBmsLaborUnitPriceLookup } from '@/lib/useBmsLaborUnitPriceLookup';
+import { type BmsCommonCodeOption, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/hooks/queries/useCommonCodes';
+import { useBmsLaborUnitPriceLookup } from '@/hooks/queries/useLaborUnitPrices';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 
 interface BackendSuccessResponse<T> {
@@ -785,7 +785,7 @@ export function ContractUpsertPanel({
     ]);
   };
   const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
-  const vendorQuoteImport = isReadOnly ? undefined : <VendorQuoteImportButton endpoint="/api/bms/contracts/vendor-quote-extract" onApply={importCostLines} />;
+  const vendorQuoteImport = isReadOnly ? undefined : <VendorQuoteImportButton endpoint="/bms/contracts/vendor-quote-extract" onApply={importCostLines} />;
 
   const updateBillingLine = useCallback((id: string, patch: Partial<BillingLineDraft>) => {
     setBillingLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));

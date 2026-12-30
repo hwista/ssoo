@@ -35,7 +35,7 @@ import {
   Badge,
 } from '@ssoo/web-ui';
 
-import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { useAuthStore } from '@/stores/auth.store';
 
 export interface CustomerWorkspaceQuery {

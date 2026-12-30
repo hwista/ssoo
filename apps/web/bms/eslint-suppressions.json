@@ -1,24 +1,4 @@
 {
-  "src/components/common/BusinessOrganizationField.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "src/components/common/ExecutionTeamField.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/components/common/RecordAccessPanel.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/components/common/VendorQuoteImport.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx": {
     "no-restricted-syntax": {
       "count": 3
@@ -117,21 +97,6 @@
   "src/components/pages/settings/BmsSettingsWorkspaceClient.tsx": {
     "no-restricted-syntax": {
       "count": 5
-    }
-  },
-  "src/lib/bmsCommonCodeOptions.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/lib/laborUnitPrices.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/lib/useBmsDomainAccess.ts": {
-    "no-restricted-syntax": {
-      "count": 2
     }
   }
 }

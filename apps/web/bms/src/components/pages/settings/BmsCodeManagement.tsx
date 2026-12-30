@@ -9,7 +9,9 @@ import { SsooWorkspaceDialogForm, SsooWorkspaceDialogFooter, SsooWorkspaceDialog
 import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { useAuthStore } from '@/stores/auth.store';
 import { useTabStore } from '@/stores/tab.store';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
+import { useQueryClient } from '@tanstack/react-query';
+import { commonCodeKeys } from '@/hooks/queries/useCommonCodes';
 
 const groups = { payment_term: '수금조건', biz_type: '사업구분', group_type: '계열구분', labor_grade: '인력등급' };
 type Group = keyof typeof groups;
@@ -28,6 +30,7 @@ export function BmsCodeManagement({ path = '', active = true }: { path?: string;
   const token = useAuthStore(state => state.accessToken);
   const gridPreferenceScope = useAuthStore(state => state.user?.userId);
   const { access, error: accessError, retry: retryAccess, isLoading: accessLoading } = useBmsDomainAccess(token, undefined, active);
+  const queryClient = useQueryClient();
   const canManage = access?.policy.hasSystemOverride === true;
   const openTab = useTabStore(state => state.openTab);
   const updateQuery = useSsooWorkspaceQueryUpdate();
@@ -101,7 +104,7 @@ export function BmsCodeManagement({ path = '', active = true }: { path?: string;
     {editor && <CodeEditor key={`${editor.group}:${editor.kind}:${editor.item?.id ?? 'new'}`} editor={editor} group={editor.group} canManage={canManage} permissionNotice={permissionNotice} onClose={() => setEditor(null)} onSaved={async () => {
       if (!mounted.current || !latest.current.token || latest.current.scope !== editor.scope || latest.current.editor !== editor) return;
       setEditor(null); setFeedback({ scope: editor.scope, message: '코드 변경이 적용되었습니다.' });
-      window.dispatchEvent(new Event('bms-common-codes-changed')); await reload.current();
+      void queryClient.invalidateQueries({ queryKey: commonCodeKeys.all }); await reload.current();
     }} />}
     {usage && <CodeReferences item={usage} onClose={() => setUsage(null)} />}
   </>;

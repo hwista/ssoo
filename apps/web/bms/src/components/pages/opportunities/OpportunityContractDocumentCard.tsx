@@ -14,7 +14,7 @@ import type {
 import { Button } from '@ssoo/web-ui';
 import { SsooSearchInput } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 
 interface SuccessResponse<T> {
   success: true;

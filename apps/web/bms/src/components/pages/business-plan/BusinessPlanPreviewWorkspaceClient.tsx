@@ -20,11 +20,11 @@ import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableH
 
 import { BusinessPlanImport } from './BusinessPlanImport';
 import { BusinessPlanCarryContracts } from './BusinessPlanCarryContracts';
-import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { BusinessOrganizationFilter, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import {
   normalizeBusinessPlanPreviewQuery,
   toRequiredBusinessPlanPreviewQuery,

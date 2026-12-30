@@ -76,8 +76,8 @@ import type {
   BmsOpportunityVersionSummary,
 } from '@ssoo/types/bms';
 import { useAuthStore } from '@/stores/auth.store';
-import { type BmsCommonCodeOption, useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/lib/bmsCommonCodeOptions';
-import { useBmsLaborUnitPriceLookup } from '@/lib/useBmsLaborUnitPriceLookup';
+import { type BmsCommonCodeOption, useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/hooks/queries/useCommonCodes';
+import { useBmsLaborUnitPriceLookup } from '@/hooks/queries/useLaborUnitPrices';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
 import {
   Button,
@@ -4125,7 +4125,7 @@ function OpportunityEditor({
     onLineChange(kind, index, { ...patch, ...resolved.patch });
   };
   const laborPriceNoticeView = laborPriceNotice ? <SsooErrorNotice as="p" compact error={laborPriceNotice} /> : null;
-  const vendorQuoteImport = readOnly ? undefined : <VendorQuoteImportButton endpoint="/api/bms/opportunities/vendor-quote-extract" onApply={onImportCostLines} />;
+  const vendorQuoteImport = readOnly ? undefined : <VendorQuoteImportButton endpoint="/bms/opportunities/vendor-quote-extract" onApply={onImportCostLines} />;
   const businessTypeOptions = withCurrentCodeOption(commonCodes.options.biz_type ?? [], draft.businessType);
   const groupTypeOptions = withCurrentCodeOption(commonCodes.options.group_type ?? [], draft.industryLine);
   const paymentOptions = withCurrentCodeOption(

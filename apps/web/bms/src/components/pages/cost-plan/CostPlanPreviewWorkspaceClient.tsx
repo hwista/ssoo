@@ -32,9 +32,9 @@ import { Badge, Button, Checkbox, Input, NativeSelect, Table, TableBody, TableCe
 
 import { BusinessOrganizationFilter, BusinessOrganizationField, isBmsDivisionFormReady, useBmsDivisionQueryDefault, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import {
   applyInternalCostSourceGridPaste,
   sanitizeInternalCostSourceInput,

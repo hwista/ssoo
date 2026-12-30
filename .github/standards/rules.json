@@ -496,7 +496,7 @@
           "where": "core-rules"
         }
       ],
-      "note": "공용 next-app 프리셋이 `WEB_CLIENT_RESTRICTED_SYNTAX`로 적용. 도입 시점 위반 166건(BMS 163·Admin 3)은 각 앱 eslint-suppressions.json 기준선, 줄어들기만 한다"
+      "note": "공용 next-app 프리셋이 `WEB_CLIENT_RESTRICTED_SYNTAX`로 적용. 도입 시점 위반 166건(BMS 163·Admin 3)은 각 앱 eslint-suppressions.json 기준선, 줄어들기만 한다(12-30 BMS 149)"
     },
     {
       "id": "CORE-DATA-05",

@@ -16,7 +16,7 @@ import type {
 import { Button, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 
 interface BackendSuccessResponse<T> {
   success: true;

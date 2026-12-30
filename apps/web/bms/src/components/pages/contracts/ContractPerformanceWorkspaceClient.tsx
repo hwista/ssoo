@@ -6,7 +6,7 @@ import { createSharedHttpError } from '@ssoo/web-auth';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type BmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { AlertCircle, RefreshCw, Search } from 'lucide-react';
 import type {
   BmsContractPerformanceMonth,

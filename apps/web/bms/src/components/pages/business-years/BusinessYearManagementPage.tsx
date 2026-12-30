@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import { CalendarPlus, Trash2 } from 'lucide-react';
 import { Button, Dialog, DialogTitle, DialogDescription, Input } from '@ssoo/web-ui';
 import { useBmsBusinessYears, useBusinessYearMutations } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import { useAuthStore } from '@/stores/auth.store';
 
 function errorMessage(error: unknown): string {

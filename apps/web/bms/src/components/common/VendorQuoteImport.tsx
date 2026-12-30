@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { BmsVendorQuoteCostCategory, BmsVendorQuoteExtractResult } from '@ssoo/types/bms';
-import { createSharedHttpError } from '@ssoo/web-auth';
 import { SsooErrorNotice, SsooWorkspaceDialogBody, SsooWorkspaceDialogContent, SsooWorkspaceDialogFooter, SsooWorkspaceDialogHeader } from '@ssoo/web-shell';
 import {
   Button,
@@ -20,6 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from '@ssoo/web-ui';
+import { useVendorQuoteExtract } from '@/hooks/queries/useVendorQuotes';
+import type { VendorQuoteExtractPath } from '@/lib/api/endpoints/vendorQuotes';
 import { useAuthStore } from '@/stores/auth.store';
 
 /** 확인을 마치고 원가 라인으로 옮길 품목 */
@@ -68,23 +69,18 @@ function formatWon(value: number) {
   return `${value.toLocaleString('ko-KR')}원`;
 }
 
-function errorMessage(payload: unknown, fallback: string) {
-  const body = payload as { error?: { message?: string }; message?: string | string[] } | null;
-  const message = body?.error?.message ?? body?.message;
-  return Array.isArray(message) ? message.join(' ') : message || fallback;
-}
-
 /**
  * 매입 업체 견적서(PDF·Word·Excel·CSV)를 올려 AI가 정리한 품목을 확인한 뒤 원가 라인으로 옮긴다.
  * 서버는 저장하지 않으며, 원가 라인은 화면의 '저장'을 눌러야 저장된다.
  */
 export function VendorQuoteImportButton({ endpoint, disabled = false, onApply }: {
-  /** 예: /api/bms/opportunities/vendor-quote-extract */
-  endpoint: string;
+  /** 추출 경로(`/api` 아래), 예: /bms/opportunities/vendor-quote-extract */
+  endpoint: VendorQuoteExtractPath;
   disabled?: boolean;
   onApply: (lines: VendorQuoteCostLine[]) => void;
 }) {
   const accessToken = useAuthStore((state) => state.accessToken);
+  const extractQuote = useVendorQuoteExtract(endpoint);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -111,14 +107,7 @@ export function VendorQuoteImportButton({ endpoint, disabled = false, onApply }:
     setResult(null);
     setRows([]);
     try {
-      const body = new FormData();
-      body.set('file', file);
-      const response = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body });
-      const payload = await response.json().catch(() => null) as { success?: boolean; data?: BmsVendorQuoteExtractResult } | null;
-      if (!response.ok || payload?.success !== true || !payload.data) {
-        throw createSharedHttpError(response, payload, errorMessage(payload, '업체 견적서를 불러오지 못했습니다.'));
-      }
-      const data = payload.data;
+      const data = await extractQuote.mutateAsync(file);
       setResult(data);
       setRows(data.items.map((item, index) => ({
         key: `vq-${index}`,

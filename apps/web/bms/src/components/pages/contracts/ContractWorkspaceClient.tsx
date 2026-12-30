@@ -40,8 +40,8 @@ import type {
 import { Badge, Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
-import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
+import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { ContractApprovalInbox, ContractApprovalPanel } from './ContractApprovalPanel';
 import { RecordAccessPanel } from '@/components/common/RecordAccessPanel';
 import { ContractUpsertPanel, type ContractEditorState } from './ContractUpsertPanel';

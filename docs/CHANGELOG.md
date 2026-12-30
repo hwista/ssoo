@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — BMS 공통 lib·컴포넌트 데이터 계층 전환(B4 2단계-1)
+
+- **refactor(web-bms):** 공통 lib·컴포넌트 7개 파일의 직접 호출을 표준 구조(엔드포인트 → Query 훅)로 옮겼다. 공통코드 `hooks/queries/useCommonCodes.ts`(옛 `lib/bmsCommonCodeOptions.ts`), 도메인 권한 `useDomainAccess.ts`(옛 `lib/useBmsDomainAccess.ts`), 노무단가 `useLaborUnitPrices.ts`(옛 `lib/laborUnitPrices.ts`·`lib/useBmsLaborUnitPriceLookup.ts`), 사업부·실행 팀 `useOrganizations.ts`, 자료 공유 `useRecordAccess.ts`, 견적 불러오기 `useVendorQuotes.ts`. 훅 이름·반환값은 그대로라 화면 코드는 import 경로만 바뀌었다(노무단가 관리 화면은 목록·저장을 Query로 전환).
+- **동작:** 화면 진입·창 포커스·변경 때 다시 읽는 기존 동작과 고정 오류 문구, 다시 시도 중 '확인 중' 표시를 유지했다. window 변경 이벤트(`bms-common-codes-changed`, 노무단가 변경)는 Query 무효화로 바꿨다. 차이: 토큰이 갱신돼도 다시 조회하지 않고 같은 결과를 새 토큰 키로 다시 알린다(이전에는 토큰 갱신마다 다시 조회하며 잠시 '확인 중'으로 돌아갔고, 자료 공유 추가 중 선택이 지워질 수 있었다). 조회 실패 시 한 번 다시 시도한다.
+- **영향 화면(BMS 담당자 시나리오 재확인 대상):** 공통코드를 쓰는 영업기회·계약·사업계획·사업계획 실적·계약 실적·원가계획·보고서·고객 화면, 권한 확인을 쓰는 사업연도·노무단가·원가계획·보고서·사업계획·견적 설정·계약·코드 관리, 사업부 필터·등록 필드와 실행 팀(영업기회·계약 등록), 노무단가 관리와 등급 선택 시 단가 적용, 자료 공유 패널, 업체 견적서 불러오기.
+- **lint:** BMS 기준선 163건(27개 파일) → 149건(20개 파일).
+
 ## 2026-12-29 — BMS 데이터 계층 표준 기반 마련(B4 1단계)
 
 - **feat(web-bms):** BMS에 공용 axios 클라이언트(`src/lib/api/client.ts`, `createSharedAxiosApiClient` baseURL `/api`, 시간 제한 없음)와 응답 봉투 해제 `bmsRequest`, QueryClientProvider(Admin·PMS·SNS·DMS와 같은 기본값), 사용자 전환 시 조회 캐시 초기화(`useBmsUserScopeQueryCacheReset`)를 추가했다. 의존성 `@tanstack/react-query`·`axios`를 추가했다(lockfile에서 snowflake-sdk가 쓰던 axios 1.18.1이 1.20.0으로 합쳐짐, 감사 기준선 13건 그대로).

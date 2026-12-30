@@ -20,9 +20,9 @@ import { Badge, Button, NativeSelect } from '@ssoo/web-ui';
 
 import { BusinessOrganizationField, isBmsDivisionFormReady, type BmsBusinessOrganizationOptionsSnapshot } from '@/components/common/BusinessOrganizationField';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBmsCodeLabel } from '@/lib/bmsCommonCodeOptions';
+import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
-import { useBmsDomainAccess } from '@/lib/useBmsDomainAccess';
+import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import { toRequiredReportsPreviewQuery, type ReportsPreviewWorkspaceQuery } from './reportsPreviewQuery';
 
 interface BackendSuccessResponse<T> {

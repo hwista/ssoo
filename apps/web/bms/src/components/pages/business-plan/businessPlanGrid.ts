@@ -3,7 +3,7 @@ import type {
   BmsBusinessPlanRowUpsertRequest,
   BmsBusinessPlanPreviewRegion,
 } from '@ssoo/types/bms';
-import type { BmsCommonCodeOption } from '@/lib/bmsCommonCodeOptions';
+import type { BmsCommonCodeOption } from '@/hooks/queries/useCommonCodes';
 
 export const BUSINESS_PLAN_AMOUNT_CELL_COUNT = 28;
 
