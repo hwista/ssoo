@@ -1,6 +1,6 @@
 # Docker 및 Windows 공간 관리
 
-> 최종 업데이트: 2026-12-18
+> 최종 업데이트: 2026-12-30
 
 ## 실행 주체와 완료 기준
 
@@ -15,7 +15,7 @@ Docker 내부 공간과 Windows C: 여유 공간은 별도 측정한다. 캐시 
 | 대상 | 정책 |
 |------|------|
 | 정상 CI 배포·운영 호스트(`production` 프로필) | 현재 정상 배포 + 이전 정상 배포 3개(`previousSuccessfulReleases`) |
-| 로컬 개발 PC(`local`, `local-test` 프로필) | 현재 배포만(`localPreviousSuccessfulReleases: 0`). 잘못되면 되돌리지 않고 고쳐서 다시 배포한다. DB를 바꾸는 배포 전 백업은 데이터 보호로 계속 수행한다 |
+| 로컬 개발 PC(`local`, `local-test` 프로필) | 현재 배포만(`localPreviousSuccessfulReleases: 0`). 잘못되면 되돌리지 않고 고쳐서 다시 배포한다. 데이터 보호는 백업으로 한다: 관리형 `up`은 compose를 올리기 전(db-init이 DB를 바꾸기 전) 실행 중인 postgres를 `pg_dump -Fc`로 백업하고 `pg_restore --list`로 읽히는지 확인한다. 백업이 실패하거나 읽히지 않으면 배포하지 않는다. 위치는 `~/.local/state/ssoo/storage/<scope>/db-backups/`(`SSOO_DB_BACKUP_DIR`로 변경), 권한 600, 결과는 `latest-report.json`의 `databaseBackup`. 자동 삭제하지 않는다 |
 | 미배포 prepared/built/rehearsed | 7일 이후 만료; 배포 시도 기록이 있으면 자동 만료 금지 |
 | 검증된 rolled-back 배포 | 7일 이후 이미지 보호 해제 |
 | 복구 중·상태 불명·중단된 배포 | 자동 만료 금지 |

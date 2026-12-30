@@ -57,6 +57,10 @@ echo "[preflight] running: pnpm run verify:server-runtime-user"
 pnpm run verify:server-runtime-user
 echo "[preflight] running: pnpm run verify:pms-picker-query"
 pnpm run verify:pms-picker-query
+echo "[preflight] running: pnpm run verify:script-tests"
+pnpm run verify:script-tests
+echo "[preflight] running: pnpm run verify:test-gate-coverage"
+pnpm run verify:test-gate-coverage
 
 echo "[preflight] running: pnpm run verify:auth-commonization:raw"
 pnpm run verify:auth-commonization:raw

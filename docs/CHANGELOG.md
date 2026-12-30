@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 — 로컬 배포 전 DB 백업·게이트 밖 시험 차단(결함 대장 R5-D2·G-07, R5-D3 오판)
+
+- **fix(platform):** 관리형 로컬 `docker:up`·`docker:local-test:up`이 compose를 올리기 전(db-init이 DB를 바꾸기 전) 실행 중인 postgres를 `pg_dump -Fc`로 백업하고 `pg_restore --list`로 읽히는지 확인한다. 실패하면 배포하지 않는다. 백업은 `~/.local/state/ssoo/storage/<scope>/db-backups/`에 권한 600으로 두고 자동 삭제하지 않는다. production 프로필은 CI release job의 백업을 그대로 쓴다.
+- **ci(platform):** 게이트가 실행하지 않던 스크립트 시험 6개(DMS 2, BMS 3, DMS 문서 진입 1)를 `verify:script-tests`로 preflight에 연결하고, 저장소의 스크립트 시험이 GitLab verify 경로에서 실행되는지 검사하는 `verify:test-gate-coverage`(`CORE-GATE-06`)를 추가했다. Docker가 필요한 `--run` 수동 시험 2개만 예외.
+- R5-D3(재설정·저장소 시험이 CI 밖)은 `verify:gitlab-pipeline`이 이미 실행하고 있어 오판으로 닫았다.
+
 ## 2026-12-30 — 서버 non-root 실행·DB 마이그레이션 2건(결함 대장 #13·R5-S11·#10, #6 오판)
 
 - **fix(server):** 서버 프로세스를 `node`(UID 1000)로 실행한다. 엔트리포인트가 root로 시작해 runtime 경로·DMS 협업 상태 파일 소유권과 Git 자격 증명 사본을 준비한 뒤 `setpriv`로 권한을 내린다. 이전 root 실행이 만든 파일은 첫 기동 때 UID 1000 소유가 된다. 고정 시험 `pnpm run verify:server-runtime-user`(preflight). OpenAPI 공개는 유지한다.

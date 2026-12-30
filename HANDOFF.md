@@ -3,7 +3,7 @@
 정본: `docs/common/explanation/architecture/defect-register.md`. 결함을 닫을 때 대장 행에 커밋·시험 근거를 적는다.
 
 - 높음 열림: 없음(12-30 #1·N1·N2·R3-1·R4-S1·R4-S3 닫음).
-- 중간 열림: BMS·PMS R3-2, SNS N11(이미지 저장 경로가 컨테이너 안, 12-30 발견), 운영 R5-D1·R5-D2·R5-D3. 12-30 닫음: R5-S1·R5-S4·R5-S5·#8·R4-D7·N9·R4-S2·R5-S2·R5-W1·#3·#13·#10. #6은 원천 동등성 확정에 따른 오판.
+- 중간 열림: BMS·PMS R3-2, SNS N11(이미지 저장 경로가 컨테이너 안, 12-30 발견), 운영 R5-D1. 12-30 닫음: R5-D2(로컬 배포 전 DB 백업)·G-07(게이트 밖 시험, `CORE-GATE-06`), 오판: R5-D3. R5-S1·R5-S4·R5-S5·#8·R4-D7·N9·R4-S2·R5-S2·R5-W1·#3·#13·#10. #6은 원천 동등성 확정에 따른 오판.
 - 낮음: N10·N12 외 대장 참조(R5-S11 12-30 닫음).
 - 실행본 반영(12-30 `vsrvnode-20261230`, HEAD `54705aa2`, 서버·db-init만): 서버가 node(UID 1000)로 실행, launch migration 2개 적용(로컬은 `_prisma_migrations`만 바뀜), DB 백업 15.8MB·복원 연습 통과, `.runtime` 세 경로와 모델 캐시의 비 UID 1000 파일 0, 협업 상태 파일 node 소유, readiness(DMS 쓰기 확인 포함)·웹 5개 health 200, 서버 프로세스 환경에서 node로 Git 원격 인증 확인. 이전 서버 `ssoo-server-before-vsrvnode-20261230` 정지 보존(12-29 보존분과 2개). 기록 `output/checkpoints/vsrvnode-20261230/activation/result.json`.
 - 실행본 미반영: #3·R5-W1·#1·N2 화면(웹 이미지 그대로, 서버 쪽 검사는 반영됨), R4-D7 컨테이너 init(교체 도구가 이전 컨테이너 설정을 복제해 `init`이 꺼진 채, compose로 다시 만들 때 반영). 화면 확인(로그인 필요)은 하지 않음.

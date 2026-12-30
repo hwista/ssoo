@@ -431,6 +431,19 @@
       "note": "절차: docs/common/guides/git-remotes.md"
     },
     {
+      "id": "CORE-GATE-06",
+      "category": "gate",
+      "statement": "저장소의 스크립트 시험(`*.test.mjs` 등)은 GitLab verify가 실제로 실행하는 경로에 연결한다. 실제 Docker가 필요한 수동 시험만 예외 목록에 둔다.",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "type": "script",
+          "name": "verify:test-gate-coverage"
+        }
+      ],
+      "note": "서버 Jest spec은 test:server가 실행. 예외 목록은 scripts/verify-test-gate-coverage.mjs의 OPT_IN"
+    },
+    {
       "id": "CORE-SEC-01",
       "category": "security",
       "statement": "prod 의존성의 high·critical 감사 권고는 기준선에 있는 것만 허용한다.",

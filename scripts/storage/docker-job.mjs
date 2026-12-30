@@ -113,6 +113,31 @@ function cleanup(allowRollbackRemoval) {
   save();
   run('bash', ['-c', 'source scripts/storage/cache.sh; storage_cache_cleanup'], true);
 }
+// Local fix-forward keeps no previous images, so data protection relies on a dump taken before db-init can change the DB.
+// Production releases back up inside the CI release job instead. Backups are never deleted automatically.
+function backupLocalDatabase() {
+  const service = config.services.postgres;
+  const db = service?.environment?.POSTGRES_DB;
+  const user = service?.environment?.POSTGRES_USER;
+  const running = containers().find((c) => c.Config.Labels?.['com.docker.compose.project'] === config.name
+    && c.Config.Labels?.['com.docker.compose.service'] === 'postgres' && c.State.Running);
+  if (!service || !running) return { status: 'skipped-no-running-database' };
+  if (!db || !user) throw new Error('Local database backup requires POSTGRES_DB and POSTGRES_USER');
+  const dir = process.env.SSOO_DB_BACKUP_DIR || path.join(stateDir, 'db-backups');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${db}-${new Date().toISOString().replace(/[:.]/g, '-')}.dump`);
+  const fd = fs.openSync(file, 'wx', 0o600);
+  let dump;
+  try {
+    dump = spawnSync('docker', ['exec', running.Id, 'pg_dump', '-U', user, '-d', db, '-Fc'], { stdio: ['ignore', fd, 'pipe'], timeout: 1800_000 });
+  } finally { fs.closeSync(fd); }
+  if (dump.error || dump.status !== 0) throw new Error(`Local database backup failed (${dump.status}): ${dump.error?.message || dump.stderr?.toString() || ''}`);
+  const bytes = fs.statSync(file).size;
+  // A custom-format archive that pg_restore cannot list is not a usable backup.
+  const listing = spawnSync('docker', ['exec', '-i', running.Id, 'pg_restore', '--list'], { input: fs.readFileSync(file), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 600_000 });
+  if (!bytes || listing.error || listing.status !== 0 || !listing.stdout.trim()) throw new Error(`Local database backup is not restorable: ${file}`);
+  return { status: 'passed', file, bytes, sha256: hash(fs.readFileSync(file)) };
+}
 function capacity() {
   const probe = docker('image', 'ls', '--format', '{{.Repository}}:{{.Tag}}', config.services.server.image || `${config.name}-server`).split('\n')[0] || 'node:22';
   const output = docker('run', '--rm', '--network', 'none', '--entrypoint', 'df', probe, '-Pk', '/');
@@ -151,6 +176,7 @@ try {
     capacity();
     if (operation === 'build') run('docker', [...compose, 'build', ...extra], true);
     if (operation === 'up') {
+      if (profile !== 'production') report.databaseBackup = backupLocalDatabase();
       run('docker', [...compose, 'up', '-d', ...(extra.includes('--no-build') ? [] : ['--build']), '--wait', '--wait-timeout', '300', ...extra], true);
       verified = snapshot(true);
       report.deployment = 'verified';

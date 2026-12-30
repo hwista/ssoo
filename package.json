@@ -29,6 +29,8 @@
     "verify:prisma-deepmerge-security": "node scripts/verify-prisma-deepmerge-security.mjs",
     "verify:pms-validation": "node scripts/verify-pms-validation.mjs",
     "verify:pms-picker-query": "node --test scripts/verify-pms-picker-query.test.mjs",
+    "verify:script-tests": "node --test apps/web/dms/scripts/validate-floating-assistant-visibility.test.mjs apps/web/dms/scripts/validate-json-field-value.test.mjs scripts/verify-bms-business-plan-import-proxy.test.mjs scripts/verify-bms-cost-proxy.test.mjs scripts/verify-bms-customer-datetime.test.mjs scripts/verify-dms-document-entry.test.mjs",
+    "verify:test-gate-coverage": "node scripts/verify-test-gate-coverage.mjs",
     "verify:next-security-headers": "node --test scripts/verify-next-security-headers.test.mjs",
     "verify:bms-vendor-quote-lines": "node --test scripts/verify-bms-vendor-quote-lines.test.mjs",
     "verify:server-runtime-user": "node --test scripts/verify-server-runtime-user.test.mjs",

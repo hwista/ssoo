@@ -97,3 +97,40 @@ for (const [profile, kept, legacyIdentity] of [['local', 1, false], ['local', 1,
     assert.ok(generations.every((generation) => generation > newest - kept), `only the newest ${kept} generation(s) remain`);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+for (const scenario of ['backup-ok', 'backup-fail', 'backup-unrestorable']) test(`local up backs up the running database before db-init can change it: ${scenario}`, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'storage-backup-'));
+  try {
+    fs.cpSync(path.join(repo, 'scripts/storage'), path.join(root, 'scripts/storage'), { recursive: true });
+    const script = path.join(root, 'scripts/storage/docker-job.mjs');
+    fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace('/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe', '/nonexistent-fixture-windows'));
+    fs.mkdirSync(path.join(root, 'bin'));
+    const fake = fixtureScript
+      .replace("services: { server: { image: 'fixture-server:latest' } }", "services: { server: { image: 'fixture-server:latest' }, postgres: { environment: { POSTGRES_DB: 'fixture_db', POSTGRES_USER: 'fixture' } } }")
+      .replace("console.log(JSON.stringify(services.map((s,i) => ({ Image:", "console.log(JSON.stringify([{ Id: 'pg-container', Image: 'sha256:'+'f'.repeat(64), Config: { Labels: { 'com.docker.compose.project': 'ssoo', 'com.docker.compose.service': 'postgres' } }, State: { Status: 'running', Running: true, ExitCode: 0 } }, ...services.map((s,i) => ({ Image:")
+      .replace("Health: { Status: scenario === 'unhealthy' && s === 'server' ? 'unhealthy' : 'healthy' } } }))));", "Health: { Status: 'healthy' } } }))]));")
+      .replace("else if (a[0] === 'run')", "else if (a[0] === 'exec' && a.includes('pg_dump')) { if (scenario === 'backup-fail') process.exit(1); process.stdout.write('PGDMP-fixture'); }\nelse if (a[0] === 'exec' && a.includes('pg_restore')) { if (scenario !== 'backup-unrestorable') console.log('; Archive created'); }\nelse if (a[0] === 'run')");
+    fs.writeFileSync(path.join(root, 'bin/docker'), fake, { mode: 0o755 });
+    const state = path.join(root, 'state');
+    const backups = path.join(root, 'backups');
+    const result = spawnSync(process.execPath, [script, 'local', 'up'], { cwd: root, encoding: 'utf8', timeout: 20_000,
+      env: { ...process.env, PATH: `${root}/bin:${process.env.PATH}`, FIXTURE_ROOT: root, FIXTURE_SCENARIO: scenario, SSOO_STORAGE_STATE_DIR: state, SSOO_DB_BACKUP_DIR: backups } });
+    const report = JSON.parse(fs.readFileSync(path.join(state, fs.readdirSync(state)[0], 'latest-report.json')));
+    const calls = fs.readFileSync(path.join(root, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    const dump = calls.findIndex((a) => a[0] === 'exec' && a.includes('pg_dump'));
+    const up = calls.findIndex((a) => a[0] === 'compose' && a.includes('up'));
+    assert.ok(dump >= 0, 'pg_dump must run');
+    assert.deepEqual(calls[dump], ['exec', 'pg-container', 'pg_dump', '-U', 'fixture', '-d', 'fixture_db', '-Fc']);
+    if (scenario === 'backup-ok') {
+      assert.equal(result.status, 0, result.stderr);
+      assert.ok(up > dump, 'backup precedes compose up');
+      assert.equal(report.databaseBackup.status, 'passed');
+      assert.equal(fs.readFileSync(report.databaseBackup.file, 'utf8'), 'PGDMP-fixture');
+      assert.equal(fs.statSync(report.databaseBackup.file).mode & 0o777, 0o600);
+    } else {
+      assert.equal(result.status, 1);
+      assert.equal(up, -1, 'a failed or unrestorable backup must block deployment');
+      assert.equal(report.status, 'failed');
+    }
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
