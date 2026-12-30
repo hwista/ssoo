@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 — 공용 API client 오류 문구 보강
+
+- **fix(web-auth):** 파일로 받는 요청(`responseType: 'blob'`)이 실패하면 오류 본문도 Blob이라 서버 문구와 오류 코드를 읽지 못했다. 공용 client가 JSON Blob 오류 본문을 읽어 서버 문구를 그대로 보인다.
+- **fix(web-auth):** 서버 문구가 없는 4xx 오류에서 axios 영문 문구(`Request failed with status code 404`)가 사용자에게 보이던 것을 상태별 공용 문구(권한 없음·찾을 수 없음 등)로 바꿨다. 응답이 없는 네트워크·시간 초과 오류는 그대로 네트워크 안내를 쓴다. 5앱 모두 해당한다.
+
 ## 2026-12-30 — 공용 API client의 파일 업로드 처리(결함 대장 G-09, G-08 일부)
 
 - **fix(web-auth):** 공용 API client가 `FormData` 본문이면 기본 JSON `Content-Type`을 지운다. 지우지 않으면 axios가 파일을 JSON 문자열로 바꿔 서버에 파일이 가지 않는다. B4 2단계-1에서 공용 client로 옮긴 BMS 업체 견적서 불러오기가 이 때문에 실패하는 상태였다(미배포). SNS 게시물 이미지처럼 호출마다 헤더를 지정하던 우회는 그대로 동작한다.

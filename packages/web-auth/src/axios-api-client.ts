@@ -39,10 +39,24 @@ function getAxiosErrorMessage(error: AxiosError, fallback?: string): string {
   const errorData = error.response?.data as
     | { message?: string; error?: { message?: string } }
     | undefined;
+  const serverMessage = errorData?.error?.message || errorData?.message;
+  // Without a server message, axios's own text ("Request failed with status code 404") is not shown;
+  // the status-based copy is. Requests with no response keep their network/timeout text.
   return getSsooErrorMessage({
-    message: errorData?.error?.message || errorData?.message || error.message,
+    message: serverMessage || (error.response ? undefined : error.message),
     status: error.response?.status ?? 0,
   }, fallback);
+}
+
+/** File downloads (`responseType: 'blob'`) receive error bodies as a Blob; read JSON ones so the server message survives. */
+async function readJsonBlobErrorBody(error: AxiosError): Promise<void> {
+  const data = error.response?.data;
+  if (!error.response || typeof Blob === 'undefined' || !(data instanceof Blob) || !/json/i.test(data.type)) return;
+  try {
+    error.response.data = JSON.parse(await data.text());
+  } catch {
+    // Keep the Blob; the status-based message applies.
+  }
 }
 
 export function createSharedAxiosApiClient({
@@ -86,6 +100,7 @@ export function createSharedAxiosApiClient({
   apiClient.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
+      await readJsonBlobErrorBody(error);
       const originalRequest = error.config as
         | (InternalAxiosRequestConfig & { _retry?: boolean })
         | undefined;

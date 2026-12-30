@@ -105,7 +105,7 @@ apps/web/{admin,bms,pms,dms,sns} ──→ web-auth ──→ web-shell ──�
 - 상태는 web-auth, 표면은 web-shell이 가진다: 알림센터 상태·API adapter는 web-auth, panel surface는 web-shell(`project.instructions.md` 패키지 목록).
 - 서비스 접근 집계(`service-access.ts`)는 `@ssoo/types/{bms,dms,pms,sns}`의 접근 snapshot 타입을, 사용자 surface(`user-surface.tsx`, `profile-expertise.tsx`)는 `@ssoo/types/sns` 타입을 import한다. 앱 추가·서비스 접근 계약 변경 시 이 파일들이 수정 지점이다.
 - 인증·세션·프록시 동작을 앱에서 다시 구현하지 않는다(`CORE-PROH-16`). 앱별 차이는 factory 옵션으로 넘긴다.
-- 공용 API client(`createSharedAxiosApiClient`)는 토큰 주입·401 세션 복원·오류 문구(`SharedApiError`)를 맡는다. 본문이 `FormData`이면 기본 JSON `Content-Type`을 지워 브라우저가 multipart 경계를 붙이게 한다(지우지 않으면 axios가 파일을 JSON 문자열로 바꾼다). 앱은 업로드에 헤더를 따로 지정하지 않아도 된다. 회귀 검사: `scripts/verify-error-recovery.mjs`.
+- 공용 API client(`createSharedAxiosApiClient`)는 토큰 주입·401 세션 복원·오류 문구(`SharedApiError`)를 맡는다. 본문이 `FormData`이면 기본 JSON `Content-Type`을 지워 브라우저가 multipart 경계를 붙이게 한다(지우지 않으면 axios가 파일을 JSON 문자열로 바꾼다). 앱은 업로드에 헤더를 따로 지정하지 않아도 된다. 파일로 받는 요청(`responseType: 'blob'`)의 JSON 오류 본문은 읽어서 서버 문구를 살리고, 서버 문구가 없는 오류는 axios 영문 문구(`Request failed with status code …`) 대신 상태별 공용 문구를 쓴다. 회귀 검사: `scripts/verify-error-recovery.mjs`.
 - [정리 대상] `axios`가 `peerDependencies`와 `dependencies`에 동시에 선언되어 있다(`packages/web-auth/package.json`).
 - [정리 대상] `src/user-menu.tsx`는 `@radix-ui/react-dropdown-menu`를 직접 import해 메뉴를 조립한다. 같은 Radix wrapper가 `@ssoo/web-ui`의 `DropdownMenu*`로 제공되며, `verify:ui-primitives`의 Radix 금지 패턴은 앱 `components/ui`만 검사한다.
 

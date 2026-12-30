@@ -188,6 +188,23 @@ for (const header of [undefined, '3']) {
     assert.match(String(sent.headers.getContentType()), /application\/json/);
   });
 }
+for (const [name, data, expected] of [
+  ['JSON error body of a file download', new Blob([JSON.stringify({ success: false, error: { message: '대상 계약에 접근할 수 없습니다.', code: 'FORBIDDEN' } })], { type: 'application/json' }), '대상 계약에 접근할 수 없습니다.'],
+  ['error without a server message', undefined, resolveSsooError({ status: 403 }).description],
+]) {
+  const client = createSharedAxiosApiClient({ baseURL: 'http://error-recovery.invalid' });
+  client.defaults.adapter = async config => {
+    throw new AxiosError('Request failed with status code 403', 'ERR_BAD_REQUEST', config, undefined, {
+      status: 403, statusText: 'Forbidden', config, headers: new AxiosHeaders({}), data,
+    });
+  };
+  const error = await client.get('/fixture', { responseType: 'blob' }).catch(error => error);
+  check(`Axios ${name} keeps a readable message`, () => {
+    assert.equal(error.status, 403);
+    assert.equal(error.message, expected);
+    assert.doesNotMatch(error.message, /Request failed with status code/);
+  });
+}
 const ts = require('typescript');
 const dmsModule = { exports: {} };
 let dmsResponse;

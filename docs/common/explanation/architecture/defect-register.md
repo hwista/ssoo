@@ -74,8 +74,8 @@
 | G-05 | 서버 `@Body()` class DTO 아님(입력 검증 누락) | 기준선 | `4d15a658`. 74건 `apps/server/test/architecture/body-dto-baseline.json`(`CORE-API-01`) |
 | G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138(`CORE-API-02`) |
 | G-07 | 게이트 밖 스크립트 시험(12-30 발견: PMS 선택 조회 시험이 깨진 채 통과, 그 밖에 6개 미연결) | 닫힘 | `54705aa2`(PMS 선택 조회)·`c57bb81d`. 6개를 `verify:script-tests`로 preflight에 연결, `verify:test-gate-coverage`(`CORE-GATE-06`)가 게이트에서 실행되지 않는 시험을 막음. 새 미연결 시험·연결 제거 모두 실패하는 것을 확인 |
-| G-08 | 게이트 밖 `scripts/verify-*.mjs` 검사 33개(12-30 발견, `verify:error-recovery`·`verify-bms-source-list` 등) | 진행 | `verify:error-recovery`는 (이 커밋)에서 preflight 연결. 나머지는 실행 서버·브라우저가 필요한 것과 정적 검사로 나눠 정적 검사를 게이트에 넣는다 |
-| G-09 | B4 전환 회귀: 업체 견적서 불러오기가 FormData를 공용 클라이언트로 보내 axios가 파일을 JSON으로 바꿈(`7b5f7dde`, 미배포·미push) | 닫힘 | (이 커밋). 공용 클라이언트가 FormData 본문의 JSON `Content-Type`을 지움. 검사 `scripts/verify-error-recovery.mjs`(수정 전 코드로 실패), preflight 연결 |
+| G-08 | 게이트 밖 `scripts/verify-*.mjs` 검사 33개(12-30 발견, `verify:error-recovery`·`verify-bms-source-list` 등) | 진행 | `verify:error-recovery`는 `844a6b5c`에서 preflight 연결. 나머지는 실행 서버·브라우저가 필요한 것과 정적 검사로 나눠 정적 검사를 게이트에 넣는다 |
+| G-09 | B4 전환 회귀: 업체 견적서 불러오기가 FormData를 공용 클라이언트로 보내 axios가 파일을 JSON으로 바꿈(`7b5f7dde`, 미배포·미push) | 닫힘 | `844a6b5c`. 공용 클라이언트가 FormData 본문의 JSON `Content-Type`을 지움. 검사 `scripts/verify-error-recovery.mjs`(수정 전 코드로 실패), preflight 연결 |
 | G-07 | 인증·보안 검사 묶음이 게이트에 없음 | 닫힘 | `360867dc`. preflight 연결 |
 | R5-P1 | 진단 결과가 작업 흐름에 들어가지 않음 | 닫힘 | 이 대장과 HANDOFF 첫 절 |
 
