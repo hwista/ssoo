@@ -48,13 +48,13 @@
 | ID | 영역 | 심각도 | 설명 | 상태 | 근거 |
 |----|------|--------|------|------|------|
 | R5-D1 | 운영 | 중간 | DB를 지우는 로컬 실행본 활성화 도구가 git 밖(`output/checkpoints/*/activate.py`) | 열림 | |
-| R5-D2 | 운영 | 중간 | 로컬 이전 이미지 보관·관리 경로 DB 백업 문서 불일치 | 닫힘 | (이 커밋). 이미지 보관 0개는 12-18 사용자 결정(로컬은 고쳐서 다시 배포)이라 유지. 관리형 로컬 `up`이 compose 전에 실행 중인 postgres를 `pg_dump -Fc`로 백업하고 `pg_restore --list`로 확인, 실패하면 배포 중단. 시험 `automation/tests/storage/docker-job.test.mjs` 3건(수정 전 코드로 실패), 문서 `docs/common/guides/storage-maintenance.md` |
+| R5-D2 | 운영 | 중간 | 로컬 이전 이미지 보관·관리 경로 DB 백업 문서 불일치 | 닫힘 | `c57bb81d`. 이미지 보관 0개는 12-18 사용자 결정(로컬은 고쳐서 다시 배포)이라 유지. 관리형 로컬 `up`이 compose 전에 실행 중인 postgres를 `pg_dump -Fc`로 백업하고 `pg_restore --list`로 확인, 실패하면 배포 중단. 시험 `automation/tests/storage/docker-job.test.mjs` 3건(수정 전 코드로 실패), 문서 `docs/common/guides/storage-maintenance.md` |
 | R5-D3 | 운영 | 중간 | 준운영 재설정·저장소 정리 시험이 게이트에 없음 | 오판 | 진단 시점(42023389)에도 GitLab verify의 `verify:gitlab-pipeline`(`automation/tests/ci/gitlab-pipeline-contract.sh:539`, 10-26부터)이 저장소 시험 전체와 release-job(재설정·legacy 시나리오)·release-state·db-init-policy 등을 실행. 12-30 로컬 실행 199건 통과. Docker가 필요한 `db-init-docker`·`release-docker`는 `--run` 수동 시험으로 설계 |
 | R4-D7 | 서버 | 중간 | 종료 처리(shutdown hooks)·컨테이너 init 없음 | 닫힘 | `a1083357`. `app.enableShutdownHooks()`, `compose.yaml` server `init: true`. `test/architecture/core-architecture.spec.ts` R4-D7. 실행본 반영은 다음 서버 교체 때 |
 | #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | `a1083357`. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
 | #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 닫힘 | `a1083357`: 검색 이력 테이블 DDL 제거. `2ed758e0`: 임베딩 테이블·인덱스를 launch migration `20261230110000_dms_document_embeddings`(IF NOT EXISTS, 기존 정의와 같음)로 옮기고 서버는 테이블 존재만 확인, 없으면 키워드 검색. `test/dms/search-vector-store.spec.ts`(변경 전 코드는 DDL을 실행해 실패). 서버 코드에 남은 실행 중 DDL 0건. 로컬 실행본 적용 12-30(기존 테이블이 있어 변경 없음, 서버 로그에 벡터 저장소 경고 없음) |
 | N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. 시험 `scripts/verify-pms-picker-query.test.mjs`가 상수를 읽지 못해 깨졌던 것을 12-30 실행본 교체 플랫폼 검사에서 발견해 고치고 상한 시험(100 통과·101 거부) 추가, preflight에 연결. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
-| N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 열림 | |
+| N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 닫힘 | (이 커밋). 로컬 이력 갱신 103,812건 중 85%가 `last_scanned_at`·`last_reconciled_at`만 바뀐 ACL 동기화 기록(읽는 곳 없음). 트리거가 이 두 시각과 감사 컬럼만 바뀐 갱신을 기록하지 않음(`last_synced_at` 변경은 기록). launch migration `20261230120000_dms_document_history_skip_scan_only`, 계약 시험 TC-DB-16, 일회용 DB 전체 적용(migration 40, drift 0)과 scratch DB 동작 확인. 기존 이력 행은 지우지 않음 |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
 | N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 열림 | 12-30 발견. 시험 위치 규칙 정리는 P3 때 |
 | #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`) |
@@ -73,7 +73,7 @@
 | G-04 | 문서와 코드 불일치 18건 이상, 깨진 문서 링크 | 닫힘·기준선 | `8a634bc4`. 링크 68건 `.github/standards/doc-links-baseline.json` |
 | G-05 | 서버 `@Body()` class DTO 아님(입력 검증 누락) | 기준선 | `4d15a658`. 74건 `apps/server/test/architecture/body-dto-baseline.json`(`CORE-API-01`) |
 | G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138(`CORE-API-02`) |
-| G-07 | 게이트 밖 스크립트 시험(12-30 발견: PMS 선택 조회 시험이 깨진 채 통과, 그 밖에 6개 미연결) | 닫힘 | `54705aa2`(PMS 선택 조회)·(이 커밋). 6개를 `verify:script-tests`로 preflight에 연결, `verify:test-gate-coverage`(`CORE-GATE-06`)가 게이트에서 실행되지 않는 시험을 막음. 새 미연결 시험·연결 제거 모두 실패하는 것을 확인 |
+| G-07 | 게이트 밖 스크립트 시험(12-30 발견: PMS 선택 조회 시험이 깨진 채 통과, 그 밖에 6개 미연결) | 닫힘 | `54705aa2`(PMS 선택 조회)·`c57bb81d`. 6개를 `verify:script-tests`로 preflight에 연결, `verify:test-gate-coverage`(`CORE-GATE-06`)가 게이트에서 실행되지 않는 시험을 막음. 새 미연결 시험·연결 제거 모두 실패하는 것을 확인 |
 | G-07 | 인증·보안 검사 묶음이 게이트에 없음 | 닫힘 | `360867dc`. preflight 연결 |
 | R5-P1 | 진단 결과가 작업 흐름에 들어가지 않음 | 닫힘 | 이 대장과 HANDOFF 첫 절 |
 
@@ -94,3 +94,4 @@
 | 2026-12-30 | 최초 작성. 두 5차 진단서를 합치고 12-29~30 커밋 근거를 매핑 |
 | 2026-12-30 | #6 오판(원천 동등성 확정), #13·R5-S11·#10 닫음, N11·N12 추가 |
 | 2026-12-30 | R5-D2 닫음(로컬 배포 전 DB 백업), R5-D3 오판, G-07 추가·닫음(게이트 밖 시험) |
+| 2026-12-30 | N10 닫음(무변경 문서 이력) |

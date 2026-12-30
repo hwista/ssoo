@@ -14,6 +14,12 @@ BEGIN
     v_event_type := 'C';
     v_record := NEW;
   ELSIF TG_OP = 'UPDATE' THEN
+    -- ACL sync and hydration refresh scan/reconcile timestamps on every pass. An update that changes
+    -- nothing else is not a document change, so it is not recorded (defect register N10).
+    IF (to_jsonb(NEW) - ARRAY['last_scanned_at', 'last_reconciled_at', 'updated_at', 'updated_by', 'last_source', 'last_activity', 'transaction_id'])
+       = (to_jsonb(OLD) - ARRAY['last_scanned_at', 'last_reconciled_at', 'updated_at', 'updated_by', 'last_source', 'last_activity', 'transaction_id']) THEN
+      RETURN NEW;
+    END IF;
     v_event_type := 'U';
     v_record := NEW;
   ELSE

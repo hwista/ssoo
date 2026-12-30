@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 — DMS 문서 이력의 무변경 기록 중단(결함 대장 N10)
+
+- **fix(database):** `dms.dm_document_h` 트리거가 `last_scanned_at`·`last_reconciled_at`과 감사 컬럼만 바뀐 갱신은 기록하지 않는다. ACL 동기화가 주기마다 모든 문서의 확인 시각을 갱신해 이력의 약 85%가 무변경 행이었다. 업무 값이나 `last_synced_at`이 바뀌면 그대로 기록한다. launch migration `20261230120000_dms_document_history_skip_scan_only`로 함수만 교체하며 기존 이력은 지우지 않는다.
+
 ## 2026-12-30 — 로컬 배포 전 DB 백업·게이트 밖 시험 차단(결함 대장 R5-D2·G-07, R5-D3 오판)
 
 - **fix(platform):** 관리형 로컬 `docker:up`·`docker:local-test:up`이 compose를 올리기 전(db-init이 DB를 바꾸기 전) 실행 중인 postgres를 `pg_dump -Fc`로 백업하고 `pg_restore --list`로 읽히는지 확인한다. 실패하면 배포하지 않는다. 백업은 `~/.local/state/ssoo/storage/<scope>/db-backups/`에 권한 600으로 두고 자동 삭제하지 않는다. production 프로필은 CI release job의 백업을 그대로 쓴다.

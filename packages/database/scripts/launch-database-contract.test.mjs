@@ -162,6 +162,7 @@ test('TC-DB-06: repository launch migrations and triggers form the expected cont
       '20261217150000_bms_labor_unit_price_menu',
       '20261230100000_bms_business_code_filters',
       '20261230110000_dms_document_embeddings',
+      '20261230120000_dms_document_history_skip_scan_only',
     ],
   );
   assert.equal(triggers.length, 96);
@@ -327,4 +328,16 @@ test('TC-DB-14: cross-schema foreign keys only point from a domain schema to com
 
   const sample = `model A {\n  id Int @id\n  b B @relation(fields: [bId], references: [id])\n  bId Int\n  @@schema("pms")\n}\nmodel B {\n  id Int @id\n  @@schema("dms")\n}\n`;
   assert.deepEqual(crossSchemaRelations(sample), [{ from: 'pms.A', to: 'dms.B' }], 'parser must detect a domain-to-domain relation');
+});
+
+test('TC-DB-16: DMS document history skips scan-only updates and the migration matches the trigger file', () => {
+  const functionOf = (text) => text.slice(text.indexOf('CREATE OR REPLACE FUNCTION fn_dm_document_h_trigger()'), text.indexOf('$$ LANGUAGE plpgsql;'));
+  const triggerFile = fs.readFileSync(path.join(packageRoot, 'prisma', 'triggers', '45_dm_document_h_trigger.sql'), 'utf8');
+  const migration = fs.readFileSync(path.join(packageRoot, 'prisma', 'launch-migrations', '20261230120000_dms_document_history_skip_scan_only', 'migration.sql'), 'utf8');
+  assert.equal(functionOf(migration), functionOf(triggerFile), 'launch migration must deploy the same function as the trigger file');
+  const ignored = functionOf(triggerFile).match(/to_jsonb\(NEW\) - ARRAY\[([^\]]+)\]/u)?.[1];
+  assert.ok(ignored, 'UPDATE must compare NEW and OLD without the ignored columns');
+  const columns = ignored.split(',').map((column) => column.trim().replace(/'/gu, ''));
+  // Only timestamps no reader uses and audit columns may be ignored; business columns and last_synced_at stay recorded.
+  assert.deepEqual(columns.sort(), ['last_activity', 'last_reconciled_at', 'last_scanned_at', 'last_source', 'transaction_id', 'updated_at', 'updated_by']);
 });
