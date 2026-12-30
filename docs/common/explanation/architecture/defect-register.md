@@ -20,26 +20,26 @@
 | #4 | DMS | 높음 | Git 일괄 커밋·폐기가 문서 ACL을 우회, 작성자 임의 지정 | 닫힘 | `7c29e101`. 쓰기 권한 확인(이름 변경 원경로·삭제 포함), 작성자는 로그인 사용자 고정. 일괄 작업 시험 5건(수정 전 코드에서 4건 실패) |
 | #4-b | DMS | 중간 | Git 변경 목록·저장소 이력이 읽을 권한 없는 문서 경로·메시지 노출 | 닫힘 | `551494dc`. 변경 목록은 읽기 가능 문서만, 저장소 이력은 DMS 설정 관리자만. 12-29 화면 확인 `output/playwright/vdmssec-20261229/verify5/`(qa.viewer 403) |
 | #5 | DMS | 중간 | `.xml` 첨부 인라인 표시, 서버 API CSP 꺼짐 | 닫힘 | `7c29e101`·`2d2cedc4`. `.xml` 다운로드·첨부 sandbox CSP·서버 Helmet CSP. 웹 경유 헤더 시험 `scripts/verify-next-security-headers.test.mjs`(`CORE-SEC-03`). 브라우저 확인 12-29 |
-| #1 | PMS | 높음 | 인계 수락·거절 처리자 검사 없음 | 열림 | 재현 위치: 비공개 기록 |
-| N1 | PMS | 높음 | 프로젝트 소유자 자기 지정 | 열림 | 재현 위치: 비공개 기록 |
-| N2 | PMS | 높음 | 종료 승인 자기 승인 | 열림 | 재현 위치: 비공개 기록 |
-| R3-1 | BMS | 높음 | 담당자 조회로 다른 사용자 연락처 노출 | 진행 | 이 커밋: 영업기회 담당자 사용자 ID를 활성 사용자만 받음(생성, 담당자 변경 시). `opportunity.service.spec.ts` R3-1. 남음: 조회자(viewer)에게 담당자 연락처를 보일지 결정 대기 |
-| R4-S1 | BMS | 높음 | 계약의 원천 영업기회 레코드 권한 미검사 | 열림 | 재현 위치: 비공개 기록 |
-| R4-S2 | BMS | 중간 | 보이지 않는 실행 팀 처리 | 열림 | 재현 위치: 비공개 기록 |
-| R4-S3 | BMS | 높음 | 자료 공유·실행 팀 관리 역할 미검사 | 열림 | 재현 위치: 비공개 기록 |
-| R5-S2 | BMS | 중간 | 직인 원본 이미지 조회 범위 | 열림 | 재현 위치: 비공개 기록 |
-| R5-S4 | BMS·DMS | 중간 | 문서 추출기 자원 제한(압축 해제 크기, PDF 렌더) | 닫힘 | 이 커밋. zip 중앙 디렉터리의 해제 후 합계가 100MB를 넘으면 해제 전에 거부(`too-large`), PDF 페이지 2,500만 픽셀 초과는 렌더 생략, 견적 추출은 글자 전용(그림·렌더 없음). `src/modules/dms/file/text-extractor-limits.spec.ts`, `src/modules/bms/vendor-quote/vendor-quote-extract.service.spec.ts` |
-| R5-S5 | BMS | 중간 | 외부 AI 견적 추출 전용 속도 제한 | 닫힘 | 이 커밋. 사용자별 10분 10회(AI 호출 직전 계수, 파일 검사에서 끝난 요청은 세지 않음), 초과 시 429. 서버 프로세스 메모리 기준. `vendor-quote-extract.service.spec.ts` |
-| #3 | 서버 | 중간 | trust proxy 설정과 요청 IP 기준 속도 제한 | 열림 | |
-| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 열림 | |
+| #1 | PMS | 높음 | 인계 수락·거절 처리자 검사 없음 | 결정 대기 | 결정: 받는 사람만 수락·반려할지. 재현 위치: 비공개 기록 |
+| N1 | PMS | 높음 | 프로젝트 소유자 자기 지정 | 결정 대기 | 결정: 수정 화면 소유자 변경 허용 여부·필요 권한. 재현 위치: 비공개 기록 |
+| N2 | PMS | 높음 | 종료 승인 자기 승인 | 결정 대기 | 결정: 요청자의 자기 승인 금지·1인 프로젝트 처리. 재현 위치: 비공개 기록 |
+| R3-1 | BMS | 높음 | 담당자 조회로 다른 사용자 연락처 노출 | 진행 | `a1083357`: 영업기회 담당자 사용자 ID를 활성 사용자만 받음(생성, 담당자 변경 시). `opportunity.service.spec.ts` R3-1. 남음: 조회자(viewer)에게 담당자 연락처를 보일지 결정 대기 |
+| R4-S1 | BMS | 높음 | 계약의 원천 영업기회 레코드 권한 미검사 | 결정 대기 | 결정: 직접 연결 시 원천 영업기회에 요구할 권한. 재현 위치: 비공개 기록 |
+| R4-S2 | BMS | 중간 | 보이지 않는 실행 팀 처리 | 결정 대기 | 결정: 원천 연결 시 기존 실행 팀 해제 또는 연결 거부. 재현 위치: 비공개 기록 |
+| R4-S3 | BMS | 높음 | 자료 공유·실행 팀 관리 역할 미검사 | 결정 대기 | 결정: 공유·실행 팀 관리에 요구할 기능 권한. 재현 위치: 비공개 기록 |
+| R5-S2 | BMS | 중간 | 직인 원본 이미지 조회 범위 | 결정 대기 | 결정: 직인 조회 범위(viewer 견적 미리보기 영향). 재현 위치: 비공개 기록 |
+| R5-S4 | BMS·DMS | 중간 | 문서 추출기 자원 제한(압축 해제 크기, PDF 렌더) | 닫힘 | `a1083357`. zip 중앙 디렉터리의 해제 후 합계가 100MB를 넘으면 해제 전에 거부(`too-large`), PDF 페이지 2,500만 픽셀 초과는 렌더 생략, 견적 추출은 글자 전용(그림·렌더 없음). `src/modules/dms/file/text-extractor-limits.spec.ts`, `src/modules/bms/vendor-quote/vendor-quote-extract.service.spec.ts` |
+| R5-S5 | BMS | 중간 | 외부 AI 견적 추출 전용 속도 제한 | 닫힘 | `a1083357`. 사용자별 10분 10회(AI 호출 직전 계수, 파일 검사에서 끝난 요청은 세지 않음), 초과 시 429. 서버 프로세스 메모리 기준. `vendor-quote-extract.service.spec.ts` |
+| #3 | 서버 | 중간 | trust proxy 설정과 요청 IP 기준 속도 제한 | 결정 대기 | 결정: 프록시 hop 수·X-Forwarded-For 전달 방식 |
+| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 결정 대기 | 결정: OpenAPI 인증 여부·non-root 전환 볼륨 소유권 |
 
 ## B. 데이터 정확성
 
 | ID | 영역 | 심각도 | 설명 | 상태 | 근거 |
 |----|------|--------|------|------|------|
-| R5-W1 | BMS | 중간 | 업체 견적 품목을 원가 행에 넣을 때 금액 계산식이 달라 0원 저장 가능 | 열림 | |
-| R5-S1 | BMS | 중간 | `.xls` 견적서를 허용하지만 zip으로 읽어 항상 실패 | 닫힘 | 이 커밋. zip이 아닌 `.xls`는 SheetJS로 글자만 읽음. `text-extractor-limits.spec.ts`(BIFF 생성 파일), 견적 서비스 시험(AI 단계까지 전달) |
-| #6 | BMS | 중간 | 계약 매출 계산이 목록과 등록 화면에서 다름 | 열림 | |
+| R5-W1 | BMS | 중간 | 업체 견적 품목을 원가 행에 넣을 때 금액 계산식이 달라 0원 저장 가능 | 결정 대기 | 결정: 수량·단가 중 하나만 있을 때의 정본 계산식 |
+| R5-S1 | BMS | 중간 | `.xls` 견적서를 허용하지만 zip으로 읽어 항상 실패 | 닫힘 | `a1083357`. zip이 아닌 `.xls`는 SheetJS로 글자만 읽음. `text-extractor-limits.spec.ts`(BIFF 생성 파일), 견적 서비스 시험(AI 단계까지 전달) |
+| #6 | BMS | 중간 | 계약 매출 계산이 목록과 등록 화면에서 다름 | 결정 대기 | 결정: 목록 매출을 할인 후 금액으로 통일할지 |
 | R3-2 | BMS·PMS | 중간 | 고객 조직 키 불일치(로그인 동기화는 `2f29fbcb`에서 개선, PMS 쓰기·읽기 키 불일치 남음) | 열림 | |
 | R5-S11 | BMS | 낮음 | 업무 코드 변환이 필터 열을 남김 | 열림 | |
 
@@ -50,10 +50,10 @@
 | R5-D1 | 운영 | 중간 | DB를 지우는 로컬 실행본 활성화 도구가 git 밖(`output/checkpoints/*/activate.py`) | 열림 | |
 | R5-D2 | 운영 | 중간 | 로컬 이전 이미지 보관·관리 경로 DB 백업 문서 불일치 | 열림 | |
 | R5-D3 | 운영 | 중간 | 준운영 재설정·저장소 정리 시험이 게이트에 없음 | 열림 | |
-| R4-D7 | 서버 | 중간 | 종료 처리(shutdown hooks)·컨테이너 init 없음 | 닫힘 | 이 커밋. `app.enableShutdownHooks()`, `compose.yaml` server `init: true`. `test/architecture/core-architecture.spec.ts` R4-D7. 실행본 반영은 다음 서버 교체 때 |
-| #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | 이 커밋. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
-| #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 진행 | 이 커밋: 검색 이력 테이블 DDL 제거(마이그레이션에 이미 있음). `test/dms/search-history.service.spec.ts`. 남음: 임베딩 테이블·확장(public 스키마, 마이그레이션 없음)은 DB 마이그레이션 필요 |
-| N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | 이 커밋. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
+| R4-D7 | 서버 | 중간 | 종료 처리(shutdown hooks)·컨테이너 init 없음 | 닫힘 | `a1083357`. `app.enableShutdownHooks()`, `compose.yaml` server `init: true`. `test/architecture/core-architecture.spec.ts` R4-D7. 실행본 반영은 다음 서버 교체 때 |
+| #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | `a1083357`. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
+| #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 진행 | `a1083357`: 검색 이력 테이블 DDL 제거(마이그레이션에 이미 있음). `test/dms/search-history.service.spec.ts`. 남음: 임베딩 테이블·확장(public 스키마, 마이그레이션 없음)은 DB 마이그레이션 필요 |
+| N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
 | N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 열림 | |
 | #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`) |
 | #11 | DB | — | `apply_all_triggers.sql` 트리거 5건 누락(두 진단서 "악화") | 오판 | 마이그레이션이 직접 만드는 트리거라 빠지는 것이 맞음. 넣으면 중복 정의로 실패. 일치 시험 `packages/database/scripts/launch-database-contract.test.mjs`(`c1bc6695`) |
