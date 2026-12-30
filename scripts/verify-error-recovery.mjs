@@ -171,6 +171,23 @@ for (const header of [undefined, '3']) {
     assert.equal(error.retryAfterSeconds, header ? 3 : 7);
   });
 }
+{
+  const client = createSharedAxiosApiClient({ baseURL: 'http://error-recovery.invalid' });
+  let sent;
+  client.defaults.adapter = async config => { sent = config; return { data: { success: true, data: null }, status: 200, statusText: 'OK', headers: {}, config }; };
+  const form = new FormData();
+  form.set('file', new Blob(['quote']), 'quote.xlsx');
+  await client.post('/fixture', form);
+  check('Axios FormData upload keeps the file instead of serializing it to JSON', () => {
+    assert.ok(sent.data instanceof FormData, 'FormData must reach the adapter unchanged');
+    assert.ok(!String(sent.headers.getContentType() ?? '').includes('application/json'));
+  });
+  await client.post('/fixture', { a: 1 });
+  check('Axios JSON bodies keep the JSON content type', () => {
+    assert.equal(sent.data, '{"a":1}');
+    assert.match(String(sent.headers.getContentType()), /application\/json/);
+  });
+}
 const ts = require('typescript');
 const dmsModule = { exports: {} };
 let dmsResponse;

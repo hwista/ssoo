@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — 공용 API client의 파일 업로드 처리(결함 대장 G-09, G-08 일부)
+
+- **fix(web-auth):** 공용 API client가 `FormData` 본문이면 기본 JSON `Content-Type`을 지운다. 지우지 않으면 axios가 파일을 JSON 문자열로 바꿔 서버에 파일이 가지 않는다. B4 2단계-1에서 공용 client로 옮긴 BMS 업체 견적서 불러오기가 이 때문에 실패하는 상태였다(미배포). SNS 게시물 이미지처럼 호출마다 헤더를 지정하던 우회는 그대로 동작한다.
+- **ci(platform):** 이 회귀 검사가 들어 있는 `verify:error-recovery`를 preflight에 연결했다(약 40초). 게이트 밖 verify 스크립트 33개는 결함 대장 G-08로 이어서 정리한다.
+
 ## 2026-12-30 — DMS 문서 이력의 무변경 기록 중단·서버 빌드에서 시험 제외(결함 대장 N10·N12)
 
 - **fix(database):** `dms.dm_document_h` 트리거가 `last_scanned_at`·`last_reconciled_at`과 감사 컬럼만 바뀐 갱신은 기록하지 않는다. ACL 동기화가 주기마다 모든 문서의 확인 시각을 갱신해 이력의 약 85%가 무변경 행이었다. 업무 값이나 `last_synced_at`이 바뀌면 그대로 기록한다. launch migration `20261230120000_dms_document_history_skip_scan_only`로 함수만 교체하며 기존 이력은 지우지 않는다.

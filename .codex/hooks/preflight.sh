@@ -61,6 +61,8 @@ echo "[preflight] running: pnpm run verify:script-tests"
 pnpm run verify:script-tests
 echo "[preflight] running: pnpm run verify:test-gate-coverage"
 pnpm run verify:test-gate-coverage
+echo "[preflight] running: pnpm run verify:error-recovery"
+pnpm run verify:error-recovery
 
 echo "[preflight] running: pnpm run verify:auth-commonization:raw"
 pnpm run verify:auth-commonization:raw

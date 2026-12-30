@@ -65,6 +65,11 @@ export function createSharedAxiosApiClient({
 
   apiClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
+      // With the default JSON Content-Type, axios serializes FormData into a JSON string and the file is lost.
+      // Clearing it lets the browser send multipart/form-data with its boundary.
+      if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+        config.headers.delete('Content-Type');
+      }
       if (typeof window === 'undefined') {
         return config;
       }

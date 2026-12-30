@@ -43,7 +43,7 @@ applyTo: "packages/web-auth/**,packages/web-shell/**,packages/web-ui/**"
 
 - **web-ui**: inventory 정본 `primitive-inventory.json`(20개, 모두 platform). 원자 UI는 여기서만 정의, 앱 `components/ui`는 named re-export만(`CORE-UI-01`). `cn()` 정본(`CORE-UI-03`). 사용처 className은 배치·간격만(`CORE-UI-02`).
 - **web-shell**: 앱은 `ContentArea.tsx`에서 `defineSsooMdiPageRegistry`, `tab.store.ts`에서 `createSsooMdiActions` 호출. 서비스명 prop 분기 금지. 저수준 MDI content primitive 직접 소비 금지(`CORE-UI-04`). 오류 표면(`CORE-UI-05`), 검색 입력 의도(`CORE-UI-06`).
-- **web-auth**: 앱 adapter는 `auth.store.ts`(`createAuthStore`), `lib/api/auth.ts`(`createAuthApiAdapter`), `app/api/auth/[action]/route.ts`(`createAuthProxyPostHandler`), `app/api/_shared/serverApiProxy.ts`(`createServerApiProxyHelpers`). 인증·세션·프록시 재구현 금지(`CORE-PROH-16`).
+- **web-auth**: 앱 adapter는 `auth.store.ts`(`createAuthStore`), `lib/api/auth.ts`(`createAuthApiAdapter`), `app/api/auth/[action]/route.ts`(`createAuthProxyPostHandler`), `app/api/_shared/serverApiProxy.ts`(`createServerApiProxyHelpers`). 인증·세션·프록시 재구현 금지(`CORE-PROH-16`). 공용 API client는 `FormData` 본문의 JSON `Content-Type`을 지워 multipart로 보낸다(앱에서 헤더 지정 불필요).
 
 ## [정리 대상]
 
