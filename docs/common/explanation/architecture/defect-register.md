@@ -31,7 +31,7 @@
 | R5-S4 | BMS·DMS | 중간 | 문서 추출기 자원 제한(압축 해제 크기, PDF 렌더) | 닫힘 | `a1083357`. zip 중앙 디렉터리의 해제 후 합계가 100MB를 넘으면 해제 전에 거부(`too-large`), PDF 페이지 2,500만 픽셀 초과는 렌더 생략, 견적 추출은 글자 전용(그림·렌더 없음). `src/modules/dms/file/text-extractor-limits.spec.ts`, `src/modules/bms/vendor-quote/vendor-quote-extract.service.spec.ts` |
 | R5-S5 | BMS | 중간 | 외부 AI 견적 추출 전용 속도 제한 | 닫힘 | `a1083357`. 사용자별 10분 10회(AI 호출 직전 계수, 파일 검사에서 끝난 요청은 세지 않음), 초과 시 429. 서버 프로세스 메모리 기준. `vendor-quote-extract.service.spec.ts` |
 | #3 | 서버 | 중간 | trust proxy 설정과 요청 IP 기준 속도 제한 | 닫힘 | `9358cf07`. 리버스 프록시 없음(12-30 확인). 웹 프록시가 Next가 받은 클라이언트 주소를 X-Forwarded-For로 항상 전달, 서버는 내부망(loopback·link-local·사설) 프록시의 전달 값만 신뢰. `scripts/verify-client-ip-forwarding.test.mjs`(preflight 인증 묶음). 실행본 반영은 다음 서버·웹 교체 때 |
-| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 닫힘 | (이 커밋). 서버 프로세스를 `node`(UID 1000)로 실행: 엔트리포인트가 root로 시작해 세 runtime root·모델 캐시·SNS 이미지 경로·DMS 협업 상태 파일 소유권을 맞추고 읽을 수 없는 Git 자격 증명은 node 전용 사본으로 바꾼 뒤 `setpriv`로 권한을 내림. Git safe.directory는 system 설정. 고정 시험 `scripts/verify-server-runtime-user.test.mjs`(preflight, 변경 전 4건 실패). 현재 서버 이미지에 새 엔트리포인트를 얹어 확인(12-30): uid 1000 실행, root 소유 파일 node로 변경, 다른 UID 소유 600 secret을 사본으로 읽음, 협업 상태 파일 쓰기 가능. OpenAPI 공개는 유지하기로 결정(12-30, 스펙이 이미 공개 문서에 있음). 실행본 반영은 다음 서버 교체 때 |
+| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 닫힘 | `2ed758e0`. 서버 프로세스를 `node`(UID 1000)로 실행: 엔트리포인트가 root로 시작해 세 runtime root·모델 캐시·SNS 이미지 경로·DMS 협업 상태 파일 소유권을 맞추고 읽을 수 없는 Git 자격 증명은 node 전용 사본으로 바꾼 뒤 `setpriv`로 권한을 내림. Git safe.directory는 system 설정. 고정 시험 `scripts/verify-server-runtime-user.test.mjs`(preflight, 변경 전 4건 실패). 현재 서버 이미지에 새 엔트리포인트를 얹어 확인(12-30): uid 1000 실행, root 소유 파일 node로 변경, 다른 UID 소유 600 secret을 사본으로 읽음, 협업 상태 파일 쓰기 가능. OpenAPI 공개는 유지하기로 결정(12-30, 스펙이 이미 공개 문서에 있음). 실행본 반영은 다음 서버 교체 때 |
 
 ## B. 데이터 정확성
 
@@ -39,9 +39,9 @@
 |----|------|--------|------|------|------|
 | R5-W1 | BMS | 중간 | 업체 견적 품목을 원가 행에 넣을 때 금액 계산식이 달라 0원 저장 가능 | 닫힘 | `9358cf07`. 견적 품목은 수량·단가가 모두 있으면 그대로, 아니면 수량 1 × 단가 = 견적 금액으로 넘겨 두 화면 금액이 미리보기와 같음. `scripts/verify-bms-vendor-quote-lines.test.mjs`(preflight) |
 | R5-S1 | BMS | 중간 | `.xls` 견적서를 허용하지만 zip으로 읽어 항상 실패 | 닫힘 | `a1083357`. zip이 아닌 `.xls`는 SheetJS로 글자만 읽음. `text-extractor-limits.spec.ts`(BIFF 생성 파일), 견적 서비스 시험(AI 단계까지 전달) |
-| #6 | BMS | 중간 | 계약 매출 계산이 목록과 등록 화면에서 다름 | 오판 | 원천 목록·청구 그리드의 수량×단가 원값 합계는 9-30 기능 점검 LIST-01·02(`docs/bms/planning/2026-09-30-menu-functional-audit.md`)와 원천 동등성 명세(`docs/bms/planning/source-uiux-parity-spec.md`, 원천 화면 합계 의미 변경 금지)로 일부러 맞춘 것이고 `scripts/verify-bms-source-list.mjs`가 단언한다. 일반 작업공간·등록 화면의 할인 후 금액과 다른 것은 의도된 구분(사용자 결정 12-30). 진단이 함께 짚은 미사용 계산 함수 `getSourceContractRevenue`·`getSourceContractCost`는 (이 커밋)에서 삭제 |
+| #6 | BMS | 중간 | 계약 매출 계산이 목록과 등록 화면에서 다름 | 오판 | 원천 목록·청구 그리드의 수량×단가 원값 합계는 9-30 기능 점검 LIST-01·02(`docs/bms/planning/2026-09-30-menu-functional-audit.md`)와 원천 동등성 명세(`docs/bms/planning/source-uiux-parity-spec.md`, 원천 화면 합계 의미 변경 금지)로 일부러 맞춘 것이고 `scripts/verify-bms-source-list.mjs`가 단언한다. 일반 작업공간·등록 화면의 할인 후 금액과 다른 것은 의도된 구분(사용자 결정 12-30). 진단이 함께 짚은 미사용 계산 함수 `getSourceContractRevenue`·`getSourceContractCost`는 `2ed758e0`에서 삭제 |
 | R3-2 | BMS·PMS | 중간 | 고객 조직 키 불일치(로그인 동기화는 `2f29fbcb`에서 개선, PMS 쓰기·읽기 키 불일치 남음) | 열림 | |
-| R5-S11 | BMS | 낮음 | 업무 코드 변환이 필터 열을 남김 | 닫힘 | (이 커밋). launch migration `20261230100000_bms_business_code_filters`가 `bms_business_plan_m`·`bms_cost_plan_accounting_handoff_m`의 `business_type_filter`·`industry_line_filter`를 20261217100000과 같은 대응표로 변환, 변환 뒤 겹치는 회계 인계 활성 행은 최근 저장 행만 남김(활성 조합 유일 인덱스). 대응표 일치 시험 TC-DB-15. 일회용 DB에서 시험 행으로 변환·병합·재실행·목록 밖 사업구분 중단 확인, `pnpm db:baseline:verify` 통과(마이그레이션 39, drift 0) |
+| R5-S11 | BMS | 낮음 | 업무 코드 변환이 필터 열을 남김 | 닫힘 | `2ed758e0`. launch migration `20261230100000_bms_business_code_filters`가 `bms_business_plan_m`·`bms_cost_plan_accounting_handoff_m`의 `business_type_filter`·`industry_line_filter`를 20261217100000과 같은 대응표로 변환, 변환 뒤 겹치는 회계 인계 활성 행은 최근 저장 행만 남김(활성 조합 유일 인덱스). 대응표 일치 시험 TC-DB-15. 일회용 DB에서 시험 행으로 변환·병합·재실행·목록 밖 사업구분 중단 확인, `pnpm db:baseline:verify` 통과(마이그레이션 39, drift 0) |
 
 ## C. 운영
 
@@ -52,7 +52,7 @@
 | R5-D3 | 운영 | 중간 | 준운영 재설정·저장소 정리 시험이 게이트에 없음 | 열림 | |
 | R4-D7 | 서버 | 중간 | 종료 처리(shutdown hooks)·컨테이너 init 없음 | 닫힘 | `a1083357`. `app.enableShutdownHooks()`, `compose.yaml` server `init: true`. `test/architecture/core-architecture.spec.ts` R4-D7. 실행본 반영은 다음 서버 교체 때 |
 | #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | `a1083357`. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
-| #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 닫힘 | `a1083357`: 검색 이력 테이블 DDL 제거. (이 커밋): 임베딩 테이블·인덱스를 launch migration `20261230110000_dms_document_embeddings`(IF NOT EXISTS, 기존 정의와 같음)로 옮기고 서버는 테이블 존재만 확인, 없으면 키워드 검색. `test/dms/search-vector-store.spec.ts`(변경 전 코드는 DDL을 실행해 실패). 서버 코드에 남은 실행 중 DDL 0건 |
+| #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 닫힘 | `a1083357`: 검색 이력 테이블 DDL 제거. `2ed758e0`: 임베딩 테이블·인덱스를 launch migration `20261230110000_dms_document_embeddings`(IF NOT EXISTS, 기존 정의와 같음)로 옮기고 서버는 테이블 존재만 확인, 없으면 키워드 검색. `test/dms/search-vector-store.spec.ts`(변경 전 코드는 DDL을 실행해 실패). 서버 코드에 남은 실행 중 DDL 0건 |
 | N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
 | N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 열림 | |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
