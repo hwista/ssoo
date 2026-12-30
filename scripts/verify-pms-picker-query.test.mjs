@@ -26,10 +26,24 @@ function declaration(path, name, predicate) {
   assert.ok(node, `Actual declaration missing: ${path}#${name}`);
   return { ast, node };
 }
+// Relative DTO imports (shared limits such as PMS_LIST_MAX_LIMIT) load only the
+// imported file's top-level constants; packages resolve from the server.
+function dtoRequire(fromPath) {
+  return specifier => {
+    if (!specifier.startsWith('.')) return serverRequire(specifier);
+    const target = new URL(specifier.replace(/\.js$/u, '.ts'), new URL(fromPath, root));
+    const targetPath = target.href.slice(root.href.length);
+    const text = read(targetPath);
+    const ast = ts.createSourceFile(targetPath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const constants = ast.statements.filter(ts.isVariableStatement).map(item => item.getText(ast)).join('\n');
+    return compile(constants, serverRequire);
+  };
+}
 function loadDto(path, name) {
   const { ast, node } = declaration(path, name, ts.isClassDeclaration);
   const imports = ast.statements.filter(ts.isImportDeclaration).map(item => item.getText(ast)).join('\n');
-  return compile(imports + '\n' + node.getText(ast), serverRequire)[name];
+  const constants = ast.statements.filter(ts.isVariableStatement).map(item => item.getText(ast)).join('\n');
+  return compile(imports + '\n' + constants + '\n' + node.getText(ast), dtoRequire(path))[name];
 }
 const CustomerQuery = loadDto('apps/server/src/modules/pms/customer/dto/customer.dto.ts', 'FindCustomersDto');
 const MasterQuery = loadDto('apps/server/src/modules/pms/master/dto/master.dto.ts', 'FindMasterItemsDto');
@@ -98,5 +112,14 @@ test('blank search remains omitted on the wire for customer and all Master kinds
     const params = wireParams(calls[0].params);
     assert.equal(Object.hasOwn(params, 'search'), false);
     assert.deepEqual(errors(kind === 'customers' ? CustomerQuery : MasterQuery, params), []);
+  }
+});
+test('customer and Master server DTOs cap limit at 100 (defect register N9)', () => {
+  for (const Query of [CustomerQuery, MasterQuery]) {
+    assert.deepEqual(errors(Query, { page: 1, limit: 100 }), []);
+    const rejected = errors(Query, { page: 1, limit: 101 });
+    assert.equal(rejected.length, 1);
+    assert.equal(rejected[0].property, 'limit');
+    assert.ok(rejected[0].constraints.max);
   }
 });

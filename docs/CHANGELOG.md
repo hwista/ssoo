@@ -6,6 +6,7 @@
 - **fix(database):** launch migration `20261230100000_bms_business_code_filters`가 BMS 사업계획·회계 인계에 저장된 사업구분·계열 필터를 확정 코드값으로 바꾼다(겹치는 회계 인계 활성 행은 최근 행만 남김). 대응표 일치 시험 TC-DB-15.
 - **fix(database,server):** DMS 임베딩 테이블을 launch migration `20261230110000_dms_document_embeddings`로 만들고, 서버는 기동 중 DDL 없이 테이블 존재만 확인한다.
 - #6(원천 목록 합계)은 원천 동등성 확정(9-30 LIST-01·02)에 따른 의도된 동작이라 오판으로 닫았다. 함께 짚은 미사용 계산 함수 2개를 지웠다.
+- **test(server):** N9의 PMS 목록 상한 상수 때문에 깨졌던 PMS 선택 조회 시험(`verify:pms-picker-query`)을 고치고 상한 시험을 더했다. 이 시험은 조건부 push 검사에만 있어 커밋 때 드러나지 않았으므로 preflight에 연결했다.
 - 새로 발견: SNS 이미지 기본 저장 경로가 컨테이너 안이라 서버 교체 때 사라짐(N11), 서버 시험 108개가 `src/`에 있어 빌드 결과에 포함(N12).
 
 ## 2026-12-30 — 권한·데이터 결함 수정(결함 대장 #1·N1·N2·R4-S1·R4-S2·R4-S3·R5-S2·R5-W1·#3)

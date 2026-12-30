@@ -53,7 +53,7 @@
 | R4-D7 | 서버 | 중간 | 종료 처리(shutdown hooks)·컨테이너 init 없음 | 닫힘 | `a1083357`. `app.enableShutdownHooks()`, `compose.yaml` server `init: true`. `test/architecture/core-architecture.spec.ts` R4-D7. 실행본 반영은 다음 서버 교체 때 |
 | #8 | 서버 | 중간 | 5xx·보안 이벤트 로그 없음 | 닫힘 | `a1083357`. 전역 예외 필터가 5xx를 비밀값을 가린 메시지·스택과 함께 error, 403·429를 warn으로 남김(메서드·경로·userId). `src/common/filters/http-exception.filter.spec.ts` #8 |
 | #10 | DMS | 중간 | 실행 중 테이블 생성(DDL) | 닫힘 | `a1083357`: 검색 이력 테이블 DDL 제거. `2ed758e0`: 임베딩 테이블·인덱스를 launch migration `20261230110000_dms_document_embeddings`(IF NOT EXISTS, 기존 정의와 같음)로 옮기고 서버는 테이블 존재만 확인, 없으면 키워드 검색. `test/dms/search-vector-store.spec.ts`(변경 전 코드는 DDL을 실행해 실패). 서버 코드에 남은 실행 중 DDL 0건 |
-| N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
+| N9 | 서버 | 낮음 | 목록 limit 상한 없음 | 닫힘 | `a1083357`. 시험 `scripts/verify-pms-picker-query.test.mjs`가 상수를 읽지 못해 깨졌던 것을 12-30 실행본 교체 플랫폼 검사에서 발견해 고치고 상한 시험(100 통과·101 거부) 추가, preflight에 연결. PMS 고객·기준정보 목록 page·limit 양의 정수, limit 최대 100(화면 최대 요청 100). BMS 고객은 서비스에서 이미 상한. `test/architecture/list-limit.spec.ts` |
 | N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 열림 | |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
 | N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 열림 | 12-30 발견. 시험 위치 규칙 정리는 P3 때 |
