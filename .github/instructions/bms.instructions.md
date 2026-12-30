@@ -59,11 +59,12 @@ pages → hooks/queries → lib/api/endpoints → lib/api/client (공용 axios, 
 - 호출 함수는 `lib/api/endpoints/*.ts`에 두고 `bmsRequest`(`lib/api/client.ts`)로 서버 응답 봉투(`{ success, data }`)를 푼다.
 - 토큰 주입·401 세션 복원·재시도·오류 문구 정리는 공용 클라이언트(`createSharedAxiosApiClient`, `@ssoo/web-auth`)가 맡는다. 화면에서 `Authorization`을 넣거나 `/api`를 직접 `fetch`하지 않는다. lint가 막는다(`packages/eslint-config/core-rules.mjs` `WEB_CLIENT_RESTRICTED_SYNTAX`).
 - BMS는 다른 앱과 달리 같은 출처 프록시를 거친다. 프록시 route가 `X-SSOO-App: bms` 헤더와 파일·스트림 응답 전달을 맡기 때문이다. 업무 로직·권한 판정은 서버가 소유하고 route는 전달만 한다.
-- 경합 방지 상태 처리가 촘촘한 큰 화면(예: 고객)은 먼저 호출 경로만 엔드포인트로 옮기고 상태 처리는 유지한다. Query 전환은 화면별로 따로 판단한다.
+- 경합 방지 상태 처리가 촘촘한 큰 화면(예: 고객, 영업기회)은 먼저 호출 경로만 엔드포인트로 옮기고 상태 처리는 유지한다. Query 전환은 화면별로 따로 판단한다.
+- 파일 응답(DOCX·이미지)은 `bmsDownload`(`lib/api/client.ts`) 또는 `apiClient`의 `responseType`으로 받는다. 업로드는 `FormData`를 그대로 넘기면 공용 클라이언트가 multipart로 보낸다.
 - 변경 후 다시 조회는 Query 무효화(`invalidateQueries`)로 한다. 같은 QueryClient를 쓰는 모든 탭에 반영된다.
 - 사용자가 바뀌면 `useBmsUserScopeQueryCacheReset`(`lib/user-scope.ts`)이 조회 캐시를 비운다.
 - 화면 여러 곳이 비교하는 세션 키(`authorizationKey`)는 지금처럼 현재 토큰을 쓴다. 조회 결과는 토큰 갱신으로 다시 읽지 않고, 같은 결과를 새 토큰으로 다시 알린다(`BusinessOrganizationField`).
-- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건·27개 파일 → 공통 lib·컴포넌트 전환 뒤 149건·20개 파일, 고객 전환 뒤 138건·18개 파일). 도메인별로 전환하면서 줄인다.
+- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건·27개 파일 → 공통 lib·컴포넌트 전환 뒤 149건·20개 파일, 고객 전환 뒤 138건·18개 파일, 영업기회·견적 설정 전환 뒤 89건·15개 파일). 도메인별로 전환하면서 줄인다.
 
 ---
 

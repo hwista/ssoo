@@ -22,3 +22,19 @@ export async function bmsRequest<T>(config: AxiosRequestConfig, fallbackMessage:
   }
   return response.data.data;
 }
+
+export interface BmsDownloadedFile {
+  blob: Blob;
+  contentType: string;
+  contentDisposition: string;
+}
+
+/** 파일 응답(DOCX 등)을 받는다. 오류 응답의 JSON 본문은 공용 클라이언트가 읽어 서버 문구를 살린다. */
+export async function bmsDownload(config: AxiosRequestConfig): Promise<BmsDownloadedFile> {
+  const response = await apiClient.request<Blob>({ ...config, responseType: 'blob' });
+  return {
+    blob: response.data,
+    contentType: String(response.headers['content-type'] ?? ''),
+    contentDisposition: String(response.headers['content-disposition'] ?? ''),
+  };
+}

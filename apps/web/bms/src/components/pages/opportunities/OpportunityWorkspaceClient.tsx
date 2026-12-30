@@ -17,7 +17,8 @@ import { getSourceOpportunityRevenue, getSourceOpportunityCost, formatSourceList
 
 import { BMS_HOME_ENTRY, BMS_OPPORTUNITY_WORKSPACE_PATH, BMS_OPPORTUNITY_WORKSPACE_TITLE } from '@/lib/bmsNavigation';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { dashboardApi, opportunitiesApi } from '@/lib/api/endpoints/opportunities';
+import { quoteSellerProfileApi } from '@/lib/api/endpoints/quoteSellerProfile';
 
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,8 +48,6 @@ import Link from 'next/link';
 import type {
   BmsOpportunity,
   BmsOpportunityAccessSnapshot,
-  BmsOpportunityContractConversionResponse,
-  BmsOpportunityDeleteResult,
   BmsDashboardResponse,
   BmsOpportunityDiscountType,
   BmsOpportunityGlobalAccessSnapshot,
@@ -65,7 +64,6 @@ import type {
   BmsOpportunityStatus,
   BmsQuotePreviewLine,
   BmsQuoteDmsDocumentDraft,
-  BmsQuoteDmsDocumentLifecycleExecutionResult,
   BmsQuoteDmsDocumentPreview,
   BmsQuotePreviewOwnerContactStatus,
   BmsQuotePreviewSellerInfoStatus,
@@ -548,19 +546,6 @@ interface OpportunityDraft {
   costLines: OpportunityDraftLine[];
 }
 
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
-
 function buildHref(
   query: OpportunityWorkspaceQuery,
   patch: Partial<Record<'search' | 'status' | 'sourceStatus' | 'sort' | 'selected' | 'sourceSurface' | 'create', string>>,
@@ -586,7 +571,7 @@ function buildApiHref(query: Pick<OpportunityWorkspaceQuery, 'search' | 'status'
   if (query.sourceStatus && query.sourceStatus !== 'all') params.set('sourceStatus', query.sourceStatus);
   if (query.sort && query.sort !== 'customer-asc') params.set('sort', query.sort);
   const suffix = params.toString();
-  return suffix ? `/api/bms/opportunities?${suffix}` : '/api/bms/opportunities';
+  return suffix ? `/bms/opportunities?${suffix}` : '/bms/opportunities';
 }
 
 function createDraftLine(kind: OpportunityDraftLineKind, seed?: Partial<OpportunityDraftLine>): OpportunityDraftLine {
@@ -903,14 +888,6 @@ function toUpsertPayload(draft: OpportunityDraft): BmsOpportunityUpsertRequest {
   };
 }
 
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return 'BMS 영업기회 저장 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || 'BMS 영업기회 저장 중 오류가 발생했습니다.';
-}
-
 const QUOTE_SELLER_IMAGES = {
   ci: { label: '공급자 CI 이미지' },
   seal: { label: '공급자 직인 이미지' },
@@ -918,23 +895,17 @@ const QUOTE_SELLER_IMAGES = {
 
 async function fetchQuoteSellerImageDataUrl(
   kind: keyof typeof QUOTE_SELLER_IMAGES,
-  accessToken: string,
   signal: AbortSignal,
 ): Promise<string> {
   const { label } = QUOTE_SELLER_IMAGES[kind];
-  const response = await fetch(`/api/bms/quote-seller-profile/${kind}`, {
-    cache: 'no-store',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    signal,
-  });
-  if (!response.ok) {
+  const image = await quoteSellerProfileApi.image(kind, signal).catch(() => {
     throw new Error(`설정된 ${label}를 불러오지 못했습니다. 견적 설정을 확인하세요.`);
-  }
-  const contentType = response.headers.get('content-type')?.split(';', 1)[0]?.trim() ?? '';
+  });
+  const { contentType } = image;
   if (!/^image\/(?:png|jpeg|gif|webp)$/.test(contentType)) {
     throw new Error(`설정된 ${label} 형식이 올바르지 않습니다.`);
   }
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(image.bytes);
   let binary = '';
   for (let offset = 0; offset < bytes.length; offset += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
@@ -945,7 +916,6 @@ async function fetchQuoteSellerImageDataUrl(
 /** 인쇄 창과 DMS 문서에서도 보이도록 저장소 참조로 된 CI·직인 이미지를 data URL 로 바꿔 넣는다. */
 async function hydrateQuotePreviewImages(
   preview: BmsOpportunityQuotePreview,
-  accessToken: string,
   signal: AbortSignal,
 ): Promise<BmsOpportunityQuotePreview> {
   const sellerProfile = preview.party.sellerProfile;
@@ -953,10 +923,10 @@ async function hydrateQuotePreviewImages(
   const needsFetch = (storageRef: string | undefined) => Boolean(storageRef?.trim()) && !/^(?:data:image\/|https?:\/\/|\/)/i.test(storageRef?.trim() ?? '');
   const [ciDataUrl, sealDataUrl] = await Promise.all([
     sellerProfile.ciStatus === 'configured' && needsFetch(sellerProfile.ciStorageRef)
-      ? fetchQuoteSellerImageDataUrl('ci', accessToken, signal)
+      ? fetchQuoteSellerImageDataUrl('ci', signal)
       : undefined,
     needsFetch(sellerProfile.sealStorageRef)
-      ? fetchQuoteSellerImageDataUrl('seal', accessToken, signal)
+      ? fetchQuoteSellerImageDataUrl('seal', signal)
       : undefined,
   ]);
   if (!ciDataUrl && !sealDataUrl) return preview;
@@ -1182,15 +1152,11 @@ export function OpportunityWorkspaceClient({
       && dashboardContext.current.accessToken === accessToken;
     setDashboardReadState({ scope: dashboardScope, activation: dashboardActivation, token: accessToken, status: 'loading' });
     try {
-      const response = await fetch('/api/bms/dashboard', {
-        cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsDashboardResponse> | BackendErrorResponse | null;
+      const data = await dashboardApi.get(signal);
       if (!isCurrent()) return null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      setDashboardSnapshot({ scope: dashboardScope, data: payload.data, source: 'get', token: accessToken });
+      setDashboardSnapshot({ scope: dashboardScope, data, source: 'get', token: accessToken });
       setDashboardReadState({ scope: dashboardScope, activation: dashboardActivation, token: accessToken, status: 'ready' });
-      return payload.data;
+      return data;
     } catch (error) {
       if (!isCurrent()) return null;
       setDashboardReadState({ scope: dashboardScope, activation: dashboardActivation, token: accessToken, status: 'error',
@@ -1213,18 +1179,10 @@ export function OpportunityWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityListResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const listData = await opportunitiesApi.list(apiHref, signal);
       if (!isCurrent()) return null;
       const deletedId = deletedScopeRef.current === listContext.current.scope ? deletedOpportunityIdRef.current : null;
-      const nextData = deletedId ? { ...payload.data, items: payload.data.items.filter(item => item.id !== deletedId) } : payload.data;
+      const nextData = deletedId ? { ...listData, items: listData.items.filter(item => item.id !== deletedId) } : listData;
       setCurrentData(nextData);
       setAcceptedList({ requestId, href: apiHref, token: accessToken, data: nextData });
       return nextData;
@@ -1297,24 +1255,12 @@ export function OpportunityWorkspaceClient({
     const normalizedSearch = searchText.trim();
     ownerLookupLastSearch.current = normalizedSearch;
     setSubmittedOwnerLookupSearch(normalizedSearch);
-    const params = new URLSearchParams({ limit: '50' });
-    if (normalizedSearch) params.set('search', normalizedSearch);
     setOwnerLookupReadScope(ownerLookupScope);
     setIsOwnerLookupLoading(true);
     setOwnerLookupError(null);
     try {
-      const response = await fetch(`/api/bms/opportunities/owners/lookup?${params.toString()}`, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${context.accessToken}` },
-        signal: operation.controller.signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityOwnerLookupItem[]> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw new Error(payload?.success === false
-          ? payload.error?.message || payload.message || 'BMS 담당자 후보 조회에 실패했습니다.'
-          : 'BMS 담당자 후보 조회에 실패했습니다.');
-      }
-      if (owns()) setOwnerLookupItems(payload.data);
+      const candidates = await opportunitiesApi.ownerCandidates(normalizedSearch, operation.controller.signal);
+      if (owns()) setOwnerLookupItems(candidates);
     } catch (error) {
       if (owns()) {
         setOwnerLookupItems([]);
@@ -1376,16 +1322,8 @@ export function OpportunityWorkspaceClient({
     setGlobalAccessError(null);
     void (async () => {
       try {
-        const response = await fetch('/api/bms/opportunities/access', {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityGlobalAccessSnapshot> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (!abortController.signal.aborted) setGlobalAccess(payload.data);
+        const snapshot = await opportunitiesApi.globalAccess(abortController.signal);
+        if (!abortController.signal.aborted) setGlobalAccess(snapshot);
       } catch (error) {
         if (abortController.signal.aborted) {
           return;
@@ -1538,17 +1476,9 @@ export function OpportunityWorkspaceClient({
     setIsSelectedDetailLoading(true);
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(query.selected)}`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunity> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (payload.data.id !== query.selected) throw new Error('요청한 영업기회와 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
-        if (!abortController.signal.aborted) setSelectedDetail(payload.data);
+        const detail = await opportunitiesApi.get(query.selected, abortController.signal);
+        if (detail.id !== query.selected) throw new Error('요청한 영업기회와 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
+        if (!abortController.signal.aborted) setSelectedDetail(detail);
       } catch (error) {
         if (abortController.signal.aborted) {
           return;
@@ -1575,16 +1505,8 @@ export function OpportunityWorkspaceClient({
     setAccessError(null);
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(selected.id)}/access`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityAccessSnapshot> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (!abortController.signal.aborted) setOpportunityAccess(payload.data);
+        const snapshot = await opportunitiesApi.access(selected.id, abortController.signal);
+        if (!abortController.signal.aborted) setOpportunityAccess(snapshot);
       } catch (error) {
         if (abortController.signal.aborted) {
           return;
@@ -1614,16 +1536,7 @@ export function OpportunityWorkspaceClient({
     setVersionError(null);
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(selected.id)}/versions`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityVersionListResponse> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        setVersionData(payload.data);
+        setVersionData(await opportunitiesApi.versions(selected.id, abortController.signal));
       } catch (error) {
         if (abortController.signal.aborted) {
           return;
@@ -1652,16 +1565,7 @@ export function OpportunityWorkspaceClient({
     setHistoryError(null);
     void (async () => {
       try {
-        const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(selected.id)}/history`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: abortController.signal,
-        });
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityHistoryListResponse> | BackendErrorResponse | null;
-        if (!response.ok || payload?.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        setHistoryData(payload.data);
+        setHistoryData(await opportunitiesApi.history(selected.id, abortController.signal));
       } catch (error) {
         if (abortController.signal.aborted) {
           return;
@@ -1688,14 +1592,10 @@ export function OpportunityWorkspaceClient({
     setQuoteLoadedKey(null);
     setQuoteReadError(null);
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(context.targetId)}/quote-preview`, {
-        cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityQuotePreview> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      const preview = await opportunitiesApi.quotePreview(context.targetId, signal);
       if (!isCurrent()) return null;
-      if (payload.data.workflow.sourceOpportunityId !== context.targetId) throw new Error('요청한 영업기회의 견적 후보인지 확인하지 못했습니다.');
-      const hydrated = await hydrateQuotePreviewImages(payload.data, accessToken, signal ?? new AbortController().signal);
+      if (preview.workflow.sourceOpportunityId !== context.targetId) throw new Error('요청한 영업기회의 견적 후보인지 확인하지 못했습니다.');
+      const hydrated = await hydrateQuotePreviewImages(preview, signal ?? new AbortController().signal);
       if (!isCurrent()) return null;
       setQuotePreviewState({ scope: context.scope, targetId: context.targetId, data: hydrated });
       setQuoteLoadedKey(context.key);
@@ -1950,23 +1850,10 @@ export function OpportunityWorkspaceClient({
     setSaveError(null);
     setWorkflowError(null);
     try {
-      const targetPath = editorMode === 'edit' && draft.id
-        ? `/api/bms/opportunities/${encodeURIComponent(draft.id)}`
-        : '/api/bms/opportunities';
-      const response = await fetch(targetPath, {
-        method: editorMode === 'edit' ? 'PUT' : 'POST',
-        cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        },
-        body: JSON.stringify(toUpsertPayload(draft)),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunity> | BackendErrorResponse | null;
+      const body = toUpsertPayload(draft);
+      const saved = editorMode === 'edit' && draft.id ? await opportunitiesApi.update(draft.id, body) : await opportunitiesApi.create(body);
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: saved };
       owner.accepted = true;
       notifyOpportunitiesChanged();
       ssooToast.success(`${payload.data.opportunityName} 영업기회를 ${editorMode === 'create' ? '등록' : '저장'}했습니다.`);
@@ -2035,23 +1922,14 @@ export function OpportunityWorkspaceClient({
         : { title: '연결 계약을 회수할까요?', description: `연결 계약 ${item.contractCode ?? ''}을 비활성화합니다. 영업기회 확정은 유지하며 차수 추가와 계약 재전환이 가능해집니다.`, confirmLabel: '연결 계약 회수', destructive: true };
     if (!await confirmOpportunityAction(item, 'canConfirmOpportunity', confirmation, false, owner)) return;
     if (!ownsWorkflowCompletion(owner)) { finishWorkflow(owner); return; }
-    const requestToken = saveContext.current.accessToken;
 
     setWorkflowSavingScope(owner.scope);
     setWorkflowError(null);
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/${action}`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: requestToken ? { Authorization: `Bearer ${requestToken}` } : undefined,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunity> | BackendErrorResponse | null;
+      const changed = await opportunitiesApi.runWorkflow(item.id, action);
       if (!ownsWorkflowCompletion(owner)) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
 
-      await completeWorkflowSelection(owner, payload.data, true);
+      await completeWorkflowSelection(owner, changed, true);
     } catch (error) {
       if (!ownsWorkflowCompletion(owner)) return;
       setWorkflowErrorState({ scope: owner.scope, message: error instanceof Error ? error.message : 'BMS 영업기회 상태 변경 중 오류가 발생했습니다.' });
@@ -2063,22 +1941,13 @@ export function OpportunityWorkspaceClient({
     const owner: OpportunityWorkflowOwner = { scope: saveScope, targetId: item.id, accepted: false };
     if (!await confirmOpportunityAction(item, 'canAddVersion', { title: '새 차수를 추가할까요?', description: `${item.version}차수를 기반으로 ${item.version + 1}차수를 생성합니다. 이전 차수는 조회만 가능합니다.`, confirmLabel: '차수 추가' }, false, owner)) return;
     if (!ownsWorkflowCompletion(owner)) { finishWorkflow(owner); return; }
-    const requestToken = saveContext.current.accessToken;
     setWorkflowSavingScope(owner.scope);
     setWorkflowError(null);
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/versions`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: requestToken ? { Authorization: `Bearer ${requestToken}` } : undefined,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunity> | BackendErrorResponse | null;
+      const created = await opportunitiesApi.addVersion(item.id);
       if (!ownsWorkflowCompletion(owner)) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
 
-      await completeWorkflowSelection(owner, payload.data, true);
+      await completeWorkflowSelection(owner, created, true);
     } catch (error) {
       if (!ownsWorkflowCompletion(owner)) return;
       setWorkflowErrorState({ scope: owner.scope, message: error instanceof Error ? error.message : 'BMS 영업기회 차수 추가 중 오류가 발생했습니다.' });
@@ -2090,26 +1959,13 @@ export function OpportunityWorkspaceClient({
     const owner: OpportunityWorkflowOwner = { scope: saveScope, targetId: item.id, accepted: false };
     if (!await confirmOpportunityAction(item, 'canConfirmOpportunity', { title: '계약을 생성할까요?', description: '확정된 영업기회의 매출·원가를 계약으로 전달합니다. 생성한 계약에서 청구계획과 WBS를 검토해 주세요.', confirmLabel: '계약 생성' }, false, owner)) return;
     if (!ownsWorkflowCompletion(owner)) { finishWorkflow(owner); return; }
-    const requestToken = saveContext.current.accessToken;
     setWorkflowSavingScope(owner.scope);
     setWorkflowError(null);
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/convert-contract`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(requestToken ? { Authorization: `Bearer ${requestToken}` } : {}),
-        },
-        body: JSON.stringify({}),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityContractConversionResponse> | BackendErrorResponse | null;
+      const converted = await opportunitiesApi.convertToContract(item.id);
       if (!ownsWorkflowCompletion(owner)) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
 
-      await completeWorkflowSelection(owner, payload.data.opportunity, false);
+      await completeWorkflowSelection(owner, converted.opportunity, false);
     } catch (error) {
       if (!ownsWorkflowCompletion(owner)) return;
       setWorkflowErrorState({ scope: owner.scope, message: error instanceof Error ? error.message : 'BMS 영업기회 계약 전환 중 오류가 발생했습니다.' });
@@ -2121,21 +1977,12 @@ export function OpportunityWorkspaceClient({
     const owner: OpportunityWorkflowOwner = { scope: saveScope, targetId: item.id, accepted: false };
     if (!await confirmOpportunityAction(item, 'canEditOpportunity', { title: '영업기회를 삭제할까요?', description: `${item.version}차수 영업기회를 삭제합니다.`, confirmLabel: '영업기회 삭제', destructive: true }, true, owner)) return;
     if (!ownsWorkflowCompletion(owner)) { finishWorkflow(owner); return; }
-    const requestToken = saveContext.current.accessToken;
     setWorkflowSavingScope(owner.scope);
     setWorkflowError(null);
     let responseMismatch = false;
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}`, {
-        method: 'DELETE',
-        cache: 'no-store',
-        headers: requestToken ? { Authorization: `Bearer ${requestToken}` } : undefined,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityDeleteResult> | BackendErrorResponse | null;
+      const payload = { data: await opportunitiesApi.remove(item.id) };
       if (!ownsWorkflowCompletion(owner)) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
       if (payload.data.deletedOpportunityId !== item.id || payload.data.groupId !== item.groupId || payload.data.deletedVersion !== item.version) {
         responseMismatch = true;
         throw new Error('삭제 응답의 대상을 확인하지 못했습니다. 다시 삭제하지 말고 영업기회를 다시 조회해 주세요.');
@@ -2221,11 +2068,7 @@ export function OpportunityWorkspaceClient({
     const owner = beginQuote(item, 'workflow');
     if (!owner) return null;
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/quote-workflow`, {
-        method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saveContext.current.accessToken}` }, body: JSON.stringify(request),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityQuotePreview> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      const payload = { data: await opportunitiesApi.saveQuoteWorkflow(item.id, request) };
       if (!ownsQuoteCompletion(owner)) return null;
       if (payload.data.workflow.sourceOpportunityId !== item.id) throw new Error('저장 결과의 영업기회를 확인하지 못했습니다. 견적 후보를 다시 조회해 주세요.');
       if (!acceptQuoteResult(owner, payload.data)) return null;
@@ -2243,12 +2086,7 @@ export function OpportunityWorkspaceClient({
     const owner = beginQuote(item, 'draft', templateKey);
     if (!owner) return null;
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/quote-dms-document-draft`, {
-        method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saveContext.current.accessToken}` },
-        body: JSON.stringify({ templateKey, memo: 'BMS 견적 후보 기반 DMS markdown 초안 저장' }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsQuoteDmsDocumentDraft> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      const payload = { data: await opportunitiesApi.createQuoteDmsDraft(item.id, templateKey) };
       if (!ownsQuoteCompletion(owner)) return null;
       if (payload.data.opportunityId !== item.id || payload.data.preview.opportunityId !== item.id) throw new Error('초안 저장 결과의 영업기회를 확인하지 못했습니다. 견적 후보를 다시 조회해 주세요.');
       const current = quoteAdmission.current.preview;
@@ -2272,12 +2110,7 @@ export function OpportunityWorkspaceClient({
     const owner = beginQuote(item, 'execute');
     if (!owner) return;
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/quote-dms-document-lifecycle-execution`, {
-        method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${saveContext.current.accessToken}` },
-        body: JSON.stringify({ memo: 'BMS 견적 handoff 기반 DMS artifact 실행' }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsQuoteDmsDocumentLifecycleExecutionResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      const payload = { data: await opportunitiesApi.executeQuoteDmsLifecycle(item.id) };
       if (!ownsQuoteCompletion(owner)) return;
       if (payload.data.opportunityId !== item.id || payload.data.preview.opportunityId !== item.id) throw new Error('산출 결과의 영업기회를 확인하지 못했습니다. 견적 후보를 다시 조회해 주세요.');
       const current = quoteAdmission.current.preview;
@@ -3045,7 +2878,6 @@ function OpportunityTable({
   sourceCompatible?: boolean;
   onOpenDetail?: (id: string) => void;
 }) {
-  const accessToken = useAuthStore((state) => state.accessToken);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [versionsByGroup, setVersionsByGroup] = useState<Record<string, BmsOpportunityVersionSummary[]>>({});
   const [loadingGroups, setLoadingGroups] = useState<Record<string, boolean>>({});
@@ -3065,14 +2897,7 @@ function OpportunityTable({
     setLoadingGroups((current) => ({ ...current, [item.groupId]: true }));
     setVersionErrors((current) => ({ ...current, [item.groupId]: '' }));
     try {
-      const response = await fetch(`/api/bms/opportunities/${encodeURIComponent(item.id)}/versions`, {
-        cache: 'no-store',
-        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityVersionListResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await opportunitiesApi.versions(item.id) };
       setVersionsByGroup((current) => ({
         ...current,
         [item.groupId]: payload.data.versions

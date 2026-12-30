@@ -548,14 +548,17 @@ assertIncludes(opportunityDto, 'BMS_OPPORTUNITY_DISCOUNT_TYPES', 'BMS opportunit
 
 const opportunityWorkspace = readText('apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
 assertIncludes(opportunityWorkspace, 'const deleteOpportunity = async', 'BMS opportunity workspace must expose deletion workflow');
-assertIncludes(opportunityWorkspace, "method: 'DELETE'", 'BMS opportunity workspace must call the deletion API');
+assertIncludes(opportunityWorkspace, 'opportunitiesApi.remove(', 'BMS opportunity workspace must call the deletion API');
+const opportunityEndpoints = readText('apps/web/bms/src/lib/api/endpoints/opportunities.ts');
+assertIncludes(opportunityEndpoints, "remove: (id: string) => bmsRequest<BmsOpportunityDeleteResult>({ url: opportunityPath(id), method: 'DELETE' }", 'BMS opportunity deletion must use the DELETE endpoint');
 assertIncludes(opportunityWorkspace, 'deletedOpportunityIdRef', 'BMS opportunity deletion must suppress stale detail reloads for the deleted id');
 assertNotIncludes(opportunityWorkspace, '삭제 API 연결 후 활성화됩니다.', 'BMS opportunity deletion must not remain a disabled placeholder');
 assertIncludes(opportunityWorkspace, 'openQuotePrintPreview', 'BMS opportunity workspace must expose the source quote print workflow');
 assertIncludes(opportunityWorkspace, 'onclick="window.print()"', 'BMS quote print preview must support browser print/PDF saving');
 assertIncludes(opportunityWorkspace, '인쇄 / PDF 저장', 'BMS quote preview must expose a user-visible print/PDF action');
 assertIncludes(opportunityWorkspace, 'hydrateQuotePreviewImages', 'BMS quote preview must hydrate seller CI and seal through an authenticated binary request');
-assertIncludes(opportunityWorkspace, "headers: { Authorization: `Bearer ${accessToken}` }", 'BMS quote CI hydration must forward the bearer token');
+assertIncludes(opportunityWorkspace, 'quoteSellerProfileApi.image(kind, signal)', 'BMS quote CI hydration must fetch seller images through the authenticated shared client');
+assertIncludes(readText('apps/web/bms/src/lib/api/endpoints/quoteSellerProfile.ts'), "apiClient.request<ArrayBuffer>({ url: `${BASE}/${kind}`, method: 'GET', responseType: 'arraybuffer', signal })", 'BMS seller image reads must use the shared client that injects the bearer token');
 
 const contractService = readText('apps/server/src/modules/bms/contract/contract.service.ts');
 assertIncludes(contractService, 'createDmsDocumentDraft', 'BMS contract DMS draft handoff must be implemented');

@@ -7,33 +7,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, ExternalLink, FileCheck2, RefreshCw, Search } from 'lucide-react';
 import type {
   BmsOpportunity,
-  BmsOpportunityContractDocumentDraftResult,
-  BmsOpportunityContractDocumentLifecycleExecutionResult,
   BmsOpportunityContractDocumentPreview,
 } from '@ssoo/types/bms';
 import { Button } from '@ssoo/web-ui';
 import { SsooSearchInput } from '@ssoo/web-shell';
-import { useAuthStore } from '@/stores/auth.store';
+import { opportunityContractDocumentApi } from '@/lib/api/endpoints/opportunities';
 import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 
-interface SuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface ErrorResponse {
-  success?: false;
-  message?: string | string[];
-  error?: { message?: string | string[] };
-}
-
 const DMS_APP_URL = process.env.NEXT_PUBLIC_DMS_APP_URL?.replace(/\/$/, '') || 'http://localhost:3003';
-
-function errorMessage(payload: ErrorResponse | SuccessResponse<unknown> | null): string {
-  const errorPayload = payload && payload.success !== true ? payload : null;
-  const value = errorPayload?.error?.message ?? errorPayload?.message;
-  return Array.isArray(value) ? value.join(' ') : value || '요청 처리 중 오류가 발생했습니다.';
-}
 
 function lifecycleStatus(value: BmsOpportunityContractDocumentPreview['lifecycle'][number]['status']): string {
   if (value === 'completed') return '완료';
@@ -42,21 +23,12 @@ function lifecycleStatus(value: BmsOpportunityContractDocumentPreview['lifecycle
   return '대기';
 }
 
-async function downloadFrom(url: string, accessToken: string | null, fallbackName: string): Promise<void> {
-  const response = await fetch(url, {
-    cache: 'no-store',
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null) as ErrorResponse | null;
-    throw new Error(errorMessage(payload));
-  }
-  if (!response.headers.get('content-type')?.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) {
+async function downloadFrom(opportunityId: string, kind: 'artifact' | 'sample', fallbackName: string): Promise<void> {
+  const { blob, contentType, contentDisposition: disposition } = await opportunityContractDocumentApi.download(opportunityId, kind);
+  if (!contentType.includes('application/vnd.openxmlformats-officedocument.wordprocessingml.document')) {
     throw new Error('계약서 DOCX 파일을 받지 못했습니다. 다시 다운로드해 주세요.');
   }
-  const blob = await response.blob();
   if (!blob.size) throw new Error('계약서 파일이 비어 있습니다. 다시 다운로드해 주세요.');
-  const disposition = response.headers.get('content-disposition') ?? '';
   const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
   const fileName = encodedName ? decodeURIComponent(encodedName) : disposition.match(/filename="([^"]+)"/i)?.[1] ?? fallbackName;
   const objectUrl = URL.createObjectURL(blob);
@@ -84,7 +56,6 @@ export function OpportunityContractDocumentCard({
   onOpportunitySelect?: (opportunityId: string) => void;
 }) {
   const codeLabel = useBmsCodeLabel(['biz_type']);
-  const accessToken = useAuthStore((state) => state.accessToken);
   const [preview, setPreview] = useState<BmsOpportunityContractDocumentPreview | null>(null);
   const [selectedTemplateKey, setSelectedTemplateKey] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -98,7 +69,7 @@ export function OpportunityContractDocumentCard({
   const loadController = useRef<AbortController | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const templatePickerBlocked = !canGenerate || isDraftSaving || isExecuting || isDownloading || !preview?.templateOptions.length;
-  const templatePickerScope = useMemo(() => ({ opportunityId, accessToken, preview, templatePickerBlocked }), [opportunityId, accessToken, preview, templatePickerBlocked]);
+  const templatePickerScope = useMemo(() => ({ opportunityId, preview, templatePickerBlocked }), [opportunityId, preview, templatePickerBlocked]);
   const [templateChoice, setTemplateChoice] = useState<{ scope: typeof templatePickerScope; key: string } | null>(null);
 
   const load = useCallback(async (templateKey = selectedTemplateRef.current) => {
@@ -106,23 +77,11 @@ export function OpportunityContractDocumentCard({
     const controller = new AbortController();
     loadController.current = controller;
     const version = ++requestVersion.current;
-    const query = templateKey ? `?${new URLSearchParams({ templateKey })}` : '';
     setIsLoading(true);
     setError(null);
     setSourceNotice(null);
     try {
-      const response = await fetch(
-        `/api/bms/opportunities/${encodeURIComponent(opportunityId)}/contract-document-preview${query}`,
-        {
-          cache: 'no-store',
-          signal: controller.signal,
-          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-        },
-      );
-      const payload = await response.json().catch(() => null) as SuccessResponse<BmsOpportunityContractDocumentPreview> | ErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw new Error(errorMessage(payload));
-      }
+      const payload = { data: await opportunityContractDocumentApi.preview(opportunityId, templateKey, controller.signal) };
       if (version !== requestVersion.current) return;
       setPreview(payload.data);
       setSelectedTemplateKey(payload.data.templateKey);
@@ -134,7 +93,7 @@ export function OpportunityContractDocumentCard({
     } finally {
       if (version === requestVersion.current) setIsLoading(false);
     }
-  }, [accessToken, opportunityId]);
+  }, [opportunityId]);
 
   useEffect(() => {
     setIsDraftSaving(false);
@@ -149,25 +108,7 @@ export function OpportunityContractDocumentCard({
     setIsDraftSaving(true);
     setError(null);
     try {
-      const response = await fetch(
-        `/api/bms/opportunities/${encodeURIComponent(opportunityId)}/contract-document-draft`,
-        {
-          method: 'POST',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          body: JSON.stringify({
-            templateKey: selectedTemplateKey,
-            memo: '원천 데모 22개 변수 계약서 DMS 초안 저장',
-          }),
-        },
-      );
-      const payload = await response.json().catch(() => null) as SuccessResponse<BmsOpportunityContractDocumentDraftResult> | ErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw new Error(errorMessage(payload));
-      }
+      const payload = { data: await opportunityContractDocumentApi.saveDraft(opportunityId, selectedTemplateKey) };
       if (version !== requestVersion.current) return false;
       setPreview(payload.data.preview);
       setSelectedTemplateKey(payload.data.preview.templateKey);
@@ -187,25 +128,10 @@ export function OpportunityContractDocumentCard({
     setIsExecuting(true);
     setError(null);
     try {
-      const response = await fetch(
-        `/api/bms/opportunities/${encodeURIComponent(opportunityId)}/contract-document-lifecycle-execution`,
-        {
-          method: 'POST',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          body: JSON.stringify({ memo: '원천 데모 22개 변수 DOCX 생성' }),
-        },
-      );
-      const payload = await response.json().catch(() => null) as SuccessResponse<BmsOpportunityContractDocumentLifecycleExecutionResult> | ErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw new Error(errorMessage(payload));
-      }
+      const payload = { data: await opportunityContractDocumentApi.execute(opportunityId) };
       if (version !== requestVersion.current) return false;
       setPreview(payload.data.preview);
-      await downloadFrom(`/api/bms/opportunities/${encodeURIComponent(opportunityId)}/contract-document-artifact`, accessToken, payload.data.preview.fileNameHint);
+      await downloadFrom(opportunityId, 'artifact', payload.data.preview.fileNameHint);
       return true;
     } catch (executeError) {
       if (version !== requestVersion.current) return false;
@@ -222,7 +148,7 @@ export function OpportunityContractDocumentCard({
     setError(null);
     setSourceNotice(null);
     try {
-      await downloadFrom(`/api/bms/opportunities/${encodeURIComponent(opportunityId)}/contract-document-${kind}`, accessToken, kind === 'sample' ? 'BMS_영업기회_계약서_샘플.docx' : preview?.fileNameHint ?? '계약서.docx');
+      await downloadFrom(opportunityId, kind, kind === 'sample' ? 'BMS_영업기회_계약서_샘플.docx' : preview?.fileNameHint ?? '계약서.docx');
     } catch (downloadError) {
       if (version === requestVersion.current) setError(downloadError instanceof Error ? downloadError.message : '계약서를 다운로드하지 못했습니다.');
     } finally {

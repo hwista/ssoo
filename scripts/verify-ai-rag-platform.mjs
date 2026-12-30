@@ -1747,7 +1747,11 @@ assertIncludes(bmsCustomerWorkspace, 'canCreateCustomerActivity', 'BMS customer 
 assertIncludes(bmsCustomerWorkspace, '고객 활동 조회 권한이 없습니다.', 'BMS customer workspace must show activity read denial state');
 assertIncludes(bmsCustomerWorkspace, '고객 저장 권한을 확인하는 중입니다.', 'BMS customer workspace must expose customer access loading state');
 
-const bmsOpportunityWorkspace = readText('apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
+// The workspace reaches the server through its endpoint module (CORE-API-02), so contracts are checked across both.
+const bmsOpportunityWorkspaceScreen = readText('apps/web/bms/src/components/pages/opportunities/OpportunityWorkspaceClient.tsx');
+const bmsOpportunityWorkspace = `${bmsOpportunityWorkspaceScreen}\n${readText('apps/web/bms/src/lib/api/endpoints/opportunities.ts')}`;
+assertIncludes(bmsOpportunityWorkspaceScreen, 'opportunitiesApi.createQuoteDmsDraft(', 'BMS opportunity workspace must save quote DMS drafts through its endpoint module');
+assertIncludes(bmsOpportunityWorkspaceScreen, 'opportunitiesApi.executeQuoteDmsLifecycle(', 'BMS opportunity workspace must run quote DMS execution through its endpoint module');
 assertIncludes(bmsOpportunityWorkspace, 'paymentTermLabels', 'BMS opportunity workspace must expose payment term choices');
 assertIncludes(bmsOpportunityWorkspace, 'Special DC', 'BMS opportunity workspace must show special discount controls and summary');
 assertIncludes(bmsOpportunityWorkspace, '최종 매출', 'BMS opportunity workspace must distinguish discounted final revenue');

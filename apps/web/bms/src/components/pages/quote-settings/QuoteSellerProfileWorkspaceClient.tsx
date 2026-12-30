@@ -3,7 +3,7 @@ import { SsooField, SsooFormGrid, SsooFormRegion, SsooReadonlyField } from '@sso
 
 import { useSsooUnsavedChanges, SsooSettingsFields, SsooSettingsPage, SsooWorkspaceSection, SsooErrorNotice } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { quoteSellerProfileApi, type QuoteSellerImageUploadResult } from '@/lib/api/endpoints/quoteSellerProfile';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -17,27 +17,6 @@ import { Button, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success: false;
-  error?: {
-    message?: string;
-  };
-}
-
-interface ImageUploadResult {
-  fileName: string;
-  size: number;
-  mimeType: string;
-  storageRef: string;
-  checksum: string;
-  provider: string;
-}
 
 interface DraftProfile {
   companyName: string;
@@ -68,13 +47,6 @@ const sellerImageUploads: Record<SellerImageKind, { label: string }> = {
 };
 
 const SELLER_IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (responseBody?.success === false && responseBody.error?.message) {
-    return responseBody.error.message;
-  }
-  return '요청 처리 중 오류가 발생했습니다.';
-}
 
 function valueOrEmpty(value: string | undefined): string {
   return value ?? '';
@@ -157,15 +129,7 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
     setErrorMessage(null);
     setNoticeMessage(null);
     try {
-      const response = await fetch('/api/bms/quote-seller-profile', {
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsQuoteSellerProfile> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await quoteSellerProfileApi.get(controller.signal) };
       if (controller.signal.aborted) return;
       setProfile(payload.data);
       setDraft(current => draftIsDirtyRef.current ? current : toDraft(payload.data));
@@ -218,19 +182,7 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
     setErrorMessage(null);
     setNoticeMessage(null);
     try {
-      const response = await fetch('/api/bms/quote-seller-profile', {
-        method: 'PUT',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(toPayload(draft)),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsQuoteSellerProfile> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await quoteSellerProfileApi.update(toPayload(draft)) };
       setProfile(payload.data);
       setDraft(toDraft(payload.data));
       setNoticeMessage('견적서 공급자 정보가 저장되었습니다.');
@@ -263,16 +215,8 @@ export function QuoteSellerProfileWorkspaceClient({ initialProfile, active = tru
     setErrorMessage(null);
     setNoticeMessage(null);
     try {
-      const body = new FormData();
-      body.set('file', file);
-      const response = await fetch(`/api/bms/quote-seller-profile/${kind}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        body,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<ImageUploadResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      const { fileName, storageRef } = payload.data;
+      const uploaded: QuoteSellerImageUploadResult = await quoteSellerProfileApi.uploadImage(kind, file);
+      const { fileName, storageRef } = uploaded;
       setSelectedImageFileNames((current) => ({ ...current, [kind]: fileName }));
       setDraft((current) => (kind === 'ci'
         ? { ...current, ciStatus: 'configured', ciStorageRef: storageRef }
