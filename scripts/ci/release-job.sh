@@ -186,6 +186,24 @@ verify_staging() {
 verify_deployment() {
   if [[ "$deploy_mode" == staging ]]; then verify_staging; else verify_release; fi
 }
+# Reads the server's DMS runtime volumes. A server that crash-loops (12-31: pipeline 254 could not
+# replace the broken 253 server) cannot take docker exec, so read the same volumes through a
+# throwaway container of the server's image with no network and only the three DMS paths set.
+server_runtime_sh() {
+  local server_id="$1" script="$2" image name value env_args=()
+  if [[ "$(docker inspect "$server_id" --format '{{.State.Running}} {{.State.Restarting}}')" == 'true false' ]]; then
+    docker exec "$server_id" sh -c "$script"
+    return
+  fi
+  echo '[release] server is not running; reading its runtime volumes through a throwaway container' >&2
+  image="$(docker inspect "$server_id" --format '{{.Image}}')"
+  for name in DMS_MARKDOWN_ROOT DMS_INGEST_QUEUE_PATH DMS_STORAGE_LOCAL_BASE_PATH; do
+    value="$(docker inspect "$server_id" --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n "s/^$name=//p" | head -n 1)"
+    [[ -n "$value" ]] || { echo "[release] server has no $name" >&2; return 1; }
+    env_args+=(--env "$name=$value")
+  done
+  docker run --rm --network none --volumes-from "$server_id" "${env_args[@]}" --entrypoint sh "$image" -c "$script"
+}
 # Staging mode: plain dump of the live database and DMS runtime files for manual recovery.
 # No restore drill; the archive stays in the private release directory (umask 077).
 staging_backup() {
@@ -196,7 +214,7 @@ staging_backup() {
   server_id="$("${runtime[@]}" ps -q server)"
   [[ -n "$server_id" ]] || { echo '[release] staging backup: server is not running' >&2; return 1; }
   db_bytes="$(docker exec "$postgres_id" sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc "SELECT pg_database_size(current_database())"')"
-  runtime_kb="$(docker exec "$server_id" sh -c 'du -sk "$DMS_MARKDOWN_ROOT" "$DMS_INGEST_QUEUE_PATH" "$DMS_STORAGE_LOCAL_BASE_PATH"' | awk '{sum += $1} END {printf "%.0f\n", sum}')"
+  runtime_kb="$(server_runtime_sh "$server_id" 'du -sk "$DMS_MARKDOWN_ROOT" "$DMS_INGEST_QUEUE_PATH" "$DMS_STORAGE_LOCAL_BASE_PATH"' | awk '{sum += $1} END {printf "%.0f\n", sum}')"
   [[ "$db_bytes" =~ ^[1-9][0-9]{0,14}$ && "$runtime_kb" =~ ^[0-9]{1,12}$ ]] || { echo '[release] invalid backup size estimate' >&2; return 1; }
   estimate_kb=$(( (db_bytes + 1023) / 1024 + runtime_kb ))
   # Source sizes are estimates, not a promise about archive size or concurrent
@@ -206,7 +224,7 @@ staging_backup() {
   echo "[release] staging backup estimate_kb=$estimate_kb margin_kb=$margin_kb reserve_kb=$deploy_min_free_kb"
   release_capacity "$((deploy_min_free_kb + estimate_kb + margin_kb))"
   docker exec "$postgres_id" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$backup_dir/database.dump"
-  docker exec "$server_id" sh -c 'tar -czf - "$DMS_MARKDOWN_ROOT" "$DMS_INGEST_QUEUE_PATH" "$DMS_STORAGE_LOCAL_BASE_PATH" 2>/dev/null' \
+  server_runtime_sh "$server_id" 'tar -czf - "$DMS_MARKDOWN_ROOT" "$DMS_INGEST_QUEUE_PATH" "$DMS_STORAGE_LOCAL_BASE_PATH" 2>/dev/null' \
     > "$backup_dir/dms-runtime.tar.gz"
   [[ -s "$backup_dir/database.dump" && -s "$backup_dir/dms-runtime.tar.gz" ]] || { echo '[release] staging backup is empty' >&2; return 1; }
   (cd "$backup_dir" && sha256sum database.dump dms-runtime.tar.gz > SHA256SUMS)

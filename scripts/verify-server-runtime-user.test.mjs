@@ -58,6 +58,17 @@ test('the builder makes every copied file readable by the node user before the r
   assert.match(runnerStage, /^COPY --from=builder \/app \/app$/mu);
 });
 
+test('the staging backup can read the DMS runtime of a crash-looping server', () => {
+  // 12-31: 파이프라인 254 배포가 재시작을 반복하는 253 서버에 docker exec를 시도하다 실패해 고장 난 서버를 배포로 교체할 수 없었다.
+  const releaseJob = fs.readFileSync(path.join(repoRoot, 'scripts/ci/release-job.sh'), 'utf8');
+  const backup = releaseJob.slice(releaseJob.indexOf('staging_backup() {'), releaseJob.indexOf('\n}\n', releaseJob.indexOf('staging_backup() {')));
+  assert.doesNotMatch(backup, /docker exec "\$server_id"/u, 'staging backup must not require a running server');
+  assert.equal(backup.match(/server_runtime_sh "\$server_id"/gu)?.length, 2);
+  const helper = releaseJob.slice(releaseJob.indexOf('server_runtime_sh() {'), releaseJob.indexOf('staging_backup() {'));
+  assert.ok(helper.includes("== 'true false'"), 'docker exec only for a running, non-restarting server');
+  assert.ok(helper.includes('docker run --rm --network none --volumes-from "$server_id"'));
+});
+
 test('the server build leaves spec files out of dist and the image (defect register N12)', () => {
   const buildConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, 'apps/server/tsconfig.build.json'), 'utf8'));
   assert.equal(buildConfig.extends, './tsconfig.json');

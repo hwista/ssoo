@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 — CI 준운영 배포: 멈춘 서버가 있어도 배포 전 백업을 할 수 있게 수정
+
+- **fix(ci):** 파이프라인 254 준운영 배포가 배포 전 백업 단계에서 바로 실패했다. 백업이 재시작을 반복하는 253 서버 컨테이너에 `docker exec`로 DMS 문서 파일을 읽으려 해서, 고장 난 서버를 배포로 교체할 수 없는 상태였다.
+- `scripts/ci/release-job.sh`의 `server_runtime_sh`: 서버가 정상 실행 중이면 지금처럼 `docker exec`, 멈췄거나 재시작 중이면 같은 이미지의 일회용 컨테이너(`--volumes-from`, 네트워크 없음, DMS 경로 3개만 전달)로 같은 볼륨을 읽는다. 백업 내용과 크기 추정 방식은 그대로다.
+- 시험: `scripts/verify-server-runtime-user.test.mjs`에 백업이 실행 중인 서버를 요구하지 않는지 검사 추가(수정 전 스크립트에서 실패). 로컬에서 재시작을 반복하는 임시 컨테이너로 크기 추정과 압축 백업이 되는지 확인.
+
 ## 2026-12-31 — 서버 이미지: node 사용자가 읽을 수 없는 파일 권한 수정(준운영 배포 실패)
 
 - **fix(server):** 파이프라인 253 준운영 배포에서 새 서버가 `Cannot find package '@ssoo/database/index.js'`로 기동하지 못했다. CI는 umask 077 작업 디렉토리(`scripts/ci/run-app-job.sh`)에서 이미지를 빌드해 소스 파일이 600으로 들어가고, #13으로 node 사용자로 바뀐 서버가 `packages/database/package.json`을 읽지 못했다. 로컬 교체 도구는 644 사본으로 빌드해 드러나지 않았다.
