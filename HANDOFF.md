@@ -6,7 +6,8 @@
 - 중간 열림: BMS·PMS R3-2, SNS N11(이미지 저장 경로가 컨테이너 안, 12-30 발견), 운영 R5-D1. 12-30 닫음: R5-D2(로컬 배포 전 DB 백업)·G-07(게이트 밖 시험, `CORE-GATE-06`), 오판: R5-D3. R5-S1·R5-S4·R5-S5·#8·R4-D7·N9·R4-S2·R5-S2·R5-W1·#3·#13·#10. #6은 원천 동등성 확정에 따른 오판.
 - 낮음: 대장 참조(N10·N12 12-30 닫음, N10 함수 교체 migration·N12 빌드 설정은 로컬·준운영 미적용)(R5-S11 12-30 닫음).
 - 실행본 반영(12-30 `vsrvnode-20261230`, HEAD `54705aa2`, 서버·db-init만): 서버가 node(UID 1000)로 실행, launch migration 2개 적용(로컬은 `_prisma_migrations`만 바뀜), DB 백업 15.8MB·복원 연습 통과, `.runtime` 세 경로와 모델 캐시의 비 UID 1000 파일 0, 협업 상태 파일 node 소유, readiness(DMS 쓰기 확인 포함)·웹 5개 health 200, 서버 프로세스 환경에서 node로 Git 원격 인증 확인. 이전 서버 `ssoo-server-before-vsrvnode-20261230` 정지 보존(12-29 보존분과 2개). 기록 `output/checkpoints/vsrvnode-20261230/activation/result.json`.
-- 실행본 미반영: #3·R5-W1·#1·N2 화면(웹 이미지 그대로, 서버 쪽 검사는 반영됨), R4-D7 컨테이너 init(교체 도구가 이전 컨테이너 설정을 복제해 `init`이 꺼진 채, compose로 다시 만들 때 반영). 화면 확인(로그인 필요)은 하지 않음.
+- 12-31 코어(로컬 커밋, push 전): G-06 닫힘(웹앱 5개 `CORE-API-02` 기준선 모두 0, BMS 163→0·Admin 3→0, 공용 클라이언트 blob 오류 본문·상태 문구 보강), G-08 보강(게이트 범위 검사가 실제 실행 경로만 셈, 정적 2개 연결·런타임 22개 등록, 12-02부터 실패하던 `verify-bms-production-runtime-contract` 수정), `verify:static-contracts` 19개, ws·js-yaml 고위험 권고 override(#12, 감사 13/13).
+- 실행본 미반영: 12-31 BMS·Admin 데이터 계층 전환 전부, #3·R5-W1·#1·N2 화면(웹 이미지 그대로, 서버 쪽 검사는 반영됨), R4-D7 컨테이너 init(교체 도구가 이전 컨테이너 설정을 복제해 `init`이 꺼진 채, compose로 다시 만들 때 반영). 화면 확인(로그인 필요)은 하지 않음.
 
 ## 코어 강제 환경 P0·결정 1~3 적용 — 2026-12-29 (Claude)
 
