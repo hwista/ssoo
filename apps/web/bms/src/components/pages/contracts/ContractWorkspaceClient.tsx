@@ -4,7 +4,8 @@ import { SsooField, SsooWorkspacePicker, SsooWorkspaceDialogContent, SsooWorkspa
 
 import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceResults, SsooWorkspaceSection, SsooWorkspaceSummary, SsooGridActions, SsooGridLink, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { ApiError } from '@/lib/api/client';
+import { contractListPath, contractsApi } from '@/lib/api/endpoints/contracts';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -54,19 +55,6 @@ export interface ContractWorkspaceQuery {
   sourceSurface: 'list' | 'form' | 'billing-actual' | '';
   billingView: 'list' | 'detail';
   create: boolean;
-}
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
 }
 
 interface BillingActualDraftLine {
@@ -220,27 +208,18 @@ function buildApiHref(query: ContractWorkspaceQuery) {
   if (query.search) params.set('search', query.search);
   if (query.status && query.status !== 'all') params.set('status', query.status);
   if (query.sort && (query.sourceSurface === 'list' || query.sort !== 'updated-desc')) params.set('sort', query.sort);
-  const suffix = params.toString();
-  return suffix ? `/api/bms/contracts?${suffix}` : '/api/bms/contracts';
+  return contractListPath(params);
 }
 
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return 'BMS 계약 처리 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || 'BMS 계약 처리 중 오류가 발생했습니다.';
-}
-
-async function fetchContractDetail(target: string, accessToken: string, signal?: AbortSignal): Promise<BmsContract> {
-  const response = await fetch(`/api/bms/contracts/${encodeURIComponent(target)}`, {
-    cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, signal,
+async function fetchContractDetail(target: string, signal?: AbortSignal): Promise<BmsContract> {
+  const contract = await contractsApi.get(target, signal).catch((cause: unknown) => {
+    if (cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) {
+      throw new ApiError('선택한 계약을 찾을 수 없거나 조회 권한이 없습니다.', cause.status);
+    }
+    throw cause;
   });
-  const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContract> | BackendErrorResponse | null;
-  if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload,
-    response.status === 403 || response.status === 404 ? '선택한 계약을 찾을 수 없거나 조회 권한이 없습니다.' : getBackendErrorMessage(payload));
-  if (payload.data.id !== target && payload.data.code !== target) throw new Error('요청한 계약과 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
-  return payload.data;
+  if (contract.id !== target && contract.code !== target) throw new Error('요청한 계약과 조회 결과가 일치하지 않습니다. 다시 조회해 주세요.');
+  return contract;
 }
 
 export function ContractWorkspaceClient({
@@ -433,7 +412,7 @@ export function ContractWorkspaceClient({
     setRequestedContract(previous => ({ target, item: previous.target === target ? previous.item : rememberedContract.current?.target === target ? rememberedContract.current.item : null, error: null, pending: true }));
     void (async () => {
       try {
-        const item = await fetchContractDetail(target, accessToken, controller.signal);
+        const item = await fetchContractDetail(target, controller.signal);
         if (!controller.signal.aborted) setRequestedContract({ target, item, error: null, pending: false });
       } catch (error) {
         if (!controller.signal.aborted) setRequestedContract(previous => ({ target, item: previous.target === target ? previous.item : null, error: error instanceof Error ? error.message : '선택한 계약을 조회하지 못했습니다.', pending: false }));
@@ -464,15 +443,7 @@ export function ContractWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractListResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await contractsApi.list(apiHref, signal) };
       if (!isCurrent()) return null;
       setCurrentData(payload.data);
       setListSnapshot({ apiHref, accessToken });
@@ -517,15 +488,7 @@ export function ContractWorkspaceClient({
     setIsBillingActualLoading(true);
     setBillingActualError(null);
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(contractId)}/billing-actual`, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractBillingActualResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await contractsApi.billingActual(contractId, signal) };
       if (signal?.aborted || requestSequence !== billingRequestSequence.current || selectedContractId.current !== contractId) return null;
       setBillingActual(payload.data);
       return payload.data;
@@ -572,15 +535,7 @@ export function ContractWorkspaceClient({
     setIsPmsHandoffPreviewLoading(true);
     setPmsHandoffPreviewError(null);
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(contractId)}/pms-handoff-preview`, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractPmsHandoffPreview> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await contractsApi.pmsHandoffPreview(contractId, signal) };
       if (!isCurrent()) return null;
       setPmsHandoffPreview(payload.data);
       return payload.data;
@@ -613,15 +568,7 @@ export function ContractWorkspaceClient({
     setDmsDraftErrorState(null);
     setDmsExecutionErrorState(null);
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(contractId)}/dms-document-preview`, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractDmsDocumentPreview> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await contractsApi.dmsDocumentPreview(contractId, signal) };
       if (!isCurrent()) return null;
       if (payload.data?.contractId !== contractId) throw new Error('조회 응답의 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');
       setDmsPreviewState({ owner: dmsOwner, source: 'get', data: payload.data });
@@ -666,7 +613,6 @@ export function ContractWorkspaceClient({
       || !context.accessToken || dmsOperation.current || !eligible(context)) return;
     const operation: ContractDmsOperation = { owner: context.owner, action: 'draft' };
     const targetId = before.owner.targetId;
-    const requestToken = context.accessToken;
     dmsOperation.current = operation;
     setDmsPending(operation);
     setDmsDraftErrorState(null);
@@ -674,14 +620,8 @@ export function ContractWorkspaceClient({
       && currentDmsOwner.current === operation.owner && dmsOperation.current === operation;
     let accepted = false;
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(targetId)}/dms-document-draft`, {
-        method: 'POST', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${requestToken}` },
-        body: JSON.stringify({ templateKey, memo: 'BMS 계약 원장에서 생성한 DMS markdown 초안' }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractDmsDocumentDraft> | BackendErrorResponse | null;
+      const payload = { data: await contractsApi.createDmsDraft(targetId, templateKey) };
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       if (payload.data?.contractId !== targetId || payload.data.preview?.contractId !== targetId
         || payload.data.handoff?.contractId !== targetId) throw new Error('초안 저장 응답의 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');
       dmsReadSequence.current += 1;
@@ -719,7 +659,6 @@ export function ContractWorkspaceClient({
       || dmsOperation.current || !eligible(context)) return;
     const operation: ContractDmsOperation = { owner: context.owner, action: 'execute' };
     const targetId = before.owner.targetId;
-    const requestToken = context.accessToken;
     dmsOperation.current = operation;
     setDmsPending(operation);
     setDmsExecutionErrorState(null);
@@ -727,14 +666,8 @@ export function ContractWorkspaceClient({
       && currentDmsOwner.current === operation.owner && dmsOperation.current === operation;
     let accepted = false;
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(targetId)}/dms-document-lifecycle-execution`, {
-        method: 'POST', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${requestToken}` },
-        body: JSON.stringify({ memo: 'BMS 계약 handoff 기반 DMS lifecycle artifact 실행' }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractDmsDocumentLifecycleExecutionResult> | BackendErrorResponse | null;
+      const payload = { data: await contractsApi.executeDmsLifecycle(targetId) };
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       if (payload.data?.contractId !== targetId || payload.data.preview?.contractId !== targetId
         || payload.data.handoff?.contractId !== targetId) throw new Error('산출 실행 응답의 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');
       dmsReadSequence.current += 1;
@@ -828,7 +761,7 @@ export function ContractWorkspaceClient({
       : refreshed.items[0];
     if (target && !refreshedSelected) {
       try {
-        refreshedSelected = await fetchContractDetail(target, context.accessToken);
+        refreshedSelected = await fetchContractDetail(target);
       } catch (error) {
         if (isCurrent()) setRequestedContract(previous => ({
           target, item: previous.target === target ? previous.item : rememberedContract.current?.target === target ? rememberedContract.current.item : null,
@@ -877,22 +810,14 @@ export function ContractWorkspaceClient({
       || !context.accessToken || !context.allowed || workflowOperation.current) return;
     const operation: WorkflowOperation = { owner: workflowOwner };
     workflowOperation.current = operation;
-    const requestToken = context.accessToken;
     const ownsCompletion = () => saveMounted.current && Boolean(currentWorkflowScope.current.accessToken)
       && currentWorkflowScope.current.owner === operation.owner && workflowOperation.current === operation;
     setPendingWorkflowState({ operation, action });
     setWorkflowErrorState(null);
     let accepted = false;
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(selected.id)}/${action}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${requestToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContract> | BackendErrorResponse | null;
+      const payload = { data: await contractsApi.runWorkflow(selected.id, action) };
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
       if (payload.data?.id !== selected.id) {
         throw new Error('상태 처리 응답의 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');
       }
@@ -1914,25 +1839,17 @@ function DmsDocumentPreviewPanel({
       && downloadContext.current.lifetime === lifetime && !operation.controller.signal.aborted;
     setDownloadFeedback({ ...feedback, status: 'pending', message: '다운로드 파일을 요청하고 있습니다.' });
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(target.id)}/dms-document-artifacts/${kind}`, {
-        cache: 'no-store', credentials: 'same-origin', signal: operation.controller.signal,
-        headers: { Authorization: `Bearer ${lifetime.accessToken}` },
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null) as BackendErrorResponse | null;
-        throw new Error(getBackendErrorMessage(payload));
-      }
+      const { blob, contentType, contentDisposition } = await contractsApi.downloadDmsArtifact(target.id, kind, operation.controller.signal);
       const expectedType = kind === 'word-export' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf';
-      if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== expectedType) {
+      if (contentType.split(';')[0].trim().toLowerCase() !== expectedType) {
         throw new Error('요청한 형식의 계약 파일을 받지 못했습니다. 다시 다운로드해 주세요.');
       }
-      const blob = await response.blob();
       if (!blob.size) throw new Error('계약 파일이 비어 있습니다. 다시 다운로드해 주세요.');
       if (!isCurrent()) return;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = contractDownloadFilename(response.headers.get('content-disposition'), kind);
+      anchor.download = contractDownloadFilename(contentDisposition || null, kind);
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -2665,19 +2582,8 @@ function BillingActualPanel({
     setSaveSuccess(null);
     let accepted: BmsContractBillingActualResponse | null = null;
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(item.id)}/billing-actual`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ lines: nextLines }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractBillingActualResponse> | BackendErrorResponse | null;
+      const payload = { data: await contractsApi.saveBillingActual(item.id, nextLines) };
       if (!ownsCompletion()) return;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
       if (payload.data.contractId !== item.id) {
         throw new Error('저장 응답의 청구 대상 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');
       }

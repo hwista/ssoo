@@ -2,7 +2,7 @@
 
 import { SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { contractsApi } from '@/lib/api/endpoints/contracts';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,19 +19,6 @@ import { Button, Input, NativeSelect, Table, TableBody, TableCell, TableHead, Ta
 import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import type { ContractPerformanceWorkspaceQuery } from './contractPerformanceQuery';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
@@ -66,7 +53,7 @@ function formatDate(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('ko-KR');
 }
 
-function buildApiHref(query: ContractPerformanceWorkspaceQuery) {
+function buildApiQuery(query: ContractPerformanceWorkspaceQuery) {
   const params = new URLSearchParams();
   params.set('year', String(query.year));
   params.set('mode', query.mode);
@@ -74,15 +61,7 @@ function buildApiHref(query: ContractPerformanceWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/contracts/monthly-performance?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '계약대비실적 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '계약대비실적 조회 중 오류가 발생했습니다.';
+  return params.toString();
 }
 
 function getYearOptions(year: number) {
@@ -128,7 +107,7 @@ export function ContractPerformanceWorkspaceClient({
   const industryLineOptions = currentData.summary.industryLineOptions.reduce((options, value) => withCurrentCodeOption(options, value), withCurrentCodeOption(commonCodes.options.group_type ?? [], query.industryLine));
   const [isReloading, setIsReloading] = useState(data.items.length === 0);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const apiHref = useMemo(() => buildApiHref(query), [query]);
+  const apiQuery = useMemo(() => buildApiQuery(query), [query]);
   const businessYears = useBmsBusinessYearOptions(query.year, getYearOptions(query.year));
   const yearOptions = businessYears.years;
 
@@ -149,15 +128,7 @@ export function ContractPerformanceWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsContractPerformanceResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await contractsApi.monthlyPerformance(apiQuery, signal) };
       if (signal?.aborted || sequence !== requestSequence.current) return null;
       setCurrentData(payload.data);
       return payload.data;
@@ -172,7 +143,7 @@ export function ContractPerformanceWorkspaceClient({
         setIsReloading(false);
       }
     }
-  }, [accessToken, apiHref]);
+  }, [accessToken, apiQuery]);
 
   useEffect(() => {
     if (!active) return;

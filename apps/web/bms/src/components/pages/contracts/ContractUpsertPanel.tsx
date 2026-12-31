@@ -11,7 +11,7 @@ import { ExecutionTeamField } from '@/components/common/ExecutionTeamField';
 import { VendorQuoteImportButton } from '@/components/common/VendorQuoteImport';
 import type { VendorQuoteCostLine } from '@/lib/vendorQuoteLines';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { contractsApi } from '@/lib/api/endpoints/contracts';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, FilePlus2, PencilLine, Plus, Save, Trash2, Wand2 } from 'lucide-react';
@@ -31,19 +31,6 @@ import { Button, Checkbox, Dialog, DialogDescription, DialogTitle, Input, Native
 import { type BmsCommonCodeOption, useBmsCommonCodeOptions, withCurrentCodeOption } from '@/hooks/queries/useCommonCodes';
 import { useBmsLaborUnitPriceLookup } from '@/hooks/queries/useLaborUnitPrices';
 import { LaborGradeSelect } from '@/components/common/LaborGradeSelect';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 type RevenueCategory = Extract<BmsOpportunityLineCategory, 'product' | 'service'>;
 type CostCategory = Extract<BmsOpportunityLineCategory, 'product' | 'internal-cost' | 'external-cost'>;
@@ -289,14 +276,6 @@ function calculateDiscountAmount(subtotal: number, type: BmsOpportunityDiscountT
   return Math.min(Math.max(discount, 0), subtotal);
 }
 
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return 'BMS 계약 처리 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || 'BMS 계약 처리 중 오류가 발생했습니다.';
-}
-
 function createHeaderFromContract(contract: BmsContract): ContractHeaderDraft {
   return {
     sourceOpportunityCode: contract.sourceOpportunityCode ?? '',
@@ -527,19 +506,9 @@ export function ContractUpsertPanel({
     setIsOwnerLookupLoading(true);
     setOwnerLookupResultKey('');
     setOwnerLookupError(null);
-    const ownerLookupPath = selected?.id
-      ? `/api/bms/contracts/${encodeURIComponent(selected.id)}/owners/lookup`
-      : '/api/bms/contracts/owners/lookup';
-    void fetch(`${ownerLookupPath}?limit=50&search=${encodeURIComponent(submittedOwnerSearch)}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      signal: abortController.signal,
-    })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOpportunityOwnerLookupItem[]> | BackendErrorResponse | null;
-        if (!response.ok || !payload || payload.success !== true) {
-          throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-        }
-        if (!abortController.signal.aborted) { setOwnerLookupItems(payload.data); setOwnerLookupResultKey(ownerLookupKey); }
+    void contractsApi.ownerCandidates(selected?.id, submittedOwnerSearch, abortController.signal)
+      .then((items) => {
+        if (!abortController.signal.aborted) { setOwnerLookupItems(items); setOwnerLookupResultKey(ownerLookupKey); }
       })
       .catch((error: unknown) => {
         if (!abortController.signal.aborted) {
@@ -907,13 +876,7 @@ export function ContractUpsertPanel({
     setFormError(null);
     setFormMessage(null);
     try {
-      const response = await fetch('/api/bms/contracts/billing-split-preview', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const preview = await contractsApi.billingSplitPreview({
           startDate: header.contractStartDate,
           endDate: header.contractEndDate,
           totalRevenue: totals.revenueTotal,
@@ -922,13 +885,8 @@ export function ContractUpsertPanel({
           periodMonths: optionalNumber(splitOptions.periodMonths) ?? 1,
           truncUnit: optionalNumber(splitOptions.truncUnit) ?? 1,
           includeLastMonth: splitOptions.includeLastMonth,
-        }),
       });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBillingSplitPreviewResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
-      if (requestId === splitRequest.current) setSplitPreview(payload.data);
+      if (requestId === splitRequest.current) setSplitPreview(preview);
     } catch (error) {
       if (requestId !== splitRequest.current) return;
       setSplitPreview(null);
@@ -983,21 +941,7 @@ export function ContractUpsertPanel({
     let accepted: BmsContract | null = null;
     try {
       const payload = buildPayload();
-      const endpoint = mode === 'edit' && editingId
-        ? `/api/bms/contracts/${encodeURIComponent(editingId)}`
-        : '/api/bms/contracts';
-      const response = await fetch(endpoint, {
-        method: mode === 'edit' && editingId ? 'PUT' : 'POST',
-        headers: {
-          Authorization: `Bearer ${current.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const responseBody = await response.json().catch(() => null) as BackendSuccessResponse<BmsContract> | BackendErrorResponse | null;
-      if (!response.ok || responseBody?.success !== true) {
-        throw createSharedHttpError(response, responseBody, getBackendErrorMessage(responseBody));
-      }
+      const responseBody = { data: mode === 'edit' && editingId ? await contractsApi.update(editingId, payload) : await contractsApi.create(payload) };
       if (!ownsCompletion()) return;
       if (!responseBody.data?.id || (mode === 'edit' && responseBody.data.id !== editingId)) {
         throw new Error('저장 응답의 계약을 확인할 수 없습니다. 계약을 다시 조회해 주세요.');
@@ -1047,7 +991,6 @@ export function ContractUpsertPanel({
     deleteOperation.current = operation;
     const ownsCompletion = () => saveMounted.current && deleteOperation.current === operation
       && saveContext.current.owner === operation.owner && Boolean(saveContext.current.accessToken);
-    const requestToken = current.accessToken;
 
     mutationInFlight.current = true;
     setIsDeleting(true);
@@ -1055,14 +998,7 @@ export function ContractUpsertPanel({
     setFormMessage(null);
     let deletedId: string | null = null;
     try {
-      const response = await fetch(`/api/bms/contracts/${encodeURIComponent(editingId)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${requestToken}` },
-      });
-      const responseBody = await response.json().catch(() => null) as BackendSuccessResponse<{ id: string; deleted: true }> | BackendErrorResponse | null;
-      if (!response.ok || responseBody?.success !== true) {
-        throw createSharedHttpError(response, responseBody, getBackendErrorMessage(responseBody));
-      }
+      const responseBody = { data: await contractsApi.remove(editingId) };
       if (!ownsCompletion()) return;
       if (responseBody.data?.id !== editingId || responseBody.data.deleted !== true) {
         throw new Error('삭제 응답의 계약을 확인할 수 없습니다. 현재 계약을 다시 조회해 주세요.');

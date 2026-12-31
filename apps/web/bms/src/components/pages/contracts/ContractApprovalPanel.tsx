@@ -8,20 +8,11 @@ import Link from 'next/link';
 import { Button, Dialog, DialogDescription, DialogTitle, Input, Textarea } from '@ssoo/web-ui';
 import type { BmsContractApproval, BmsContractApprovalCandidates, BmsContractApprovalDecision, BmsContractApprovalInbox, BmsContractApprovalSource, BmsContractApprovalWorkspace } from '@ssoo/types/bms';
 import { useAuthStore } from '@/stores/auth.store';
+import { contractApprovalRequest } from '@/lib/api/endpoints/contracts';
 
-const base = '/api/bms/contract-approvals';
 const statusLabel = { pending: '승인 대기', approved: '승인', rejected: '반려', withdrawn: '철회' } as const;
 const time = (value: string) => new Date(value).toLocaleString('ko-KR');
-async function api<T>(token: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${base}/${path}`, {
-    method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success !== true) throw new Error(payload?.error?.message || payload?.message || '승인 정보를 처리하지 못했습니다. 다시 시도해 주세요.');
-  return payload.data as T;
-}
+const api = contractApprovalRequest;
 
 export function ContractApprovalInbox({ sectionId }: { sectionId?: string } = {}) {
   const token = useAuthStore(state => state.accessToken);
@@ -32,7 +23,7 @@ export function ContractApprovalInbox({ sectionId }: { sectionId?: string } = {}
     if (!token) return;
     setBusy(true); setError('');
     try {
-      const next = await api<BmsContractApprovalInbox>(token, `inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+      const next = await api<BmsContractApprovalInbox>(`inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
       setData(previous => ({ ...next, items: cursor ? [...(previous?.items ?? []), ...next.items] : next.items }));
     } catch (e) { setError(e instanceof Error ? e.message : '승인 대기 목록을 불러오지 못했습니다.'); }
     finally { setBusy(false); }
@@ -79,14 +70,14 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
     const ticket = ++sequence.current;
     setBusy(true); setError('');
     try {
-      const next = await api<BmsContractApprovalWorkspace>(token, `${path}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+      const next = await api<BmsContractApprovalWorkspace>(`${path}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
       if (ticket !== sequence.current) return;
       setData(previous => ({ ...next, items: cursor ? [...(previous?.items ?? []), ...next.items] : next.items }));
       if (!cursor) {
         setReviewedRequest('');
         setCandidates(null);
         if (next.canRequest) {
-          const people = await api<BmsContractApprovalCandidates>(token, `${path}/candidates`);
+          const people = await api<BmsContractApprovalCandidates>(`${path}/candidates`);
           if (ticket === sequence.current) setCandidates(people);
         }
       }
@@ -111,20 +102,20 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
     if (requestIdentity.current?.payload !== payload) requestIdentity.current = { payload, key: crypto.randomUUID() };
     const requestKey = requestIdentity.current.key;
     void run(async () => {
-      await api(token, path, { ...JSON.parse(payload), requestKey });
+      await api(path, { ...JSON.parse(payload), requestKey });
       requestIdentity.current = null;
     }, '승인을 요청했습니다.');
   };
   const openSnapshot = (row: BmsContractApproval) => {
     if (!token) return;
     setBusy(true); setError('');
-    void api<BmsContractApprovalSource>(token, `${row.id}/snapshot`).then(value => {
+    void api<BmsContractApprovalSource>(`${row.id}/snapshot`).then(value => {
       setPreview(value); setReviewedRequest(row.id);
     }).catch(e => setError(e instanceof Error ? e.message : '요청 당시 초안을 읽지 못했습니다.')).finally(() => setBusy(false));
   };
   const decide = (row: BmsContractApproval, action: BmsContractApprovalDecision['action']) => {
     if (!token) return;
-    void run(() => api(token, `${row.id}/decision`, { action, ...(action === 'reject' ? { reason } : {}) }), action === 'approve' ? '승인했습니다.' : action === 'reject' ? '반려했습니다.' : '요청을 철회했습니다.');
+    void run(() => api(`${row.id}/decision`, { action, ...(action === 'reject' ? { reason } : {}) }), action === 'approve' ? '승인했습니다.' : action === 'reject' ? '반려했습니다.' : '요청을 철회했습니다.');
   };
   const pending = data?.pending;
   return <section aria-label="계약 초안 승인" className="min-w-0 rounded-xl border border-ssoo-border bg-ssoo-bg-card p-4">
@@ -172,7 +163,7 @@ export function ContractApprovalPanel({ contractCode, revision }: { contractCode
                 empty={{ message: candidates ? '현재 조회된 승인자 후보가 없습니다.' : '승인자 후보를 확인하지 못했습니다.' }}
                 footer={<>
                   {candidates?.nextCursor && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setBusy(true); setError(''); void (async () => {
-        const next = await api<BmsContractApprovalCandidates>(token!, `${path}/candidates?cursor=${encodeURIComponent(candidates.nextCursor!)}`);
+        const next = await api<BmsContractApprovalCandidates>(`${path}/candidates?cursor=${encodeURIComponent(candidates.nextCursor!)}`);
         setCandidates(previous => ({ ...next, items: [...(previous?.items ?? []), ...next.items] }));
       })().catch(e => setError(e instanceof Error ? e.message : '승인자를 불러오지 못했습니다.')).finally(() => setBusy(false)); }}>승인자 더 보기</Button>}
                 </>}
