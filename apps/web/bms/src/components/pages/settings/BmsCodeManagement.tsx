@@ -4,7 +4,8 @@ import { SsooField } from '@ssoo/web-shell';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { CodeItem, CodeUsage } from '@ssoo/types/common';
-import { getSharedAccessToken, resolveCommonSearchResultHref } from '@ssoo/web-auth';
+import { resolveCommonSearchResultHref } from '@ssoo/web-auth';
+import { codesApi } from '@/lib/api/endpoints/codes';
 import { SsooWorkspaceDialogForm, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, useSsooWorkspaceQueryUpdate, useSsooEditorExit, useSsooEditorDraft, useSsooUnsavedChanges, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspaceDialogContent, SsooGridActions, SsooDataWorkspacePage, SsooErrorNotice, type SsooDataGridColumnDef } from '@ssoo/web-shell';
 import { Button, Dialog, DialogDescription, DialogTitle, Input, NativeSelect, Textarea } from '@ssoo/web-ui';
 import { useAuthStore } from '@/stores/auth.store';
@@ -19,12 +20,7 @@ type EditorScope = { path: string; userId: string | undefined };
 type Editor = { kind: 'edit' | 'toggle' | 'remove'; item?: CodeItem; group: Group; scope: EditorScope };
 type ReadScope = { group: Group; token: string | null };
 const isGroup = (value: string | null): value is Group => value !== null && Object.prototype.hasOwnProperty.call(groups, value);
-async function request<T>(path: string, method = 'GET', body?: unknown, token = getSharedAccessToken()): Promise<T> {
-  const response = await fetch('/api/codes' + path, { method, cache: 'no-store', headers: { Authorization: `Bearer ${token ?? ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  const result = await response.json() as { success: boolean; data: T; error?: { message?: string }; message?: string };
-  if (!response.ok || !result.success) throw new Error(result.error?.message || result.message || '코드 요청에 실패했습니다.');
-  return result.data;
-}
+const request = codesApi.manage;
 
 export function BmsCodeManagement({ path = '', active = true }: { path?: string; active?: boolean }) {
   const token = useAuthStore(state => state.accessToken);
@@ -66,7 +62,7 @@ export function BmsCodeManagement({ path = '', active = true }: { path?: string;
     const ownsRead = () => mounted.current && latest.current.active && latest.current.readScope === readScope && version === loadVersion.current;
     setReadState({ scope: readScope, loading: true, error: null });
     try {
-      const result = await request<CodeItem[]>('?codeGroup=' + readScope.group, 'GET', undefined, readScope.token);
+      const result = await request<CodeItem[]>('?codeGroup=' + readScope.group, 'GET');
       if (ownsRead()) setSnapshot({ scope: readScope, items: result });
     } catch (cause) {
       if (ownsRead()) setReadState({ scope: readScope, loading: true, error: cause instanceof Error ? cause.message : '조회에 실패했습니다.' });

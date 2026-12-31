@@ -26,33 +26,14 @@ import {
 
 import { useTabStore } from '@/stores/tab.store';
 import { useAuthStore } from '@/stores/auth.store';
+import { operationsApi, settingsApi } from '@/lib/api/endpoints/operations';
 import { BmsOrganizationMapping } from './BmsOrganizationMapping';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: { message?: string };
-  message?: string;
-}
-
-interface OperationsOverview {
-  access: BmsOperationsAccessSnapshot;
-  settings: BmsSettings;
-}
 
 const settingsHistoryEventLabels: Record<BmsSettingsHistoryItem['eventType'], string> = {
   C: '등록',
   U: '변경',
   D: '삭제',
 };
-
-function backendMessage(payload: BackendErrorResponse | null, fallback: string): string {
-  return payload?.error?.message || payload?.message || fallback;
-}
 
 function formatDateTime(value: string): string {
   return new Intl.DateTimeFormat('ko-KR', {
@@ -99,23 +80,15 @@ export function BmsSettingsWorkspaceClient() {
     setIsLoading(true);
     setError(null);
     try {
-      const headers = { Authorization: `Bearer ${accessToken}` };
-      const [overviewResponse, historyResponse] = await Promise.all([
-        fetch('/api/bms/operations/overview', { cache: 'no-store', headers }),
-        fetch('/api/bms/settings/history?limit=30', { cache: 'no-store', headers }),
-      ]);
-      const overviewPayload = await overviewResponse.json().catch(() => null) as BackendSuccessResponse<OperationsOverview> | BackendErrorResponse | null;
-      const historyPayload = await historyResponse.json().catch(() => null) as BackendSuccessResponse<BmsSettingsHistoryItem[]> | BackendErrorResponse | null;
-      if (!overviewResponse.ok || overviewPayload?.success !== true) {
-        throw new Error(backendMessage(overviewPayload as BackendErrorResponse | null, 'BMS 설정을 불러오지 못했습니다.'));
-      }
-      if (!historyResponse.ok || historyPayload?.success !== true) {
-        throw new Error(backendMessage(historyPayload as BackendErrorResponse | null, 'BMS 설정 이력을 불러오지 못했습니다.'));
-      }
-      setSettings(overviewPayload.data.settings);
-      setDraft(current => draftIsDirtyRef.current && current ? current : toUpdateRequest(overviewPayload.data.settings));
-      setAccess(overviewPayload.data.access);
-      setHistory(historyPayload.data);
+      // 두 조회가 모두 끝난 뒤 설정 → 이력 순서로 첫 실패를 알린다(전환 전과 같은 순서).
+      const [overviewResult, historyResult] = await Promise.allSettled([operationsApi.overview('BMS 설정을 불러오지 못했습니다.'), settingsApi.history(30)]);
+      if (overviewResult.status === 'rejected') throw overviewResult.reason;
+      if (historyResult.status === 'rejected') throw historyResult.reason;
+      const overview = overviewResult.value;
+      setSettings(overview.settings);
+      setDraft(current => draftIsDirtyRef.current && current ? current : toUpdateRequest(overview.settings));
+      setAccess(overview.access);
+      setHistory(historyResult.value);
     } catch (cause) {
       // Keep the last successful snapshot and local input for recovery.
       // A failed access refresh must still disable changes until retry succeeds.
@@ -141,19 +114,7 @@ export function BmsSettingsWorkspaceClient() {
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch('/api/bms/settings', {
-        method: 'PUT',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const responsePayload = await response.json().catch(() => null) as BackendSuccessResponse<BmsSettings> | BackendErrorResponse | null;
-      if (!response.ok || responsePayload?.success !== true) {
-        throw new Error(backendMessage(responsePayload as BackendErrorResponse | null, 'BMS 설정 저장에 실패했습니다.'));
-      }
+      const responsePayload = { data: await settingsApi.save(payload) };
       setSettings(responsePayload.data);
       setDraft(toUpdateRequest(responsePayload.data));
       setNotice(successMessage);

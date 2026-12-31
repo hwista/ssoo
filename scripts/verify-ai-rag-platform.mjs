@@ -1857,8 +1857,11 @@ assertIncludes(bmsReportsReopenRoute, '/reopen', 'BMS reports confirmation reope
 const bmsReportsWorkspace = readText('apps/web/bms/src/components/pages/reports/ReportsPreviewWorkspaceClient.tsx');
 assertIncludes(bmsReportsWorkspace, 'confirmReport', 'BMS reports UI must expose report confirmation behavior');
 assertIncludes(bmsReportsWorkspace, 'reopenReport', 'BMS reports UI must expose report confirmation reopen behavior');
-assertIncludes(bmsReportsWorkspace, '/api/bms/reports/confirm', 'BMS reports UI must call the report confirmation proxy');
-assertIncludes(bmsReportsWorkspace, '/api/bms/reports/confirmations/', 'BMS reports UI must call the report confirmation reopen proxy');
+const bmsReportsEndpoint = readText('apps/web/bms/src/lib/api/endpoints/reports.ts');
+assertIncludes(bmsReportsWorkspace, 'reportsApi.confirm(', 'BMS reports UI must call the report confirmation proxy');
+assertIncludes(bmsReportsEndpoint, 'url: `${BASE}/confirm`', 'BMS reports confirmation must use its proxy route');
+assertIncludes(bmsReportsWorkspace, 'reportsApi.reopen(', 'BMS reports UI must call the report confirmation reopen proxy');
+assertIncludes(bmsReportsEndpoint, '`${BASE}/confirmations/${encodeURIComponent(confirmationId)}/reopen`', 'BMS reports reopen must use its proxy route');
 assertIncludes(bmsReportsWorkspace, 'latestConfirmation', 'BMS reports UI must surface the latest confirmation status');
 assertIncludes(bmsReportsWorkspace, '보고 확정', 'BMS reports UI must render the report confirmation action');
 assertIncludes(bmsReportsWorkspace, '확정 해제', 'BMS reports UI must render the report confirmation reopen action');

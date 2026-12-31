@@ -37,12 +37,17 @@ assertBefore(
   'parseSsooUserSurfaceRouteEntry(currentPath)',
   'BMS domain /settings must resolve before the shared legacy account-settings alias',
 );
-assertIncludes(appLayout, 'router.push(item.path)', 'BMS sidebar navigation must synchronize the browser URL');
+// Sidebar menus open tabs through the shared MDI lifecycle. The lifecycle calls the navigation the tab bar
+// registers after every open/close, and that navigation pushes the tab path into the browser URL.
+assertIncludes(appLayout, 'item.menuPath && openTab(', 'BMS sidebar navigation must open the menu tab through the MDI store');
 assertIncludes(appLayout, 'router.push(tab.path)', 'BMS open-tab navigation must synchronize the browser URL');
+const mdiLifecycle = readText('packages/web-shell/src/mdi-lifecycle.ts');
+assertIncludes(mdiLifecycle, 'if (active) navigate?.(active);', 'shared MDI lifecycle must navigate to the active tab after it changes');
+assertIncludes(readText('packages/web-shell/src/tabbar.tsx'), 'lifecycle.registerTabNavigation(', 'shared MDI tab bar must register the app navigation with the lifecycle');
 
 const tabBar = readText('apps/web/bms/src/components/layout/TabBar.tsx');
 assertIncludes(tabBar, 'router.push(tab.path)', 'BMS MDI tab activation must synchronize the browser URL');
-assertIncludes(tabBar, 'nextActiveTab?.path', 'closing the active BMS tab must restore the next URL');
+assertIncludes(mdiLifecycle, 'remove(targets.map(tab => tab.id));\n    notify();', 'closing the active BMS tab must restore the next URL through the shared lifecycle navigation');
 
 const contentArea = readText('apps/web/bms/src/components/layout/ContentArea.tsx');
 assertIncludes(
@@ -58,7 +63,8 @@ if (/import\s*\{[^}]*normalizeReportsPreviewQueryRecord[^}]*\}\s*from '\.\/Repor
 }
 
 const tabStore = readText('apps/web/bms/src/stores/tab.store.ts');
-assertIncludes(tabStore, 'tab.id === BMS_HOME_TAB.id ? BMS_HOME_TAB', 'persisted BMS home tabs must not retain a stale domain path');
+assertIncludes(tabStore, 'restoreSsooMdiState(state, BMS_HOME_TAB, createHomeTab)', 'persisted BMS home tabs must not retain a stale domain path');
+assertIncludes(readText('packages/web-shell/src/home-navigation.ts'), 'id: home.id, title: home.title, path: home.path, closable: false', 'shared home-tab restore must reset the stored home path');
 assertIncludes(tabStore, "tab.id === '/settings' ? { id: '/operations/settings' }", 'persisted BMS settings aliases must converge on one MDI tab');
 
 const attemptService = readText('apps/server/src/modules/bms/operations/operation-attempt.service.ts');
@@ -92,7 +98,7 @@ assertIncludes(dmsLayout, 'activateTab(HOME_TAB.id)', 'DMS root navigation must 
 
 const dmsTabBar = readText('apps/web/dms/src/components/layout/TabBar.tsx');
 assertIncludes(dmsTabBar, 'router.push(tab.path)', 'DMS settings tab activation must synchronize its public deep-link URL');
-assertIncludes(dmsTabBar, 'router.push(APP_HOME_PATH)', 'DMS home tab activation must restore the root URL');
+assertIncludes(dmsTabBar, 'router.replace(APP_HOME_PATH)', 'DMS home tab activation must restore the root URL');
 
 const productionCompose = readText('compose.production.yaml');
 for (const variable of [

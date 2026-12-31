@@ -283,7 +283,7 @@ Jest 미도입 시 수동 테스트 문서 형식:
 
 - 정식 게이트는 GitLab `development` push의 verify 단계다: `pnpm run verify:gitlab-pipeline && pnpm run verify:core`(서버 Jest·DB 계약 시험 포함, `scripts/ci/run-app-job.sh`). GitHub Actions 트리거는 두지 않는다(`CORE-GATE-01`).
 - 브라우저 E2E(`automation/tests/e2e`)는 게이트에 들어 있지 않으며 런칭 증거 수집 때 실행한다.
-- 새 스크립트 시험(`*.test.mjs` 등)은 게이트가 실행하는 스크립트(예: `.codex/hooks/preflight.sh`, `verify:script-tests`)에 연결한다. 연결하지 않으면 `pnpm verify:test-gate-coverage`가 실패한다. 실제 Docker가 필요한 `--run` 수동 시험만 예외 목록(`scripts/verify-test-gate-coverage.mjs`의 `OPT_IN`)에 둔다(`CORE-GATE-06`). 새 검사 스크립트(`scripts/verify-*.mjs`)도 같다. 소스만 읽는 검사는 `verify:static-contracts`에 넣고, 실행 중인 앱·네트워크·배포 파일이 필요한 검사는 `RUNTIME_VERIFY`에 실행 방법과 함께 적는다.
+- 새 스크립트 시험(`*.test.mjs` 등)은 게이트가 실행하는 스크립트(예: `.codex/hooks/preflight.sh`, `verify:script-tests`)에 연결한다. 연결하지 않으면 `pnpm verify:test-gate-coverage`가 실패한다. 실제 Docker가 필요한 `--run` 수동 시험만 예외 목록(`scripts/verify-test-gate-coverage.mjs`의 `OPT_IN`)에 둔다(`CORE-GATE-06`). 새 검사 스크립트(`scripts/verify-*.mjs`)도 같다. 소스만 읽는 검사는 `verify:static-contracts`에 넣고, 실행 중인 앱·네트워크·배포 파일이 필요한 검사는 `RUNTIME_VERIFY`에 실행 방법과 함께 적는다. 게이트가 package.json 스크립트나 셸 파일에서 `node <파일>`로 실제로 실행하는 것만 연결로 센다. 다른 JS 검사가 문자열로 이름을 적은 것은 실행이 아니다.
 
 ---
 

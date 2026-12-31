@@ -3,7 +3,7 @@ import { SsooDataGrid } from '@ssoo/web-shell';
 
 import { SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooErrorNotice } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { operationsApi, operationsPreviewPath } from '@/lib/api/endpoints/operations';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, RefreshCw, Search } from 'lucide-react';
@@ -21,19 +21,6 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { LaunchOperationsSurface } from './LaunchOperationsSurface';
 import type { OperationsPreviewWorkspaceQuery } from './operationsPreviewQuery';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 const ownerLabels: Record<BmsOperationsPreviewOwner, string> = {
   bms: 'BMS',
@@ -53,15 +40,7 @@ const readinessLabels: Record<BmsOperationsPreviewReadiness, string> = {
 function buildApiHref(query: OperationsPreviewWorkspaceQuery) {
   const params = new URLSearchParams();
   params.set('year', String(query.year));
-  return `/api/bms/operations/preview?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '운영 기준 preview 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '운영 기준 preview 조회 중 오류가 발생했습니다.';
+  return operationsPreviewPath(params);
 }
 
 function getYearOptions(year: number, years: BmsOperationsBusinessYear[]) {
@@ -105,15 +84,7 @@ export function OperationsPreviewWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsOperationsPreviewResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await operationsApi.preview(apiHref, signal) };
       setCurrentData(payload.data);
       return payload.data;
     } catch (error) {

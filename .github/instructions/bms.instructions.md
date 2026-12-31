@@ -64,7 +64,7 @@ pages → hooks/queries → lib/api/endpoints → lib/api/client (공용 axios, 
 - 변경 후 다시 조회는 Query 무효화(`invalidateQueries`)로 한다. 같은 QueryClient를 쓰는 모든 탭에 반영된다.
 - 사용자가 바뀌면 `useBmsUserScopeQueryCacheReset`(`lib/user-scope.ts`)이 조회 캐시를 비운다.
 - 화면 여러 곳이 비교하는 세션 키(`authorizationKey`)는 지금처럼 현재 토큰을 쓴다. 조회 결과는 토큰 갱신으로 다시 읽지 않고, 같은 결과를 새 토큰으로 다시 알린다(`BusinessOrganizationField`).
-- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건·27개 파일 → 공통 lib·컴포넌트 전환 뒤 149건·20개 파일, 고객 전환 뒤 138건·18개 파일, 영업기회·견적 설정 전환 뒤 89건·15개 파일, 계약 전환 뒤 62건·11개 파일, 원가계획 전환 뒤 43건·10개 파일, 사업계획 전환 뒤 21건·6개 파일). 도메인별로 전환하면서 줄인다.
+- 기존 위반은 `apps/web/bms/eslint-suppressions.json` 기준선으로 관리하며 줄어들기만 한다(도입 시 163건·27개 파일 → 공통 lib·컴포넌트 전환 뒤 149건·20개 파일, 고객 전환 뒤 138건·18개 파일, 영업기회·견적 설정 전환 뒤 89건·15개 파일, 계약 전환 뒤 62건·11개 파일, 원가계획 전환 뒤 43건·10개 파일, 사업계획 전환 뒤 21건·6개 파일, 운영·보고서·설정 전환 뒤 0건). BMS 화면의 기존 위반은 모두 전환했고, 기준선 파일은 새 위반을 막는 용도로만 남는다.
 
 ---
 

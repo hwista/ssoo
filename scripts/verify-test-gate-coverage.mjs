@@ -29,6 +29,29 @@ const RUNTIME_VERIFY = new Map([
   ['scripts/verify-pms-launch-host-readiness.mjs', 'launch host: pnpm verify:pms-launch-host'],
   ['scripts/verify-pms-launch-readiness.mjs', 'live PMS project: pnpm verify:pms-launch'],
   ['scripts/verify-workspace-release-state.mjs', 'clean committed tree at release time: pnpm verify:workspace-release-state'],
+  ['scripts/verify-ai-rag-runtime-report.mjs', 'AI/RAG runtime smoke report file: pnpm verify:ai-rag-runtime-report --path=<report.json>'],
+  ['scripts/verify-ai-rag-runtime-smoke.mjs', 'live server, database and AI provider: pnpm verify:ai-rag-runtime'],
+  ['scripts/verify-bms-accounting-payment-provider-report.mjs', 'accounting/payment provider execution report file: --path=<report.json>'],
+  ['scripts/verify-bms-accounting-payment-provider.mjs', 'external accounting/payment provider endpoint: pnpm verify:bms-accounting-payment-provider'],
+  ['scripts/verify-bms-ai-rag-runtime-evidence.mjs', 'live BMS server, database and AI provider: pnpm verify:bms-ai-rag-runtime'],
+  ['scripts/verify-bms-ai-rag-runtime-report.mjs', 'BMS AI/RAG provider-ready report file: --path=<report.json>'],
+  ['scripts/verify-bms-core-runtime.mjs', 'isolated ssoo_bms_ralph_* database and live server: pnpm verify:bms-core-runtime'],
+  ['scripts/verify-bms-domain-access-runtime.mjs', 'isolated ssoo_bms_ralph_* database and live server: pnpm verify:bms-domain-access-runtime'],
+  ['scripts/verify-bms-goal-contract.mjs', 'BMS source prototype, DDL and UI/UX manifests as environment inputs: pnpm verify:bms-goal-contract'],
+  ['scripts/verify-bms-launch-operations-evidence.mjs', 'release evidence bundle that runs builds and local evidence: pnpm verify:bms-launch-operations'],
+  ['scripts/verify-bms-local-evidence.mjs', 'local evidence bundle that runs builds: pnpm verify:bms-local'],
+  ['scripts/verify-bms-migration-completion.mjs', 'migration evidence reports under output/: pnpm verify:bms-migration-completion'],
+  ['scripts/verify-bms-migration-evidence-bundle.mjs', 'external input packet under output/bms-migration-evidence: pnpm verify:bms-migration-evidence-bundle'],
+  ['scripts/verify-bms-operation-recovery.mjs', 'live server, database and browser: pnpm verify:bms-operation-recovery'],
+  ['scripts/verify-bms-protected-source-reflection-report.mjs', 'protected source reflection report file: --path=<report.json>'],
+  ['scripts/verify-bms-quote-parity.mjs', 'live server, database and browser: pnpm verify:bms-quote-parity'],
+  ['scripts/verify-bms-readiness-consistency.mjs', 'live server and admin account: pnpm verify:bms-readiness-consistency'],
+  ['scripts/verify-bms-secret-masking.mjs', 'live server and admin account: pnpm verify:bms-secret-masking'],
+  ['scripts/verify-bms-source-sample.mjs', 'database with the BMS source sample: pnpm verify:bms-source-sample'],
+  ['scripts/verify-bms-test-isolation.mjs', 'database audit of BMS test isolation: pnpm verify:bms-test-isolation'],
+  ['scripts/verify-dms-backup-restore.mjs', 'database and DMS document store backup/restore drill: pnpm verify:dms-backup-restore'],
+  ['scripts/verify-pms-ai-rag-runtime-evidence.mjs', 'live PMS server, database and AI provider: pnpm verify:pms-ai-rag-runtime'],
+  ['scripts/verify-pms-ai-rag-runtime-report.mjs', 'PMS AI/RAG provider-ready report file: --path=<report.json>'],
 ]);
 const GATE_ROOTS = ['verify:gitlab-pipeline', 'verify:core'];
 
@@ -61,7 +84,9 @@ function visitFile(file) {
   seenFiles.add(normalized);
   const text = read(normalized);
   texts.push(executable(text));
-  visitText('.', text);
+  // Only shell files are followed for further commands. A JS check that names another script in a
+  // string (an assertion or a report table) does not run it.
+  if (/\.sh$/.test(normalized)) visitText('.', text);
 }
 
 // Messages and comments that mention a command do not run it.
@@ -99,8 +124,9 @@ for (const file of OPT_IN.keys()) if (!tests.includes(file)) orphans.push(`${fil
 // Verification scripts follow the same rule. Ones that need a running app, a browser, network,
 // deployment files or a clean release tree are listed here with the command that runs them.
 const verifyScripts = execFileSync('git', ['ls-files', 'scripts/verify-*.mjs'], { cwd: repo, encoding: 'utf8' })
-  .trim().split('\n').filter(Boolean);
-const unreachableVerify = verifyScripts.filter((file) => !RUNTIME_VERIFY.has(file) && !blob.includes(file));
+  .trim().split('\n').filter((file) => file && !file.endsWith('.test.mjs'));
+// A verify script counts only when a followed command runs it (`node <file>`), not when another check lists its name.
+const unreachableVerify = verifyScripts.filter((file) => !RUNTIME_VERIFY.has(file) && !seenFiles.has(path.normalize(file)));
 for (const file of RUNTIME_VERIFY.keys()) if (!verifyScripts.includes(file)) orphans.push(`${file} (runtime entry without a file)`);
 
 if (unreachableVerify.length) {

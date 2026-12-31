@@ -2,7 +2,7 @@
 
 import { useSsooUnsavedChanges, useSsooWorkspaceConfirm, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSection, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooWorkspaceSummary, SsooGridLink, SsooDataGrid, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { reportsApi, reportsPreviewPath } from '@/lib/api/endpoints/reports';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -11,7 +11,6 @@ import type {
   BmsReportsAttentionItem,
   BmsReportsBreakdown,
   BmsReportsBreakdownKind,
-  BmsReportsConfirmationResult,
   BmsReportsMonthlyTrend,
   BmsReportsPreviewRegion,
   BmsReportsPreviewResponse,
@@ -24,19 +23,6 @@ import { useBmsCodeLabel } from '@/hooks/queries/useCommonCodes';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import { toRequiredReportsPreviewQuery, type ReportsPreviewWorkspaceQuery } from './reportsPreviewQuery';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 const regionLabels: Record<BmsReportsPreviewRegion, string> = {
   all: '전체',
@@ -91,15 +77,7 @@ function buildApiHref(query: ReportsPreviewWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/reports/preview?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '사업 보고 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '사업 보고 조회 중 오류가 발생했습니다.';
+  return reportsPreviewPath(params);
 }
 
 function getYearOptions(year: number) {
@@ -189,15 +167,7 @@ export function ReportsPreviewWorkspaceClient({
     loadedHref.current = null;
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsReportsPreviewResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await reportsApi.preview(apiHref, signal) };
       if (!isCurrent()) return null;
       setCurrentData(payload.data);
       setSnapshot({ apiHref, authorizationKey: accessToken, query: payload.data.summary.activeFilters });
@@ -231,19 +201,7 @@ export function ReportsPreviewWorkspaceClient({
       if (!query.ownerOrganizationId) { setConfirmationError('확정할 사업부를 확인하고 조회해 주세요.'); return; }
       if (!await confirm({ title: '현재 보고를 확정할까요?', description: `${reportScopeLabel()}. 현재 집계 결과를 보고 확정 이력으로 저장합니다. 다른 프로그램의 승인·회계 처리는 변경하지 않습니다.`, confirmLabel: '보고 확정', cancelLabel: '돌아가기' })) return;
       if (!ownsCompletion() || latest.current.apiHref !== apiHref || latest.current.accessToken !== accessToken || !latest.current.canConfirmReport || loadedHref.current !== apiHref) return;
-      const response = await fetch('/api/bms/reports/confirm', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(toRequiredReportsPreviewQuery(query)),
-      });
-      const result = await response.json().catch(() => null) as BackendSuccessResponse<BmsReportsConfirmationResult> | BackendErrorResponse | null;
-      if (!response.ok || result?.success !== true) {
-        throw createSharedHttpError(response, result, getBackendErrorMessage(result));
-      }
+      const result = { data: await reportsApi.confirm(toRequiredReportsPreviewQuery(query)) };
       if (!ownsCompletion()) return;
       setConfirmationMessage(`보고 확정 ${formatDateTime(result.data.confirmation.confirmedAt)} · 실적 ${formatEok(result.data.confirmation.actualRevenueTotal)}`);
       await reloadPreview.current();
@@ -267,15 +225,7 @@ export function ReportsPreviewWorkspaceClient({
     try {
       if (!await confirm({ title: '보고 확정을 해제할까요?', description: `${reportScopeLabel()}. ${formatDateTime(latestConfirmation.confirmedAt)}에 확정한 보고를 해제합니다. 기존 확정 이력은 유지됩니다.`, confirmLabel: '확정 해제', cancelLabel: '돌아가기', destructive: true })) return;
       if (!ownsCompletion() || latest.current.apiHref !== apiHref || latest.current.accessToken !== accessToken || !latest.current.canConfirmReport || latest.current.confirmationId !== latestConfirmation.id || loadedHref.current !== apiHref) return;
-      const response = await fetch(`/api/bms/reports/confirmations/${encodeURIComponent(latestConfirmation.id)}/reopen`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const result = await response.json().catch(() => null) as BackendSuccessResponse<BmsReportsConfirmationResult> | BackendErrorResponse | null;
-      if (!response.ok || result?.success !== true) {
-        throw createSharedHttpError(response, result, getBackendErrorMessage(result));
-      }
+      const result = { data: await reportsApi.reopen(latestConfirmation.id) };
       if (!ownsCompletion()) return;
       setConfirmationMessage(`보고 확정 해제 ${formatDateTime(result.data.confirmation.updatedAt)}`);
       await reloadPreview.current();

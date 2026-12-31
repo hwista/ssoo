@@ -1,18 +1,15 @@
 'use client';
 
 import { useAuthStore } from '@/stores/auth.store';
+import { operationsApi, type BmsOperationsOverview } from '@/lib/api/endpoints/operations';
 
 import { SsooWorkspaceAlertDialogContent, SsooWorkspaceDialogFooter, SsooWorkspaceDialogBody, SsooWorkspaceDialogHeader, SsooGridText, SsooGridActions, SsooDataGrid, SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CheckCircle2, DatabaseZap, RefreshCw, RotateCw, ShieldAlert } from 'lucide-react';
 import type {
-  BmsDataQualityReport,
   BmsOperationAttempt,
   BmsOperationAttemptListResponse,
   BmsOperationsAccessSnapshot,
-  BmsOperationsPreviewResponse,
-  BmsReadiness,
-  BmsSettings,
   BmsLaunchReadinessStatus,
   BmsLaunchReadinessSnapshot,
 } from '@ssoo/types/bms';
@@ -26,25 +23,6 @@ import {
   Badge,
   Button,
   } from '@ssoo/web-ui';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: { message?: string };
-  message?: string;
-}
-
-interface OperationsOverview {
-  access: BmsOperationsAccessSnapshot;
-  preview: BmsOperationsPreviewResponse;
-  settings: BmsSettings;
-  readiness: BmsReadiness;
-  dataQuality: BmsDataQualityReport;
-}
 
 const readinessLabel: Record<BmsLaunchReadinessStatus, string> = {
   ready: '준비',
@@ -78,10 +56,6 @@ function ownerHref(attempt: BmsOperationAttempt): string {
   return baseUrl ? `${baseUrl}${attempt.ownerHref}` : attempt.ownerHref;
 }
 
-function errorMessage(payload: BackendErrorResponse | null, fallback: string) {
-  return payload?.error?.message || payload?.message || fallback;
-}
-
 function formatDateTime(value?: string): string {
   if (!value) return '-';
   return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
@@ -90,7 +64,7 @@ function formatDateTime(value?: string): string {
 export function LaunchOperationsSurface({ accessToken }: { accessToken: string | null }) {
   const gridPreferenceScope = useAuthStore((state) => state.user?.userId);
 
-  const [overview, setOverview] = useState<OperationsOverview | null>(null);
+  const [overview, setOverview] = useState<BmsOperationsOverview | null>(null);
   const [access, setAccess] = useState<BmsOperationsAccessSnapshot | null>(null);
   const [attempts, setAttempts] = useState<BmsOperationAttemptListResponse | null>(null);
   const [launchReadiness, setLaunchReadiness] = useState<BmsLaunchReadinessSnapshot | null>(null);
@@ -108,38 +82,25 @@ export function LaunchOperationsSurface({ accessToken }: { accessToken: string |
     setIsLoading(true);
     setError(null);
     try {
-      const headers = { Authorization: `Bearer ${accessToken}` };
-      const accessResponse = await fetch('/api/bms/operations/access', { cache: 'no-store', headers });
-      const accessPayload = await accessResponse.json().catch(() => null) as BackendSuccessResponse<BmsOperationsAccessSnapshot> | BackendErrorResponse | null;
-      if (!accessResponse.ok || accessPayload?.success !== true) {
-        throw new Error(errorMessage(accessPayload as BackendErrorResponse | null, 'BMS 운영 권한을 확인하지 못했습니다.'));
-      }
-      setAccess(accessPayload.data);
-      if (!accessPayload.data.features.canReadOperations) {
+      const accessSnapshot = await operationsApi.access();
+      setAccess(accessSnapshot);
+      if (!accessSnapshot.features.canReadOperations) {
         setOverview(null);
         setAttempts(null);
         return;
       }
-      const [overviewResponse, attemptsResponse, launchReadinessResponse] = await Promise.all([
-        fetch('/api/bms/operations/overview', { cache: 'no-store', headers }),
-        fetch('/api/bms/operations/attempts?limit=100', { cache: 'no-store', headers }),
-        fetch('/api/bms/operations/launch-readiness', { cache: 'no-store', headers }),
+      // 세 조회가 모두 끝난 뒤 개요 → 시도 → 출시 준비 순서로 첫 실패를 알린다(전환 전과 같은 순서).
+      const [overviewResult, attemptsResult, launchReadinessResult] = await Promise.allSettled([
+        operationsApi.overview(),
+        operationsApi.attempts(100),
+        operationsApi.launchReadiness(),
       ]);
-      const overviewPayload = await overviewResponse.json().catch(() => null) as BackendSuccessResponse<OperationsOverview> | BackendErrorResponse | null;
-      const attemptsPayload = await attemptsResponse.json().catch(() => null) as BackendSuccessResponse<BmsOperationAttemptListResponse> | BackendErrorResponse | null;
-      const launchReadinessPayload = await launchReadinessResponse.json().catch(() => null) as BackendSuccessResponse<BmsLaunchReadinessSnapshot> | BackendErrorResponse | null;
-      if (!overviewResponse.ok || overviewPayload?.success !== true) {
-        throw new Error(errorMessage(overviewPayload as BackendErrorResponse | null, 'BMS 운영 readiness를 불러오지 못했습니다.'));
+      for (const result of [overviewResult, attemptsResult, launchReadinessResult]) {
+        if (result.status === 'rejected') throw result.reason;
       }
-      if (!attemptsResponse.ok || attemptsPayload?.success !== true) {
-        throw new Error(errorMessage(attemptsPayload as BackendErrorResponse | null, 'BMS 운영 attempt를 불러오지 못했습니다.'));
-      }
-      if (!launchReadinessResponse.ok || launchReadinessPayload?.success !== true) {
-        throw new Error(errorMessage(launchReadinessPayload as BackendErrorResponse | null, 'BMS launch snapshot을 불러오지 못했습니다.'));
-      }
-      setOverview(overviewPayload.data);
-      setAttempts(attemptsPayload.data);
-      setLaunchReadiness(launchReadinessPayload.data);
+      setOverview((overviewResult as PromiseFulfilledResult<BmsOperationsOverview>).value);
+      setAttempts((attemptsResult as PromiseFulfilledResult<BmsOperationAttemptListResponse>).value);
+      setLaunchReadiness((launchReadinessResult as PromiseFulfilledResult<BmsLaunchReadinessSnapshot>).value);
     } catch (cause) {
       setOverview(null);
       setAttempts(null);
@@ -166,15 +127,7 @@ export function LaunchOperationsSurface({ accessToken }: { accessToken: string |
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch(`/api/bms/operations/attempts/${encodeURIComponent(attempt.id)}/retry`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<unknown> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw new Error(errorMessage(payload as BackendErrorResponse | null, '운영 attempt 재시도에 실패했습니다.'));
-      }
+      await operationsApi.retryAttempt(attempt.id);
       setNotice(`attempt ${attempt.id} 재시도를 완료했습니다.`);
       await load();
     } catch (cause) {

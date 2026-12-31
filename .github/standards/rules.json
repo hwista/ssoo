@@ -441,7 +441,7 @@
           "name": "verify:test-gate-coverage"
         }
       ],
-      "note": "서버 Jest spec은 test:server가 실행. 정적 검사 묶음은 verify:static-contracts. 예외 목록은 scripts/verify-test-gate-coverage.mjs의 OPT_IN·RUNTIME_VERIFY"
+      "note": "서버 Jest spec은 test:server가 실행. 정적 검사 묶음은 verify:static-contracts. 예외 목록은 scripts/verify-test-gate-coverage.mjs의 OPT_IN·RUNTIME_VERIFY. 게이트가 package.json 명령·셸 파일에서 실제로 실행하는 것만 연결로 센다(다른 JS 검사의 문자열 언급은 제외)"
     },
     {
       "id": "CORE-SEC-01",

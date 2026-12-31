@@ -6,20 +6,10 @@ import { ORGANIZATION_TYPES } from '@ssoo/types/common';
 import { Button, NativeSelect } from '@ssoo/web-ui';
 import { SsooDataGrid, SsooErrorNotice, SsooGridActions, SsooWorkspaceSection } from '@ssoo/web-shell';
 import { useAuthStore } from '@/stores/auth.store';
+import { organizationUnitsApi } from '@/lib/api/endpoints/operations';
 
 const NOT_USED = '';
 const typeLabel = (type: string) => ORGANIZATION_TYPES.find(option => option.value === type)?.label ?? type;
-
-async function call<T>(token: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api/bms/organization-units${path}`, {
-    method: body === undefined ? 'GET' : 'PUT', cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success !== true) throw new Error(payload?.error?.message || payload?.message || 'BMS 조직 매핑을 처리하지 못했습니다.');
-  return payload.data as T;
-}
 
 /**
  * BMS 조직 매핑 (2026-12-11): which internal organization uses BMS and which organization acts as its BMS division.
@@ -39,7 +29,7 @@ export function BmsOrganizationMapping({ canManage, gridPreferenceScope }: { can
     const ticket = ++loadTicket.current;
     setError(null);
     try {
-      const data = await call<BmsOrganizationUnit[]>(token, '');
+      const data = await organizationUnitsApi.list();
       if (ticket === loadTicket.current) { setRows(data); setChoices({}); }
     } catch (cause) {
       if (ticket === loadTicket.current) setError(cause);
@@ -53,7 +43,7 @@ export function BmsOrganizationMapping({ canManage, gridPreferenceScope }: { can
     const divisionOrgId = choiceOf(row) || null;
     setBusyId(row.orgId); setError(null); setNotice('');
     try {
-      const data = await call<BmsOrganizationUnit[]>(token, `/${encodeURIComponent(row.orgId)}`, { divisionOrgId });
+      const data = await organizationUnitsApi.assign(row.orgId, divisionOrgId);
       loadTicket.current += 1;
       setRows(data);
       setChoices(current => { const next = { ...current }; delete next[row.orgId]; return next; });
