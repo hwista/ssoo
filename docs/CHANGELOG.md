@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 — 서버 이미지: node 사용자가 읽을 수 없는 파일 권한 수정(준운영 배포 실패)
+
+- **fix(server):** 파이프라인 253 준운영 배포에서 새 서버가 `Cannot find package '@ssoo/database/index.js'`로 기동하지 못했다. CI는 umask 077 작업 디렉토리(`scripts/ci/run-app-job.sh`)에서 이미지를 빌드해 소스 파일이 600으로 들어가고, #13으로 node 사용자로 바뀐 서버가 `packages/database/package.json`을 읽지 못했다. 로컬 교체 도구는 644 사본으로 빌드해 드러나지 않았다.
+- builder 단계 끝에 `RUN chmod -R a+rX /app`을 두어 runner로 복사하기 전에 읽기 권한을 맞춘다. 쓰기 권한은 바뀌지 않고 builder 층은 배포 이미지에 들어가지 않는다.
+- 시험: `scripts/verify-server-runtime-user.test.mjs`에 builder 권한 정리 검사 추가(수정 전 Dockerfile에서 실패). 모든 파일을 600으로 만든 소스 사본으로 빌드한 이미지에서 node 사용자로 `@ssoo/database`를 불러오는지 확인.
+
 ## 2026-12-31 — GitLab verify: 오류 복구 검사의 공용 패키지 빌드 순서 수정
 
 - **fix(platform):** `verify:error-recovery`가 web-shell·web-auth만 빌드하고 그 의존인 types·web-ui는 빌드하지 않았다. 로컬에는 이전 빌드 결과물이 남아 통과했지만, 빌드 결과물이 없는 GitLab CI에서는 web-shell `tsc`가 web-ui 타입을 찾지 못해 verify가 실패했다(파이프라인 252, 12-30 이 검사를 preflight에 연결한 뒤 첫 push). `pnpm --filter "@ssoo/web-auth..." build`로 의존 패키지까지 순서대로 빌드한다. 공용 패키지 빌드 결과물을 모두 치운 상태에서 실패를 재현하고, 수정 뒤 preflight 전체가 통과하는 것을 확인했다.

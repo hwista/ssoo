@@ -42,6 +42,9 @@ RUN --mount=type=secret,id=ssoo_tls_ca,required=false \
     pnpm --filter @ssoo/types build && \
     pnpm --filter @ssoo/database build && \
     pnpm --filter server build
+# 빌드 소스는 umask 077로 갱신된 CI 작업 디렉토리에서 올 수 있어(scripts/ci/run-app-job.sh) 파일이 600으로 들어온다.
+# 서버는 node 사용자로 실행되므로 runner로 복사하기 전에 모두가 읽을 수 있게 맞춘다(쓰기 권한은 주지 않음).
+RUN chmod -R a+rX /app
 
 FROM ${SSOO_NODE_IMAGE} AS runner
 ARG SSOO_RELEASE_SHA=local-development

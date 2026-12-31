@@ -31,7 +31,7 @@
 | R5-S4 | BMS·DMS | 중간 | 문서 추출기 자원 제한(압축 해제 크기, PDF 렌더) | 닫힘 | `a1083357`. zip 중앙 디렉터리의 해제 후 합계가 100MB를 넘으면 해제 전에 거부(`too-large`), PDF 페이지 2,500만 픽셀 초과는 렌더 생략, 견적 추출은 글자 전용(그림·렌더 없음). `src/modules/dms/file/text-extractor-limits.spec.ts`, `src/modules/bms/vendor-quote/vendor-quote-extract.service.spec.ts` |
 | R5-S5 | BMS | 중간 | 외부 AI 견적 추출 전용 속도 제한 | 닫힘 | `a1083357`. 사용자별 10분 10회(AI 호출 직전 계수, 파일 검사에서 끝난 요청은 세지 않음), 초과 시 429. 서버 프로세스 메모리 기준. `vendor-quote-extract.service.spec.ts` |
 | #3 | 서버 | 중간 | trust proxy 설정과 요청 IP 기준 속도 제한 | 닫힘 | `9358cf07`. 리버스 프록시 없음(12-30 확인). 웹 프록시가 Next가 받은 클라이언트 주소를 X-Forwarded-For로 항상 전달, 서버는 내부망(loopback·link-local·사설) 프록시의 전달 값만 신뢰. `scripts/verify-client-ip-forwarding.test.mjs`(preflight 인증 묶음). 실행본 반영은 다음 서버·웹 교체 때 |
-| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 닫힘 | `2ed758e0`. 서버 프로세스를 `node`(UID 1000)로 실행: 엔트리포인트가 root로 시작해 세 runtime root·모델 캐시·SNS 이미지 경로·DMS 협업 상태 파일 소유권을 맞추고 읽을 수 없는 Git 자격 증명은 node 전용 사본으로 바꾼 뒤 `setpriv`로 권한을 내림. Git safe.directory는 system 설정. 고정 시험 `scripts/verify-server-runtime-user.test.mjs`(preflight, 변경 전 4건 실패). 현재 서버 이미지에 새 엔트리포인트를 얹어 확인(12-30): uid 1000 실행, root 소유 파일 node로 변경, 다른 UID 소유 600 secret을 사본으로 읽음, 협업 상태 파일 쓰기 가능. OpenAPI 공개는 유지하기로 결정(12-30, 스펙이 이미 공개 문서에 있음). 로컬 실행본 반영 12-30 `vsrvnode-20261230`: 서버 프로세스 UID 1000, `.runtime` 비 UID 1000 파일 0, readiness(DMS 쓰기 확인) 200, node로 Git 원격 인증 확인 |
+| #13 | 서버 | 중간 | 서버 컨테이너 root 실행, OpenAPI 비인증 공개 | 닫힘 | `2ed758e0`. 서버 프로세스를 `node`(UID 1000)로 실행: 엔트리포인트가 root로 시작해 세 runtime root·모델 캐시·SNS 이미지 경로·DMS 협업 상태 파일 소유권을 맞추고 읽을 수 없는 Git 자격 증명은 node 전용 사본으로 바꾼 뒤 `setpriv`로 권한을 내림. Git safe.directory는 system 설정. 고정 시험 `scripts/verify-server-runtime-user.test.mjs`(preflight, 변경 전 4건 실패). 현재 서버 이미지에 새 엔트리포인트를 얹어 확인(12-30): uid 1000 실행, root 소유 파일 node로 변경, 다른 UID 소유 600 secret을 사본으로 읽음, 협업 상태 파일 쓰기 가능. OpenAPI 공개는 유지하기로 결정(12-30, 스펙이 이미 공개 문서에 있음). 로컬 실행본 반영 12-30 `vsrvnode-20261230`: 서버 프로세스 UID 1000, `.runtime` 비 UID 1000 파일 0, readiness(DMS 쓰기 확인) 200, node로 Git 원격 인증 확인 12-31 후속: 준운영(파이프라인 253)에서 CI 빌드 소스의 600 권한 파일을 node 사용자가 읽지 못해 서버 기동 실패 → builder 단계 `chmod -R a+rX /app`(이 커밋), 600 소스 사본 빌드로 확인 |
 
 ## B. 데이터 정확성
 
@@ -106,5 +106,6 @@
 | 2026-12-31 | G-06 진행: 사업계획 전환(기준선 21) |
 | 2026-12-31 | G-06: BMS 화면 전환 완료(기준선 0). G-08 보강: 게이트 범위 검사가 실제 실행 경로만 셈 |
 | 2026-12-31 | G-06 닫힘: Admin 기준선 0 |
+| 2026-12-31 | #13 후속: 준운영 배포 실패(서버 이미지 파일 권한) 수정 |
 | 2026-12-31 | N13 기록(로컬 실행본 화면 확인 중 발견) |
 | 2026-12-31 | G-08 후속: GitLab verify 실패(파이프라인 252) — `verify:error-recovery`가 types·web-ui를 빌드하지 않아 CI에서 web-shell `tsc` 실패. 의존 패키지까지 빌드하도록 수정, 빌드 결과물 없는 상태에서 preflight 통과 확인 |

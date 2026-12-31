@@ -49,6 +49,15 @@ test('the server image prepares node-owned write paths and a system-level Git sa
   assert.doesNotMatch(runnerStage, /^USER /mu, 'the entrypoint must start as root to fix volume ownership');
 });
 
+test('the builder makes every copied file readable by the node user before the runner copy', () => {
+  // 12-31 준운영 배포 실패: CI 작업 디렉토리(umask 077)에서 온 600 파일을 node 사용자가 읽지 못해 서버가 기동하지 못했다.
+  const builderStage = dockerfile.slice(dockerfile.indexOf('AS builder'), dockerfile.indexOf('AS runner'));
+  const lastRun = builderStage.trimEnd().split('\n').filter((line) => /^RUN /u.test(line)).at(-1);
+  assert.equal(lastRun, 'RUN chmod -R a+rX /app');
+  const runnerStage = dockerfile.slice(dockerfile.indexOf('AS runner'));
+  assert.match(runnerStage, /^COPY --from=builder \/app \/app$/mu);
+});
+
 test('the server build leaves spec files out of dist and the image (defect register N12)', () => {
   const buildConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, 'apps/server/tsconfig.build.json'), 'utf8'));
   assert.equal(buildConfig.extends, './tsconfig.json');
