@@ -5,6 +5,7 @@
 - **fix(ci):** 파이프라인 254 준운영 배포가 배포 전 백업 단계에서 바로 실패했다. 백업이 재시작을 반복하는 253 서버 컨테이너에 `docker exec`로 DMS 문서 파일을 읽으려 해서, 고장 난 서버를 배포로 교체할 수 없는 상태였다.
 - `scripts/ci/release-job.sh`의 `server_runtime_sh`: 서버가 정상 실행 중이면 지금처럼 `docker exec`, 멈췄거나 재시작 중이면 같은 이미지의 일회용 컨테이너(`--volumes-from`, 네트워크 없음, DMS 경로 3개만 전달)로 같은 볼륨을 읽는다. 백업 내용과 크기 추정 방식은 그대로다.
 - 시험: `scripts/verify-server-runtime-user.test.mjs`에 백업이 실행 중인 서버를 요구하지 않는지 검사 추가(수정 전 스크립트에서 실패). 로컬에서 재시작을 반복하는 임시 컨테이너로 크기 추정과 압축 백업이 되는지 확인.
+- 후속: 파이프라인 255 verify에서 CI 배포 시험(`automation/tests/ci/release-job.test.mjs`)의 가짜 docker가 새 상태 조회를 몰라 7건 실패했다(이 시험은 커밋 전 검사가 아닌 `verify:gitlab-pipeline`에서만 돈다). 가짜 docker에 상태·환경 조회와 볼륨 읽기를 더하고 멈춘 서버 시나리오 시험을 추가했다(수정 전 스크립트에서 실패). 로컬 `verify:gitlab-pipeline` 200건 통과.
 
 ## 2026-12-31 — 서버 이미지: node 사용자가 읽을 수 없는 파일 권한 수정(준운영 배포 실패)
 

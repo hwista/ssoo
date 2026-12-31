@@ -41,6 +41,10 @@ if(a[0]==='builder'&&a[1]==='prune') {
  if(a.includes('--filter')) { log({event:'scheduled-cache-prune'}); if(scenario==='cleanup-fail') process.exit(1); process.exit(0); }
  log({event:'cache-prune'});fs.writeFileSync(root+'/cache-pruned','1');process.exit(0);
 }
+if(a[0]==='inspect' && a.some(x=>x.includes('State.Running'))){console.log(scenario==='server-crashloop'?'true true':'true false');process.exit(0);}
+if(a[0]==='inspect' && a.some(x=>x.includes('Config.Env'))){console.log(['DMS_MARKDOWN_ROOT=/var/lib/ssoo/documents','DMS_INGEST_QUEUE_PATH=/var/lib/ssoo/document-ingest','DMS_STORAGE_LOCAL_BASE_PATH=/var/lib/ssoo/document-storage/local'].join('\\n'));process.exit(0);}
+if(a[0]==='run' && a.includes('--volumes-from') && a.join(' ').includes('du -sk')){log({event:'estimate-runtime-volumes',network:a[a.indexOf('--network')+1]});console.log('102400 /fixture/runtime');process.exit(0);}
+if(a[0]==='run' && a.includes('--volumes-from') && a.join(' ').includes('tar -czf')){log({event:'backup-runtime',volumes:true});fs.writeFileSync(root+'/backup-finished','1');process.stdout.write('fixture runtime');process.exit(0);}
 if(a[0]==='inspect' && a.some(x=>x.includes('State.Health'))){console.log(scenario==='staging-unhealthy'?'unhealthy':'healthy');process.exit(0);}
 if(a[0]==='inspect' && a.some(x=>x.includes('Config.Image'))){console.log('pgvector/pgvector:pg17');process.exit(0);}
 if(a[0]==='network'||a[0]==='rm'){log({event:'dbcheck-'+a[0]+'-'+a[1]});process.exit(0);}
@@ -189,6 +193,15 @@ check('job 524 disk level permits sealed staging deployment with backup headroom
   assert.match(r.stdout, /staging backup estimate_kb=204800 margin_kb=262144 reserve_kb=3145728/);
   assert.ok(r.events.some(e => e.event === 'backup-runtime'));
   assert.ok(r.events.some(e => e.event === 'db-apply'));
+});
+check('a crash-looping server does not block the staging backup that replaces it', 'server-crashloop', { changedDb: true, mode: 'staging' }, (r, f) => {
+  // 12-31 파이프라인 254: 재시작을 반복하는 서버에 docker exec를 시도해 배포로 교체할 수 없었다.
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
+  assert.equal(r.last.releaseId, f.manifest.releaseId);
+  assert.match(r.stderr, /server is not running; reading its runtime volumes through a throwaway container/);
+  assert.deepEqual(r.events.filter(e => e.event === 'estimate-runtime-volumes'), [{ event: 'estimate-runtime-volumes', network: 'none' }]);
+  assert.ok(r.events.some(e => e.event === 'backup-runtime' && e.volumes));
+  assert.ok(r.events.findIndex(e => e.event === 'backup-runtime') < r.events.findIndex(e => e.event === 'db-apply'));
 });
 check('apply uses the independent deploy reserve and retains verified backup requirements', 'deploy-tight', {}, r => {
   assert.equal(r.status, 0, r.stderr); assert.equal(r.state, 'committed');
