@@ -291,7 +291,7 @@
     "verify:dms-document-hydration": "pnpm --filter web-dms check:document-hydration-contract",
     "dev:web-bms": "turbo dev --filter=web-bms",
     "build:web-bms": "turbo build --filter=web-bms",
-    "verify:error-recovery": "pnpm --filter @ssoo/web-shell build && pnpm --filter @ssoo/web-auth build && node scripts/verify-error-recovery.mjs && node scripts/verify-anonymous-session.mjs && node scripts/verify-access-recovery.mjs && node scripts/verify-editor-recovery.mjs && node scripts/verify-error-toast.mjs && node scripts/verify-assistant-error-recovery.mjs && pnpm run verify:error-routing",
+    "verify:error-recovery": "pnpm --filter \"@ssoo/web-auth...\" build && node scripts/verify-error-recovery.mjs && node scripts/verify-anonymous-session.mjs && node scripts/verify-access-recovery.mjs && node scripts/verify-editor-recovery.mjs && node scripts/verify-error-toast.mjs && node scripts/verify-assistant-error-recovery.mjs && pnpm run verify:error-routing",
     "verify:error-routing": "node scripts/verify-error-routing.mjs --self-test && node scripts/verify-error-routing.mjs",
     "storage:docker:status": "bash scripts/storage/docker-job.sh local status",
     "storage:docker:record-release": "bash scripts/storage/docker-job.sh local record-release",

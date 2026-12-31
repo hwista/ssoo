@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 — GitLab verify: 오류 복구 검사의 공용 패키지 빌드 순서 수정
+
+- **fix(platform):** `verify:error-recovery`가 web-shell·web-auth만 빌드하고 그 의존인 types·web-ui는 빌드하지 않았다. 로컬에는 이전 빌드 결과물이 남아 통과했지만, 빌드 결과물이 없는 GitLab CI에서는 web-shell `tsc`가 web-ui 타입을 찾지 못해 verify가 실패했다(파이프라인 252, 12-30 이 검사를 preflight에 연결한 뒤 첫 push). `pnpm --filter "@ssoo/web-auth..." build`로 의존 패키지까지 순서대로 빌드한다. 공용 패키지 빌드 결과물을 모두 치운 상태에서 실패를 재현하고, 수정 뒤 preflight 전체가 통과하는 것을 확인했다.
+
 ## 2026-12-31 — Admin 화면 데이터 계층 정리(G-06 닫힘)
 
 - **refactor(web-admin):** 대시보드 '서비스 운영 상태'가 Admin 자체 route를 같은 출처 공용 클라이언트(`appRouteClient`)로 부른다. 토큰이 만료되면 세션을 복원한 뒤 다시 시도한다.
