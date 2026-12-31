@@ -5,23 +5,9 @@ import { SsooErrorNotice } from '@ssoo/web-shell';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Badge, Button } from '@ssoo/web-ui';
-import type { LaunchReadinessSnapshot, LaunchReadinessStatus } from '@ssoo/types/common';
+import type { LaunchReadinessStatus } from '@ssoo/types/common';
+import { fetchLaunchReadiness, type LaunchReadinessResponse } from '@/lib/api/endpoints/launchReadiness';
 import { useAuthStore } from '@/stores/auth.store';
-
-interface LaunchService extends LaunchReadinessSnapshot {
-  label: string;
-}
-
-interface LaunchReadinessResponse {
-  generatedAt: string;
-  services: LaunchService[];
-}
-
-interface BackendEnvelope<T> {
-  success?: boolean;
-  data?: T;
-  error?: { message?: string };
-}
 
 const BMS_APP_URL = (process.env.NEXT_PUBLIC_BMS_APP_URL ?? process.env.NEXT_PUBLIC_CRM_APP_URL)?.replace(/\/$/, '') || 'http://localhost:3001';
 const DMS_APP_URL = process.env.NEXT_PUBLIC_DMS_APP_URL?.replace(/\/$/, '') || 'http://localhost:3003';
@@ -50,15 +36,7 @@ export function LaunchReadinessPanel() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/launch-readiness', {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendEnvelope<LaunchReadinessResponse> | null;
-      if (!response.ok || payload?.success !== true || !payload.data) {
-        throw new Error(payload?.error?.message || '서비스 런칭 상태를 불러오지 못했습니다.');
-      }
-      setData(payload.data);
+      setData(await fetchLaunchReadiness());
       setNow(Date.now());
     } catch (cause) {
       setData(null);

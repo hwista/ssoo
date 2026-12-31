@@ -9,15 +9,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@ssoo/web-ui';
 import { SsooErrorNotice } from '@ssoo/web-shell';
+import { setupRequest, type SetupStatus } from '@/lib/api/endpoints/initialSetup';
 
-interface SetupStatus { required: boolean; enabled: boolean }
-async function setupRequest<T>(body?: Record<string, string>): Promise<T> {
-  const response = await fetch('/api/initial-setup', { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  const result = await response.json();
-  if (!response.ok || !result.success) throw new Error(result.error?.message ?? '최초 설정 상태를 확인하지 못했습니다.');
-  return result.data as T;
-}
 
 export function InitialSetupLoginGate({ children }: { children: ReactNode }) {
   const router = useRouter();

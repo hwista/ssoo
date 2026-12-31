@@ -55,6 +55,7 @@ pages → hooks/queries → lib/api/endpoints → lib/api/client (공용 axios)
 - 서버 호출은 `lib/api/client.ts`의 공용 axios 클라이언트(`createSharedAxiosApiClient`)로 한다. 토큰 주입·401 갱신은 `@ssoo/web-auth`가 처리하므로 앱에서 인증 헤더를 직접 만들지 않는다(`CORE-PROH-16`).
 - 화면은 `hooks/queries/use*.ts`의 Query 훅으로 서버 상태를 쓴다. Query key는 훅 파일의 `*Keys` 객체로 정의한다(예: `userKeys`, `src/hooks/queries/useUsers.ts`).
 - Next API route는 쿠키 세션이 필요한 경로(auth·initial-setup·notifications 등)만 두고 `app/api/_shared/serverApiProxy.ts`(`createServerApiProxyHelpers`)로 서버에 전달한다. 업무 로직·권한 판정은 서버가 소유한다.
+- 화면이 Admin 자체 route를 부를 때는 같은 출처 클라이언트 `appRouteClient`(`lib/api/client.ts`)를 거친다(예: `lib/api/endpoints/launchReadiness.ts`). 화면에서 `/api`를 직접 fetch하거나 `Authorization`을 넣지 않는다(`CORE-API-02`, lint). 유일한 예외는 로그인 전 최초 설정 호출(`lib/api/endpoints/initialSetup.ts`)이다. 세션 복원이 필요 없고 서버의 설치 안내(5xx)를 그대로 보여야 해서, 이유를 적은 lint 예외로 둔다. 기준선은 0건이다.
 - `lib/api`는 `stores`·`hooks`를 참조하지 않는다. `lib/user-scope.ts`는 auth store를 읽는 예외 유틸이다.
 
 ---

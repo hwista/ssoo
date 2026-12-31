@@ -17,6 +17,7 @@ applyTo: "apps/web/admin/**"
 
 - `components/layout`(ContentArea MDI registry·navigation), `components/pages/<영역>`, `components/ui`(web-ui 재수출만), `hooks/queries`(TanStack Query), `lib/api/endpoints` → `lib/api/client`(`createSharedAxiosApiClient`), `stores`(auth·tab).
 - 인증 헤더 수동 구성 금지(공용 클라이언트가 처리). Next API route는 쿠키 세션 경로만 두고 `_shared/serverApiProxy`로 전달.
+- Admin 자체 route 호출은 `appRouteClient`. 화면 `/api` 직접 fetch·`Authorization` 금지(`CORE-API-02`, 기준선 0건). 예외: 로그인 전 최초 설정(`endpoints/initialSetup.ts`, 사유를 적은 lint 예외).
 - `components/templates`·`components/common` 없음. 골격은 `@ssoo/web-shell` 직접 사용.
 
 ## 페이지 추가
@@ -36,3 +37,4 @@ applyTo: "apps/web/admin/**"
 | 날짜 | 변경 내용 |
 |------|----------|
 | 2026-12-29 | 최초 작성(정본 요약 미러) |
+| 2026-12-31 | Admin 자체 route 호출 규칙, `CORE-API-02` 기준선 0건 |
