@@ -57,6 +57,7 @@
 | N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 닫힘 | `848d8ec1`. 로컬 이력 갱신 103,812건 중 85%가 `last_scanned_at`·`last_reconciled_at`만 바뀐 ACL 동기화 기록(읽는 곳 없음). 트리거가 이 두 시각과 감사 컬럼만 바뀐 갱신을 기록하지 않음(`last_synced_at` 변경은 기록). launch migration `20261230120000_dms_document_history_skip_scan_only`, 계약 시험 TC-DB-16, 일회용 DB 전체 적용(migration 40, drift 0)과 scratch DB 동작 확인. 기존 이력 행은 지우지 않음 |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
 | N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 닫힘 | `5c46a5fc`. `apps/server/tsconfig.build.json`이 `src/**/*.spec.ts`를 빼서 `nest build` 결과의 spec 108 → 0(로컬 빌드 확인, 이전 이미지에는 108개). 타입 검사·Jest는 그대로. 회귀 시험 `scripts/verify-server-runtime-user.test.mjs`(설정 제거 시 실패), 시험 구조 문서 정정. 파일을 `test/`로 옮기는 정리는 P3 |
+| N13 | BMS | 낮음 | 12-31 화면 확인에서 발견: 원가계획 탭을 연 뒤 다른 화면으로 옮기면, 숨겨진 원가계획 탭이 새 요청 없이 '원가 조회를 확인하고 있습니다'·'회계·지급 대상을 확인하고 있습니다' 상태로 돌아감(탭이 다시 만들어져 초기 상태로 돌아가는 것으로 보임, 원인 미확인). 숨겨진 탭이라 화면에는 보이지 않고 다시 열면 재조회함. 12-31 데이터 계층 전환은 상태·효과를 바꾸지 않음(`5b17e8f5` diff) | 열림 |
 | #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`). 12-31 운영 의존성에 새 high 3건(ws 2건, js-yaml 1건, 서버 socket.io 경로 포함)이 생겨 기존 고정 버전을 패치 버전(ws 8.23.2, js-yaml 4.3.3)으로 올려 해소, 기준선 13건 유지 (`84681d6d`) |
 | #11 | DB | — | `apply_all_triggers.sql` 트리거 5건 누락(두 진단서 "악화") | 오판 | 마이그레이션이 직접 만드는 트리거라 빠지는 것이 맞음. 넣으면 중복 정의로 실패. 일치 시험 `packages/database/scripts/launch-database-contract.test.mjs`(`c1bc6695`) |
 
@@ -105,4 +106,5 @@
 | 2026-12-31 | G-06 진행: 사업계획 전환(기준선 21) |
 | 2026-12-31 | G-06: BMS 화면 전환 완료(기준선 0). G-08 보강: 게이트 범위 검사가 실제 실행 경로만 셈 |
 | 2026-12-31 | G-06 닫힘: Admin 기준선 0 |
+| 2026-12-31 | N13 기록(로컬 실행본 화면 확인 중 발견) |
 | 2026-12-31 | G-08 후속: GitLab verify 실패(파이프라인 252) — `verify:error-recovery`가 types·web-ui를 빌드하지 않아 CI에서 web-shell `tsc` 실패. 의존 패키지까지 빌드하도록 수정, 빌드 결과물 없는 상태에서 preflight 통과 확인 |

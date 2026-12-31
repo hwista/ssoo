@@ -7,7 +7,8 @@
 - 낮음: 대장 참조(N10·N12 12-30 닫음, N10 함수 교체 migration·N12 빌드 설정은 로컬·준운영 미적용)(R5-S11 12-30 닫음).
 - 실행본 반영(12-30 `vsrvnode-20261230`, HEAD `54705aa2`, 서버·db-init만): 서버가 node(UID 1000)로 실행, launch migration 2개 적용(로컬은 `_prisma_migrations`만 바뀜), DB 백업 15.8MB·복원 연습 통과, `.runtime` 세 경로와 모델 캐시의 비 UID 1000 파일 0, 협업 상태 파일 node 소유, readiness(DMS 쓰기 확인 포함)·웹 5개 health 200, 서버 프로세스 환경에서 node로 Git 원격 인증 확인. 이전 서버 `ssoo-server-before-vsrvnode-20261230` 정지 보존(12-29 보존분과 2개). 기록 `output/checkpoints/vsrvnode-20261230/activation/result.json`.
 - 12-31 코어(로컬 커밋, push 전): G-06 닫힘(웹앱 5개 `CORE-API-02` 기준선 모두 0, BMS 163→0·Admin 3→0, 공용 클라이언트 blob 오류 본문·상태 문구 보강), G-08 보강(게이트 범위 검사가 실제 실행 경로만 셈, 정적 2개 연결·런타임 22개 등록, 12-02부터 실패하던 `verify-bms-production-runtime-contract` 수정), `verify:static-contracts` 19개, ws·js-yaml 고위험 권고 override(#12, 감사 13/13).
-- 실행본 미반영: 12-31 BMS·Admin 데이터 계층 전환 전부, #3·R5-W1·#1·N2 화면(웹 이미지 그대로, 서버 쪽 검사는 반영됨), R4-D7 컨테이너 init(교체 도구가 이전 컨테이너 설정을 복제해 `init`이 꺼진 채, compose로 다시 만들 때 반영). 화면 확인(로그인 필요)은 하지 않음.
+- 12-31 push·실행본: `9c1b2c0d`·`25ce2103` GitHub·GitLab push. 파이프라인 252는 `verify:error-recovery`가 types·web-ui를 빌드하지 않아 실패 → `25ce2103` 수정, 파이프라인 253 verify·plan·build·db_check 통과, deploy_dev(수동) 대기. 로컬 `vcore-20261231`(소스 `9c1b2c0d`): 서버+웹 5개+db-init 교체 complete/passed, N10 migration 적용(바뀐 테이블 `_prisma_migrations`만, 백업·복원 연습 통과), 서버 UID 1000·readiness ready, 웹 5 health 200, 이전 웹 정리·이전 서버 `ssoo-server-before-vcore-20261231` 정지 보존(보존 서버 3개), C: 24GB. 화면 확인(`ssoo.admin`, 읽기만): BMS 14개 화면·Admin 대시보드·PMS 첫 화면 요청 실패 0, 인증 헤더 정상(알림 SSE 제외), 콘솔 오류 0. N13(숨겨진 원가계획 탭 상태) 기록. PMS 인계·종료 승인 화면은 프로젝트 데이터가 없어 미확인.
+- 실행본 미반영: 없음(`25ce2103`은 게이트 스크립트만 바뀜)., R4-D7 컨테이너 init(교체 도구가 이전 컨테이너 설정을 복제해 `init`이 꺼진 채, compose로 다시 만들 때 반영). 화면 확인(로그인 필요)은 하지 않음.
 
 ## 코어 강제 환경 P0·결정 1~3 적용 — 2026-12-29 (Claude)
 
