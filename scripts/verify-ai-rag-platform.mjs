@@ -1802,8 +1802,12 @@ const bmsBusinessPlanMonthlyInputRoute = readText('apps/web/bms/src/app/api/bms/
 assertIncludes(bmsBusinessPlanMonthlyInputRoute, '/monthly-plan', 'BMS business plan monthly direct input proxy must forward writes to the server API');
 
 const bmsBusinessPlanWorkspace = readText('apps/web/bms/src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx');
-assertIncludes(bmsBusinessPlanWorkspace, '/api/bms/business-plan/plans/carry-forward', 'BMS business plan UI must call the carry-forward proxy');
-assertIncludes(bmsBusinessPlanWorkspace, '/rows', 'BMS business plan UI must call the full source-row CRUD proxies');
+assertIncludes(bmsBusinessPlanWorkspace, 'businessPlanApi.carryForward(', 'BMS business plan UI must call the carry-forward proxy');
+assertIncludes(readText('apps/web/bms/src/lib/api/endpoints/businessPlan.ts'), "url: `${BASE}/plans/carry-forward`", 'BMS business plan carry-forward must use its proxy route');
+for (const call of ['businessPlanApi.saveRows(', 'businessPlanApi.removeRow(', 'businessPlanApi.saveRowWbs(']) {
+  assertIncludes(bmsBusinessPlanWorkspace, call, 'BMS business plan UI must call the full source-row CRUD proxies');
+}
+assertIncludes(readText('apps/web/bms/src/lib/api/endpoints/businessPlan.ts'), '`${planPath(planId)}/rows`', 'BMS business plan rows must use the row proxy route');
 assertIncludes(bmsBusinessPlanWorkspace, 'toBusinessPlanRowRequest', 'BMS business plan UI must serialize three-year source-grid rows');
 assertIncludes(bmsBusinessPlanWorkspace, '12개월 매출·외부원가', 'BMS business plan UI must expose monthly revenue and external-cost inputs');
 assertIncludes(bmsBusinessPlanWorkspace, '탭/줄바꿈 표를 붙여넣을 수 있습니다', 'BMS business plan UI must expose spreadsheet paste behavior');

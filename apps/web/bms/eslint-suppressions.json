@@ -1,24 +1,4 @@
 {
-  "src/components/pages/business-plan-performance/BusinessPlanPerformancePreviewWorkspaceClient.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "src/components/pages/business-plan/BusinessPlanCarryContracts.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/components/pages/business-plan/BusinessPlanImport.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/components/pages/business-plan/BusinessPlanPreviewWorkspaceClient.tsx": {
-    "no-restricted-syntax": {
-      "count": 15
-    }
-  },
   "src/components/pages/operations/LaunchOperationsSurface.tsx": {
     "no-restricted-syntax": {
       "count": 7

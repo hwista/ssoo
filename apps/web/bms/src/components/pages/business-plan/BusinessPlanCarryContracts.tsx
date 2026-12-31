@@ -5,7 +5,7 @@ import { SsooWorkspaceDialogContent, SsooWorkspaceDialogHeader, SsooWorkspaceDia
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BmsBusinessPlanRowUpsertRequest } from '@ssoo/types/bms';
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { businessPlanApi } from '@/lib/api/endpoints/businessPlan';
 
 import { Button, Dialog, DialogDescription, DialogTitle, NativeSelect } from '@ssoo/web-ui';
 
@@ -51,11 +51,9 @@ export function BusinessPlanCarryContracts({ baseYear, ownerOrganizationId, owne
     setError(null);
     const params = new URLSearchParams({ baseYear: String(baseYear), method });
     if (ownerOrganizationId) params.set('ownerOrganizationId', ownerOrganizationId);
-    void fetch(`/api/bms/business-plan/carry-contracts?${params}`, { signal: controller.signal, headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' })
-      .then(async (response) => {
-        const payload = await response.json();
-        if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, '계약을 불러오지 못했습니다.');
-        if (!controller.signal.aborted && latest.current.requestKey === requestKey) { setRows(payload.data); setAcceptedKey(requestKey); }
+    void businessPlanApi.carryContracts<BusinessPlanCarryCandidate[]>(params, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted && latest.current.requestKey === requestKey) { setRows(items); setAcceptedKey(requestKey); }
       }).catch((nextError: unknown) => {
         if (!controller.signal.aborted && latest.current.requestKey === requestKey) { setError(nextError instanceof Error ? nextError.message : '계약 조회에 실패했습니다.'); setErrorKey(requestKey); }
       });

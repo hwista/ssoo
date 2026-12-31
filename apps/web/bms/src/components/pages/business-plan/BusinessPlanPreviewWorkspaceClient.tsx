@@ -4,7 +4,7 @@ import { useSsooWorkspaceConfirm, useSsooEditorExit, useSsooUnsavedChanges, Ssoo
 
 import { useRouter } from 'next/navigation';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { businessPlanApi, businessPlanPlansPath, businessPlanPreviewPath } from '@/lib/api/endpoints/businessPlan';
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Copy, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
@@ -46,19 +46,6 @@ import {
 
 export { normalizeBusinessPlanPreviewQuery } from './businessPlanPreviewQuery';
 
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
-
 const regionLabels: Record<BmsBusinessPlanPreviewRegion, string> = {
   all: '전체',
   domestic: '국내',
@@ -92,7 +79,7 @@ function buildApiHref(query: BusinessPlanPreviewWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/business-plan/preview?${params.toString()}`;
+  return businessPlanPreviewPath(params);
 }
 
 /** Same route shape the filter submit produces, for binding the default division into an unscoped query. */
@@ -106,15 +93,7 @@ function buildPlansApiHref(query: BusinessPlanPreviewWorkspaceQuery) {
   const params = new URLSearchParams();
   if (query.ownerOrganizationId) params.set('ownerOrganizationId', query.ownerOrganizationId);
   params.set('baseYear', String(query.baseYear));
-  return `/api/bms/business-plan/plans?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '사업계획 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '사업계획 조회 중 오류가 발생했습니다.';
+  return businessPlanPlansPath(params);
 }
 
 function getYearOptions(baseYear: number) {
@@ -222,15 +201,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlanPreviewResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await businessPlanApi.preview(apiHref, signal) };
       if (!isCurrent()) return null;
       setCurrentData(payload.data);
       return payload.data;
@@ -251,15 +222,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     setIsPlanLoading(true);
     setPlanError(null);
     try {
-      const response = await fetch(plansApiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlanListResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await businessPlanApi.plans(plansApiHref, signal) };
       if (!isCurrent()) return null;
       setPlanData(payload.data);
       return payload.data;
@@ -303,24 +266,12 @@ export function BusinessPlanPreviewWorkspaceClient({
     setPlanError(null);
     setPlanNotice(null);
     try {
-      const response = await fetch('/api/bms/business-plan/plans/snapshot', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      await businessPlanApi.snapshot({
           ...toRequiredBusinessPlanPreviewQuery(query),
           empty: query.mode === 'source-compatible',
           planName: `${query.baseYear} BMS 사업계획`,
           memo: 'BMS preview에서 저장한 사업계획 차수입니다.',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlan> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        });
       if (!operation.ownsCompletion()) return;
       await reloadPlans.current();
       if (!operation.ownsCompletion()) return;
@@ -330,7 +281,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     } finally {
       operation.finish();
     }
-  }, [accessToken, beginPlanMutation, query, setPlanNotice]);
+  }, [beginPlanMutation, query, setPlanNotice]);
 
   const carryForwardSnapshot = useCallback(async () => {
     const operation = beginPlanMutation('carry');
@@ -338,24 +289,12 @@ export function BusinessPlanPreviewWorkspaceClient({
     setPlanError(null);
     setPlanNotice(null);
     try {
-      const response = await fetch('/api/bms/business-plan/plans/carry-forward', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      await businessPlanApi.carryForward({
           ...toRequiredBusinessPlanPreviewQuery(query),
           sourceBaseYear: query.baseYear - 1,
           planName: `${query.baseYear} BMS 사업계획 전년 이월`,
           memo: `${query.baseYear - 1}년 확정 사업계획을 ${query.baseYear}년 draft 차수로 이월했습니다.`,
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlan> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        });
       if (!operation.ownsCompletion()) return;
       await reloadPlans.current();
       if (!operation.ownsCompletion()) return;
@@ -365,7 +304,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     } finally {
       operation.finish();
     }
-  }, [accessToken, beginPlanMutation, query, setPlanNotice]);
+  }, [beginPlanMutation, query, setPlanNotice]);
 
   const runPlanWorkflow = useCallback(async (plan: BmsBusinessPlan, action: 'confirm' | 'reopen') => {
     const operation = beginPlanMutation('workflow', plan.id);
@@ -373,15 +312,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     setPlanError(null);
     setPlanNotice(null);
     try {
-      const response = await fetch(`/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/${action}`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlan> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      await businessPlanApi.runWorkflow(plan.id, action);
       if (!operation.ownsCompletion()) return;
       await reloadPlans.current();
       if (!operation.ownsCompletion()) return;
@@ -391,7 +322,7 @@ export function BusinessPlanPreviewWorkspaceClient({
     } finally {
       operation.finish();
     }
-  }, [accessToken, beginPlanMutation, setPlanNotice]);
+  }, [beginPlanMutation, setPlanNotice]);
 
   useEffect(() => {
     if (holdUnscopedLoad) return;
@@ -758,7 +689,7 @@ function BusinessPlanLedgerPanel({
   const currentPlanAdmission = useRef({ owner: confirmationOwner, plans, latestPlan, selectedPlan, requestedPlan, dirty: gridState.dirty, canConfirm, canDelete, locked });
   currentPlanAdmission.current = { owner: confirmationOwner, plans, latestPlan, selectedPlan, requestedPlan, dirty: gridState.dirty, canConfirm, canDelete, locked };
 
-  const runVersionMutation = async (method: 'POST' | 'DELETE', href: string) => {
+  const runVersionMutation = async (method: 'POST' | 'DELETE', planId: string) => {
     if (requestedPlan) return;
     if (!accessToken || latestPermissions.current.accessToken !== accessToken || latestPermissions.current.locked || !(method === 'DELETE' ? latestPermissions.current.canDelete : latestPermissions.current.canWrite)) return;
     if (gridState.dirty) { setLocalError('변경 내용을 먼저 저장해 주세요.'); return; }
@@ -770,16 +701,7 @@ function BusinessPlanLedgerPanel({
     setLocalError(null);
     onNotice(null);
     try {
-      const response = await fetch(href, {
-        method,
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<unknown> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
-      const mutationData = 'data' in payload ? payload.data : null;
+      const mutationData = method === 'POST' ? await businessPlanApi.addVersion(planId) : await businessPlanApi.remove(planId);
       const createdId = method === 'POST' && mutationData && typeof mutationData === 'object' && 'id' in mutationData
         ? (mutationData as { id?: unknown }).id
         : null;
@@ -822,7 +744,7 @@ function BusinessPlanLedgerPanel({
         || current.latestPlan?.id !== target.id || current.selectedPlan?.id !== before.selectedPlan?.id
         || (action === 'delete' ? !current.canDelete || target.confirmed : !current.canConfirm)
         || (action === 'confirm' && target.rows.length === 0)) return;
-      if (action === 'delete') await latestPlanActions.current.runVersionMutation('DELETE', `/api/bms/business-plan/plans/${encodeURIComponent(target.id)}`);
+      if (action === 'delete') await latestPlanActions.current.runVersionMutation('DELETE', target.id);
       else if (action === 'confirm') latestPlanActions.current.onConfirm(target);
       else latestPlanActions.current.onReopen(target);
     } finally { confirmationPending.current = false; }
@@ -937,7 +859,7 @@ function BusinessPlanLedgerPanel({
           </SsooWorkspaceFilters>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" type="button" onClick={onCarryForward} disabled={!canCarryForward}>전년도 확정 계획 이월</Button>
-            <Button variant="outline" type="button" disabled={!selectedIsLatest || !latestPlan?.rows.length || !canWrite || locked || Boolean(requestedPlan)} onClick={() => latestPlan ? void runVersionMutation('POST', `/api/bms/business-plan/plans/${encodeURIComponent(latestPlan.id)}/versions`) : undefined}>+ 차수 추가</Button>
+            <Button variant="outline" type="button" disabled={!selectedIsLatest || !latestPlan?.rows.length || !canWrite || locked || Boolean(requestedPlan)} onClick={() => latestPlan ? void runVersionMutation('POST', latestPlan.id) : undefined}>+ 차수 추가</Button>
             {latestPlan && !latestPlan.confirmed ? (
               <Button
                 variant="outline"
@@ -989,7 +911,7 @@ function BusinessPlanLedgerPanel({
               size="sm"
               type="button"
               disabled={!canWrite || locked || Boolean(requestedPlan)}
-              onClick={() => void runVersionMutation('POST', `/api/bms/business-plan/plans/${encodeURIComponent(latestPlan.id)}/versions`)}
+              onClick={() => void runVersionMutation('POST', latestPlan.id)}
             >
               <Copy className="mr-2 h-4 w-4" />
               다음 차수 추가
@@ -1210,13 +1132,7 @@ function BusinessPlanSourceGrid({
         try { return { ...toBusinessPlanRowRequest(draft, plan.baseYear), ...(draft.rowCode ? { rowCode: draft.rowCode } : {}) }; }
         catch (validationError) { throw new Error(`${index + 1}행: ${validationError instanceof Error ? validationError.message : '입력값을 확인해 주세요.'}`); }
       });
-      const response = await fetch(`/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/rows`, {
-        method: 'PUT', cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlan> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      const payload = { data: await businessPlanApi.saveRows(plan.id, rows) };
       const accepted = payload.data.rows.map((row) => toBusinessPlanGridDraft(row, plan.baseYear, groupedAmounts));
       setDrafts(accepted);
       setDraftBaseline(JSON.stringify(accepted));
@@ -1248,13 +1164,8 @@ function BusinessPlanSourceGrid({
     setBusy(true);
     setGridError(null);
     try {
-      const response = await fetch(
-        `/api/bms/business-plan/plans/${encodeURIComponent(before.owner.planId)}/rows/${encodeURIComponent(draft.rowCode)}`,
-        { method: 'DELETE', cache: 'no-store', headers: { Authorization: `Bearer ${current.accessToken}` } },
-      );
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<unknown> | BackendErrorResponse | null;
+      await businessPlanApi.removeRow(before.owner.planId, draft.rowCode);
       if (!owns()) return;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
       setGridNotice('사업계획 행을 삭제했습니다.');
       await currentGridAdmission.current.onReload();
     } catch (deleteError) {
@@ -1272,20 +1183,7 @@ function BusinessPlanSourceGrid({
     setGridError(null);
     setGridNotice(null);
     try {
-      const response = await fetch(
-        `/api/bms/business-plan/plans/${encodeURIComponent(plan.id)}/rows/${encodeURIComponent(draft.rowCode)}/wbs`,
-        {
-          method: 'PUT',
-          cache: 'no-store',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ wbsCode: draft.wbsCode }),
-        },
-      );
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<unknown> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+      await businessPlanApi.saveRowWbs(plan.id, draft.rowCode, draft.wbsCode);
       setDraftBaseline(current => JSON.stringify((JSON.parse(current) as BusinessPlanGridDraft[]).map(row => row.rowCode === draft.rowCode ? { ...row, wbsCode: draft.wbsCode } : row)));
       setGridNotice(`${index + 1}행 WBS 코드를 저장했습니다.`);
       await onReload();

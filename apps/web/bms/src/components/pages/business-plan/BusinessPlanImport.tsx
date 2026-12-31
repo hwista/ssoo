@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { BmsBusinessPlan } from '@ssoo/types/bms';
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { businessPlanApi } from '@/lib/api/endpoints/businessPlan';
 import { Button, Input } from '@ssoo/web-ui';
 import { SsooErrorNotice, SsooField, SsooFormGrid, SsooWorkspaceSection } from '@ssoo/web-shell';
 
@@ -80,14 +80,9 @@ export function BusinessPlanImport({ plan, owner, active, accessToken, disabled,
     try {
       const form = new FormData();
       if (before.file) form.append('file', before.file);
-      const suffix = action === 'template' ? '/template' : action === 'validate' ? '/validate' : '';
-      const response = await fetch(`/api/bms/business-plan/plans/${encodeURIComponent(before.plan.id)}/import${suffix}`, {
-        method: action === 'template' ? 'GET' : 'POST', cache: 'no-store', signal: controller.signal,
-        headers: { Authorization: `Bearer ${before.accessToken}` }, ...(action === 'template' ? {} : { body: form }),
-      });
-      if (action === 'template' && response.ok) {
-        if (response.headers.get('content-type')?.split(';')[0] !== MIME) throw new Error('표준 양식 응답을 확인하지 못했습니다. 다시 받아 주세요.');
-        const blob = await response.blob();
+      if (action === 'template') {
+        const { blob, contentType } = await businessPlanApi.importTemplate(before.plan.id, controller.signal);
+        if (contentType.split(';')[0] !== MIME) throw new Error('표준 양식 응답을 확인하지 못했습니다. 다시 받아 주세요.');
         if (!owns()) return;
         if (!blob.size) throw new Error('양식 파일이 비어 있습니다. 다시 받아 주세요.');
         const url = URL.createObjectURL(blob);
@@ -97,16 +92,15 @@ export function BusinessPlanImport({ plan, owner, active, accessToken, disabled,
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         setFeedback({ owner: before.owner, notice: '표준 양식 저장을 시작했습니다. 브라우저 다운로드를 확인해 주세요.', retry: 'template' });
       } else {
-        const payload = await response.json().catch(() => null);
+        const data = await businessPlanApi.importFile<ImportPreview | BmsBusinessPlan>(before.plan.id, action, form, controller.signal);
         if (!owns()) return;
-        if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, action === 'validate' ? '파일을 검증하지 못했습니다.' : '임포트 결과를 확인하지 못했습니다. 현재 계획을 다시 조회해 주세요.');
         if (action === 'validate') {
-          const value = payload.data as ImportPreview;
+          const value = data as ImportPreview;
           if (value?.planId !== before.plan.id || value.organizationId !== before.plan.ownerOrganizationId || value.baseYear !== before.plan.baseYear || !Number.isInteger(value.rowCount) || value.rowCount < 1 || value.rowCount > 500 || !Array.isArray(value.totals) || value.totals.length !== 3
             || !value.totals.every((total, index) => total.year === before.plan.baseYear + index && Number.isSafeInteger(total.revenue) && Number.isSafeInteger(total.externalCost))) throw new Error('파일 검증 대상 또는 합계가 일치하지 않습니다.');
           if (latest.current.accessToken === before.accessToken) setPreview({ owner: before.owner, token: before.accessToken, file: before.file!, value });
         } else {
-          const value = payload.data as BmsBusinessPlan;
+          const value = data as BmsBusinessPlan;
           if (value?.id !== before.plan.id || value.ownerOrganizationId !== before.plan.ownerOrganizationId || value.baseYear !== before.plan.baseYear || !Array.isArray(value.rows) || value.rows.length !== before.preview?.value.rowCount) throw new Error('등록 결과의 대상을 확인하지 못했습니다. 다시 조회한 뒤 확인해 주세요.');
           if (!latest.current.onAccept(value)) throw new Error('등록 응답을 받았지만 현재 입력에 반영하지 못했습니다. 사업계획을 다시 조회해 주세요.');
           setReceipt({ owner: before.owner, count: value.rows.length });

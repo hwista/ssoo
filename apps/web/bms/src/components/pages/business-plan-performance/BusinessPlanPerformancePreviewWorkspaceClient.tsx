@@ -4,7 +4,7 @@ import { SsooField } from '@ssoo/web-shell';
 
 import { useSsooEditorDraft, useSsooEditorExit, useSsooUnsavedChanges, SsooWorkspaceDisclosure, useSsooMobileViewport, SsooWorkspaceSummary, SsooWorkspaceFilters, SsooWorkspaceFilterField, SsooWorkspacePage, SsooErrorNotice, SsooSearchInput } from '@ssoo/web-shell';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { businessPlanApi, businessPlanPerformancePreviewPath } from '@/lib/api/endpoints/businessPlan';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +12,6 @@ import { useBmsCodeLabel, useBmsCommonCodeOptions, withCurrentCodeOption, type B
 import { RefreshCw, Save, Search } from 'lucide-react';
 import type {
   BmsBusinessPlanPerformanceActualInputRequest,
-  BmsBusinessPlanPerformanceActualInputResult,
   BmsBusinessPlanPerformanceMonth,
   BmsBusinessPlanPerformanceMode,
   BmsBusinessPlanPerformanceResponse,
@@ -27,19 +26,6 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useBmsBusinessYearOptions } from '@/hooks/queries/useBusinessYears';
 import { useBmsDomainAccess } from '@/hooks/queries/useDomainAccess';
 import type { BusinessPlanPerformancePreviewWorkspaceQuery } from './businessPlanPerformancePreviewQuery';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 type PerformanceRowKind = 'plan' | 'actual' | 'gap';
 
@@ -109,15 +95,7 @@ function buildApiHref(query: BusinessPlanPerformancePreviewWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/business-plan/performance-preview?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '사업계획대비실적 preview 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '사업계획대비실적 preview 조회 중 오류가 발생했습니다.';
+  return businessPlanPerformancePreviewPath(params);
 }
 
 function getYearOptions(year: number) {
@@ -246,15 +224,7 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
     setIsReloading(true);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlanPerformanceResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await businessPlanApi.performancePreview(apiHref, signal) };
       if (!isCurrent()) return null;
       setCurrentData(payload.data);
       return payload.data;
@@ -317,19 +287,7 @@ export function BusinessPlanPerformancePreviewWorkspaceClient({
     setDirectActualError(null);
     setDirectActualMessage(null);
     try {
-      const response = await fetch('/api/bms/business-plan/performance-actual/monthly', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => null) as BackendSuccessResponse<BmsBusinessPlanPerformanceActualInputResult> | BackendErrorResponse | null;
-      if (!response.ok || result?.success !== true) {
-        throw createSharedHttpError(response, result, getBackendErrorMessage(result));
-      }
+      const result = { data: await businessPlanApi.savePerformanceActual(payload) };
       if (!ownsCompletion()) return;
       latestEditor.current.accept(submitted);
       setDirectActualMessage(`직접 실적 ${formatWon(result.data.input.revenueAmountTotal)} / 원가 ${formatWon(result.data.input.costAmountTotal)} 저장`);
