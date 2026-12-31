@@ -19,11 +19,6 @@
       "count": 15
     }
   },
-  "src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx": {
-    "no-restricted-syntax": {
-      "count": 19
-    }
-  },
   "src/components/pages/operations/LaunchOperationsSurface.tsx": {
     "no-restricted-syntax": {
       "count": 7

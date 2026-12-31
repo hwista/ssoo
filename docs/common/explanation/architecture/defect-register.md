@@ -72,7 +72,7 @@
 | G-03 | push-guard가 작업 트리 기준이라 커밋 후 push 때 검사 누락 | 닫힘 | `c1bc6695` |
 | G-04 | 문서와 코드 불일치 18건 이상, 깨진 문서 링크 | 닫힘·기준선 | `8a634bc4`. 링크 68건 `.github/standards/doc-links-baseline.json` |
 | G-05 | 서버 `@Body()` class DTO 아님(입력 검증 누락) | 기준선 | `4d15a658`. 74건 `apps/server/test/architecture/body-dto-baseline.json`(`CORE-API-01`) |
-| G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138 → 89(영업기회·견적 설정, `ccc1e0f9`) → 62(계약, (이 커밋))(`CORE-API-02`) |
+| G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138 → 89(영업기회·견적 설정, `ccc1e0f9`) → 62(계약, `17af63aa`) → 43(원가계획, (이 커밋))(`CORE-API-02`) |
 | G-07 | 게이트 밖 스크립트 시험(12-30 발견: PMS 선택 조회 시험이 깨진 채 통과, 그 밖에 6개 미연결) | 닫힘 | `54705aa2`(PMS 선택 조회)·`c57bb81d`. 6개를 `verify:script-tests`로 preflight에 연결, `verify:test-gate-coverage`(`CORE-GATE-06`)가 게이트에서 실행되지 않는 시험을 막음. 새 미연결 시험·연결 제거 모두 실패하는 것을 확인 |
 | G-08 | 게이트 밖 `scripts/verify-*.mjs` 검사 33개(12-30 발견, `verify:error-recovery`·`verify-bms-source-list` 등) | 닫힘 | `verify:error-recovery`(검사 5개 포함)는 `844a6b5c`에서 preflight 연결. 소스만 읽는 검사 17개는 `verify:static-contracts`로 preflight 연결, 실행 환경이 필요한 11개는 `RUNTIME_VERIFY`에 실행 방법과 함께 등록. `verify:test-gate-coverage`가 검사 스크립트까지 확인해 새 누락을 막음(정적 검사 하나를 빼면 실패하는 것 확인). 그동안 실패하던 `verify-search-result-presentation`(BMS 이름 '영업관리'→'사업관리' 미반영)을 고침 (`84681d6d`) |
 | G-09 | B4 전환 회귀: 업체 견적서 불러오기가 FormData를 공용 클라이언트로 보내 axios가 파일을 JSON으로 바꿈(`7b5f7dde`, 미배포·미push) | 닫힘 | `844a6b5c`. 공용 클라이언트가 FormData 본문의 JSON `Content-Type`을 지움. 검사 `scripts/verify-error-recovery.mjs`(수정 전 코드로 실패), preflight 연결 |
@@ -101,3 +101,4 @@
 | 2026-12-31 | G-06 진행: 영업기회·견적 설정 전환(기준선 89) |
 | 2026-12-31 | G-08 닫음(정적 검사 17개 게이트 연결), #12 새 high 3건 해소 |
 | 2026-12-31 | G-06 진행: 계약 전환(기준선 62) |
+| 2026-12-31 | G-06 진행: 원가계획 전환(기준선 43) |

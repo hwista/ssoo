@@ -6,23 +6,15 @@ import { useSsooWorkspaceConfirm, useSsooEditorExit, useSsooEditorDraft, useSsoo
 
 import { useRouter } from 'next/navigation';
 
-import { createSharedHttpError } from '@ssoo/web-auth';
+import { costPlanAccountingPaymentPreviewPath, costPlanApi, costPlanPreviewPath, type CostPlanAmsSourceChange } from '@/lib/api/endpoints/costPlan';
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type SetStateAction } from 'react';
 import { AlertCircle, CheckCircle2, FileCheck2, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
 import type {
-  BmsCostPlanAccountingPaymentExecutionResult,
-  BmsCostPlanAccountingPaymentHandoffResult,
   BmsCostPlanAccountingPaymentPreview,
-  BmsCostPlanAmsExternalMonthlyInputResult,
-  BmsCostPlanAmsExternalMonthlyWorkflowResult,
   BmsCostPlanAmsReadiness,
   BmsCostPlanAmsSourceWorkspaceResult,
   BmsCostPlanAmsSourceWorkspace,
-  BmsCostPlanAmsVendorWbsMappingResult,
-  BmsCostPlanInternalMonthlyInputResult,
-  BmsCostPlanInternalMonthlyWorkflowResult,
-  BmsCostPlanInternalSourceGridResult,
   BmsCostPlanPreviewMonth,
   BmsCostPlanPreviewRegion,
   BmsCostPlanPreviewResponse,
@@ -55,19 +47,6 @@ import {
 import type { CostPlanPreviewWorkspaceQuery } from './costPlanPreviewQuery';
 
 const AMS_SOURCE_VENDORS_CHANGED = 'bms:ams-source-vendors-changed';
-
-interface BackendSuccessResponse<T> {
-  success: true;
-  data: T;
-}
-
-interface BackendErrorResponse {
-  success?: false;
-  error?: {
-    message?: string;
-  };
-  message?: string;
-}
 
 const regionLabels: Record<BmsCostPlanPreviewRegion, string> = {
   all: '전체',
@@ -131,7 +110,7 @@ function buildApiHref(query: CostPlanPreviewWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/cost-plan/preview?${params.toString()}`;
+  return costPlanPreviewPath(params);
 }
 
 /** Same route shape the filter submit produces, for binding the default division into an unscoped query. */
@@ -149,15 +128,7 @@ function buildAccountingPaymentApiHref(query: CostPlanPreviewWorkspaceQuery) {
   if (query.industryLine) params.set('industryLine', query.industryLine);
   if (query.region !== 'all') params.set('region', query.region);
   if (query.search) params.set('search', query.search);
-  return `/api/bms/cost-plan/accounting-payment-preview?${params.toString()}`;
-}
-
-function getBackendErrorMessage(responseBody: BackendSuccessResponse<unknown> | BackendErrorResponse | null): string {
-  if (!responseBody || responseBody.success === true) {
-    return '원가/AMS preview 조회 중 오류가 발생했습니다.';
-  }
-
-  return responseBody.error?.message || responseBody.message || '원가/AMS preview 조회 중 오류가 발생했습니다.';
+  return costPlanAccountingPaymentPreviewPath(params);
 }
 
 function getYearOptions(year: number) {
@@ -590,15 +561,7 @@ export function CostPlanPreviewWorkspaceClient({
     setLoadedPreviewHref(null);
     setLoadError(null);
     try {
-      const response = await fetch(apiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanPreviewResponse> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await costPlanApi.preview(apiHref, signal) };
       if (!ownsResponse()) return null;
       setCurrentData(payload.data);
       setLoadedPreviewHref(apiHref);
@@ -640,15 +603,7 @@ export function CostPlanPreviewWorkspaceClient({
     setIsLoadingAccountingPayment(true);
     setAccountingPaymentError(null);
     try {
-      const response = await fetch(accountingPaymentApiHref, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal,
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAccountingPaymentPreview> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await costPlanApi.accountingPaymentPreview(accountingPaymentApiHref, signal) };
       if (!ownsResponse()) return null;
       setAccountingPaymentPreview(payload.data);
       setAccountingPaymentSnapshot({ kind: 'get', userId: context.userId, authorizationKey: accessToken, href: accountingPaymentApiHref, query: context.query, preview: payload.data });
@@ -739,18 +694,7 @@ export function CostPlanPreviewWorkspaceClient({
     setInternalSourceNotice(null);
     setInternalSourceError(null);
     try {
-      const response = await fetch('/api/bms/cost-plan/internal-cost/source-grid', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ...toInternalCostSourceGridRequest(currentData.summary.year, internalSourceDrafts), ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanInternalSourceGridResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      const payload = { data: await costPlanApi.saveInternalSourceGrid({ ...toInternalCostSourceGridRequest(currentData.summary.year, internalSourceDrafts), ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined }) };
       if (!operation.ownsCompletion()) return;
       setCurrentData((current) => ({ ...current, internalCostSourceGrid: payload.data.grid }));
       internalSourceEditor.accept({ ...internalSourceEditor.value, rows: toInternalCostSourceGridDraft(payload.data.grid) });
@@ -787,18 +731,9 @@ export function CostPlanPreviewWorkspaceClient({
     return () => window.removeEventListener(AMS_SOURCE_VENDORS_CHANGED, receive);
   }, [apiHref, loadedPreviewHref, currentData.summary.year, currentData.summary.activeFilters.ownerOrganizationId, applyAmsSourceWorkspaceResult]);
 
-  const runAmsSourceRequest = useCallback(async (href: string, init: RequestInit, ownsCompletion: () => boolean, vendorChange = false) => {
+  const runAmsSourceRequest = useCallback(async (change: CostPlanAmsSourceChange, ownsCompletion: () => boolean, vendorChange = false) => {
     if (!accessToken) throw new Error('로그인이 필요합니다.');
-    const response = await fetch(href, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...init.headers,
-      },
-    });
-    const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAmsSourceWorkspaceResult> | BackendErrorResponse | null;
-    if (!response.ok || payload?.success !== true) throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
+    const payload = { data: await costPlanApi.changeAmsSource(change) };
     if (!ownsCompletion()) return null;
     applyAmsSourceWorkspaceResult(payload.data, vendorChange);
     if (vendorChange) window.dispatchEvent(new CustomEvent(AMS_SOURCE_VENDORS_CHANGED, {
@@ -821,9 +756,8 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsSourceNotice(null);
     setAmsSourceError(null);
     try {
-      await runAmsSourceRequest('/api/bms/cost-plan/ams/source/vendors', {
-        method: 'POST',
-        body: JSON.stringify({ ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined, targetYear: currentData.summary.year, vendorName }),
+      await runAmsSourceRequest({ kind: 'create-vendor',
+        body: { ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined, targetYear: currentData.summary.year, vendorName },
       }, operation.ownsCompletion, true);
       if (!operation.ownsCompletion()) return;
       amsVendorEditor.accept({ ...amsVendorEditor.value, name: '' });
@@ -860,7 +794,7 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsSourceNotice(null);
     setAmsSourceError(null);
     try {
-      await current.request(`/api/bms/cost-plan/ams/source/vendors/${encodeURIComponent(vendorId)}?year=${current.year}`, { method: 'DELETE' }, operation.ownsCompletion, true);
+      await current.request({ kind: 'delete-vendor', vendorId, year: current.year }, operation.ownsCompletion, true);
       if (!operation.ownsCompletion()) return;
       setAmsSourceNotice('삭제되었습니다.');
     } catch (error) {
@@ -886,9 +820,8 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsSourceNotice(null);
     setAmsSourceError(null);
     try {
-      await runAmsSourceRequest(`/api/bms/cost-plan/ams/source/vendors/${encodeURIComponent(vendorId)}/wbs`, {
-        method: 'PUT',
-        body: JSON.stringify({ ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined, targetYear: currentData.summary.year, wbsCodes }),
+      await runAmsSourceRequest({ kind: 'vendor-wbs', vendorId,
+        body: { ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined, targetYear: currentData.summary.year, wbsCodes },
       }, operation.ownsCompletion, true);
       if (!operation.ownsCompletion()) return;
       setAmsSourceNotice('WBS 매핑이 저장되었습니다.');
@@ -935,9 +868,8 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsSourceNotice(null);
     setAmsSourceError(null);
     try {
-      await runAmsSourceRequest('/api/bms/cost-plan/ams/source/external-cost', {
-        method: 'POST',
-        body: JSON.stringify({ ...toAmsSourceExternalCostRequest(currentData.summary.year, amsSourceDrafts), ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined }),
+      await runAmsSourceRequest({ kind: 'external-cost',
+        body: { ...toAmsSourceExternalCostRequest(currentData.summary.year, amsSourceDrafts), ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined },
       }, operation.ownsCompletion);
       if (!operation.ownsCompletion()) return;
       setAmsSourceNotice(`${currentData.summary.year}년 외부원가가 저장되었습니다.`);
@@ -970,13 +902,7 @@ export function CostPlanPreviewWorkspaceClient({
     setSaveError(null);
     setSaveNotice(null);
     try {
-      const response = await fetch('/api/bms/cost-plan/internal-cost/monthly', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const payload = { data: await costPlanApi.saveInternalMonthly({
           ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined,
           targetYear: currentData.summary.year,
           businessType: selectedInternalRow.businessType,
@@ -987,12 +913,7 @@ export function CostPlanPreviewWorkspaceClient({
           monthlyPlanAmounts,
           monthlyActualAmounts,
           memo: 'BMS cost-plan internal monthly input',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanInternalMonthlyInputResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        }) };
       if (!operation.ownsCompletion()) return;
       internalDetailEditor.accept({ ...internalDetailEditor.value, plan: payload.data.input.monthlyPlanAmounts, actual: payload.data.input.monthlyActualAmounts });
       setSaveNotice('내부원가 월별 입력이 저장되었습니다.');
@@ -1021,14 +942,7 @@ export function CostPlanPreviewWorkspaceClient({
     setSaveError(null);
     setSaveNotice(null);
     try {
-      const response = await fetch(`/api/bms/cost-plan/internal-cost/monthly/${encodeURIComponent(selectedInternalRow.internalCostInputId)}/${action}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanInternalMonthlyWorkflowResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      await costPlanApi.runInternalMonthlyWorkflow(selectedInternalRow.internalCostInputId, action);
       if (!operation.ownsCompletion()) return;
       setSaveNotice(action === 'confirm' ? '내부원가 월별 입력이 확정되었습니다.' : '내부원가 월별 입력 확정이 해제되었습니다.');
       await Promise.all([reloadOwnedPreview(), reloadOwnedAccountingPreview()]);
@@ -1062,13 +976,7 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsSaveError(null);
     setAmsSaveNotice(null);
     try {
-      const response = await fetch('/api/bms/cost-plan/ams/vendor-wbs', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const payload = { data: await costPlanApi.saveAmsVendorWbs({
           ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined,
           targetYear: currentData.summary.year,
           businessType: selectedAmsRow.businessType,
@@ -1079,12 +987,7 @@ export function CostPlanPreviewWorkspaceClient({
           vendorName,
           vendorContractNo: amsVendorContractNo.trim() || undefined,
           memo: 'BMS cost-plan AMS vendor-WBS mapping',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAmsVendorWbsMappingResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        }) };
       if (!operation.ownsCompletion()) return;
       amsMappingEditor.accept({ ...amsMappingEditor.value, vendorName: payload.data.mapping.vendorName, contractNo: payload.data.mapping.vendorContractNo ?? '' });
       setAmsSaveNotice('AMS 업체-WBS 매핑이 저장되었습니다.');
@@ -1124,13 +1027,7 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsExternalSaveError(null);
     setAmsExternalSaveNotice(null);
     try {
-      const response = await fetch('/api/bms/cost-plan/ams/external-cost/monthly', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const payload = { data: await costPlanApi.saveAmsExternalMonthly({
           ownerOrganizationId: currentData.summary.activeFilters.ownerOrganizationId || undefined,
           targetYear: currentData.summary.year,
           businessType: selectedAmsExternalRow.businessType,
@@ -1143,12 +1040,7 @@ export function CostPlanPreviewWorkspaceClient({
           monthlyPlanAmounts: amsExternalMonthlyPlanAmounts,
           monthlyActualAmounts: amsExternalMonthlyActualAmounts,
           memo: 'BMS cost-plan AMS external monthly input',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAmsExternalMonthlyInputResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        }) };
       if (!operation.ownsCompletion()) return;
       amsDetailEditor.accept({ ...amsDetailEditor.value, plan: payload.data.input.monthlyPlanAmounts, actual: payload.data.input.monthlyActualAmounts });
       setAmsExternalSaveNotice('AMS 외부원가 월별 입력이 저장되었습니다.');
@@ -1185,17 +1077,7 @@ export function CostPlanPreviewWorkspaceClient({
     setAmsExternalSaveError(null);
     setAmsExternalSaveNotice(null);
     try {
-      const response = await fetch(
-        `/api/bms/cost-plan/ams/external-cost/monthly/${encodeURIComponent(selectedAmsExternalRow.amsExternalCostInputId)}/${action}`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAmsExternalMonthlyWorkflowResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+      await costPlanApi.runAmsExternalMonthlyWorkflow(selectedAmsExternalRow.amsExternalCostInputId, action);
       if (!operation.ownsCompletion()) return;
       setAmsExternalSaveNotice(action === 'confirm' ? 'AMS 외부원가 월별 입력이 정산 확정되었습니다.' : 'AMS 외부원가 월별 입력 정산 확정이 해제되었습니다.');
       await Promise.all([reloadOwnedPreview(), reloadOwnedAccountingPreview()]);
@@ -1226,13 +1108,7 @@ export function CostPlanPreviewWorkspaceClient({
     setAccountingMutationError(null);
     setAccountingPaymentNotice(null);
     try {
-      const response = await fetch('/api/bms/cost-plan/accounting-payment-handoff', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const payload = { data: await costPlanApi.createAccountingPaymentHandoff({
           ownerOrganizationId: query.ownerOrganizationId || undefined,
           year: query.year,
           businessType: query.businessType,
@@ -1240,12 +1116,7 @@ export function CostPlanPreviewWorkspaceClient({
           region: query.region,
           search: query.search,
           memo: 'BMS cost-plan accounting/payment handoff snapshot',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAccountingPaymentHandoffResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        }) };
       if (!ownsCompletion()) return;
       accountingRequestId.current += 1;
       setAccountingPaymentPreview(payload.data.preview);
@@ -1282,20 +1153,9 @@ export function CostPlanPreviewWorkspaceClient({
     setAccountingMutationError(null);
     setAccountingPaymentNotice(null);
     try {
-      const response = await fetch(`/api/bms/cost-plan/accounting-payment-handoffs/${encodeURIComponent(handoff.id)}/execute`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const payload = { data: await costPlanApi.executeAccountingPaymentHandoff(handoff.id, {
           memo: 'BMS cost-plan accounting/payment demo execution',
-        }),
-      });
-      const payload = await response.json().catch(() => null) as BackendSuccessResponse<BmsCostPlanAccountingPaymentExecutionResult> | BackendErrorResponse | null;
-      if (!response.ok || payload?.success !== true) {
-        throw createSharedHttpError(response, payload, getBackendErrorMessage(payload));
-      }
+        }) };
       if (!ownsCompletion()) return;
       accountingRequestId.current += 1;
       setAccountingPaymentPreview(payload.data.preview);

@@ -1902,7 +1902,21 @@ assertIncludes(bmsCostPlanAccountingPaymentExecutionEvidenceRoute, '/bms/cost-pl
 assertIncludes(bmsCostPlanAccountingPaymentExecutionEvidenceRoute, '/execution-evidence', 'BMS cost plan accounting/payment execution evidence proxy must call the evidence server route');
 
 const bmsCostPlanWorkspace = readText('apps/web/bms/src/components/pages/cost-plan/CostPlanPreviewWorkspaceClient.tsx');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/internal-cost/monthly', 'BMS cost plan UI must call the internal monthly input proxy');
+// The screen reaches the server through its endpoint module (CORE-API-02): check the call there and the route here.
+const bmsCostPlanEndpoints = readText('apps/web/bms/src/lib/api/endpoints/costPlan.ts');
+assertIncludes(bmsCostPlanEndpoints, "const BASE = '/bms/cost-plan';", 'BMS cost plan endpoints must target the cost-plan proxy');
+for (const [call, route, label] of [
+  ['costPlanApi.saveInternalMonthly(', '`${BASE}/internal-cost/monthly`', 'internal monthly input'],
+  ['costPlanApi.runInternalMonthlyWorkflow(', '`${BASE}/internal-cost/monthly/${encodeURIComponent(inputId)}/${action}`', 'internal monthly confirmation'],
+  ['costPlanApi.saveAmsVendorWbs(', '`${BASE}/ams/vendor-wbs`', 'AMS vendor-WBS mapping'],
+  ['costPlanApi.saveAmsExternalMonthly(', '`${BASE}/ams/external-cost/monthly`', 'AMS external monthly input'],
+  ['costPlanAccountingPaymentPreviewPath(', '`${BASE}/accounting-payment-preview?${params.toString()}`', 'accounting/payment preview'],
+  ['costPlanApi.createAccountingPaymentHandoff(', '`${BASE}/accounting-payment-handoff`', 'accounting/payment handoff'],
+  ['costPlanApi.executeAccountingPaymentHandoff(', '`${BASE}/accounting-payment-handoffs/${encodeURIComponent(handoffId)}/execute`', 'accounting/payment execution'],
+]) {
+  assertIncludes(bmsCostPlanWorkspace, call, `BMS cost plan UI must call the ${label} proxy`);
+  assertIncludes(bmsCostPlanEndpoints, route, `BMS cost plan ${label} must use its proxy route`);
+}
 assertIncludes(bmsCostPlanWorkspace, 'monthlyPlanAmounts', 'BMS cost plan UI must render monthly internal cost plan inputs');
 assertIncludes(bmsCostPlanWorkspace, 'monthlyActualAmounts', 'BMS cost plan UI must render monthly internal cost actual inputs');
 assertIncludes(bmsCostPlanWorkspace, '내부원가 월별 저장', 'BMS cost plan UI must expose internal monthly input saving');
@@ -1911,9 +1925,7 @@ assertIncludes(bmsCostPlanWorkspace, 'internalCostConfirmedRowCount', 'BMS cost 
 assertIncludes(bmsCostPlanWorkspace, 'internalCostInputStatus', 'BMS cost plan UI must render internal monthly input status');
 assertIncludes(bmsCostPlanWorkspace, '내부원가 확정', 'BMS cost plan UI must expose internal monthly input confirmation');
 assertIncludes(bmsCostPlanWorkspace, '확정 해제', 'BMS cost plan UI must expose internal monthly input reopen');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/ams/vendor-wbs', 'BMS cost plan UI must call the AMS vendor-WBS mapping proxy');
 assertIncludes(bmsCostPlanWorkspace, 'AMS 업체 매핑 저장', 'BMS cost plan UI must expose AMS vendor-WBS mapping saving');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/ams/external-cost/monthly', 'BMS cost plan UI must call the AMS external monthly input proxy');
 assertIncludes(bmsCostPlanWorkspace, 'amsExternalMonthlyPlanAmounts', 'BMS cost plan UI must render monthly AMS external cost plan inputs');
 assertIncludes(bmsCostPlanWorkspace, 'AMS 외부원가 월별 저장', 'BMS cost plan UI must expose AMS external monthly input saving');
 assertIncludes(bmsCostPlanWorkspace, 'runAmsExternalWorkflow', 'BMS cost plan UI must expose AMS external monthly confirmation workflow calls');
@@ -1921,10 +1933,6 @@ assertIncludes(bmsCostPlanWorkspace, 'amsExternalCostConfirmedRowCount', 'BMS co
 assertIncludes(bmsCostPlanWorkspace, 'amsExternalCostInputStatus', 'BMS cost plan UI must render AMS external monthly input status');
 assertIncludes(bmsCostPlanWorkspace, 'AMS 정산 확정', 'BMS cost plan UI must expose AMS external monthly settlement confirmation');
 assertIncludes(bmsCostPlanWorkspace, '정산 확정 해제', 'BMS cost plan UI must expose AMS external monthly settlement reopen');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-preview', 'BMS cost plan UI must call the accounting/payment preview proxy');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-handoff', 'BMS cost plan UI must call the accounting/payment handoff proxy');
-assertIncludes(bmsCostPlanWorkspace, '/api/bms/cost-plan/accounting-payment-handoffs/', 'BMS cost plan UI must call the accounting/payment execution proxy');
-assertIncludes(bmsCostPlanWorkspace, '/execute', 'BMS cost plan UI must call the accounting/payment execute route');
 assertIncludes(bmsCostPlanWorkspace, 'AccountingPaymentHandoffPanel', 'BMS cost plan UI must render accounting/payment handoff status');
 const bmsAccountingPaymentPanel = bmsCostPlanWorkspace.split('function AccountingPaymentHandoffPanel(')[1]?.split('function InputMetric(')[0] ?? '';
 assertIncludes(bmsAccountingPaymentPanel, '인계 자료 기록', 'BMS cost plan UI must expose accounting/payment handoff snapshot recording');
