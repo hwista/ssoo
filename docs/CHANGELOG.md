@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 — 게이트 밖 검사 스크립트 연결과 새 의존성 권고 해소(결함 대장 G-08, #12)
+
+- **ci:** GitLab verify가 실행하지 않던 `scripts/verify-*.mjs` 중 소스만 읽는 검사 17개를 `verify:static-contracts`로 묶어 preflight에 연결했다. 실행 중인 앱·네트워크·배포 파일이 필요한 11개는 `scripts/verify-test-gate-coverage.mjs`의 `RUNTIME_VERIFY`에 실행 방법과 함께 적었다. `verify:test-gate-coverage`(`CORE-GATE-06`)가 검사 스크립트까지 확인해 새 검사를 연결하지 않으면 실패한다.
+- **fix:** 게이트 밖이라 계속 실패하던 `verify-search-result-presentation`이 BMS 서비스 이름을 옛 CRM 이름('영업관리')으로 기대하던 것을 현재 이름('사업관리')으로 고쳤다. 화면 문구는 바뀌지 않는다.
+- **build(deps):** 운영 의존성에 새로 공개된 high 권고 3건(ws 메모리 고갈·프레임 파싱 오류 DoS, js-yaml 자원 소비)을 기존 고정 버전을 패치 버전으로 올려 해소했다(ws 8.23.2, js-yaml 4.3.3). ws는 서버 socket.io 경로에도 쓰인다. 의존성 감사 기준선은 13건 그대로다.
+
 ## 2026-12-31 — BMS 영업기회·견적 설정 화면 데이터 계층 전환(B4 2단계, 결함 대장 G-06)
 
 - **refactor(web-bms):** 영업기회 화면(목록·홈 요약·상세·권한·차수·이력·견적 후보·담당자 후보·저장·확정/해제/계약 회수·차수 추가·계약 전환·삭제·견적 상태·DMS 초안·DMS 산출), 영업기회 계약서 카드(미리보기·초안·DOCX 생성·다운로드), 견적 설정 화면(조회·저장·CI/직인 업로드)이 직접 `fetch`·`Authorization` 대신 `lib/api/endpoints/opportunities.ts`·`quoteSellerProfile.ts`를 거친다. 늦은 응답을 거르는 요청 번호·범위 키·소유권 확인은 그대로 두었다.

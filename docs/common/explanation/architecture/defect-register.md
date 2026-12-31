@@ -57,7 +57,7 @@
 | N10 | DMS | 낮음 | 값이 같아도 문서 이력 기록 | 닫힘 | `848d8ec1`. 로컬 이력 갱신 103,812건 중 85%가 `last_scanned_at`·`last_reconciled_at`만 바뀐 ACL 동기화 기록(읽는 곳 없음). 트리거가 이 두 시각과 감사 컬럼만 바뀐 갱신을 기록하지 않음(`last_synced_at` 변경은 기록). launch migration `20261230120000_dms_document_history_skip_scan_only`, 계약 시험 TC-DB-16, 일회용 DB 전체 적용(migration 40, drift 0)과 scratch DB 동작 확인. 기존 이력 행은 지우지 않음 |
 | N11 | SNS | 중간 | SNS 게시물 이미지 기본 저장 경로가 컨테이너 안(`apps/server/.runtime/sns-images`)이고 compose에 `SNS_IMAGE_STORAGE_PATH`·볼륨이 없어 서버 교체 때 업로드 이미지가 사라짐 | 열림 | 12-30 #13 작업 중 발견. 로컬 실행본은 아직 업로드 0건. 볼륨 추가와 백업 대상 포함은 SNS 정렬 때 결정 |
 | N12 | 서버 | 낮음 | 서버 시험 108개가 `src/` 안에 있어 빌드 결과(`dist`)와 이미지에 시험 코드가 들어감. 문서는 `apps/server/test/**` 위치만 설명 | 닫힘 | `5c46a5fc`. `apps/server/tsconfig.build.json`이 `src/**/*.spec.ts`를 빼서 `nest build` 결과의 spec 108 → 0(로컬 빌드 확인, 이전 이미지에는 108개). 타입 검사·Jest는 그대로. 회귀 시험 `scripts/verify-server-runtime-user.test.mjs`(설정 제거 시 실패), 시험 구조 문서 정정. 파일을 `test/`로 옮기는 정리는 P3 |
-| #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`) |
+| #12 | 의존성 | 중간 | prod 의존성 high·critical 권고 | 기준선 | 권고 13건 `.github/standards/audit-baseline.json`, lockfile 변경 push 때 새 권고 차단(`c1bc6695`). 12-31 운영 의존성에 새 high 3건(ws 2건, js-yaml 1건, 서버 socket.io 경로 포함)이 생겨 기존 고정 버전을 패치 버전(ws 8.23.2, js-yaml 4.3.3)으로 올려 해소, 기준선 13건 유지 ((이 커밋)) |
 | #11 | DB | — | `apply_all_triggers.sql` 트리거 5건 누락(두 진단서 "악화") | 오판 | 마이그레이션이 직접 만드는 트리거라 빠지는 것이 맞음. 넣으면 중복 정의로 실패. 일치 시험 `packages/database/scripts/launch-database-contract.test.mjs`(`c1bc6695`) |
 
 ## D. 검증 장치·프로세스
@@ -72,9 +72,9 @@
 | G-03 | push-guard가 작업 트리 기준이라 커밋 후 push 때 검사 누락 | 닫힘 | `c1bc6695` |
 | G-04 | 문서와 코드 불일치 18건 이상, 깨진 문서 링크 | 닫힘·기준선 | `8a634bc4`. 링크 68건 `.github/standards/doc-links-baseline.json` |
 | G-05 | 서버 `@Body()` class DTO 아님(입력 검증 누락) | 기준선 | `4d15a658`. 74건 `apps/server/test/architecture/body-dto-baseline.json`(`CORE-API-01`) |
-| G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138 → 89(영업기회·견적 설정, (이 커밋))(`CORE-API-02`) |
+| G-06 | BMS 화면 직접 호출·인증 헤더 수동 지정 | 진행 | `77496955`·`7b5f7dde`·`fb07ed5c`. 기준선 163 → 138 → 89(영업기회·견적 설정, `ccc1e0f9`)(`CORE-API-02`) |
 | G-07 | 게이트 밖 스크립트 시험(12-30 발견: PMS 선택 조회 시험이 깨진 채 통과, 그 밖에 6개 미연결) | 닫힘 | `54705aa2`(PMS 선택 조회)·`c57bb81d`. 6개를 `verify:script-tests`로 preflight에 연결, `verify:test-gate-coverage`(`CORE-GATE-06`)가 게이트에서 실행되지 않는 시험을 막음. 새 미연결 시험·연결 제거 모두 실패하는 것을 확인 |
-| G-08 | 게이트 밖 `scripts/verify-*.mjs` 검사 33개(12-30 발견, `verify:error-recovery`·`verify-bms-source-list` 등) | 진행 | `verify:error-recovery`는 `844a6b5c`에서 preflight 연결. 나머지는 실행 서버·브라우저가 필요한 것과 정적 검사로 나눠 정적 검사를 게이트에 넣는다 |
+| G-08 | 게이트 밖 `scripts/verify-*.mjs` 검사 33개(12-30 발견, `verify:error-recovery`·`verify-bms-source-list` 등) | 닫힘 | `verify:error-recovery`(검사 5개 포함)는 `844a6b5c`에서 preflight 연결. 소스만 읽는 검사 17개는 `verify:static-contracts`로 preflight 연결, 실행 환경이 필요한 11개는 `RUNTIME_VERIFY`에 실행 방법과 함께 등록. `verify:test-gate-coverage`가 검사 스크립트까지 확인해 새 누락을 막음(정적 검사 하나를 빼면 실패하는 것 확인). 그동안 실패하던 `verify-search-result-presentation`(BMS 이름 '영업관리'→'사업관리' 미반영)을 고침 ((이 커밋)) |
 | G-09 | B4 전환 회귀: 업체 견적서 불러오기가 FormData를 공용 클라이언트로 보내 axios가 파일을 JSON으로 바꿈(`7b5f7dde`, 미배포·미push) | 닫힘 | `844a6b5c`. 공용 클라이언트가 FormData 본문의 JSON `Content-Type`을 지움. 검사 `scripts/verify-error-recovery.mjs`(수정 전 코드로 실패), preflight 연결 |
 | G-07 | 인증·보안 검사 묶음이 게이트에 없음 | 닫힘 | `360867dc`. preflight 연결 |
 | R5-P1 | 진단 결과가 작업 흐름에 들어가지 않음 | 닫힘 | 이 대장과 HANDOFF 첫 절 |
@@ -99,3 +99,4 @@
 | 2026-12-30 | N10 닫음(무변경 문서 이력), N12 닫음(빌드에서 spec 제외) |
 | 2026-12-30 | G-08 추가(게이트 밖 verify 스크립트), G-09 추가·닫음(업로드 회귀) |
 | 2026-12-31 | G-06 진행: 영업기회·견적 설정 전환(기준선 89) |
+| 2026-12-31 | G-08 닫음(정적 검사 17개 게이트 연결), #12 새 high 3건 해소 |

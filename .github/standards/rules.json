@@ -433,7 +433,7 @@
     {
       "id": "CORE-GATE-06",
       "category": "gate",
-      "statement": "저장소의 스크립트 시험(`*.test.mjs` 등)은 GitLab verify가 실제로 실행하는 경로에 연결한다. 실제 Docker가 필요한 수동 시험만 예외 목록에 둔다.",
+      "statement": "저장소의 스크립트 시험(`*.test.mjs` 등)과 검사 스크립트(`scripts/verify-*.mjs`)는 GitLab verify가 실제로 실행하는 경로에 연결한다. 실제 Docker가 필요한 수동 시험과, 실행 중인 앱·네트워크·배포 파일이 필요한 검사만 실행 방법과 함께 예외 목록에 둔다.",
       "status": "enforced",
       "enforcement": [
         {
@@ -441,7 +441,7 @@
           "name": "verify:test-gate-coverage"
         }
       ],
-      "note": "서버 Jest spec은 test:server가 실행. 예외 목록은 scripts/verify-test-gate-coverage.mjs의 OPT_IN"
+      "note": "서버 Jest spec은 test:server가 실행. 정적 검사 묶음은 verify:static-contracts. 예외 목록은 scripts/verify-test-gate-coverage.mjs의 OPT_IN·RUNTIME_VERIFY"
     },
     {
       "id": "CORE-SEC-01",

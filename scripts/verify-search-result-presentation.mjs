@@ -78,7 +78,7 @@ test('missing metadata does not invent values; snippets and unsupported kinds ke
 });
 
 test('service labels describe all five destinations without changing the target', () => {
-  assert.deepEqual(Object.values(SEARCH_RESULT_SOURCE_LABELS), ['관리자', '영업관리', '프로젝트관리', '문서관리', '협업']);
+  assert.deepEqual(Object.values(SEARCH_RESULT_SOURCE_LABELS), ['관리자', '사업관리', '프로젝트관리', '문서관리', '협업']);
   const r = result('bms', 'customer'); const before = structuredClone(r);
   metadata(r); summary(r); badge(r, 'active'); assert.deepEqual(r, before);
 });

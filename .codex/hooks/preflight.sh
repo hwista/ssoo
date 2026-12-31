@@ -59,6 +59,8 @@ echo "[preflight] running: pnpm run verify:pms-picker-query"
 pnpm run verify:pms-picker-query
 echo "[preflight] running: pnpm run verify:script-tests"
 pnpm run verify:script-tests
+echo "[preflight] running: pnpm run verify:static-contracts"
+pnpm run verify:static-contracts
 echo "[preflight] running: pnpm run verify:test-gate-coverage"
 pnpm run verify:test-gate-coverage
 echo "[preflight] running: pnpm run verify:error-recovery"

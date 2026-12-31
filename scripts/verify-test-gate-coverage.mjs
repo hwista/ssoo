@@ -17,6 +17,19 @@ const OPT_IN = new Map([
   ['automation/tests/ci/db-init-docker.test.mjs', 'real db-init image and private PostgreSQL (--run --image)'],
   ['automation/tests/ci/release-docker.test.mjs', 'real Docker/Compose orchestration (--run)'],
 ]);
+const RUNTIME_VERIFY = new Map([
+  ['scripts/verify-access-admin.mjs', 'live servers and accounts: pnpm verify:access-admin'],
+  ['scripts/verify-access-dms.mjs', 'live servers and accounts: pnpm verify:access-dms'],
+  ['scripts/verify-access-smoke.mjs', 'live servers and accounts: pnpm verify:access-smoke'],
+  ['scripts/verify-auth-user-lifecycle.mjs', 'live server and database: pnpm verify:auth-lifecycle'],
+  ['scripts/verify-audit-baseline.mjs', 'package registry advisories change over time: pnpm security:audit:baseline'],
+  ['scripts/verify-bms-source-preservation.mjs', 'needs a source baseline directory and classification file as arguments'],
+  ['scripts/verify-dms-public-endpoints.mjs', 'deployment .env.production: pnpm verify:dms-public-endpoints'],
+  ['scripts/verify-pms-ai-rag-provider-ready-bundle.mjs', 'external provider-ready evidence bundle'],
+  ['scripts/verify-pms-launch-host-readiness.mjs', 'launch host: pnpm verify:pms-launch-host'],
+  ['scripts/verify-pms-launch-readiness.mjs', 'live PMS project: pnpm verify:pms-launch'],
+  ['scripts/verify-workspace-release-state.mjs', 'clean committed tree at release time: pnpm verify:workspace-release-state'],
+]);
 const GATE_ROOTS = ['verify:gitlab-pipeline', 'verify:core'];
 
 const workspaces = new Map();
@@ -83,10 +96,23 @@ for (const file of tests) {
 }
 for (const file of OPT_IN.keys()) if (!tests.includes(file)) orphans.push(`${file} (opt-in entry without a file)`);
 
+// Verification scripts follow the same rule. Ones that need a running app, a browser, network,
+// deployment files or a clean release tree are listed here with the command that runs them.
+const verifyScripts = execFileSync('git', ['ls-files', 'scripts/verify-*.mjs'], { cwd: repo, encoding: 'utf8' })
+  .trim().split('\n').filter(Boolean);
+const unreachableVerify = verifyScripts.filter((file) => !RUNTIME_VERIFY.has(file) && !blob.includes(file));
+for (const file of RUNTIME_VERIFY.keys()) if (!verifyScripts.includes(file)) orphans.push(`${file} (runtime entry without a file)`);
+
+if (unreachableVerify.length) {
+  console.error('[test-gate-coverage] verify scripts that GitLab verify never runs (CORE-GATE-06):');
+  for (const file of unreachableVerify) console.error(`  - ${file}`);
+  console.error('Add static ones to verify:static-contracts; list ones that need a live runtime in RUNTIME_VERIFY with how they run.');
+}
 if (orphans.length) {
   console.error('[test-gate-coverage] tests that GitLab verify never runs (CORE-GATE-06):');
   for (const file of orphans) console.error(`  - ${file}`);
   console.error('Add them to a gate script (for example .codex/hooks/preflight.sh) or, for Docker opt-in tests, to OPT_IN.');
   process.exit(1);
 }
-console.log(`[test-gate-coverage] ${tests.length - OPT_IN.size} script tests run in the gate; ${OPT_IN.size} opt-in Docker tests excluded (${seenScripts.size} scripts, ${seenFiles.size} files followed)`);
+if (unreachableVerify.length) process.exit(1);
+console.log(`[test-gate-coverage] ${tests.length - OPT_IN.size} script tests and ${verifyScripts.length - RUNTIME_VERIFY.size} verify scripts run in the gate; ${OPT_IN.size} opt-in Docker tests and ${RUNTIME_VERIFY.size} runtime verify scripts excluded (${seenScripts.size} scripts, ${seenFiles.size} files followed)`);
